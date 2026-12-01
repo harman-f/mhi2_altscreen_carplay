@@ -1,10 +1,10 @@
-# Wireless CarPlay add-on: unit runtime scripts
+# Wireless CarPlay module: unit runtime scripts
 
 Optional, default **off**. With the feature marker absent or `0` the stock system runs unchanged: the
 `btstack` wrapper execs the stock binary without any preload, no process is started and no pf rule is
 changed. These scripts contain only project code; the third-party runtime inputs (receiver, video
-process, preload libraries) are placed under `opaque/` by the add-on installer and are never part of this
-repository.
+process, preload libraries) are private build inputs of the package (see `docs/installation/WIRELESS_ADDON.md`) and are
+installed by the regular `mibr-install.ksh`; they are never part of this repository.
 
 ## Layout on the unit (fixed)
 
@@ -21,7 +21,7 @@ repository.
 | Script | Purpose |
 | --- | --- |
 | `mibr-wireless-btstack.ksh` | exec target for the `btstack` entry of `connectivity.json`; fail-safe to stock |
-| `mibr-wireless.ksh` | control: `on`, `off`, `status`, `start`, `start-bg`, `stop`, `selftest`, `collect-logs <dir>` (`stage A|A2|off` kept as aliases) |
+| `mibr-wireless.ksh` | control: `on`, `off`, `status`, `boot`, `reconcile`, `start`, `start-bg`, `stop`, `selftest`, `collect-logs <dir>` (`stage A|A2|off` kept as aliases); `boot` is called by `boot.ksh` and makes the applied state follow the menu switch `config/features/wireless.conf` (`MIBR_WIRELESS/1`, written by the broker for the menu entry); `on`/`off` also write that switch |
 | `mibr-wireless-pf.ksh` | `on`, `off`, `check`, `status` for the uap0 pass rules |
 | `mibr-wireless-pfwatch.ksh` | re-applies the rules after an OEM pf reload (3 s loop) |
 | `mibr-wireless-chansync.ksh` | `once`/`watch`: keeps `Channel=` in `/tmp/uaputl.cfg` equal to the live uap0 channel |
@@ -52,7 +52,7 @@ what `stage A|A2` selects; `on` picks one from `alt111`.
 
 ### HMI jars and the lsd.sh block
 
-The add-on installer inserts a gated block into `lsd.sh` (after the MIBR-RUNTIME block, before the J9 line). When marker
+The MIBR-RUNTIME block of `lsd.sh` (`installer/config/lsd-block.txt`) carries a gate right after the `boot.ksh` call. When marker
 `mibr-wireless.enabled` is `1` and MIBR is not disabled by the boot guard, it appends
 `-Xbootclasspath/p:<path>` to `BOOTCLASSPATH` for every readable path in `config/hmi-jars.list`. `on` generates that list
 from the jars below `/mnt/app/carplaymaps/jars` in the order touch (only `touch=1`), phone (`MIBR-OmonobPhone-MU1440.jar`),
@@ -80,7 +80,7 @@ modified.
 `UAP_WAIT`. `config/receiver.env`: extra `WCP_*`/`V75_*` variables for the receiver (`KEY=value`).
 `config/use-transport` = `1` adds `libv75-transport.so` to the btstack preload (off by default; the receiver launcher always loads it itself).
 `config/stock-btstack.expect`: `sha256=<hex>` and `size=<bytes>` of the stock btstack the add-on was
-qualified against. With a `sha256sum` helper in `bin/` the hash decides; without one only the size is
+qualified against (private input of the package). With a `sha256sum` helper in `bin/` the hash decides; without one only the size is
 checked (logged `size-only-unverified`).
 
 ## Network

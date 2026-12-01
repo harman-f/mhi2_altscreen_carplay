@@ -1,5 +1,5 @@
 #!/bin/ksh
-# Replacement exec target for the "btstack" entry of connectivity.json (wireless add-on).
+# Replacement exec target for the "btstack" entry of connectivity.json (optional wireless module).
 # Fail-safe by construction: every doubt ends in an unmodified exec of the stock btstack
 # with the original arguments and without any preload. The add-on is only armed when
 #   - the feature marker mibr-wireless.enabled contains 1,
@@ -13,6 +13,7 @@ MIBR_ROOT=${MIBR_ROOT:-/mnt/app/root/mibr}
 REAL=${WCP_STOCK_BTSTACK:-/eso/bin/apps/btstack}
 LIB=${WCP_LIBBTWCP:-/mnt/ota/libbtwcp.so}
 MARK=${WCP_MARKER:-$MIBR_ROOT/config/features/mibr-wireless.enabled}
+SWF=${WCP_SWITCH:-$MIBR_ROOT/config/features/wireless.conf}
 EXPECT=${WCP_BTSTACK_EXPECT:-$ROOT/config/stock-btstack.expect}
 BIN=${WCP_BIN:-$ROOT/bin}
 CTL=${WCP_CTL:-$BIN/mibr-wireless.ksh}
@@ -21,6 +22,24 @@ LOG=${WCP_TMP:-/tmp}/mibr-wireless-btstack.log
 
 note(){ echo "$1" >> "$LOG" 2>/dev/null; }
 first_word(){ for _w in $1; do echo "$_w"; return 0; done; echo; }
+
+# The menu switch is the choice of the user; the applied state (marker, flags) must follow it before the decision.
+# Whichever of this wrapper and boot.ksh runs first brings it in step. A failure here changes nothing.
+reconcile_first(){
+    wish=0
+    if [ -r "$SWF" ]; then
+        while IFS= read -r l || [ -n "$l" ]; do
+            [ "$l" = value=on ] && wish=1
+        done < "$SWF"
+    fi
+    mk=; [ -r "$MARK" ] && read mk < "$MARK"
+    [ "$mk" = 1 ] || mk=0
+    if [ "$wish" != "$mk" ] && [ -r "$CTL" ]; then
+        note "reconcile wish=$wish marker=$mk"
+        LD_PRELOAD= "$SHELLX" "$CTL" reconcile </dev/null >/dev/null 2>&1
+    fi
+}
+reconcile_first
 
 ARM=0; WHY=; VERIFY=
 decide(){

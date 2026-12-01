@@ -1,8 +1,14 @@
 #!/bin/ksh
-# mibr-wireless.ksh on | off | status | start | start-bg | stop | selftest | collect-logs <dir>
+# mibr-wireless.ksh on | off | status | boot | reconcile | start | start-bg | stop | selftest | collect-logs <dir>
 #                   (stage A|A2|off: aliases kept for older callers)
-# Control script of the optional wireless CarPlay add-on. Default OFF: without the feature marker
-# nothing runs and nothing is changed (stock behaviour).
+# Control script of the optional wireless CarPlay module (installed with the regular MIBR package).
+# Default OFF: without the feature marker nothing runs and nothing is changed (stock behaviour).
+# Two states exist. The MENU SWITCH (config/features/wireless.conf, a "MIBR_WIRELESS/1" file of the broker durable
+# switch store: the menu writes it) is the choice of the user. The APPLIED state (marker mibr-wireless.enabled, the
+# Omonob flags below /mnt/persist, config/hmi-jars.list) is what btstack, the HMI and the runtime read.
+# "on" / "off" (SSH, emergency stop) set both; "reconcile" / "boot" make the applied state follow the menu switch.
+# boot.ksh runs "boot" before the lsd.sh block reads the marker, and the btstack wrapper reconciles before it
+# decides, so a menu change takes effect with the next unit restart whichever of the two starts first.
 #   on   marker mibr-wireless.enabled=1, btwcp_enable set, the Omonob-style flags wcp_cp_off / wcp_si_off
 #        removed (wcp_touch_off too when touch=1), wcp_cp_stage=2 (the video process switches the display itself). With
 #        alt111=1 (default, config/wireless.conf) the cluster stream is part of it: wcp_alt_off removed,
@@ -23,6 +29,8 @@ RAMDISK=${WCP_RAMDISK:-/ramdisk}
 FEAT=${WCP_FEATURES:-$MIBR_ROOT/config/features}
 M_A=${WCP_MARKER:-$FEAT/mibr-wireless.enabled}
 M_A2=${WCP_MARKER_A2:-$FEAT/mibr-wireless-alt111.enabled}
+SW=${WCP_SWITCH:-$FEAT/wireless.conf}
+SW_MAGIC=MIBR_WIRELESS/1
 PERSIST=${WCP_PERSIST:-/mnt/persist}
 OTA=${WCP_OTA:-/mnt/ota}
 SHM=${WCP_SHM:-/dev/shmem}
@@ -42,6 +50,7 @@ JARLIST=$ROOT/config/hmi-jars.list
 JARDIR=$CPM/jars
 
 LOCK=$T/mibr-wireless.lock
+RCLOCK=$T/mibr-wireless.reconcile.lock
 STOPREQ=$T/mibr-wireless.stopreq
 LOGF=$T/mibr-wireless.log
 P_VIDEO=$T/mibr-wireless-video.pid
@@ -116,6 +125,37 @@ wr_end(){
 put_flag(){ [ -e "$PERSIST/$1" ] || { echo 1 > "$PERSIST/$1" 2>/dev/null; }; [ -e "$PERSIST/$1" ]; }
 del_flag(){ rm -f "$PERSIST/$1" 2>/dev/null; [ ! -e "$PERSIST/$1" ]; }
 put_marker(){ echo "$2" > "$1.tmp" 2>/dev/null && mv -f "$1.tmp" "$1" 2>/dev/null; }
+
+# sw_read: SW_VAL (on|off) and SW_REV of the menu switch file; anything unexpected reads as off, revision 0.
+sw_read(){
+    SW_VAL=off; SW_REV=0; _i=0; _m=; _r=; _v=
+    [ -r "$SW" ] || return 0
+    while IFS= read -r _l || [ -n "$_l" ]; do
+        _i=$((_i+1))
+        case $_i in
+            1) _m=$_l ;;
+            2) case "$_l" in revision=*) _r=${_l#revision=} ;; esac ;;
+            3) case "$_l" in value=*) _v=${_l#value=} ;; esac ;;
+        esac
+    done < "$SW"
+    [ "$_m" = "$SW_MAGIC" ] || return 0
+    case "$_r" in ""|*[!0-9]*) return 0 ;; esac
+    [ ${#_r} -le 15 ] || return 0
+    SW_REV=$_r
+    [ "$_v" = on ] && SW_VAL=on
+    return 0
+}
+# sw_write on|off: same file format and revision rule as the broker (value + revision+1, tmp + rename). The menu
+# re-reads the file when it opens; a stale menu write is answered by the broker with STALE_REVISION.
+sw_write(){
+    sw_read
+    [ "$SW_VAL" = "$1" ] && return 0
+    _n=$((SW_REV+1))
+    { echo "$SW_MAGIC"; echo "revision=$_n"; echo "value=$1"; } > "$SW.tmp.$$" 2>/dev/null && mv -f "$SW.tmp.$$" "$SW" 2>/dev/null \
+        || { rm -f "$SW.tmp.$$" 2>/dev/null; return 1; }
+    sw_read
+    [ "$SW_VAL" = "$1" ]
+}
 
 put_flagval(){ [ "$(rdval "$PERSIST/$1")" = "$2" ] || { echo "$2" > "$PERSIST/$1" 2>/dev/null; }; [ "$(rdval "$PERSIST/$1")" = "$2" ]; }
 
@@ -327,7 +367,11 @@ stop_runtime(){
 # do_set A|A2|off: write markers, flags and the jar list; "on" is A2 (alt111=1) or A (alt111=0).
 do_set(){
     case "$1" in A|A2|off) ;; *) say "STAGE=USAGE"; return 2 ;; esac
-    [ -d "$FEAT" ] || { say "STAGE=NO_FEATURE_DIR"; return 1; }
+    if [ ! -d "$FEAT" ]; then
+        if wr_begin /mnt/app "$MIBR_ROOT"; then mkdir -p "$FEAT" 2>/dev/null; fi
+        wr_end
+        [ -d "$FEAT" ] || { say "STAGE=NO_FEATURE_DIR"; return 1; }
+    fi
     if [ "$1" = off ]; then stop_runtime >/dev/null; fi
     was=$(cur_stage)
     wr_begin /mnt/app "$FEAT" || { say "STAGE=FEATURE_DIR_NOT_WRITABLE"; return 1; }
@@ -338,10 +382,13 @@ do_set(){
         A2) put_marker "$M_A" 1 && put_marker "$M_A2" 1 || rc=1 ;;
         off) put_marker "$M_A2" 0 && put_marker "$M_A" 0 || rc=1 ;;
     esac
+    case "$1" in A|A2) sw_write on || rc=1 ;; off) sw_write off || rc=1 ;; esac
     flags_for "$1" || rc=1
     if [ "$1" = off ]; then rm -f "$JARLIST" 2>/dev/null; else gen_jar_list || rc=1; fi
     wr_end
-    [ "$rc" -eq 0 ] && [ "$(cur_stage)" = "$1" ] && flags_ok "$1" || { say "STAGE=FAILED"; return 1; }
+    sw_read
+    _want=on; [ "$1" = off ] && _want=off
+    [ "$rc" -eq 0 ] && [ "$(cur_stage)" = "$1" ] && flags_ok "$1" && [ "$SW_VAL" = "$_want" ] || { say "STAGE=FAILED"; return 1; }
     note "STAGE $was -> $1"
     say "STAGE=$1"
     return 0
@@ -375,8 +422,44 @@ do_stage(){
     esac
 }
 
+# rc_lock: one reconcile at a time (boot.ksh and the btstack wrapper may both run it).
+rc_lock(){
+    if ( set -C; echo $$ > "$RCLOCK" ) 2>/dev/null; then return 0; fi
+    _p=$(pid_of "$RCLOCK")
+    if [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null; then return 1; fi
+    rm -f "$RCLOCK"
+    ( set -C; echo $$ > "$RCLOCK" ) 2>/dev/null
+}
+
+# do_reconcile: the applied state (marker, flags, jar list) follows the menu switch. Silent; rc 0 = in step.
+do_reconcile(){
+    rc_lock || { note "reconcile: busy"; return 0; }
+    sw_read
+    load_conf
+    _rc=0
+    if [ "$SW_VAL" = on ]; then
+        _st=A2; [ "$ALT111" = 1 ] || _st=A
+        if [ "$(cur_stage)" = "$_st" ] && flags_ok "$_st" && [ -s "$JARLIST" ]; then :
+        else note "reconcile: switch on -> $_st"; do_set "$_st" >/dev/null || _rc=1; fi
+    else
+        if [ "$(cur_stage)" = off ] && [ ! -e "$PERSIST/btwcp_enable" ] && [ ! -e "$JARLIST" ]; then :
+        else note "reconcile: switch off -> off"; do_set off >/dev/null || _rc=1; fi
+    fi
+    rm -f "$RCLOCK"
+    return $_rc
+}
+
+# boot (called by boot.ksh): reconcile, then start the runtime in the background when the switch is on.
+do_boot(){
+    do_reconcile || note "boot: reconcile failed (stock behaviour stays)"
+    if marker_on "$M_A"; then "$SHELLX" "$SELF" start-bg </dev/null >/dev/null 2>&1; fi
+    return 0
+}
+
 do_status(){
     load_conf
+    sw_read
+    echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on stage=$(cur_stage)"; else echo "wireless=off stage=off"; fi
     echo "config touch=$TOUCH alt111=$ALT111 cluster_keys=$CLUSTER_KEYS"
     if [ -r "$JARLIST" ]; then
@@ -470,9 +553,11 @@ case "$1" in
     stop) stop_runtime; exit 0 ;;
     status) do_status; exit 0 ;;
     on) do_on; exit $? ;;
+    reconcile) do_reconcile; exit $? ;;
+    boot) do_boot; exit $? ;;
     off) do_off; exit $? ;;
     stage) do_stage "$2"; exit $? ;;
     selftest) do_selftest; exit $? ;;
     collect-logs) do_collect "$2"; exit $? ;;
-    *) echo "usage: mibr-wireless.ksh on|off|status|start|start-bg|stop|selftest|collect-logs <dir>"; exit 2 ;;
+    *) echo "usage: mibr-wireless.ksh on|off|status|boot|reconcile|start|start-bg|stop|selftest|collect-logs <dir>"; exit 2 ;;
 esac

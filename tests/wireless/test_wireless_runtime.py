@@ -158,6 +158,10 @@ exit 0
     def marker(self, value=1, name="mibr-wireless.enabled"):
         (self.d["feat"] / name).write_text("%s\n" % value)
 
+    def switch(self, value, rev=1, magic="MIBR_WIRELESS/1"):
+        """The menu switch file (broker durable-switch format) as the menu writes it."""
+        (self.d["feat"] / "wireless.conf").write_text("%s\nrevision=%d\nvalue=%s\n" % (magic, rev, value))
+
     def wait_file(self, path, n=60):
         for _ in range(n):
             if Path(path).exists() and Path(path).stat().st_size > 0:
@@ -217,6 +221,7 @@ class BtstackWrapper(Base):
         (d["root"] / "config" / "stock-btstack.expect").write_text("size=%d\n" % self.size)
         self.env = {"WCP_CTL": px(ctl)}
         self.b.marker(1)
+        self.b.switch("on")
 
     def stock(self):
         f = self.d["out"] / "stock.txt"
@@ -231,6 +236,7 @@ class BtstackWrapper(Base):
         self.assertFalse((self.d["out"] / "ctl.txt").exists(), why + ": runtime must not start")
 
     def test_feature_marker_missing_or_zero_execs_stock_without_preload(self):
+        (self.d["feat"] / "wireless.conf").unlink()  # no menu switch either: nothing to reconcile
         (self.d["feat"] / "mibr-wireless.enabled").unlink()
         self.assert_stock_only("missing marker")
         (self.d["out"] / "stock.txt").unlink()
@@ -274,6 +280,33 @@ class BtstackWrapper(Base):
         self.assertTrue(self.b.wait_file(self.d["out"] / "ctl.txt"))
         self.assertEqual((self.d["out"] / "ctl.txt").read_text().strip(), "start-bg PRELOAD=[]")
         self.assertIn("size-only-unverified", (self.d["t"] / "mibr-wireless-btstack.log").read_text())
+
+    def test_switch_and_marker_disagree_reconcile_runs_before_the_decision(self):
+        self.b.marker(0)  # menu switch on, applied state still off
+        self.b.run("mibr-wireless-btstack.ksh", "a", env=self.env)
+        self.assertTrue(self.b.wait_file(self.d["out"] / "ctl.txt"))
+        self.assertEqual((self.d["out"] / "ctl.txt").read_text().strip(), "reconcile PRELOAD=[]")
+        self.assertIn("reconcile wish=1 marker=0", (self.d["t"] / "mibr-wireless-btstack.log").read_text())
+        # the stub did not change the marker: the decision is still stock
+        self.assertEqual(self.stock()["LD_PRELOAD"], "")
+
+    @needs_preload_host
+    def test_real_reconcile_arms_on_the_same_start(self):
+        (self.d["feat"] / "mibr-wireless.enabled").unlink()
+        self.env = {"WCP_CTL": px(RT / "mibr-wireless.ksh")}
+        (self.d["out"] / "stock.txt").unlink(missing_ok=True)
+        self.b.run("mibr-wireless-btstack.ksh", "a", env=self.env)
+        self.assertIn("libbtwcp.so", self.stock()["LD_PRELOAD"])
+        self.assertEqual((self.d["feat"] / "mibr-wireless.enabled").read_text().strip(), "1")
+        self.assertTrue((self.d["persist"] / "btwcp_enable").exists())
+
+    @needs_preload_host
+    def test_menu_switch_off_beats_a_leftover_marker(self):
+        self.b.switch("off", rev=2)
+        self.env = {"WCP_CTL": px(RT / "mibr-wireless.ksh")}
+        self.b.run("mibr-wireless-btstack.ksh", "a", env=self.env)
+        self.assertEqual(self.stock()["LD_PRELOAD"], "")
+        self.assertEqual((self.d["feat"] / "mibr-wireless.enabled").read_text().strip(), "0")
 
     @needs_preload_host
     def test_transport_shim_only_on_explicit_request(self):
@@ -383,6 +416,73 @@ class Stage(Base):
         self.assertEqual(list(self.d["persist"].iterdir()), [])
         self.assertEqual(list(self.d["feat"].iterdir()), [])
         self.assertEqual(self.b.run("mibr-wireless.ksh", "bogus")[0], 2)
+
+
+class MenuSwitch(Base):
+    """The menu switch (broker durable-switch file) versus the applied state (marker, flags, jar list)."""
+
+    def sw_text(self):
+        return (self.d["feat"] / "wireless.conf").read_text()
+
+    def test_on_and_off_write_the_switch_in_broker_format_with_revision_steps(self):
+        self.assertEqual(self.b.run("mibr-wireless.ksh", "on")[0], 0)
+        self.assertEqual(self.sw_text(), "MIBR_WIRELESS/1\nrevision=1\nvalue=on\n")
+        self.assertEqual(self.b.run("mibr-wireless.ksh", "on")[0], 0)
+        self.assertEqual(self.sw_text(), "MIBR_WIRELESS/1\nrevision=1\nvalue=on\n", "no change, no new revision")
+        self.assertEqual(self.b.run("mibr-wireless.ksh", "off")[0], 0)
+        self.assertEqual(self.sw_text(), "MIBR_WIRELESS/1\nrevision=2\nvalue=off\n")
+        self.assertIn("switch=off revision=2", self.b.run("mibr-wireless.ksh", "status")[1])
+
+    def test_off_without_any_switch_file_creates_none(self):
+        self.assertEqual(self.b.run("mibr-wireless.ksh", "off")[0], 0)
+        self.assertEqual((self.d["feat"] / "mibr-wireless.enabled").read_text().strip(), "0")
+        self.assertFalse((self.d["feat"] / "wireless.conf").exists())
+
+    def test_reconcile_follows_the_menu_both_ways(self):
+        self.b.switch("on", rev=5)
+        rc, out = self.b.run("mibr-wireless.ksh", "reconcile")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.d["feat"] / "mibr-wireless.enabled").read_text().strip(), "1")
+        self.assertTrue((self.d["persist"] / "btwcp_enable").exists())
+        self.assertTrue((self.d["root"] / "config" / "hmi-jars.list").exists())
+        self.assertEqual(self.sw_text(), "MIBR_WIRELESS/1\nrevision=5\nvalue=on\n", "the menu revision is kept")
+        self.b.switch("off", rev=6)
+        rc, out = self.b.run("mibr-wireless.ksh", "reconcile")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.d["feat"] / "mibr-wireless.enabled").read_text().strip(), "0")
+        self.assertFalse((self.d["persist"] / "btwcp_enable").exists())
+        self.assertFalse((self.d["root"] / "config" / "hmi-jars.list").exists())
+        self.assertEqual(self.sw_text(), "MIBR_WIRELESS/1\nrevision=6\nvalue=off\n")
+
+    def test_damaged_or_foreign_switch_file_reads_as_off(self):
+        for text in ("garbage\n", "MIBR_WIRELESS/1\nrevision=x\nvalue=on\n", "OTHER/1\nrevision=1\nvalue=on\n",
+                     "MIBR_WIRELESS/1\nrevision=1\nvalue=maybe\n"):
+            (self.d["feat"] / "wireless.conf").write_text(text)
+            rc, out = self.b.run("mibr-wireless.ksh", "reconcile")
+            self.assertEqual(rc, 0, out)
+            self.assertTrue(self.b.run("mibr-wireless.ksh", "status")[1].splitlines()[0].startswith("switch=off "), text)
+            self.assertFalse((self.d["persist"] / "btwcp_enable").exists(), text)
+
+    def test_reconcile_in_step_writes_nothing(self):
+        self.b.switch("off", rev=3)
+        before = sorted(p.name for p in self.d["feat"].iterdir())
+        self.assertEqual(self.b.run("mibr-wireless.ksh", "reconcile")[0], 0)
+        self.assertEqual(sorted(p.name for p in self.d["feat"].iterdir()), before)
+        self.assertEqual(list(self.d["persist"].iterdir()), [])
+        self.assertEqual((self.d["stubs"] / "mounts").read_text(), "")
+
+    def test_boot_starts_the_runtime_only_with_the_switch_on(self):
+        self.b.install_opaque(bridge=True)
+        rc, out = self.b.run("mibr-wireless.ksh", "boot")
+        self.assertEqual(rc, 0, out)
+        time.sleep(0.5)
+        self.assertEqual(list(self.d["t"].glob("*.pid")), [])
+        self.assertFalse((self.d["stubs"] / "on.calls").exists() and (self.d["stubs"] / "on.calls").read_text() != "")
+        self.b.switch("on", rev=1)
+        rc, out = self.b.run("mibr-wireless.ksh", "boot")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.d["feat"] / "mibr-wireless.enabled").read_text().strip(), "1")
+        self.assertTrue(self.b.pid_alive(self.d["t"] / "mibr-wireless-receiver.pid"), "runtime started by boot")
 
 
 class Pf(Base):
