@@ -20,7 +20,8 @@ class FullRebuildContainerShellTest(unittest.TestCase):
             line.strip() for line in SCRIPT.read_text(encoding="utf-8").splitlines()
             if line.strip().startswith(prefix)
         ]
-        self.assertEqual(len(lines), 4, "all four native build commands must be checked")
+        # four always-built native commands plus the wireless bridge of the optional module
+        self.assertEqual(len(lines), 5, "all five native build commands must be checked")
         for line in lines:
             self.assertTrue(line.startswith(prefix + "-c '"), line)
             self.assertNotIn("bash -lc", line)
