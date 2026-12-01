@@ -82,4 +82,4 @@ esd/wireless-opaque.manifest         external manifest; the opaque files sit nex
 esd/logs/wireless/                   logs
 ```
 
-Every script prepares PATH, remounts the SD read-write, proves it with a write test and logs through the bundled logging helper. Install, uninstall and the stage actions refuse to start without a proven log. Check and status fall back to `/tmp` (labelled not durable) and the emergency stop never depends on the SD. Every script works as the first action after a boot. Runtime commands used (contract with the runtime script): `status`, `stage-a on`, `stage-a2 on`, `off`, `stop`, `collect-logs <dir>`.
+Every script prepares PATH, remounts the SD read-write, proves it with a write test and logs through the bundled logging helper. Install, uninstall and the stage actions refuse to start without a proven log. Check and status fall back to `/tmp` (labelled not durable) and the emergency stop never depends on the SD. Every script works as the first action after a boot. Runtime commands used (contract with the runtime script): `status`, `stage A|A2|off`, `start-bg`, `stop`, `collect-logs <dir>`.

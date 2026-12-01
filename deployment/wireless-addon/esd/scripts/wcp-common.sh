@@ -104,6 +104,22 @@ wcp_need_installer(){
   fi
 }
 
+# wcp_stage_apply NAME: select the stage (runtime: "stage A|A2"). The stage only writes marker and flags;
+# a running receiver/bridge is restarted at once (stop + start-bg), otherwise the new stage is picked up at
+# the next Bluetooth start (btstack wrapper), i.e. after a reboot.
+wcp_stage_apply(){
+  wcp_run "$SHB" "$RT" stage "$1" || return 1
+  _st=$("$SHB" "$RT" status 2>/dev/null)
+  case $_st in
+    *receiver=running*)
+      echo "runtime is running: restarting it for stage $1"
+      wcp_run "$SHB" "$RT" stop || return 1
+      wcp_run "$SHB" "$RT" start-bg || return 1 ;;
+    *) echo "WCP=NOTE stage $1 is effective after the next restart of the unit (Bluetooth start)" ;;
+  esac
+  return 0
+}
+
 # wcp_installer MODE: the add-on installer from the SD with its own SD defaults.
 wcp_installer(){
   MIBR_SD_ROOT=$VOLUME

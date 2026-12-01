@@ -7,6 +7,6 @@ case $0 in */*) _wd=${0%/*} ;; *) _wd=. ;; esac
 wcp_open_log
 # Stage A2: stage A plus the instrument cluster (VC) feed through the existing MIBR pipeline.
 wcp_need_rt
-echo "Stage A2 on (main display + VC): $RT stage-a2 on"
-wcp_run "$SHB" "$RT" stage-a2 on
+echo "Stage A2 on (main display + VC): $RT stage A2"
+wcp_stage_apply A2
 wcp_done $?

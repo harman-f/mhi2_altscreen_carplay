@@ -412,7 +412,7 @@ class TestEsdScripts(unittest.TestCase):
         self.card = self.tmp / "card"
         shutil.copytree(REPO / "deployment/wireless-addon/esd", self.card / "esd")
         self.rt = self.tmp / "rt.ksh"
-        self.rt.write_text('#!/bin/sh\necho "$@" >> "$STUB_LOG"\nexit ${STUB_RC:-0}\n')
+        self.rt.write_text('#!/bin/sh\necho "$@" >> "$STUB_LOG"\n[ "$1" = status ] && echo "$STUB_STATUS"\nexit ${STUB_RC:-0}\n')
         self.log = self.tmp / "rt.log"
         self.persist = self.tmp / "persist"
         self.persist.mkdir()
@@ -436,7 +436,22 @@ class TestEsdScripts(unittest.TestCase):
     def test_stage_actions_call_runtime(self):
         self.assertEqual(self.run_script("stage-a-on").returncode, 0)
         self.assertEqual(self.run_script("stage-a2-on").returncode, 0)
-        self.assertEqual(self.calls(), ["stage-a on", "stage-a2 on"])
+        self.assertEqual(self.calls(), ["stage A", "status", "stage A2", "status"])
+
+    def test_stage_restarts_a_running_runtime(self):
+        r = self.run_script("stage-a2-on", STUB_STATUS="receiver=running pid=5")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(self.calls(), ["stage A2", "status", "stop", "start-bg"])
+
+    def test_stage_notes_effect_after_restart_when_not_running(self):
+        r = self.run_script("stage-a-on", STUB_STATUS="receiver=stopped")
+        self.assertIn("effective after the next restart", r.stdout)
+        self.assertNotIn("start-bg", self.calls())
+
+    def test_emergency_off_uses_stage_off_then_stop(self):
+        r = self.run_script("off")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(self.calls(), ["stage off", "stop"])
 
     def test_stage_requires_installed_runtime(self):
         r = self.run_script("stage-a-on", rt=False)
@@ -463,7 +478,7 @@ class TestEsdScripts(unittest.TestCase):
         r = self.run_script("off", STUB_RC="3")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertEqual(sorted(x.name for x in self.persist.iterdir()), ["keep"])
-        self.assertEqual(self.calls()[0], "off")
+        self.assertEqual(self.calls()[0], "stage off")
 
     def test_installer_actions_need_files_on_the_sd(self):
         for n in ("addon-check", "addon-install", "addon-uninstall"):

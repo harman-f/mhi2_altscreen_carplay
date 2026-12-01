@@ -9,17 +9,25 @@ wcp_open_log
 # half-installed add-on and a broken runtime script, so it falls back to disarming the persistent flags itself.
 RC=0
 if [ -f "$RT" ]; then
-  wcp_run "$SHB" "$RT" off
+  wcp_run "$SHB" "$RT" stage off
   RC=$?
+  # stage off already stops the runtime; the explicit stop makes the restore of the stock rules certain
+  wcp_run "$SHB" "$RT" stop || RC=1
 else
   echo "runtime script not installed: only the persistent flags are checked"
   RC=1
 fi
 if [ "$RC" -ne 0 ]; then
-  echo "runtime off failed or unavailable (rc $RC): disarming the persistent flags directly"
-  wcp_run "$SHB" "$RT" stop
+  echo "runtime stage off/stop failed or unavailable (rc $RC): disarming the persistent flags directly"
+  FEAT=${WCP_FEATURES:-/mnt/app/root/mibr/config/features}
   mount -uw "$PERSIST" >/dev/null 2>&1
-  rm -f "$PERSIST/btwcp_enable" "$PERSIST/wcp_autostart"
+  rm -f "$PERSIST/btwcp_enable" "$PERSIST/wcp_autostart" "$PERSIST/wcp_cp_off" "$PERSIST/wcp_si_off" "$PERSIST/wcp_touch_off" "$PERSIST/wcp_alt_off"
+  if [ -d "$FEAT" ]; then
+    mount -uw /mnt/app >/dev/null 2>&1
+    echo 0 > "$FEAT/mibr-wireless.enabled" 2>/dev/null
+    echo 0 > "$FEAT/mibr-wireless-alt111.enabled" 2>/dev/null
+    mount -ur /mnt/app >/dev/null 2>&1
+  fi
   if [ -e "$PERSIST/btwcp_enable" ] || [ -e "$PERSIST/wcp_autostart" ]; then
     echo "WCP=FAIL cannot remove the persistent enable flags in $PERSIST"
     RC=1
