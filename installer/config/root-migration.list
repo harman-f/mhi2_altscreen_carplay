@@ -90,3 +90,4 @@ mibr-carplay111-bit26.force-on config/features/mibr-carplay111-bit26.force-on pr
 # not_migrated: mibr-kit/disabled | kill switch, carried by the dedicated kill-switch step (E4), never copied as data
 # not_migrated: mibr-rgi | RGI payload directory, reinstalled by the package into bin/; its rgi.on switch is mapped separately
 # not_migrated: mibr/config/cockpit/view-profiles.conf | shared view profile, created at its final path by the broker; no legacy source to copy
+# not_migrated: mibr/config/features/mibr-wireless-alt111.enabled | add-on stage marker, created at its final path by the wireless add-on control script; no legacy source to copy
