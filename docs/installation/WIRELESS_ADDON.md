@@ -22,7 +22,7 @@ ksh installer/mibr-addon-wireless.ksh --status                                  
 
 | Input | Content |
 | --- | --- |
-| `--addon DIR` | Project-owned files `bin/*.ksh`, `bin/mibr-wcp-alt-bridge`, ... with `PACKAGE.sha256` (`sha256  path`, every file listed, none unlisted, no symlink). `bin/mibr-wireless-btstack.ksh` is mandatory. Allowed top-level directories: `bin/`, `lib/`, `config/`. Default `<package parent>/wireless-addon`. |
+| `--addon DIR` | Project-owned files `bin/*.ksh`, `bin/mibr-wcp-alt-bridge`, ... with `PACKAGE.sha256` (`sha256  path`, every file listed, none unlisted, no symlink). `bin/mibr-wireless-btstack.ksh` is mandatory. Allowed top-level directories: `bin/` and `config/`. Default `<package parent>/wireless-addon`. |
 | `--manifest FILE` | External manifest of opaque runtime inputs, delivered next to the files on the SD (not part of this repository). Default `<addon dir>/../wireless-opaque.manifest`. |
 
 Manifest row (whitespace separated, `#` comments allowed):
@@ -31,13 +31,14 @@ Manifest row (whitespace separated, `#` comments allowed):
 target  size  sha256  mode  source
 ```
 
-`target` is `bin/<name>`, `lib/<name>` or `opaque/<name>` below the add-on root, or exactly `ota/libbtwcp.so`. Anything else is rejected. `source` is relative to the manifest directory. Size and SHA-256 of every file are verified before the first write; an unknown target, a missing or a changed file ends the run with exit 4 and no write. The repository contains only the format and dummy fixtures (`tests/installer/test_addon_wireless.py`).
+`target` is `carplaymaps/<name>` with one of the eight fixed names (executables `wireless-receiver-exec`, `wireless-video-exec`, `wcp_video_stock`, `wcp_video_tap`, `wcp_receiver` at mode 755; libraries `libomonob-wireless-maps.so`, `libv75-transport.so`, `libv75-wireless-video-tap.so` at mode 644), or exactly `ota/libbtwcp.so`. Anything else is rejected. `source` is relative to the manifest directory. Size and SHA-256 of every file are verified before the first write; an unknown target, a missing or a changed file ends the run with exit 4 and no write. The repository contains only the format and dummy fixtures (`tests/installer/test_addon_wireless.py`).
 
 ## What `--apply` writes
 
 | Target | Rule |
 | --- | --- |
-| `/mnt/app/root/mibr/addons/wireless/{bin,lib,opaque,...}` | add-on files and opaque inputs, tmp + chmod + mv + read-back. An existing file is replaced only if it is recorded in the add-on receipt and still has the recorded bytes; anything else is a BLOCK. |
+| `/mnt/app/root/mibr/addons/wireless/{bin,config}` | the add-on's own files, tmp + chmod + mv + read-back. An existing file is replaced only if it is recorded in the add-on receipt and still has the recorded bytes; anything else is a BLOCK. |
+| `/mnt/app/carplaymaps/<fixed names>` | opaque runtime inputs at the fixed paths that the third-party launchers check. If the directory already holds any file that is not in the add-on receipt it is a foreign pre-installation: BLOCK, nothing is overwritten. The directory is created by the add-on only if absent (receipt `carplaymaps_created=1`) and removed on uninstall only then, and only when empty. |
 | `/mnt/ota/libbtwcp.so` | the only file below `/mnt/ota`. A file there that this add-on did not write (even with identical bytes) is a BLOCK. |
 | `/mnt/system/etc/eso/production/connectivity.json` | the only stock-file edit: the btstack exec value `"/eso/bin/apps/btstack"` becomes `"/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless-btstack.ksh"`. The transform needs exactly one such value in an exec entry; zero or several matches are a BLOCK and the file stays untouched. The result hash is computed in advance. |
 | `/mnt/app/root/mibr/version/addon-wireless.{receipt,files}`, `version/ownership/<connectivity>.owned` | receipts (state `pending` first, `complete` last) and an ownership receipt in the base installer's format. |
@@ -47,7 +48,7 @@ Order: SD backup, receipt (pending), files, `/mnt/ota`, `connectivity.json` last
 
 ## `--uninstall`
 
-Needs the same SD (backup) when `connectivity.json` carries the add-on entry. Plan first (a BLOCK writes nothing): the current bytes of `connectivity.json` must equal what the add-on wrote, or already be the original. Then: stop the runtime (`mibr-wireless.ksh stop`, bounded wait; the runtime's `stop` is expected to reload the stock packet-filter rules), restore the original `connectivity.json` bytes from the SD, remove `/mnt/ota/libbtwcp.so` (only with the installed bytes), the add-on tree, the runtime flags `btwcp_enable btwcp_off btwcp_present_target wcp_autostart wcp_cp_stage wcp_cp_off wcp_si_off wcp_touch_off wcp_alt_off wcp_pfwatch_off wcp_hs_off` under `/mnt/persist`, the directory `/mnt/persist/wcp` (only if it did not exist before the install) and the receipts. SD backups stay.
+Needs the same SD (backup) when `connectivity.json` carries the add-on entry. Plan first (a BLOCK writes nothing): the current bytes of `connectivity.json` must equal what the add-on wrote, or already be the original. Then: stop the runtime (`mibr-wireless.ksh stop`, bounded wait; the runtime's `stop` is expected to reload the stock packet-filter rules), restore the original `connectivity.json` bytes from the SD, remove `/mnt/ota/libbtwcp.so` (only with the installed bytes), the `/mnt/app/carplaymaps` files and (if the add-on created it) the directory, the add-on tree, the runtime flags `btwcp_enable btwcp_off btwcp_present_target wcp_autostart wcp_cp_stage wcp_cp_off wcp_si_off wcp_touch_off wcp_alt_off wcp_pfwatch_off wcp_hs_off` under `/mnt/persist`, the directory `/mnt/persist/wcp` (only if it did not exist before the install) and the receipts. SD backups stay.
 
 **Order with the base package:** uninstall the add-on before uninstalling the base package. The base uninstaller does not know the add-on's `connectivity.json` entry.
 

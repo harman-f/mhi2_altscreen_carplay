@@ -19,9 +19,9 @@ WRAP = "/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless-btstack.ksh"
 CJ_PATCHED = CJ_STOCK.replace(b'"/eso/bin/apps/btstack"', ('"%s"' % WRAP).encode())
 STUB_RT = b'#!/bin/sh\necho "$@" >> "$MIBR_TEST_STOPLOG"\n'
 OPAQUE = {
-    "bin/wcp_receiver": (b"dummy-receiver-bytes\n", "755"),
-    "lib/libdummy-tap.so": (b"dummy-tap-bytes\n", "755"),
-    "opaque/dummy.dat": (b"dummy-data\n", "644"),
+    "carplaymaps/wcp_receiver": (b"dummy-receiver-bytes\n", "755"),
+    "carplaymaps/libv75-transport.so": (b"dummy-tap-bytes\n", "644"),
+    "carplaymaps/wcp_video_tap": (b"dummy-data\n", "755"),
     "ota/libbtwcp.so": (b"dummy-btwcp-bytes\n", "644"),
 }
 
@@ -92,7 +92,7 @@ class AddonBase(tmi.Base):
 
     def run_inst(self, *args, env=None, script="mibr-install.ksh"):
         return subprocess.run([self.shell, p(self.pkg / "installer" / script), *args], env=self.env(env),
-                              capture_output=True, text=True, timeout=120)
+                              capture_output=True, text=True, timeout=300)
 
     def addon(self, *args, env=None):
         a = list(args) or ["--check"]
@@ -149,11 +149,14 @@ class TestAddon(AddonBase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("MIBR_WCP_ADDON=OK", r.stdout)
         a = self.aroot
+        c = self.app / "carplaymaps"
+        self.assertTrue(os.access(c / "wcp_receiver", os.X_OK))
+        self.assertEqual((c / "libv75-transport.so").read_bytes(), b"dummy-tap-bytes\n")
+        self.assertEqual((c / "wcp_video_tap").read_bytes(), b"dummy-data\n")
+        self.assertFalse((a / "opaque").exists())
+        self.assertIn("carplaymaps_created=1", (self.new / "version/addon-wireless.receipt").read_text())
         self.assertEqual((a / "bin/mibr-wireless-btstack.ksh").read_bytes(), self.ad.joinpath("bin/mibr-wireless-btstack.ksh").read_bytes())
         self.assertEqual((a / "bin/mibr-wcp-alt-bridge").read_bytes(), b"dummy-bridge\n")
-        self.assertTrue(os.access(a / "bin/wcp_receiver", os.X_OK))
-        self.assertEqual((a / "lib/libdummy-tap.so").read_bytes(), b"dummy-tap-bytes\n")
-        self.assertEqual((a / "opaque/dummy.dat").read_bytes(), b"dummy-data\n")
         self.assertEqual((self.ota / "libbtwcp.so").read_bytes(), b"dummy-btwcp-bytes\n")
         self.assertEqual(sorted(x.name for x in self.ota.iterdir()), ["libbtwcp.so"])
         self.assertEqual(self.cj.read_bytes(), CJ_PATCHED)
@@ -189,14 +192,14 @@ class TestAddon(AddonBase):
     def test_tampered_opaque_aborts_without_write(self):
         self.base_install()
         before, sd = self.unit_tree(), self.sdtree()
-        self.card.joinpath("opaque-src/bin_wcp_receiver").write_bytes(b"tampered-receiver\n")
+        self.card.joinpath("opaque-src/carplaymaps_wcp_receiver").write_bytes(b"tampered-receiver\n")
         r = self.addon("--apply")
         self.assertEqual(r.returncode, 4, r.stdout)
         self.assertIn("OPAQUE_", r.stdout)
         self.assertEqual((before, sd), (self.unit_tree(), self.sdtree()))
         # same size, other bytes -> sha mismatch; missing file; unknown target
-        self.card.joinpath("opaque-src/bin_wcp_receiver").write_bytes(b"dummy-receiver-bytes\n")
-        self.card.joinpath("opaque-src/lib_libdummy-tap.so").unlink()
+        self.card.joinpath("opaque-src/carplaymaps_wcp_receiver").write_bytes(b"dummy-receiver-bytes\n")
+        self.card.joinpath("opaque-src/carplaymaps_libv75-transport.so").unlink()
         r = self.addon("--apply")
         self.assertEqual(r.returncode, 4)
         self.assertIn("OPAQUE_MISSING", r.stdout)
@@ -244,6 +247,23 @@ class TestAddon(AddonBase):
         # an identical file that the add-on did not write is foreign as well
         self.wr(self.ota / "libbtwcp.so", OPAQUE["ota/libbtwcp.so"][0])
         self.assertEqual(self.addon("--apply").returncode, 10)
+
+    def test_foreign_carplaymaps_dir_blocks_and_is_kept(self):
+        self.base_install()
+        self.wr(self.app / "carplaymaps/other-tool", b"foreign\n")
+        before, sd = self.unit_tree(), self.sdtree()
+        r = self.addon("--apply")
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertIn("foreign file in /mnt/app/carplaymaps", r.stdout)
+        self.assertEqual((before, sd), (self.unit_tree(), self.sdtree()))
+
+    def test_preexisting_empty_carplaymaps_dir_survives_uninstall(self):
+        self.base_install()
+        (self.app / "carplaymaps").mkdir()
+        self.assertEqual(self.addon("--apply").returncode, 0)
+        self.assertIn("carplaymaps_created=0\n", (self.new / "version/addon-wireless.receipt").read_text())
+        self.assertEqual(self.addon("--uninstall").returncode, 0)
+        self.assertEqual(list((self.app / "carplaymaps").iterdir()), [])
 
     def test_low_space_blocks(self):
         self.base_install()
@@ -366,11 +386,11 @@ class TestAddon(AddonBase):
         self.base_install()
         self.assertEqual(self.addon("--apply").returncode, 0)
         self.build_addon(ours={"bin/mibr-wcp-alt-bridge": b"dummy-bridge-v2\n"},
-                         opaque={k: v for k, v in OPAQUE.items() if k != "opaque/dummy.dat"})
+                         opaque={k: v for k, v in OPAQUE.items() if k != "carplaymaps/wcp_video_tap"})
         r = self.addon("--apply")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual((self.aroot / "bin/mibr-wcp-alt-bridge").read_bytes(), b"dummy-bridge-v2\n")
-        self.assertFalse((self.aroot / "opaque/dummy.dat").exists())
+        self.assertFalse((self.app / "carplaymaps/wcp_video_tap").exists())
         self.assertEqual(self.cj.read_bytes(), CJ_PATCHED)
         self.assertEqual(self.addon("--uninstall").returncode, 0)
         self.assertEqual(self.cj.read_bytes(), CJ_STOCK)

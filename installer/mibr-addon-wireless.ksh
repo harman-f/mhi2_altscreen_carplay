@@ -18,13 +18,17 @@
 #                    Default: <package parent>/wireless-addon.
 #   --manifest FILE  externally supplied opaque runtime inputs, one row per file:
 #                        target  size  sha256  mode  source
-#                    target = bin/<name> | lib/<name> | opaque/<name> (below the add-on root) or exactly
-#                    ota/libbtwcp.so. source is relative to the manifest's directory. Every file is checked
+#                    target = carplaymaps/<name> (wireless-receiver-exec, wireless-video-exec, wcp_video_stock,
+#                    wcp_video_tap, wcp_receiver at mode 755; libomonob-wireless-maps.so, libv75-transport.so,
+#                    libv75-wireless-video-tap.so at 644) or exactly ota/libbtwcp.so. source is relative to the manifest's directory. Every file is checked
 #                    against size and sha256 before the first write; an unknown target, a missing or
 #                    changed file ends the run without writing. Default: <addon dir>/../wireless-opaque.manifest.
 #
 # Write targets (all hash-verified, tmp + chmod + mv + read-back)
-#   /mnt/app/root/mibr/addons/wireless/{bin,lib,opaque,...}    add-on files
+#   /mnt/app/root/mibr/addons/wireless/{bin,config}            add-on files (own scripts and bridge)
+#   /mnt/app/carplaymaps/<8 fixed names>                       opaque runtime inputs at their fixed paths; a directory
+#                                                              holding files not in the receipt = BLOCK; the directory
+#                                                              is created/removed only if the add-on created it
 #   /mnt/ota/libbtwcp.so                                       only this one file; a foreign file there = BLOCK
 #   /mnt/system/etc/eso/production/connectivity.json           ONLY stock-file edit: the btstack exec entry
 #                                                              "/eso/bin/apps/btstack" -> add-on wrapper.
@@ -83,6 +87,8 @@ RTCTL_L=$LAD/bin/mibr-wireless.ksh
 CJ_L=/mnt/system/etc/eso/production/connectivity.json
 CJ=$SYSTEM/etc/eso/production/connectivity.json
 OTA_L=/mnt/ota/libbtwcp.so
+CPM_L=/mnt/app/carplaymaps
+CPM=$APP/carplaymaps
 STOCK_EXEC='"/eso/bin/apps/btstack"'
 WANT_PROFILE=skoda-mu1440-p4526
 VERS=$NEW/version
@@ -324,7 +330,15 @@ read_manifest(){
     case $_z in ''|*[!0-9]*) say "MANIFEST_MALFORMED size of $_t"; _bad=1; continue ;; esac
     case $_m in [0-7][0-7][0-7]) ;; *) say "MANIFEST_MALFORMED mode of $_t"; _bad=1; continue ;; esac
     case $_t in
-      bin/*|lib/*|opaque/*) _lt=$LAD/$_t ;;
+      carplaymaps/*)
+        _nm=${_t#carplaymaps/}
+        case $_nm in
+          wireless-receiver-exec|wireless-video-exec|wcp_video_stock|wcp_video_tap|wcp_receiver) _wm=755 ;;
+          libomonob-wireless-maps.so|libv75-transport.so|libv75-wireless-video-tap.so) _wm=644 ;;
+          *) say "MANIFEST_UNKNOWN_TARGET $_t"; _bad=1; continue ;;
+        esac
+        if [ "$_m" != "$_wm" ]; then say "MANIFEST_MALFORMED mode of $_t (must be $_wm)"; _bad=1; continue; fi
+        _lt=$CPM_L/$_nm ;;
       ota/libbtwcp.so) _lt=$OTA_L ;;
       *) say "MANIFEST_UNKNOWN_TARGET $_t"; _bad=1; continue ;;
     esac
@@ -457,9 +471,8 @@ plan_apply(){
   while read -r _h _p; do
     case $_p in
       bin/*) _m=755 ;;
-      lib/*) _m=755 ;;
-      config/*|conf/*) _m=644 ;;
-      *) block "add-on file outside bin/, lib/, config/: $_p"; continue ;;
+      config/*) _m=644 ;;
+      *) block "add-on file outside bin/ and config/: $_p"; continue ;;
     esac
     echo "$_h $_m $LAD/$_p $ADDON/$_p ours" >> "$W/rows"
   done < "$W/add.sums"
@@ -468,6 +481,20 @@ plan_apply(){
   plan_backup_root
   plan_connectivity
   plan_space
+  # /mnt/app/carplaymaps: a directory with files this add-on did not write is a foreign pre-installation
+  if [ -e "$CPM" ] || [ -L "$CPM" ]; then
+    if [ -L "$CPM" ] || [ ! -d "$CPM" ]; then block "$CPM_L is not a plain directory"
+    else
+      for _e in "$CPM"/* "$CPM"/.[!.]*; do
+        [ -e "$_e" ] || [ -L "$_e" ] || continue
+        rf_find "$CPM_L/${_e##*/}" || block "foreign file in $CPM_L: ${_e##*/} (existing pre-installation, nothing is overwritten)"
+      done
+    fi
+  fi
+  if [ -f "$RC" ] && [ -n "$(rc_get carplaymaps_created)" ]; then CPM_CREATED=$(rc_get carplaymaps_created)
+  elif [ -e "$CPM" ]; then CPM_CREATED=0
+  else CPM_CREATED=1
+  fi
   # obsolete files of an earlier add-on version
   : > "$W/obsolete"
   if [ -f "$RF" ]; then
@@ -520,6 +547,7 @@ write_rc(){ # $1 = state
     echo "connectivity_mode=${CJ_MODE:-644}"
     echo "connectivity_backup=${CJ_BK:--}"
     echo "persist_wcp_preexisting=$PER_WCP_PRE"
+    echo "carplaymaps_created=$CPM_CREATED"
     echo "wrapper=$WRAP_L"
   } > "$W/rc.new"
   put "$W/rc.new" "$RC" "$(sha_of "$W/rc.new")" 644 || die 30 "cannot write add-on receipt"
@@ -713,6 +741,10 @@ un_apply(){
       [ "$(sha_of "$_r")" = "$_s" ] || warn "$_t was modified: removed anyway (add-on owned)"
       rm -f "$_r" || die 30 "cannot remove $_t"
     done < "$RF"
+  fi
+  if [ "$(rc_get carplaymaps_created)" = 1 ] && [ -d "$CPM" ] && [ ! -L "$CPM" ]; then
+    prune_empty "$CPM"
+    [ -d "$CPM" ] && warn "$CPM_L was created by the add-on but still holds other files: kept"
   fi
   # the add-on tree is owned entirely by the add-on (runtime scratch files included)
   if [ -d "$AD" ] && [ ! -L "$AD" ]; then
