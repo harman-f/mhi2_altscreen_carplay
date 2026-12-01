@@ -1,11 +1,18 @@
 #!/bin/ksh
-# mibr-wireless.ksh start | start-bg | stop | status | stage A|A2|off | selftest | collect-logs <dir>
+# mibr-wireless.ksh on | off | status | start | start-bg | stop | selftest | collect-logs <dir>
+#                   (stage A|A2|off: aliases kept for older callers)
 # Control script of the optional wireless CarPlay add-on. Default OFF: without the feature marker
 # nothing runs and nothing is changed (stock behaviour).
-#   Stage A   main display: Bluetooth interposer in btstack (see mibr-wireless-btstack.ksh) + receiver
-#             + video process; Omonob-style flags cp/si/touch/alt are OFF.
-#   Stage A2  as A plus the cluster stream: alt flag removed, receiver feeds 127.0.0.1:9997, the bridge
-#             mibr-wcp-alt-bridge forwards it into the existing type-111 pipeline.
+#   on   marker mibr-wireless.enabled=1, btwcp_enable set, the Omonob-style flags wcp_cp_off / wcp_si_off
+#        removed (wcp_touch_off too when touch=1), wcp_cp_stage=2 (the video process switches the display itself). With
+#        alt111=1 (default, config/wireless.conf) the cluster stream is part of it: wcp_alt_off removed,
+#        marker mibr-wireless-alt111.enabled=1, the receiver feeds 127.0.0.1:9997 and the bridge
+#        mibr-wcp-alt-bridge forwards it into the existing type-111 pipeline. With alt111=0 wcp_alt_off is set.
+#        config/hmi-jars.list (read by the lsd.sh block at HMI start) is generated from the jars that are
+#        present; the touch jar replaces the OEM touch class for the whole screen and is listed only with touch=1
+#        (default 0: wcp_touch_off stays set), the steering-wheel zoom jar only with cluster_keys=1.
+#   off  everything back: markers 0, flags removed, runtime stopped, jar list removed.
+# Effective after the next unit restart (btstack and the HMI read their inputs at boot).
 # Only processes that this script started (own pid files) are ever signalled. All paths are fixed on the
 # unit and can be overridden for host tests only through WCP_* variables.
 ROOT=${WCP_ADDON_ROOT:-/mnt/app/root/mibr/addons/wireless}
@@ -31,6 +38,8 @@ KILLWAIT=${WCP_KILLWAIT:-6}
 SELF=$BIN/mibr-wireless.ksh
 CONF=$ROOT/config/wireless.conf
 RECENV=$ROOT/config/receiver.env
+JARLIST=$ROOT/config/hmi-jars.list
+JARDIR=$CPM/jars
 
 LOCK=$T/mibr-wireless.lock
 STOPREQ=$T/mibr-wireless.stopreq
@@ -46,12 +55,18 @@ BRIDGE_NAME=mibr-wcp-alt-bridge
 
 # Omonob runtime flags below $PERSIST that only this script sets or removes.
 FLAGS_ALWAYS_OFF="wcp_cp_off wcp_si_off wcp_touch_off"
+FLAGS_NEVER_SET="wcp_cp_off wcp_si_off"
+# HMI jars in lsd.sh order: touch, phone, SI, CP; the steering-wheel zoom jar only with cluster_keys=1.
+TOUCH_JAR=MIBR-WcpTouch-MU1440.jar
+HMI_JARS="MIBR-OmonobPhone-MU1440.jar CarPlayWireless-SI.jar CarPlayWireless-CP.jar"
+KEYS_JAR=CarPlayClusterControls-MU1440.jar
 VLD=$ROOT/lib:/mnt/app/root/lib-target:/eso/lib:/mnt/app/usr/lib:/mnt/app/armle/lib:/mnt/app/armle/lib/dll:/mnt/app/armle/usr/lib:/lib:/usr/lib
 
 # defaults, overridable by config/wireless.conf (digits only)
 WCP_WIDTH=1264; WCP_HEIGHT=640; WCP_WIDTH_MM=210; WCP_HEIGHT_MM=106
 WCP_ALT_W=1010; WCP_ALT_H=376; WCP_FPS=30; WCP_VIDEO_FPS=30
 UAP_WAIT=300
+ALT111=1; CLUSTER_KEYS=0; TOUCH=0
 
 say(){ echo "$1"; }
 note(){ echo "$1" >> "$LOGF" 2>/dev/null; }
@@ -75,6 +90,9 @@ load_conf(){
             WCP_FPS) WCP_FPS=$v ;;
             WCP_VIDEO_FPS) WCP_VIDEO_FPS=$v ;;
             UAP_WAIT) UAP_WAIT=$v ;;
+            alt111) ALT111=$v ;;
+            cluster_keys) CLUSTER_KEYS=$v ;;
+            touch) TOUCH=$v ;;
             *) note "conf: ignored unknown key $k" ;;
         esac
     done < "$CONF"
@@ -99,18 +117,22 @@ put_flag(){ [ -e "$PERSIST/$1" ] || { echo 1 > "$PERSIST/$1" 2>/dev/null; }; [ -
 del_flag(){ rm -f "$PERSIST/$1" 2>/dev/null; [ ! -e "$PERSIST/$1" ]; }
 put_marker(){ echo "$2" > "$1.tmp" 2>/dev/null && mv -f "$1.tmp" "$1" 2>/dev/null; }
 
-# stage -> flags (rc 0 when everything is in the wanted state)
+put_flagval(){ [ "$(rdval "$PERSIST/$1")" = "$2" ] || { echo "$2" > "$PERSIST/$1" 2>/dev/null; }; [ "$(rdval "$PERSIST/$1")" = "$2" ]; }
+
+# stage -> flags (rc 0 when everything is in the wanted state). A and A2 are the two shapes of "on".
 flags_for(){
     _rc=0
     case "$1" in
         A|A2)
             put_flag btwcp_enable || _rc=1
             del_flag btwcp_off || _rc=1
-            for _f in $FLAGS_ALWAYS_OFF; do put_flag "$_f" || _rc=1; done
+            for _f in $FLAGS_NEVER_SET; do del_flag "$_f" || _rc=1; done
+            if [ "$TOUCH" = 1 ]; then del_flag wcp_touch_off || _rc=1; else put_flag wcp_touch_off || _rc=1; fi
+            put_flagval wcp_cp_stage 2 || _rc=1
             if [ "$1" = A2 ]; then del_flag wcp_alt_off || _rc=1; else put_flag wcp_alt_off || _rc=1; fi ;;
         off)
             del_flag btwcp_enable || _rc=1
-            for _f in $FLAGS_ALWAYS_OFF wcp_alt_off; do del_flag "$_f" || _rc=1; done ;;
+            for _f in $FLAGS_ALWAYS_OFF wcp_alt_off wcp_cp_stage; do del_flag "$_f" || _rc=1; done ;;
     esac
     return $_rc
 }
@@ -118,7 +140,9 @@ flags_ok(){
     case "$1" in
         A|A2)
             [ -e "$PERSIST/btwcp_enable" ] && [ ! -e "$PERSIST/btwcp_off" ] || return 1
-            for _f in $FLAGS_ALWAYS_OFF; do [ -e "$PERSIST/$_f" ] || return 1; done
+            for _f in $FLAGS_NEVER_SET; do [ ! -e "$PERSIST/$_f" ] || return 1; done
+            if [ "$TOUCH" = 1 ]; then [ ! -e "$PERSIST/wcp_touch_off" ] || return 1; else [ -e "$PERSIST/wcp_touch_off" ] || return 1; fi
+            [ "$(rdval "$PERSIST/wcp_cp_stage")" = 2 ] || return 1
             if [ "$1" = A2 ]; then [ ! -e "$PERSIST/wcp_alt_off" ] || return 1; else [ -e "$PERSIST/wcp_alt_off" ] || return 1; fi ;;
     esac
     return 0
@@ -126,6 +150,23 @@ flags_ok(){
 cur_stage(){
     if ! marker_on "$M_A"; then echo off; return; fi
     if marker_on "$M_A2"; then echo A2; else echo A; fi
+}
+
+# gen_jar_list: config/hmi-jars.list = the HMI jars that are present, in load order (one path per line).
+JARS_N=0
+gen_jar_list(){
+    _jl=$JARLIST.tmp
+    mkdir -p "$ROOT/config" 2>/dev/null
+    { echo "# generated by mibr-wireless.ksh on, do not edit"; } > "$_jl" 2>/dev/null || return 1
+    JARS_N=0
+    _all=$HMI_JARS
+    [ "$TOUCH" = 1 ] && _all="$TOUCH_JAR $_all"
+    [ "$CLUSTER_KEYS" = 1 ] && _all="$_all $KEYS_JAR"
+    for _j in $_all; do
+        if [ -s "$JARDIR/$_j" ]; then echo "$JARDIR/$_j" >> "$_jl"; JARS_N=$((JARS_N+1)); else note "jar $_j not installed: not listed"; fi
+    done
+    mv -f "$_jl" "$JARLIST" 2>/dev/null || { rm -f "$_jl"; return 1; }
+    return 0
 }
 
 # ---- process helpers ----
@@ -283,7 +324,8 @@ stop_runtime(){
     say "WIRELESS=STOPPED"
 }
 
-do_stage(){
+# do_set A|A2|off: write markers, flags and the jar list; "on" is A2 (alt111=1) or A (alt111=0).
+do_set(){
     case "$1" in A|A2|off) ;; *) say "STAGE=USAGE"; return 2 ;; esac
     [ -d "$FEAT" ] || { say "STAGE=NO_FEATURE_DIR"; return 1; }
     if [ "$1" = off ]; then stop_runtime >/dev/null; fi
@@ -297,18 +339,54 @@ do_stage(){
         off) put_marker "$M_A2" 0 && put_marker "$M_A" 0 || rc=1 ;;
     esac
     flags_for "$1" || rc=1
+    if [ "$1" = off ]; then rm -f "$JARLIST" 2>/dev/null; else gen_jar_list || rc=1; fi
     wr_end
     [ "$rc" -eq 0 ] && [ "$(cur_stage)" = "$1" ] && flags_ok "$1" || { say "STAGE=FAILED"; return 1; }
     note "STAGE $was -> $1"
     say "STAGE=$1"
-    if [ "$1" != off ] && alive "$P_RECV" "$RECV_NAME"; then say "NOTE=runtime running: stop and start-bg to apply"; fi
-    if [ "$1" != off ]; then say "NOTE=btstack picks the add-on up at its next start (reboot or ConnectionManager restart)"; fi
     return 0
+}
+
+do_on(){
+    load_conf
+    _st=A2; [ "$ALT111" = 1 ] || _st=A
+    do_set "$_st" || return $?
+    say "WIRELESS=ON touch=$TOUCH alt111=$ALT111 cluster_keys=$CLUSTER_KEYS jars=$JARS_N"
+    if [ "$JARS_N" -eq 0 ]; then say "NOTE=no HMI jars installed: touch/phone/SI/CP integration not loaded"; fi
+    if alive "$P_RECV" "$RECV_NAME"; then say "NOTE=runtime running: stop and start-bg to apply"; fi
+    say "NOTE=effective after the next unit restart (btstack and the HMI read their inputs at boot)"
+    return 0
+}
+
+do_off(){
+    do_set off || return $?
+    say "WIRELESS=OFF"
+    return 0
+}
+
+# stage A|A2|off: aliases of older callers
+do_stage(){
+    case "$1" in
+        A|A2) load_conf; do_set "$1" || return $?
+              say "NOTE=effective after the next unit restart (btstack and the HMI read their inputs at boot)"
+              return 0 ;;
+        off) do_off; return $? ;;
+        *) say "STAGE=USAGE"; return 2 ;;
+    esac
 }
 
 do_status(){
     load_conf
-    echo "stage=$(cur_stage)"
+    if marker_on "$M_A"; then echo "wireless=on stage=$(cur_stage)"; else echo "wireless=off stage=off"; fi
+    echo "config touch=$TOUCH alt111=$ALT111 cluster_keys=$CLUSTER_KEYS"
+    if [ -r "$JARLIST" ]; then
+        while IFS= read -r _jl || [ -n "$_jl" ]; do
+            case "$_jl" in ""|"#"*) continue ;; esac
+            if [ -r "$_jl" ]; then echo "hmi-jar=${_jl##*/} present"; else echo "hmi-jar=${_jl##*/} MISSING"; fi
+        done < "$JARLIST"
+    else
+        echo "hmi-jars=none (list absent)"
+    fi
     echo "marker=$(rdval "$M_A") alt111=$(rdval "$M_A2")"
     for _x in "receiver:$P_RECV:$RECV_NAME" "video:$P_VIDEO:$VIDEO_NAME" "bridge:$P_BRIDGE:$BRIDGE_NAME" "chansync:$P_CHAN:" "pfwatch:$P_PFW:"; do
         _l=${_x%%:*}; _r=${_x#*:}; _pf=${_r%%:*}; _nm=${_r#*:}
@@ -335,8 +413,11 @@ do_selftest(){
     for _f in wcp_receiver wcp_video_stock libomonob-wireless-maps.so libv75-transport.so wireless-receiver-exec wireless-video-exec; do
         if [ -s "$CPM/$_f" ]; then ok "carplaymaps $_f"; else bad "carplaymaps $_f missing"; fi
     done
+    for _f in $TOUCH_JAR $HMI_JARS $KEYS_JAR; do
+        if [ -s "$JARDIR/$_f" ]; then ok "hmi jar $_f"; else echo "info hmi jar $_f not installed (optional)"; fi
+    done
     if [ -s "$OTA/libbtwcp.so" ]; then ok "libbtwcp.so"; else bad "libbtwcp.so missing"; fi
-    if [ -x "$BRIDGE" ]; then ok "bridge"; else echo "warn bridge missing (needed for stage A2 only)"; fi
+    if [ -x "$BRIDGE" ]; then ok "bridge"; else echo "warn bridge missing (needed when alt111=1)"; fi
     if [ -r "$ROOT/config/stock-btstack.expect" ]; then ok "stock-btstack.expect"; else bad "stock-btstack.expect missing"; fi
     _h=; for _c in "$ROOT/bin/sha256sum" "$MIBR_ROOT/bin/sha256sum"; do [ -x "$_c" ] && { _h=$_c; break; }; done
     MAN=$ROOT/config/opaque.sha256
@@ -388,8 +469,10 @@ case "$1" in
         say "WIRELESS=START_BG"; exit 0 ;;
     stop) stop_runtime; exit 0 ;;
     status) do_status; exit 0 ;;
+    on) do_on; exit $? ;;
+    off) do_off; exit $? ;;
     stage) do_stage "$2"; exit $? ;;
     selftest) do_selftest; exit $? ;;
     collect-logs) do_collect "$2"; exit $? ;;
-    *) echo "usage: mibr-wireless.ksh start|start-bg|stop|status|stage A|A2|off|selftest|collect-logs <dir>"; exit 2 ;;
+    *) echo "usage: mibr-wireless.ksh on|off|status|start|start-bg|stop|selftest|collect-logs <dir>"; exit 2 ;;
 esac

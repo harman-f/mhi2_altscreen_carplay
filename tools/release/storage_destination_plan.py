@@ -220,7 +220,7 @@ mibr-parity-statistics-enabled|DEFER_MIGRATION|config/features/parity-statistics
 mibr-parity-status-enabled|DEFER_MIGRATION|config/features/parity-status.conf|parity_drive_status.sh|value boolean, absent means ON; native reader too
 mibr-rgi/rgi.on|DEFER_MIGRATION|config/features/rgi.conf|menu/broker (to be added)|no writer in source; two native readers in different processes
 mibr/config/cockpit/view-profiles.conf|KEEP_TECHNICALLY_REQUIRED|-|broker (mibr_durable_switch.c profile_set)|already at its A3 location; the broker is the only writer (CAS, stage+rename, .lastgood)
-mibr/config/features/mibr-wireless-alt111.enabled|KEEP_TECHNICALLY_REQUIRED|-|mibr-wireless.ksh (stage A, A2, off)|already at its A3 location; the wireless add-on control script is the only writer and the btstack wrapper the reader
+mibr/config/features/mibr-wireless-alt111.enabled|KEEP_TECHNICALLY_REQUIRED|-|mibr-wireless.ksh (on, off)|already at its A3 location; the wireless add-on control script is the only writer and the btstack wrapper the reader
 mibr-cpvc.enabled|DEFER_MIGRATION|config/features/cpvc.conf|cpvc_config.sh enable/disable|read by the boot.ksh hook of the generated lsd.sh block; migrate only with hook regeneration, together with the parity-drive marker it writes
 mibr-kit/disabled|KEEP_TECHNICALLY_REQUIRED|-|boot-guard.ksh (auto) or operator|kill switch read by the lsd.sh block, boot.ksh, boot-guard.ksh, mm-ipod-rgi and mibr-watch; a rename orphans an installed switch
 mibr-rgi|EXCLUDE_NONCONFIG|-|installer payload|directory of installed RGI binaries and the enable file; follows the payload layout

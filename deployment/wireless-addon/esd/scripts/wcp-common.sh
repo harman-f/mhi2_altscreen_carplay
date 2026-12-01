@@ -32,12 +32,9 @@ LOGDIR=$ESD/logs/wireless
 LOG=
 LOG_DURABLE=0
 
-# add-on locations (unit side) and SD side
+# add-on location (unit side); installation is not part of the menu
 RT=${WCP_RT:-/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless.ksh}
 PERSIST=${WCP_PERSIST:-/mnt/persist}
-INST=$ESD/mibr-pkg/installer/mibr-addon-wireless.ksh
-ADDON_DIR=$ESD/wireless-addon
-ADDON_MANIFEST=$ESD/wireless-opaque.manifest
 if [ -x /bin/ksh ]; then SHB=/bin/ksh; else SHB=sh; fi
 
 wcp_say(){ echo "$*"; }
@@ -91,40 +88,24 @@ wcp_run(){
 # wcp_need_rt: the runtime script exists only after the add-on was installed.
 wcp_need_rt(){
   if [ ! -f "$RT" ]; then
-    echo "WCP=NOT_INSTALLED the add-on runtime is not installed ($RT); run 'Add-on Install' first"
+    echo "WCP=NOT_INSTALLED the add-on runtime is not installed ($RT); the installation is done over SSH (installer/mibr-addon-wireless.ksh --apply)"
     exit 1
   fi
 }
 
-# wcp_need_installer: the extracted MIBR package and the add-on files must be on this SD.
-wcp_need_installer(){
-  if [ ! -f "$INST" ] || [ ! -d "$ADDON_DIR" ]; then
-    echo "WCP=FAIL add-on installer or files missing on the SD ($INST, $ADDON_DIR)"
-    exit 1
-  fi
-}
-
-# wcp_stage_apply NAME: select the stage (runtime: "stage A|A2"). The stage only writes marker and flags;
-# a running receiver/bridge is restarted at once (stop + start-bg), otherwise the new stage is picked up at
-# the next Bluetooth start (btstack wrapper), i.e. after a reboot.
-wcp_stage_apply(){
-  wcp_run "$SHB" "$RT" stage "$1" || return 1
+# wcp_on_apply: runtime "on" (markers, flags, HMI jar list). A running receiver/bridge is restarted at once
+# (stop + start-bg); the HMI jars and the Bluetooth wrapper are picked up at the next unit restart.
+wcp_on_apply(){
+  wcp_run "$SHB" "$RT" on || return 1
   _st=$("$SHB" "$RT" status 2>/dev/null)
   case $_st in
     *receiver=running*)
-      echo "runtime is running: restarting it for stage $1"
+      echo "runtime is running: restarting it"
       wcp_run "$SHB" "$RT" stop || return 1
       wcp_run "$SHB" "$RT" start-bg || return 1 ;;
-    *) echo "WCP=NOTE stage $1 is effective after the next restart of the unit (Bluetooth start)" ;;
   esac
+  echo "WCP=NOTE wireless is effective after the next restart of the unit (Bluetooth and HMI start)"
   return 0
-}
-
-# wcp_installer MODE: the add-on installer from the SD with its own SD defaults.
-wcp_installer(){
-  MIBR_SD_ROOT=$VOLUME
-  export MIBR_SD_ROOT
-  wcp_run "$SHB" "$INST" "$1" --addon "$ADDON_DIR" --manifest "$ADDON_MANIFEST"
 }
 
 # wcp_done RC: final line and exit code of the menu action.

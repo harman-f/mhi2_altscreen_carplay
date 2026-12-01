@@ -12,9 +12,4 @@ if [ -f "$RT" ]; then
 else
   echo "runtime script not installed ($RT)"
 fi
-if [ -f "$INST" ]; then
-  MIBR_SD_ROOT=$VOLUME
-  export MIBR_SD_ROOT
-  wcp_run "$SHB" "$INST" --status || RC=1
-fi
 wcp_done "$RC"

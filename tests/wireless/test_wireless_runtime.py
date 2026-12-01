@@ -289,30 +289,100 @@ class BtstackWrapper(Base):
 
 
 class Stage(Base):
-    def test_stage_a_a2_off_set_exact_flags(self):
+    ENABLED = ["btwcp_enable", "wcp_cp_stage", "wcp_touch_off"]
+    JARS = ["MIBR-OmonobPhone-MU1440.jar", "CarPlayWireless-SI.jar",
+            "CarPlayWireless-CP.jar", "CarPlayClusterControls-MU1440.jar"]
+    TOUCH = "MIBR-WcpTouch-MU1440.jar"
+
+    def jars(self, names=None):
+        (self.d["cpm"] / "jars").mkdir(exist_ok=True)
+        for n in (self.JARS if names is None else names):
+            (self.d["cpm"] / "jars" / n).write_bytes(b"dummy-jar\n")
+
+    def jar_list(self):
+        t = (self.d["root"] / "config" / "hmi-jars.list").read_text().splitlines()
+        return [x.rsplit("/", 1)[1] for x in t if x and not x.startswith("#")]
+
+    def test_on_sets_full_operation_flags_and_off_restores(self):
         p = self.d["persist"]
         (p / "btwcp_off").write_text("1\n")
-        self.assertIn("STAGE=A", self.b.run("mibr-wireless.ksh", "stage", "A")[1])
-        names = sorted(x.name for x in p.iterdir())
-        self.assertEqual(names, ["btwcp_enable", "wcp_alt_off", "wcp_cp_off", "wcp_si_off", "wcp_touch_off"])
+        for f in ("wcp_cp_off", "wcp_si_off", "wcp_alt_off"):
+            (p / f).write_text("1\n")
+        rc, out = self.b.run("mibr-wireless.ksh", "on")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("WIRELESS=ON touch=0 alt111=1 cluster_keys=0", out)
+        self.assertIn("effective after the next unit restart", out)
+        self.assertEqual(sorted(x.name for x in p.iterdir()), self.ENABLED)
+        self.assertEqual((p / "wcp_cp_stage").read_text().strip(), "2")
         self.assertEqual((self.d["feat"] / "mibr-wireless.enabled").read_text().strip(), "1")
-        self.assertEqual((self.d["feat"] / "mibr-wireless-alt111.enabled").read_text().strip(), "0")
-        self.assertIn("STAGE=A2", self.b.run("mibr-wireless.ksh", "stage", "A2")[1])
-        self.assertEqual(sorted(x.name for x in p.iterdir()), ["btwcp_enable", "wcp_cp_off", "wcp_si_off", "wcp_touch_off"])
         self.assertEqual((self.d["feat"] / "mibr-wireless-alt111.enabled").read_text().strip(), "1")
         (p / "wcp_pfwatch_off").write_text("1\n")  # foreign flag survives
         (p / "wcp").mkdir()
-        self.assertIn("STAGE=off", self.b.run("mibr-wireless.ksh", "stage", "off")[1])
+        rc, out = self.b.run("mibr-wireless.ksh", "off")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("WIRELESS=OFF", out)
         self.assertEqual(sorted(x.name for x in p.iterdir()), ["wcp", "wcp_pfwatch_off"])
         self.assertEqual((self.d["feat"] / "mibr-wireless.enabled").read_text().strip(), "0")
         self.assertEqual((self.d["feat"] / "mibr-wireless-alt111.enabled").read_text().strip(), "0")
+        self.assertFalse((self.d["root"] / "config" / "hmi-jars.list").exists())
         self.assertEqual((self.d["stubs"] / "mounts").read_text(), "")
+
+    def test_alt111_zero_sets_alt_off_and_no_cluster_marker(self):
+        (self.d["root"] / "config" / "wireless.conf").write_text("alt111=0\n")
+        rc, out = self.b.run("mibr-wireless.ksh", "on")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("alt111=0", out)
+        self.assertEqual(sorted(x.name for x in self.d["persist"].iterdir()), sorted(self.ENABLED + ["wcp_alt_off"]))
+        self.assertEqual((self.d["feat"] / "mibr-wireless-alt111.enabled").read_text().strip(), "0")
+        self.assertIn("wireless=on stage=A", self.b.run("mibr-wireless.ksh", "status")[1])
+
+    def test_jar_list_order_cluster_keys_and_missing_jars(self):
+        self.jars(self.JARS + [self.TOUCH])
+        rc, out = self.b.run("mibr-wireless.ksh", "on")
+        self.assertIn("jars=3", out)
+        self.assertEqual(self.jar_list(), self.JARS[:3])  # touch=0: touch jar not listed
+        (self.d["root"] / "config" / "wireless.conf").write_text("cluster_keys=1\ntouch=1\n")
+        self.b.run("mibr-wireless.ksh", "on")
+        self.assertEqual(self.jar_list(), [self.TOUCH] + self.JARS)
+        self.assertNotIn("wcp_touch_off", [x.name for x in self.d["persist"].iterdir()])
+        for line in (self.d["root"] / "config" / "hmi-jars.list").read_text().splitlines():
+            if not line.startswith("#"):
+                self.assertTrue(line.startswith(px(self.d["cpm"]) + "/jars/"), line)
+        (self.d["cpm"] / "jars" / "CarPlayWireless-SI.jar").unlink()
+        rc, out = self.b.run("mibr-wireless.ksh", "on")
+        self.assertIn("jars=4", out)
+        self.assertEqual(self.jar_list(), [j for j in [self.TOUCH] + self.JARS if j != "CarPlayWireless-SI.jar"])
+        st = self.b.run("mibr-wireless.ksh", "status")[1]
+        self.assertIn("hmi-jar=MIBR-WcpTouch-MU1440.jar present", st)
+        self.assertIn("touch=1 alt111=1 cluster_keys=1", st)
+        (self.d["cpm"] / "jars" / self.TOUCH).unlink()
+        self.assertIn("hmi-jar=MIBR-WcpTouch-MU1440.jar MISSING", self.b.run("mibr-wireless.ksh", "status")[1])
+
+    def test_no_jars_installed_gives_empty_list_and_a_note(self):
+        rc, out = self.b.run("mibr-wireless.ksh", "on")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("jars=0", out)
+        self.assertIn("no HMI jars installed", out)
+        self.assertEqual(self.jar_list(), [])
+
+    def test_old_stage_commands_remain_aliases(self):
+        p = self.d["persist"]
+        self.assertIn("STAGE=A", self.b.run("mibr-wireless.ksh", "stage", "A")[1])
+        self.assertEqual(sorted(x.name for x in p.iterdir()), sorted(self.ENABLED + ["wcp_alt_off"]))
+        self.assertEqual((self.d["feat"] / "mibr-wireless-alt111.enabled").read_text().strip(), "0")
+        self.assertIn("STAGE=A2", self.b.run("mibr-wireless.ksh", "stage", "A2")[1])
+        self.assertEqual(sorted(x.name for x in p.iterdir()), self.ENABLED)
+        self.assertEqual((self.d["feat"] / "mibr-wireless-alt111.enabled").read_text().strip(), "1")
+        self.assertIn("STAGE=off", self.b.run("mibr-wireless.ksh", "stage", "off")[1])
+        self.assertEqual(list(p.iterdir()), [])
+        self.assertEqual((self.d["feat"] / "mibr-wireless.enabled").read_text().strip(), "0")
 
     def test_bad_stage_rejected_and_nothing_written(self):
         rc, out = self.b.run("mibr-wireless.ksh", "stage", "B")
         self.assertEqual(rc, 2)
         self.assertEqual(list(self.d["persist"].iterdir()), [])
         self.assertEqual(list(self.d["feat"].iterdir()), [])
+        self.assertEqual(self.b.run("mibr-wireless.ksh", "bogus")[0], 2)
 
 
 class Pf(Base):

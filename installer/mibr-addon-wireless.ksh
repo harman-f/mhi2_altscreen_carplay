@@ -20,7 +20,10 @@
 #                        target  size  sha256  mode  source
 #                    target = carplaymaps/<name> (wireless-receiver-exec, wireless-video-exec, wcp_video_stock,
 #                    wcp_video_tap, wcp_receiver at mode 755; libomonob-wireless-maps.so, libv75-transport.so,
-#                    libv75-wireless-video-tap.so at 644) or exactly ota/libbtwcp.so. source is relative to the manifest's directory. Every file is checked
+#                    libv75-wireless-video-tap.so at 644), carplaymaps/jars/<name> (HMI jars at 644, exactly
+#                    MIBR-WcpTouch-MU1440.jar, CarPlayWireless-SI.jar, CarPlayWireless-CP.jar,
+#                    MIBR-OmonobPhone-MU1440.jar, CarPlayClusterControls-MU1440.jar; all optional) or exactly
+#                    ota/libbtwcp.so. source is relative to the manifest's directory. Every file is checked
 #                    against size and sha256 before the first write; an unknown target, a missing or
 #                    changed file ends the run without writing. Default: <addon dir>/../wireless-opaque.manifest.
 #
@@ -35,11 +38,18 @@
 #                                                              Exactly one match required, else BLOCK. The pre-bytes
 #                                                              go to the SD backup root (never flash); uninstall
 #                                                              restores them after checking the written bytes.
-#   /mnt/app/root/mibr/version/addon-wireless.{receipt,files}, ownership/<connectivity>.owned
-# Order: SD backup -> receipt (pending) -> files -> /mnt/ota -> connectivity.json LAST -> receipt (complete).
+#   /mnt/app/eso/hmi/lsd/lsd.sh                                a second ONLY-stock-file edit: one marked block inserted
+#                                                              directly after the end of the MIBR-RUNTIME block (so before the
+#                                                              J9 start line). Exactly one MIBR-RUNTIME block required, else
+#                                                              BLOCK. The block is gated at run time (feature marker 1, boot
+#                                                              guard not disabling MIBR) and appends the jars listed in
+#                                                              addons/wireless/config/hmi-jars.list to BOOTCLASSPATH; it never
+#                                                              aborts lsd.sh. Pre-bytes go to the SD like connectivity.json.
+#   /mnt/app/root/mibr/version/addon-wireless.{receipt,files}, ownership/<connectivity>.owned, ownership/addon-wireless-lsd.owned
+# Order: SD backup -> receipt (pending) -> files -> /mnt/ota -> connectivity.json -> lsd.sh LAST -> receipt (complete).
 # A run that stops anywhere is continued by repeating --apply or undone by --uninstall.
 #
-# Uninstall: stops the runtime (mibr-wireless.ksh stop, bounded wait), restores connectivity.json first,
+# Uninstall: stops the runtime (mibr-wireless.ksh stop, bounded wait), restores lsd.sh and connectivity.json first,
 #   removes /mnt/ota/libbtwcp.so (only when its bytes are the installed ones), the add-on tree, the runtime flags
 #   under /mnt/persist and the receipts. The SD backups are kept.
 #
@@ -129,7 +139,11 @@ RC=$VERS/addon-wireless.receipt
 RF=$VERS/addon-wireless.files
 OWN=$VERS/ownership
 CJ_OWNF=$OWN/$(own_name "$CJ_L").owned
+LS_OWNF=$OWN/addon-wireless-lsd.owned
+WBEGIN="# MIBR-WIRELESS BEGIN"
+WEND="# MIBR-WIRELESS END"
 FLAGS="btwcp_enable btwcp_off btwcp_present_target wcp_autostart wcp_cp_stage wcp_cp_off wcp_si_off wcp_touch_off wcp_alt_off wcp_pfwatch_off wcp_hs_off"
+MARKERS="mibr-wireless.enabled mibr-wireless-alt111.enabled"
 MNT_OTA=0
 MNT_PER=0
 
@@ -330,6 +344,14 @@ read_manifest(){
     case $_z in ''|*[!0-9]*) say "MANIFEST_MALFORMED size of $_t"; _bad=1; continue ;; esac
     case $_m in [0-7][0-7][0-7]) ;; *) say "MANIFEST_MALFORMED mode of $_t"; _bad=1; continue ;; esac
     case $_t in
+      carplaymaps/jars/*)
+        _nm=${_t#carplaymaps/jars/}
+        case $_nm in
+          MIBR-WcpTouch-MU1440.jar|CarPlayWireless-SI.jar|CarPlayWireless-CP.jar|MIBR-OmonobPhone-MU1440.jar|CarPlayClusterControls-MU1440.jar) _wm=644 ;;
+          *) say "MANIFEST_UNKNOWN_TARGET $_t"; _bad=1; continue ;;
+        esac
+        if [ "$_m" != "$_wm" ]; then say "MANIFEST_MALFORMED mode of $_t (must be $_wm)"; _bad=1; continue; fi
+        _lt=$CPM_L/jars/$_nm ;;
       carplaymaps/*)
         _nm=${_t#carplaymaps/}
         case $_nm in
@@ -434,6 +456,101 @@ plan_connectivity(){
   say "  connectivity.json: btstack exec -> $WRAP_L (pre ${CJ_PRE%"${CJ_PRE#????????????}"}.. post ${CJ_POST%"${CJ_POST#????????????}"}..)"
 }
 
+# The block that is inserted into lsd.sh. It runs inside lsd.sh under the stock shell: plain POSIX syntax,
+# every command that can fail sits in a condition (no set -e effect, no exit), nothing is created.
+mk_wblock(){
+  cat > "$W/wblock" <<'WBLK'
+# Installed by the MIB Runtime wireless add-on installer. Remove with installer/mibr-addon-wireless.ksh --uninstall.
+MIBRW_ON=
+if [ -r /mnt/app/root/mibr/config/features/mibr-wireless.enabled ]; then read MIBRW_ON < /mnt/app/root/mibr/config/features/mibr-wireless.enabled || MIBRW_ON=; fi
+if [ "$MIBRW_ON" = 1 ] && [ "$MIBR_LOAD" = 1 ] && [ -r /mnt/app/root/mibr/addons/wireless/config/hmi-jars.list ]; then
+while IFS= read -r MIBRW_J || [ -n "$MIBRW_J" ]; do
+case "$MIBRW_J" in ""|"#"*) continue ;; esac
+case "$BOOTCLASSPATH" in *"$MIBRW_J"*) continue ;; esac
+if [ -r "$MIBRW_J" ]; then BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:$MIBRW_J"; fi
+done < /mnt/app/root/mibr/addons/wireless/config/hmi-jars.list
+fi
+WBLK
+}
+
+emit_wblock(){
+  out "$WBEGIN"
+  while IFS= read -r _b || [ -n "$_b" ]; do out "$_b"; done < "$W/wblock"
+  out "$WEND"
+}
+
+# lsd_wtransform IN OUT: copy IN to OUT and insert the block directly after the single MIBR-RUNTIME END line.
+# Refuses (rc 2/3) when that line is not unique or the J9 start line comes before it.
+lsd_wtransform(){
+  : > "$2" || return 1
+  _cnt=0; _j9=0
+  while IFS= read -r _ln || [ -n "$_ln" ]; do
+    case $_ln in
+      '$J9 '*) _j9=1 ;;
+    esac
+    out "$_ln" >> "$2"
+    case $_ln in
+      "$END_NEW"*)
+        [ "$_j9" = 0 ] || return 3
+        _cnt=$((_cnt + 1))
+        emit_wblock >> "$2" ;;
+    esac
+  done < "$1"
+  [ "$_cnt" = 1 ] || return 2
+  return 0
+}
+
+# lsd_wremove IN OUT: drop the add-on block, copy everything else verbatim.
+lsd_wremove(){
+  : > "$2" || return 1
+  _skip=0
+  while IFS= read -r _ln || [ -n "$_ln" ]; do
+    if [ "$_skip" = 1 ]; then
+      case $_ln in "$WEND"*) _skip=0 ;; esac
+      continue
+    fi
+    case $_ln in "$WBEGIN"*) _skip=1; continue ;; esac
+    out "$_ln" >> "$2"
+  done < "$1"
+  [ "$_skip" = 0 ]
+}
+
+plan_lsdw(){
+  LS_ACTION=none; LS_PRE=; LS_POST=; LS_MODE=; LS_BK=
+  if [ -L "$LSD" ] || [ ! -f "$LSD" ]; then block "lsd.sh not found at $LLSD"; return 0; fi
+  LS_MODE=$(mode_of "$LSD") || { block "unrecognised file mode at lsd.sh"; return 0; }
+  mk_wblock
+  _cur=$(sha_of "$LSD")
+  if [ -f "$RC" ] && [ -n "$(rc_get lsd_post_sha256)" ] && [ "$(rc_get lsd_post_sha256)" = "$_cur" ] && [ "$_cur" != - ]; then
+    # patched by this add-on: the pre-bytes must still be on the SD; a changed block text is re-derived from them
+    LS_PRE=$(rc_get lsd_pre_sha256); LS_BK=$(rc_get lsd_backup)
+    _bk=$BKBASE/$LS_BK
+    if [ "$(sha_of "$_bk")" != "$LS_PRE" ]; then block "SD backup of the original lsd.sh is missing ($_bk)"; return 0; fi
+    lsd_wtransform "$_bk" "$W/ls.out" || { block "lsd.sh: the backed-up original no longer passes the anchor check"; return 0; }
+    LS_POST=$(sha_of "$W/ls.out")
+    if [ "$LS_POST" = "$_cur" ]; then LS_ACTION=skip; ok "lsd.sh already carries the add-on block"
+    else LS_ACTION=apply; say "  lsd.sh: add-on block text changed, will be replaced from the backed-up original"; fi
+    return 0
+  fi
+  if grep -q "^$WBEGIN" "$LSD" || grep -q "^$WEND" "$LSD"; then
+    block "lsd.sh carries a wireless add-on block that the add-on receipt does not describe: left untouched"; return 0
+  fi
+  lsd_scan "$LSD"
+  [ "$LSD_J9" = 1 ] || { block "found $LSD_J9 J9 start lines in lsd.sh, expected exactly 1"; return 0; }
+  if [ "$LSD_NB" != 1 ] || [ "$LSD_NE" != 1 ]; then
+    block "lsd.sh: expected exactly one MIBR-RUNTIME block (begin $LSD_NB, end $LSD_NE); install the MIBR base package first"; return 0
+  fi
+  lsd_wtransform "$LSD" "$W/ls.out"
+  _trc=$?
+  if [ "$_trc" -ne 0 ]; then block "lsd.sh: block insertion point refused (rc $_trc); lsd.sh left untouched"; return 0; fi
+  lsd_wremove "$W/ls.out" "$W/ls.rt" && [ "$(sha_of "$W/ls.rt")" = "$_cur" ] \
+    || { block "round-trip check of the new lsd.sh failed (foreign content would change)"; return 0; }
+  LS_PRE=$_cur
+  LS_POST=$(sha_of "$W/ls.out")
+  LS_ACTION=apply
+  say "  lsd.sh: add-on block after the MIBR-RUNTIME block (pre ${LS_PRE%"${LS_PRE#????????????}"}.. post ${LS_POST%"${LS_POST#????????????}"}..)"
+}
+
 plan_space(){
   _kb=${MIBR_FREE_KB:-}
   if [ -z "$_kb" ]; then
@@ -480,6 +597,7 @@ plan_apply(){
   plan_files
   plan_backup_root
   plan_connectivity
+  plan_lsdw
   plan_space
   # /mnt/app/carplaymaps: a directory with files this add-on did not write is a foreign pre-installation
   if [ -e "$CPM" ] || [ -L "$CPM" ]; then
@@ -487,6 +605,13 @@ plan_apply(){
     else
       for _e in "$CPM"/* "$CPM"/.[!.]*; do
         [ -e "$_e" ] || [ -L "$_e" ] || continue
+        if [ "${_e##*/}" = jars ] && [ -d "$_e" ] && [ ! -L "$_e" ]; then
+          for _j in "$_e"/* "$_e"/.[!.]*; do
+            [ -e "$_j" ] || [ -L "$_j" ] || continue
+            rf_find "$CPM_L/jars/${_j##*/}" || block "foreign file in $CPM_L/jars: ${_j##*/} (existing pre-installation, nothing is overwritten)"
+          done
+          continue
+        fi
         rf_find "$CPM_L/${_e##*/}" || block "foreign file in $CPM_L: ${_e##*/} (existing pre-installation, nothing is overwritten)"
       done
     fi
@@ -494,6 +619,10 @@ plan_apply(){
   if [ -f "$RC" ] && [ -n "$(rc_get carplaymaps_created)" ]; then CPM_CREATED=$(rc_get carplaymaps_created)
   elif [ -e "$CPM" ]; then CPM_CREATED=0
   else CPM_CREATED=1
+  fi
+  if [ -f "$RC" ] && [ -n "$(rc_get carplaymaps_jars_created)" ]; then JARS_CREATED=$(rc_get carplaymaps_jars_created)
+  elif [ -e "$CPM/jars" ]; then JARS_CREATED=0
+  else JARS_CREATED=1
   fi
   # obsolete files of an earlier add-on version
   : > "$W/obsolete"
@@ -546,6 +675,12 @@ write_rc(){ # $1 = state
     echo "connectivity_post_sha256=${CJ_POST:--}"
     echo "connectivity_mode=${CJ_MODE:-644}"
     echo "connectivity_backup=${CJ_BK:--}"
+    echo "lsd_target=$LLSD"
+    echo "lsd_pre_sha256=${LS_PRE:--}"
+    echo "lsd_post_sha256=${LS_POST:--}"
+    echo "lsd_mode=${LS_MODE:-755}"
+    echo "lsd_backup=${LS_BK:--}"
+    echo "carplaymaps_jars_created=${JARS_CREATED:-0}"
     echo "persist_wcp_preexisting=$PER_WCP_PRE"
     echo "carplaymaps_created=$CPM_CREATED"
     echo "wrapper=$WRAP_L"
@@ -569,6 +704,20 @@ step_backup(){
   elif [ -f "$RC" ]; then
     CJ_BK=$(rc_get connectivity_backup)
   fi
+  LS_BK=
+  if [ "$LS_ACTION" = apply ]; then
+    _pk=${LS_PRE%"${LS_PRE#????????????}"}
+    LS_BK=addon-wireless/lsd-$_pk/lsd.sh
+    if [ "$(sha_of "$BKBASE/$LS_BK")" != "$LS_PRE" ]; then
+      sdput "$LSD" "$BKBASE/$LS_BK" "$LS_PRE" || die 30 "cannot back up lsd.sh to the SD"
+    fi
+    { echo "target=$LLSD"; echo "pre_sha256=$LS_PRE"; echo "post_sha256=$LS_POST"; echo "addon_id=$ADD_ID"; } \
+      | sdput_text "$BKBASE/addon-wireless/lsd-$_pk/MANIFEST" || die 30 "cannot write the SD backup manifest"
+    sync
+    ok "lsd.sh pre-bytes on the SD: $BKBASE/$LS_BK"
+  elif [ -f "$RC" ]; then
+    LS_BK=$(rc_get lsd_backup)
+  fi
 }
 
 step_receipts_pending(){
@@ -588,6 +737,18 @@ step_receipts_pending(){
       echo "stock_backup=backup/$CJ_BK"
       echo "owner=addon-wireless"
     } | put_text "$CJ_OWNF" 644 || die 30 "cannot write ownership receipt for connectivity.json"
+  fi
+  if [ "$LS_ACTION" = apply ]; then
+    {
+      echo "kind=lsd-wireless-block"
+      echo "target=$LLSD"
+      echo "install_id=$ADD_ID"
+      echo "stock_sha256=$LS_PRE"
+      echo "patched_sha256=$LS_POST"
+      echo "mode=$LS_MODE"
+      echo "stock_backup=backup/$LS_BK"
+      echo "owner=addon-wireless"
+    } | put_text "$LS_OWNF" 644 || die 30 "cannot write ownership receipt for lsd.sh"
   fi
   write_rc pending
 }
@@ -622,6 +783,18 @@ step_connectivity(){
   esac
 }
 
+step_lsdw(){
+  say "[lsd.sh]"
+  case $LS_ACTION in
+    skip) ok "already patched" ;;
+    apply)
+      inject before_lsd
+      mnt_rw "$LSD" || die 12 "cannot remount for lsd.sh"
+      put "$W/ls.out" "$LSD" "$LS_POST" "$LS_MODE" || die 30 "cannot write lsd.sh"
+      say "  patched $LLSD" ;;
+  esac
+}
+
 apply_main() {
   load_inputs
   plan_apply
@@ -633,11 +806,12 @@ apply_main() {
   step_receipts_pending; inject after_receipts
   step_payload; inject after_payload
   step_connectivity; inject after_connectivity
+  step_lsdw; inject after_lsd
   write_rc complete
   sync
   say "backup_root=$BKBASE"
-  say "KEEP the SD folder $SDROOT/$SDTOP (unit key $BKKEY): --uninstall needs the connectivity.json backup."
-  say "The add-on is OFF: no feature marker was set. Turn it on explicitly with the runtime script ($RTCTL_L)."
+  say "KEEP the SD folder $SDROOT/$SDTOP (unit key $BKKEY): --uninstall needs the connectivity.json and lsd.sh backups."
+  say "The add-on is OFF: no feature marker was set. Turn it on with the runtime script: $RTCTL_L on (takes effect after the next restart)."
   say "MIBR_WCP_ADDON=OK id=$ADD_ID profile=$PROFILE warnings=$WARNS"
 }
 
@@ -648,7 +822,7 @@ check_main(){
     say "MIBR_WCP_ADDON=CHECK_BLOCKED blocks=$BLOCKS profile=$PROFILE"
     exit 10
   fi
-  say "MIBR_WCP_ADDON=CHECK_OK profile=$PROFILE id=$ADD_ID connectivity=$CJ_ACTION warnings=$WARNS"
+  say "MIBR_WCP_ADDON=CHECK_OK profile=$PROFILE id=$ADD_ID connectivity=$CJ_ACTION lsd=$LS_ACTION warnings=$WARNS"
 }
 
 # ---------------------------------------------------------------- status
@@ -658,6 +832,7 @@ status_main(){
     _o=absent
     [ -e "$OTA/libbtwcp.so" ] && { say "  note: $OTA_L exists but is not owned by this add-on"; }
     if [ -f "$CJ" ] && grep -qF "$WRAP_L" "$CJ"; then say "  DRIFT connectivity.json references the wrapper but no receipt exists"; _drift=$((_drift + 1)); fi
+    if [ -f "$LSD" ] && grep -q "^$WBEGIN" "$LSD"; then say "  DRIFT lsd.sh carries the add-on block but no receipt exists"; _drift=$((_drift + 1)); fi
     say "MIBR_WCP_ADDON=STATUS state=$_o drift=$_drift"
     return 0
   fi
@@ -675,10 +850,16 @@ status_main(){
   elif [ "$_cur" = "$(rc_get connectivity_pre_sha256)" ]; then _cj=stock
   else _cj=changed; _drift=$((_drift + 1)); fi
   say "  connectivity.json: $_cj"
+  _cur=$(sha_of "$LSD")
+  if [ "$(rc_get lsd_post_sha256)" = - ] || [ -z "$(rc_get lsd_post_sha256)" ]; then _ls=none
+  elif [ "$_cur" = "$(rc_get lsd_post_sha256)" ]; then _ls=patched
+  elif [ "$_cur" = "$(rc_get lsd_pre_sha256)" ]; then _ls=stock
+  else _ls=changed; _drift=$((_drift + 1)); fi
+  say "  lsd.sh: $_ls"
   _fl=
   for _f in $FLAGS; do [ -e "$PERSIST/$_f" ] && _fl="$_fl $_f"; done
   say "  runtime flags present:${_fl:- none}"
-  say "MIBR_WCP_ADDON=STATUS state=$_st drift=$_drift connectivity=$_cj"
+  say "MIBR_WCP_ADDON=STATUS state=$_st drift=$_drift connectivity=$_cj lsd=$_ls"
 }
 
 # ---------------------------------------------------------------- uninstall
@@ -712,12 +893,34 @@ un_plan(){
   else
     block "connectivity.json changed after the add-on wrote it (sha256 $_cur); not touched"
   fi
+  UN_LS=none
+  _lpre=$(rc_get lsd_pre_sha256); _lpost=$(rc_get lsd_post_sha256)
+  _lcur=$(sha_of "$LSD")
+  if [ -z "$_lpost" ] || [ "$_lpost" = - ]; then
+    if [ -f "$LSD" ] && grep -q "^$WBEGIN" "$LSD"; then block "lsd.sh carries the add-on block but the receipt records no patch"; fi
+  elif [ "$_lcur" = missing ]; then block "lsd.sh is missing at $LLSD"
+  elif [ "$_lcur" = "$_lpost" ]; then
+    plan_backup_root
+    _lbk=$BKBASE/$(rc_get lsd_backup)
+    if [ "$(sha_of "$_lbk")" != "$_lpre" ]; then block "BACKUP_SD_MISSING: original lsd.sh not found/damaged at $_lbk"; else UN_LS=restore; fi
+  elif [ "$_lcur" = "$_lpre" ]; then
+    ok "lsd.sh already holds the original bytes"
+  else
+    block "lsd.sh changed after the add-on wrote it (sha256 $_lcur); not touched"
+  fi
   if [ ! -f "$RF" ]; then warn "no files receipt: only known paths are removed"; fi
 }
 
 un_apply(){
   stop_runtime
   mnt_rw "$NEW" || die 12 "cannot remount $APP read-write"
+  if [ "$UN_LS" = restore ]; then
+    _lbk=$BKBASE/$(rc_get lsd_backup)
+    mnt_rw "$LSD" || die 12 "cannot remount for lsd.sh"
+    put "$_lbk" "$LSD" "$(rc_get lsd_pre_sha256)" "$(rc_get lsd_mode)" || die 30 "cannot restore lsd.sh"
+    say "  restored $LLSD"
+  fi
+  inject uninstall_after_lsd
   if [ "$UN_CJ" = restore ]; then
     _bk=$BKBASE/$(rc_get connectivity_backup)
     mnt_rw "$CJ" || die 12 "cannot remount $SYSTEM read-write"
@@ -742,6 +945,10 @@ un_apply(){
       rm -f "$_r" || die 30 "cannot remove $_t"
     done < "$RF"
   fi
+  if [ "$(rc_get carplaymaps_jars_created)" = 1 ] && [ -d "$CPM/jars" ] && [ ! -L "$CPM/jars" ]; then
+    prune_empty "$CPM/jars"
+    [ -d "$CPM/jars" ] && warn "$CPM_L/jars was created by the add-on but still holds other files: kept"
+  fi
   if [ "$(rc_get carplaymaps_created)" = 1 ] && [ -d "$CPM" ] && [ ! -L "$CPM" ]; then
     prune_empty "$CPM"
     [ -d "$CPM" ] && warn "$CPM_L was created by the add-on but still holds other files: kept"
@@ -765,7 +972,9 @@ un_apply(){
     rm -rf "$PERSIST/wcp" || die 30 "cannot remove $PERSIST/wcp"
     say "  removed $PERSIST/wcp (created by the add-on runtime)"
   fi
-  rm -f "$CJ_OWNF" "$RF" || die 30 "cannot remove receipts"
+  # the feature markers belong to the add-on: a later reinstall must start OFF
+  for _f in $MARKERS; do rm -f "$NEW/config/features/$_f"; done
+  rm -f "$CJ_OWNF" "$LS_OWNF" "$RF" || die 30 "cannot remove receipts"
   inject uninstall_before_receipt
   rm -f "$RC" || die 30 "cannot remove add-on receipt"
   sync
@@ -780,7 +989,7 @@ uninstall_main(){
   bk_resolve || die 10 "BACKUP_POINTER_BAD: $BKPTR is malformed (nothing was written)"
   un_plan
   if [ "$BLOCKS" -gt 0 ]; then die 10 "$BLOCKS BLOCK(s); nothing was written"; fi
-  if [ "$UN_CJ" = restore ]; then
+  if [ "$UN_CJ" = restore ] || [ "$UN_LS" = restore ]; then
     mnt_sd_rw || die 12 "BACKUP_SD_MISSING: cannot remount $SDROOT"
   fi
   un_apply

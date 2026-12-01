@@ -2,6 +2,7 @@
 # MIBR wireless CarPlay add-on - GEM screen (SD-backed launcher)
 # Place on SD1 as esd/Launcher-sda0.esd (the slot the installed launcher link reads).
 # The screen block can also be merged into an existing launcher file.
+# Installation and removal of the add-on are done over SSH, not from this menu.
 # Every action is an independent script that prepares SD, log and environment itself.
 ################################################################################
 
@@ -17,12 +18,8 @@ script
  label "Wireless Status"
 
 script
- value sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp-stage-a-on.sh"
- label "Stage A on (main display)"
-
-script
- value sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp-stage-a2-on.sh"
- label "Stage A2 on (main display + VC)"
+ value sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp-on.sh"
+ label "Wireless on (effective after restart)"
 
 script
  value sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp-off.sh"
@@ -31,15 +28,3 @@ script
 script
  value sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp-collect-logs.sh"
  label "Collect logs to SD"
-
-script
- value sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp-addon-check.sh"
- label "Add-on Check (read-only)"
-
-script
- value sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp-addon-install.sh"
- label "Add-on Install"
-
-script
- value sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp-addon-uninstall.sh"
- label "Add-on Uninstall"

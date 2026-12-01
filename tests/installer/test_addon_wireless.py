@@ -6,6 +6,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -402,6 +403,268 @@ class TestAddon(AddonBase):
         self.assertIn("state=absent", r.stdout)
 
 
+JARS = ["MIBR-WcpTouch-MU1440.jar", "CarPlayWireless-SI.jar", "CarPlayWireless-CP.jar",
+        "MIBR-OmonobPhone-MU1440.jar", "CarPlayClusterControls-MU1440.jar"]
+
+
+class TestAddonLsd(AddonBase):
+    """lsd.sh block of the add-on: insertion point, idempotence, exact removal, run-time gate."""
+    WB = b"# MIBR-WIRELESS BEGIN"
+    WE = b"# MIBR-WIRELESS END"
+
+    def lsd_installed(self):
+        self.base_install()
+        self.base_lsd = self.lsd()
+        r = self.addon("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return self.lsd()
+
+    def test_single_insertion_point_right_after_the_mibr_block(self):
+        lsd = self.lsd_installed()
+        self.assertEqual(lsd.count(self.WB), 1)
+        self.assertEqual(lsd.count(self.WE), 1)
+        self.assertEqual(lsd.count(b"# MIBR-RUNTIME END"), 1)
+        end = lsd.index(b"# MIBR-RUNTIME END")
+        nxt = lsd[end:].split(b"\n")[1]
+        self.assertEqual(nxt, self.WB)
+        self.assertLess(lsd.index(self.WE), lsd.index(b"$J9 "))
+        i, j = lsd.index(self.WB), lsd.index(self.WE) + len(self.WE) + 1
+        self.assertEqual(lsd[:i] + lsd[j:], self.base_lsd)
+        self.assertEqual(os.stat(self.eso / "hmi/lsd/lsd.sh").st_mode & 0o777, 0o755)
+        rc = (self.new / "version/addon-wireless.receipt").read_text()
+        self.assertIn("lsd_pre_sha256=%s\n" % sh(self.base_lsd), rc)
+        self.assertIn("lsd_post_sha256=%s\n" % sh(lsd), rc)
+        bk = list(self.bkroot.glob("addon-wireless/lsd-*/lsd.sh"))
+        self.assertEqual([b.read_bytes() for b in bk], [self.base_lsd])
+        own = (self.new / "version/ownership/addon-wireless-lsd.owned").read_text()
+        self.assertIn("kind=lsd-wireless-block\n", own)
+        st = self.addon("--status")
+        self.assertIn("lsd=patched", st.stdout)
+        self.assertIn("drift=0", st.stdout)
+
+    def test_idempotent_and_base_reinstall_keeps_the_block(self):
+        lsd = self.lsd_installed()
+        before, sd = self.unit_tree(), self.sdtree()
+        r = self.addon("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("lsd=skip", self.addon("--check").stdout)
+        self.assertEqual((before, sd), (self.unit_tree(), self.sdtree()))
+        self.assertEqual(self.run_inst("--apply").returncode, 0)
+        self.assertEqual(self.lsd(), lsd)
+
+    def test_uninstall_is_byte_identical(self):
+        self.lsd_installed()
+        r = self.addon("--uninstall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.lsd(), self.base_lsd)
+        self.assertEqual(os.stat(self.eso / "hmi/lsd/lsd.sh").st_mode & 0o777, 0o755)
+        self.assertFalse((self.new / "version/ownership/addon-wireless-lsd.owned").exists())
+        self.assertEqual(self.addon("--apply").returncode, 0)
+
+    def test_uninstall_blocks_when_lsd_changed_and_without_backup(self):
+        lsd = self.lsd_installed()
+        self.wr(self.eso / "hmi/lsd/lsd.sh", lsd + b"# someone edited\n", 0o755)
+        before, sd = self.unit_tree(), self.sdtree()
+        r = self.addon("--uninstall")
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertIn("lsd.sh changed after the add-on wrote it", r.stdout)
+        self.assertEqual((before, sd), (self.unit_tree(), self.sdtree()))
+        self.wr(self.eso / "hmi/lsd/lsd.sh", lsd, 0o755)
+        for b in self.bkroot.glob("addon-wireless/lsd-*/lsd.sh"):
+            b.unlink()
+        r = self.addon("--uninstall")
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertIn("BACKUP_SD_MISSING", r.stdout)
+
+    def test_missing_or_duplicate_anchor_blocks_without_writing(self):
+        self.base_install()
+        base = self.lsd()
+        end = b"# MIBR-RUNTIME END\n"
+        cases = ((base.replace(end, b""), "MIBR-RUNTIME block"),
+                 (base.replace(end, end + end), "MIBR-RUNTIME block"),
+                 (base.replace(b"# MIBR-RUNTIME BEGIN", b"# MIBR-RUNTIME BEGIN x\n# MIBR-RUNTIME BEGIN"), "MIBR-RUNTIME block"),
+                 (base.replace(b"$J9 -jar x\n", b"$J9 -jar x\n$J9 -jar y\n"), "J9 start lines"))
+        for data, why in cases:
+            self.wr(self.eso / "hmi/lsd/lsd.sh", data, 0o755)
+            before, sd = self.unit_tree(), self.sdtree()
+            r = self.addon("--apply")
+            self.assertEqual(r.returncode, 10, (why, r.stdout))
+            self.assertIn(why, r.stdout)
+            self.assertEqual((before, sd), (self.unit_tree(), self.sdtree()))
+
+    def test_stock_lsd_without_mibr_block_blocks(self):
+        self.base_install()
+        self.wr(self.eso / "hmi/lsd/lsd.sh", self.lsd().replace(b"# MIBR-RUNTIME", b"# OTHER"), 0o755)
+        r = self.addon("--apply")
+        self.assertEqual(r.returncode, 10, r.stdout)
+
+    def test_foreign_wireless_block_is_not_touched(self):
+        self.base_install()
+        data = self.lsd().replace(b"$J9 ", self.WB + b"\necho x\n" + self.WE + b"\n$J9 ")
+        self.wr(self.eso / "hmi/lsd/lsd.sh", data, 0o755)
+        r = self.addon("--apply")
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertEqual(self.lsd(), data)
+
+    def test_interrupted_before_lsd_continues_and_uninstalls(self):
+        self.base_install()
+        base = self.lsd()
+        r = self.addon("--apply", env={"MIBR_ADDON_FAIL_AT": "before_lsd"})
+        self.assertEqual(r.returncode, 99, r.stdout)
+        self.assertEqual(self.lsd(), base)
+        self.assertEqual(self.addon("--apply").returncode, 0)
+        self.assertIn(self.WB, self.lsd())
+        self.assertEqual(self.addon("--uninstall").returncode, 0)
+        self.assertEqual(self.lsd(), base)
+
+    # ---- run-time gate: execute the inserted block
+    SHELLS = [x for x in (shutil.which(n) for n in ("sh", "bash", "ksh", "mksh", "dash")) if x]
+
+    def block_text(self):
+        lsd = self.lsd_installed().decode()
+        a = lsd.index("# MIBR-WIRELESS BEGIN")
+        b = lsd.index("# MIBR-WIRELESS END") + len("# MIBR-WIRELESS END")
+        return lsd[a:b]
+
+    def run_block(self, shell, root, bcp="/base.jar", mibr_load="1", extra="", flags=""):
+        if not hasattr(self, "_blk"):
+            self._blk = self.block_text()
+        blk = self._blk.replace("/mnt/app/root/mibr", p(root))
+        script = Path(root) / "gate.sh"
+        script.write_text("%s\nBOOTCLASSPATH=%s\nMIBR_LOAD=%s\n%s\n%s\necho \"BCP=$BOOTCLASSPATH\"\necho REACHED\n"
+                          % (flags, bcp, mibr_load, extra, blk), newline="\n")
+        return subprocess.run([shell, p(script)], capture_output=True, text=True, timeout=30)
+
+    def gate_unit(self, marker="1", jars=None, listing=True, trailing_newline=True):
+        root = Path(tempfile.mkdtemp(prefix="wcp-gate-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        (root / "config/features").mkdir(parents=True)
+        (root / "addons/wireless/config").mkdir(parents=True)
+        if marker is not None:
+            (root / "config/features/mibr-wireless.enabled").write_text(marker + "\n", newline="\n")
+        paths = []
+        for n in (jars or []):
+            jp = root / "jars" / n
+            jp.parent.mkdir(exist_ok=True)
+            jp.write_bytes(b"x")
+            paths.append(p(jp))
+        if listing:
+            body = "# generated\n\n" + "\n".join(paths + [p(root / "jars/absent.jar")] + paths[:1]) + ("\n" if trailing_newline else "")
+            (root / "addons/wireless/config/hmi-jars.list").write_text(body, newline="\n")
+        return root, paths
+
+    def test_gate_marker_zero_or_absent_leaves_bootclasspath_alone(self):
+        for marker in ("0", None, ""):
+            root, _ = self.gate_unit(marker=marker, jars=["a.jar"])
+            for sh_ in self.SHELLS:
+                r = self.run_block(sh_, root)
+                self.assertEqual(r.returncode, 0, (sh_, marker, r.stderr))
+                self.assertIn("BCP=/base.jar\n", r.stdout)
+                self.assertIn("REACHED", r.stdout)
+
+    def test_gate_appends_listed_readable_jars_once(self):
+        root, paths = self.gate_unit(jars=["a.jar", "b.jar"])
+        want = "BCP=/base.jar" + "".join(" -Xbootclasspath/p:%s" % x for x in paths) + "\n"
+        for sh_ in self.SHELLS:
+            r = self.run_block(sh_, root)
+            self.assertEqual(r.returncode, 0, (sh_, r.stderr))
+            self.assertIn(want, r.stdout, sh_)  # absent jar skipped, duplicate line not repeated
+
+    def test_gate_boot_guard_disabled_or_missing_list(self):
+        root, paths = self.gate_unit(jars=["a.jar"])
+        for sh_ in self.SHELLS:
+            self.assertIn("BCP=/base.jar\n", self.run_block(sh_, root, mibr_load="0").stdout)
+            self.assertIn("BCP=/base.jar\n", self.run_block(sh_, root, mibr_load="").stdout)
+        root, _ = self.gate_unit(jars=["a.jar"], listing=False)
+        for sh_ in self.SHELLS:
+            r = self.run_block(sh_, root)
+            self.assertEqual((r.returncode, "BCP=/base.jar\n" in r.stdout), (0, True), (sh_, r.stderr))
+
+    def test_gate_last_line_without_newline_and_existing_entry(self):
+        root, paths = self.gate_unit(jars=["a.jar", "b.jar"], trailing_newline=False)
+        for sh_ in self.SHELLS:
+            r = self.run_block(sh_, root)
+            self.assertIn("-Xbootclasspath/p:%s" % paths[1], r.stdout, sh_)
+            r = self.run_block(sh_, root, bcp="/base.jar -Xbootclasspath/p:%s" % paths[0])
+            self.assertEqual(r.stdout.count(paths[0]), 1, (sh_, r.stdout))
+
+    def test_gate_never_aborts_lsd_sh(self):
+        root, _ = self.gate_unit(jars=["a.jar"])
+        (root / "config/features/mibr-wireless.enabled").write_bytes(b"")  # empty marker: read fails
+        for sh_ in self.SHELLS:
+            r = self.run_block(sh_, root, flags="set -e")
+            self.assertEqual(r.returncode, 0, (sh_, r.stderr))
+            self.assertIn("REACHED", r.stdout)
+        root, _ = self.gate_unit(jars=["a.jar"])
+        for sh_ in self.SHELLS:
+            r = self.run_block(sh_, root, flags="set -e")
+            self.assertIn("REACHED", r.stdout, sh_)
+
+
+class TestAddonJars(AddonBase):
+    """Opaque HMI jars below carplaymaps/jars: targets, modes, ownership, removal."""
+
+    def jar_opaque(self, names=JARS, extra=None):
+        o = dict(OPAQUE)
+        for n in names:
+            o["carplaymaps/jars/" + n] = (("dummy-%s\n" % n).encode(), "644")
+        o.update(extra or {})
+        return o
+
+    def test_jars_installed_with_mode_644_and_removed(self):
+        self.base_install()
+        self.build_addon(opaque=self.jar_opaque())
+        before = self.unit_tree()
+        r = self.addon("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for n in JARS:
+            f = self.app / "carplaymaps/jars" / n
+            self.assertEqual(f.read_bytes(), ("dummy-%s\n" % n).encode())
+            self.assertEqual(f.stat().st_mode & 0o777, 0o644)
+        self.assertIn("carplaymaps_jars_created=1", (self.new / "version/addon-wireless.receipt").read_text())
+        self.assertIn("drift=0", self.addon("--status").stdout)
+        self.assertEqual(self.addon("--apply").returncode, 0)
+        r = self.addon("--uninstall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(before, self.unit_tree())
+
+    def test_jars_are_optional_and_partial_sets_work(self):
+        self.base_install()
+        self.build_addon(opaque=self.jar_opaque(names=JARS[:2]))
+        self.assertEqual(self.addon("--apply").returncode, 0)
+        self.assertEqual(sorted(x.name for x in (self.app / "carplaymaps/jars").iterdir()), sorted(JARS[:2]))
+
+    def test_unknown_jar_name_or_wrong_mode_is_rejected(self):
+        self.base_install()
+        for extra in ({"carplaymaps/jars/Evil.jar": (b"x\n", "644")},
+                      {"carplaymaps/jars/sub/CarPlayWireless-SI.jar": (b"x\n", "644")},
+                      {"carplaymaps/jars/CarPlayWireless-SI.jar": (b"x\n", "755")}):
+            self.build_addon(opaque=self.jar_opaque(names=[], extra=extra))
+            before, sd = self.unit_tree(), self.sdtree()
+            r = self.addon("--apply")
+            self.assertEqual(r.returncode, 4, (extra, r.stdout))
+            self.assertRegex(r.stdout, "MANIFEST_(UNKNOWN_TARGET|MALFORMED)")
+            self.assertEqual((before, sd), (self.unit_tree(), self.sdtree()))
+
+    def test_foreign_file_in_jars_dir_blocks(self):
+        self.base_install()
+        self.build_addon(opaque=self.jar_opaque())
+        self.wr(self.app / "carplaymaps/jars/other.jar", b"foreign\n")
+        before, sd = self.unit_tree(), self.sdtree()
+        r = self.addon("--apply")
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertIn("foreign file in /mnt/app/carplaymaps/jars", r.stdout)
+        self.assertEqual((before, sd), (self.unit_tree(), self.sdtree()))
+
+    def test_uninstall_removes_feature_markers(self):
+        self.base_install()
+        self.assertEqual(self.addon("--apply").returncode, 0)
+        for m in ("mibr-wireless.enabled", "mibr-wireless-alt111.enabled"):
+            self.wr(self.new / "config/features" / m, "1\n")
+        self.assertEqual(self.addon("--uninstall").returncode, 0)
+        self.assertFalse(list((self.new / "config/features").glob("*wireless*")))
+
+
 class TestEsdScripts(unittest.TestCase):
     """GEM/ESD entry points: independent first-action behaviour on a fixture SD card."""
 
@@ -433,34 +696,31 @@ class TestEsdScripts(unittest.TestCase):
         self.assertEqual(self.calls(), ["status"])
         self.assertIn("pid", (self.card / "esd/logs/wireless/status.log").read_text())
 
-    def test_stage_actions_call_runtime(self):
-        self.assertEqual(self.run_script("stage-a-on").returncode, 0)
-        self.assertEqual(self.run_script("stage-a2-on").returncode, 0)
-        self.assertEqual(self.calls(), ["stage A", "status", "stage A2", "status"])
-
-    def test_stage_restarts_a_running_runtime(self):
-        r = self.run_script("stage-a2-on", STUB_STATUS="receiver=running pid=5")
-        self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertEqual(self.calls(), ["stage A2", "status", "stop", "start-bg"])
-
-    def test_stage_notes_effect_after_restart_when_not_running(self):
-        r = self.run_script("stage-a-on", STUB_STATUS="receiver=stopped")
+    def test_on_calls_runtime_and_notes_restart(self):
+        r = self.run_script("on", STUB_STATUS="receiver=stopped")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.calls(), ["on", "status"])
         self.assertIn("effective after the next restart", r.stdout)
-        self.assertNotIn("start-bg", self.calls())
 
-    def test_emergency_off_uses_stage_off_then_stop(self):
+    def test_on_restarts_a_running_runtime(self):
+        r = self.run_script("on", STUB_STATUS="receiver=running pid=5")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(self.calls(), ["on", "status", "stop", "start-bg"])
+
+    def test_emergency_off_uses_off_then_stop(self):
         r = self.run_script("off")
         self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertEqual(self.calls(), ["stage off", "stop"])
+        self.assertEqual(self.calls(), ["off", "stop"])
 
-    def test_stage_requires_installed_runtime(self):
-        r = self.run_script("stage-a-on", rt=False)
+    def test_on_requires_installed_runtime(self):
+        r = self.run_script("on", rt=False)
         self.assertEqual(r.returncode, 1)
         self.assertIn("NOT_INSTALLED", r.stdout)
+        self.assertIn("SSH", r.stdout)
 
     def test_mutating_action_refuses_without_writable_log(self):
         (self.card / "esd/logs").write_text("not a directory")
-        r = self.run_script("stage-a-on")
+        r = self.run_script("on")
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("nothing was changed", r.stdout)
         self.assertEqual(self.calls(), [])
@@ -473,18 +733,25 @@ class TestEsdScripts(unittest.TestCase):
 
     def test_emergency_off_works_without_sd_and_with_broken_runtime(self):
         (self.card / "esd/logs").write_text("not a directory")
-        for f in ("btwcp_enable", "wcp_autostart", "keep"):
+        for f in ("btwcp_enable", "wcp_autostart", "wcp_cp_stage", "keep"):
             (self.persist / f).write_text("1\n")
         r = self.run_script("off", STUB_RC="3")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertEqual(sorted(x.name for x in self.persist.iterdir()), ["keep"])
-        self.assertEqual(self.calls()[0], "stage off")
+        self.assertEqual(self.calls()[0], "off")
 
-    def test_installer_actions_need_files_on_the_sd(self):
-        for n in ("addon-check", "addon-install", "addon-uninstall"):
-            r = self.run_script(n)
-            self.assertEqual(r.returncode, 1, (n, r.stdout))
-            self.assertIn("missing on the SD", r.stdout)
+    def test_menu_has_exactly_four_entries_and_no_installer_actions(self):
+        esd = (self.card / "esd/Launcher-sda0.esd").read_text()
+        entries = [l for l in esd.splitlines() if l.startswith(" value sys 1 0x0100")]
+        names = sorted(l.split("scripts/")[1].rstrip('"') for l in entries)
+        self.assertEqual(names, ["wcp-collect-logs.sh", "wcp-off.sh", "wcp-on.sh", "wcp-status.sh"])
+        self.assertEqual(esd.count("\nscript\n"), 4)
+        scripts = sorted(x.name for x in (self.card / "esd/scripts").glob("wcp-*.sh"))
+        self.assertEqual(scripts, ["wcp-collect-logs.sh", "wcp-common.sh", "wcp-off.sh", "wcp-on.sh", "wcp-status.sh"])
+        for name in scripts:
+            text = (self.card / "esd/scripts" / name).read_text()
+            self.assertNotIn("wcp_installer", text)
+            self.assertNotIn("wcp_need_installer", text)
 
     def test_launcher_lists_every_script_and_no_forbidden_names(self):
         esd = (self.card / "esd/Launcher-sda0.esd").read_text()
