@@ -1,0 +1,388 @@
+#!/bin/ksh
+# mibr-wireless.ksh start | start-bg | stop | status | stage A|A2|off | selftest | collect-logs <dir>
+# Control script of the optional wireless CarPlay add-on. Default OFF: without the feature marker
+# nothing runs and nothing is changed (stock behaviour).
+#   Stage A   main display: Bluetooth interposer in btstack (see mibr-wireless-btstack.ksh) + receiver
+#             + video process; Omonob-style flags cp/si/touch/alt are OFF.
+#   Stage A2  as A plus the cluster stream: alt flag removed, receiver feeds 127.0.0.1:9997, the bridge
+#             mibr-wcp-alt-bridge forwards it into the existing type-111 pipeline.
+# Only processes that this script started (own pid files) are ever signalled. All paths are fixed on the
+# unit and can be overridden for host tests only through WCP_* variables.
+ROOT=${WCP_ADDON_ROOT:-/mnt/app/root/mibr/addons/wireless}
+MIBR_ROOT=${MIBR_ROOT:-/mnt/app/root/mibr}
+BIN=${WCP_BIN:-$ROOT/bin}
+OPAQUE=${WCP_OPAQUE:-$ROOT/opaque}
+FEAT=${WCP_FEATURES:-$MIBR_ROOT/config/features}
+M_A=${WCP_MARKER:-$FEAT/mibr-wireless.enabled}
+M_A2=${WCP_MARKER_A2:-$FEAT/mibr-wireless-alt111.enabled}
+PERSIST=${WCP_PERSIST:-/mnt/persist}
+OTA=${WCP_OTA:-/mnt/ota}
+SHM=${WCP_SHM:-/dev/shmem}
+T=${WCP_TMP:-/tmp}
+SHELLX=${WCP_SHELL:-/bin/ksh}
+ON=${WCP_ON:-/bin/on}
+IFCONFIG=${WCP_IFCONFIG:-ifconfig}
+DMDT=${WCP_DMDT:-/mnt/app/eso/bin/apps/dmdt}
+BRIDGE=${WCP_BRIDGE:-$BIN/mibr-wcp-alt-bridge}
+NOMOUNT=${WCP_NOMOUNT:-0}
+SETTLE=${WCP_SETTLE:-1}
+KILLWAIT=${WCP_KILLWAIT:-6}
+SELF=$BIN/mibr-wireless.ksh
+CONF=$ROOT/config/wireless.conf
+RECENV=$ROOT/config/receiver.env
+
+LOCK=$T/mibr-wireless.lock
+STOPREQ=$T/mibr-wireless.stopreq
+LOGF=$T/mibr-wireless.log
+P_VIDEO=$T/mibr-wireless-video.pid
+P_RECV=$T/mibr-wireless-receiver.pid
+P_BRIDGE=$T/mibr-wireless-bridge.pid
+P_CHAN=$T/mibr-wireless-chansync.pid
+P_PFW=$T/mibr-wireless-pfwatch.pid
+RECV_NAME=wcp_receiver
+VIDEO_NAME=wcp_video
+BRIDGE_NAME=mibr-wcp-alt-bridge
+
+# Omonob runtime flags below $PERSIST that only this script sets or removes.
+FLAGS_ALWAYS_OFF="wcp_cp_off wcp_si_off wcp_touch_off"
+VLD=$ROOT/lib:/mnt/app/root/lib-target:/eso/lib:/mnt/app/usr/lib:/mnt/app/armle/lib:/mnt/app/armle/lib/dll:/mnt/app/armle/usr/lib:/lib:/usr/lib
+
+# defaults, overridable by config/wireless.conf (digits only)
+WCP_WIDTH=1264; WCP_HEIGHT=640; WCP_WIDTH_MM=210; WCP_HEIGHT_MM=106
+WCP_ALT_W=1010; WCP_ALT_H=376; WCP_FPS=30; WCP_VIDEO_FPS=30
+UAP_WAIT=300
+
+say(){ echo "$1"; }
+note(){ echo "$1" >> "$LOGF" 2>/dev/null; }
+rdval(){ _v=; [ -r "$1" ] && read _v < "$1"; echo "$_v"; }
+marker_on(){ [ "$(rdval "$1")" = 1 ]; }
+numeric(){ case "$1" in ""|*[!0-9]*) return 1 ;; esac; [ ${#1} -le 5 ]; }
+
+load_conf(){
+    [ -r "$CONF" ] || return 0
+    while IFS= read -r line; do
+        case "$line" in ""|"#"*) continue ;; esac
+        k=${line%%=*}; v=${line#*=}
+        numeric "$v" || { note "conf: ignored $k (not numeric)"; continue; }
+        case "$k" in
+            WCP_WIDTH) WCP_WIDTH=$v ;;
+            WCP_HEIGHT) WCP_HEIGHT=$v ;;
+            WCP_WIDTH_MM) WCP_WIDTH_MM=$v ;;
+            WCP_HEIGHT_MM) WCP_HEIGHT_MM=$v ;;
+            WCP_ALT_W) WCP_ALT_W=$v ;;
+            WCP_ALT_H) WCP_ALT_H=$v ;;
+            WCP_FPS) WCP_FPS=$v ;;
+            WCP_VIDEO_FPS) WCP_VIDEO_FPS=$v ;;
+            UAP_WAIT) UAP_WAIT=$v ;;
+            *) note "conf: ignored unknown key $k" ;;
+        esac
+    done < "$CONF"
+}
+
+# ---- mount handling: remount only when a write test fails, restore only what we changed ----
+CHANGED=
+wtest(){ ( : > "$1/.mibr-wtest.$$" ) 2>/dev/null && { rm -f "$1/.mibr-wtest.$$"; return 0; }; return 1; }
+wr_begin(){
+    wtest "$2" && return 0
+    [ "$NOMOUNT" = 1 ] && return 1
+    mount -uw "$1" 2>/dev/null || return 1
+    wtest "$2" || { mount -ur "$1" 2>/dev/null; return 1; }
+    CHANGED="$CHANGED $1"
+    return 0
+}
+wr_end(){
+    for _m in $CHANGED; do sync; mount -ur "$_m" 2>/dev/null || note "WARN could not restore $_m read-only"; done
+    CHANGED=
+}
+put_flag(){ [ -e "$PERSIST/$1" ] || { echo 1 > "$PERSIST/$1" 2>/dev/null; }; [ -e "$PERSIST/$1" ]; }
+del_flag(){ rm -f "$PERSIST/$1" 2>/dev/null; [ ! -e "$PERSIST/$1" ]; }
+put_marker(){ echo "$2" > "$1.tmp" 2>/dev/null && mv -f "$1.tmp" "$1" 2>/dev/null; }
+
+# stage -> flags (rc 0 when everything is in the wanted state)
+flags_for(){
+    _rc=0
+    case "$1" in
+        A|A2)
+            put_flag btwcp_enable || _rc=1
+            del_flag btwcp_off || _rc=1
+            for _f in $FLAGS_ALWAYS_OFF; do put_flag "$_f" || _rc=1; done
+            if [ "$1" = A2 ]; then del_flag wcp_alt_off || _rc=1; else put_flag wcp_alt_off || _rc=1; fi ;;
+        off)
+            del_flag btwcp_enable || _rc=1
+            for _f in $FLAGS_ALWAYS_OFF wcp_alt_off; do del_flag "$_f" || _rc=1; done ;;
+    esac
+    return $_rc
+}
+flags_ok(){
+    case "$1" in
+        A|A2)
+            [ -e "$PERSIST/btwcp_enable" ] && [ ! -e "$PERSIST/btwcp_off" ] || return 1
+            for _f in $FLAGS_ALWAYS_OFF; do [ -e "$PERSIST/$_f" ] || return 1; done
+            if [ "$1" = A2 ]; then [ ! -e "$PERSIST/wcp_alt_off" ] || return 1; else [ -e "$PERSIST/wcp_alt_off" ] || return 1; fi ;;
+    esac
+    return 0
+}
+cur_stage(){
+    if ! marker_on "$M_A"; then echo off; return; fi
+    if marker_on "$M_A2"; then echo A2; else echo A; fi
+}
+
+# ---- process helpers ----
+pid_of(){ _p=; [ -s "$1" ] && read _p < "$1"; case "$_p" in ""|*[!0-9]*) echo ;; *) echo "$_p" ;; esac; }
+# alive PIDFILE [IMAGE-NAME]: with a name the process table (pidin) must agree when it answers at all.
+alive(){
+    _p=$(pid_of "$1"); [ -n "$_p" ] || return 1
+    kill -0 "$_p" 2>/dev/null || return 1
+    [ -n "$2" ] || return 0
+    _o=$(pidin -p "$_p" 2>/dev/null)
+    [ -z "$_o" ] && return 0
+    case "$_o" in *"$2"*) return 0 ;; esac
+    return 1
+}
+stop_pid(){
+    _p=$(pid_of "$1")
+    if [ -n "$_p" ] && alive "$1" "$2"; then
+        kill "$_p" 2>/dev/null
+        _n=0
+        while [ "$_n" -lt "$KILLWAIT" ] && kill -0 "$_p" 2>/dev/null; do sleep 1; _n=$((_n+1)); done
+        if kill -0 "$_p" 2>/dev/null; then kill -9 "$_p" 2>/dev/null; note "KILL -9 $_p ($1)"; fi
+    fi
+    rm -f "$1" 2>/dev/null
+}
+getlock(){
+    if ( set -C; echo $$ > "$LOCK" ) 2>/dev/null; then return 0; fi
+    _p=$(pid_of "$LOCK")
+    if [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null; then return 1; fi
+    rm -f "$LOCK"
+    ( set -C; echo $$ > "$LOCK" ) 2>/dev/null
+}
+sec(){ sleep "$1"; }
+
+uap0_ready(){
+    _o=$("$IFCONFIG" uap0 2>/dev/null)
+    case "$_o" in *RUNNING*) ;; *) return 1 ;; esac
+    case "$_o" in *"inet 10."*) return 0 ;; esac
+    return 1
+}
+
+load_receiver_env(){
+    [ -r "$RECENV" ] || return 0
+    while IFS= read -r line; do
+        case "$line" in ""|"#"*) continue ;; esac
+        k=${line%%=*}; v=${line#*=}
+        case "$k" in WCP_*|V75_*) ;; *) note "receiver.env: ignored $k"; continue ;; esac
+        case "$k" in *[!A-Za-z0-9_]*) continue ;; esac
+        case "$v" in *[!A-Za-z0-9_./:,=-]*) note "receiver.env: ignored value of $k"; continue ;; esac
+        export "$k=$v"
+    done < "$RECENV"
+}
+
+start_runtime(){
+    marker_on "$M_A" || { say "WIRELESS=DISABLED"; return 0; }
+    getlock || { say "WIRELESS=BUSY"; return 1; }
+    rm -f "$STOPREQ" 2>/dev/null
+    STAGE=$(cur_stage)
+    if alive "$P_RECV" "$RECV_NAME"; then rm -f "$LOCK"; say "WIRELESS=ALREADY_RUNNING"; return 0; fi
+    load_conf
+    for _f in wcp_receiver wcp_video_stock libomonob-wireless-maps.so; do
+        [ -r "$OPAQUE/$_f" ] && [ -s "$OPAQUE/$_f" ] || { rm -f "$LOCK"; say "WIRELESS=MISSING $_f"; note "missing $OPAQUE/$_f"; return 1; }
+    done
+    if [ "$STAGE" = A2 ] && [ ! -x "$BRIDGE" ]; then rm -f "$LOCK"; say "WIRELESS=MISSING mibr-wcp-alt-bridge"; return 1; fi
+    if ! flags_ok "$STAGE"; then
+        note "flags do not match stage $STAGE: re-applying"
+        if wr_begin "$PERSIST" "$PERSIST"; then flags_for "$STAGE"; wr_end; else note "WARN persist not writable"; fi
+    fi
+    note "START stage=$STAGE"
+    rm -f "$SHM/wcp_chan_stable" 2>/dev/null
+    "$SHELLX" "$BIN/mibr-wireless-chansync.ksh" watch </dev/null >>"$LOGF" 2>&1 &
+    # wait for the hotspot (the phone joins it); stop requests abort the wait
+    _n=0
+    while ! uap0_ready; do
+        if [ -e "$STOPREQ" ]; then note "stop requested during wait"; rm -f "$LOCK"; say "WIRELESS=ABORTED"; return 1; fi
+        if [ "$_n" -ge "$UAP_WAIT" ]; then
+            note "uap0 not up after ${UAP_WAIT}s"
+            touch "$T/mibr-wireless-chansync.stop" 2>/dev/null
+            rm -f "$LOCK"; say "WIRELESS=UAP0_TIMEOUT"; return 2
+        fi
+        sec "${WCP_UAP_NAP:-2}"; _n=$((_n+${WCP_UAP_NAP:-2}))
+    done
+    note "uap0 up after ${_n}s"
+    # stage the executables into tmpfs; the receiver is expected to run from there
+    cp -f "$OPAQUE/wcp_receiver" "$SHM/$RECV_NAME" 2>/dev/null && chmod 755 "$SHM/$RECV_NAME" 2>/dev/null
+    cp -f "$OPAQUE/wcp_video_stock" "$SHM/$VIDEO_NAME" 2>/dev/null && chmod 755 "$SHM/$VIDEO_NAME" 2>/dev/null
+    if [ ! -x "$SHM/$RECV_NAME" ] || [ ! -x "$SHM/$VIDEO_NAME" ]; then
+        note "staging into $SHM failed"; rm -f "$LOCK"; say "WIRELESS=STAGE_FAILED"; return 1
+    fi
+    WCP_DATA=${WCP_DATA:-$PERSIST/wcp}
+    export WCP_DATA WCP_WIDTH WCP_HEIGHT WCP_WIDTH_MM WCP_HEIGHT_MM WCP_FPS WCP_VIDEO_FPS
+    # video first (the receiver connects to it), then the optional cluster bridge, then the receiver
+    ( unset LD_PRELOAD
+      export LD_LIBRARY_PATH=$VLD CPMAP_PRIMARY_30FPS=1 WCP_VIDEO_DMDT=1 WCP_VIDEO_RESTORE_CTX=${WCP_VIDEO_RESTORE_CTX:-0}
+      exec "$SHM/$VIDEO_NAME" </dev/null >"$T/mibr-wireless-video.log" 2>&1 ) &
+    echo $! > "$P_VIDEO"
+    sec "$SETTLE"
+    alive "$P_VIDEO" "$VIDEO_NAME" || note "WARN video process not running"
+    if [ "$STAGE" = A2 ]; then
+        ( unset LD_PRELOAD; exec "$BRIDGE" </dev/null >>"$T/mibr-wireless-bridge.log" 2>&1 ) &
+        echo $! > "$P_BRIDGE"
+        sec "$SETTLE"
+        alive "$P_BRIDGE" "$BRIDGE_NAME" || note "WARN bridge not running"
+    fi
+    PRE=$OPAQUE/libomonob-wireless-maps.so
+    if marker_on "$ROOT/config/use-transport" && [ -r "$OPAQUE/libv75-transport.so" ]; then
+        PRE=$OPAQUE/libv75-transport.so:$PRE
+        V75_WCP_TRANSPORT=1; export V75_WCP_TRANSPORT
+    fi
+    ( export LD_PRELOAD=$PRE LD_LIBRARY_PATH=$VLD WCP_LOG_PATH="$T/mibr-wireless-receiver.log"
+      if [ "$STAGE" = A2 ]; then
+          export WCP_ALT_FEED_PORT=9997 WCP_ALT_W WCP_ALT_H
+      fi
+      load_receiver_env
+      exec "$SHM/$RECV_NAME" </dev/null >"$T/mibr-wireless-receiver.out" 2>&1 ) &
+    echo $! > "$P_RECV"
+    sec "$SETTLE"
+    alive "$P_RECV" "$RECV_NAME" || { note "ERROR receiver not running"; say "WIRELESS=RECEIVER_FAILED"; rm -f "$LOCK"; return 1; }
+    "$SHELLX" "$BIN/mibr-wireless-pf.ksh" on >>"$LOGF" 2>&1 || note "WARN pf rules not applied (fail closed); pfwatch will retry"
+    "$SHELLX" "$BIN/mibr-wireless-pfwatch.ksh" </dev/null >>"$LOGF" 2>&1 &
+    rm -f "$LOCK"
+    say "WIRELESS=STARTED stage=$STAGE"
+    return 0
+}
+
+stop_runtime(){
+    note "STOP"
+    # a start still waiting for the hotspot ends first
+    touch "$STOPREQ" 2>/dev/null
+    _lp=$(pid_of "$LOCK")
+    if [ -n "$_lp" ] && [ "$_lp" != "$$" ] && kill -0 "$_lp" 2>/dev/null; then
+        kill "$_lp" 2>/dev/null
+        rm -f "$LOCK"
+    fi
+    touch "$T/mibr-wireless-pfwatch.stop" "$T/mibr-wireless-chansync.stop" 2>/dev/null
+    stop_pid "$P_PFW"
+    "$SHELLX" "$BIN/mibr-wireless-pf.ksh" off >>"$LOGF" 2>&1 || note "WARN pf off failed"
+    _video=0; alive "$P_VIDEO" "$VIDEO_NAME" && _video=1
+    stop_pid "$P_RECV" "$RECV_NAME"
+    stop_pid "$P_BRIDGE" "$BRIDGE_NAME"
+    stop_pid "$P_VIDEO" "$VIDEO_NAME"
+    stop_pid "$P_CHAN"
+    if [ "$_video" = 1 ] && [ -x "$DMDT" ]; then
+        # the video process switched the display context; give it back
+        IPL_CONFIG_DIR=/etc/eso/production LD_LIBRARY_PATH=/mnt/app/eso/lib:/eso/lib:/mnt/app/armle/lib:/armle/lib \
+            "$DMDT" sc 0 "${WCP_VIDEO_RESTORE_CTX:-0}" >>"$LOGF" 2>&1 || note "WARN display restore failed"
+    fi
+    rm -f "$SHM/$RECV_NAME" "$SHM/$VIDEO_NAME" "$SHM/wcp_chan_stable" "$SHM/alt_force_idr" \
+        "$SHM/wcp_alt_active" "$SHM/wcp_touch_fg" "$STOPREQ" "$LOCK" 2>/dev/null
+    say "WIRELESS=STOPPED"
+}
+
+do_stage(){
+    case "$1" in A|A2|off) ;; *) say "STAGE=USAGE"; return 2 ;; esac
+    [ -d "$FEAT" ] || { say "STAGE=NO_FEATURE_DIR"; return 1; }
+    if [ "$1" = off ]; then stop_runtime >/dev/null; fi
+    was=$(cur_stage)
+    wr_begin /mnt/app "$FEAT" || { say "STAGE=FEATURE_DIR_NOT_WRITABLE"; return 1; }
+    wr_begin "$PERSIST" "$PERSIST" || { wr_end; say "STAGE=PERSIST_NOT_WRITABLE"; return 1; }
+    rc=0
+    case "$1" in
+        A) put_marker "$M_A" 1 && put_marker "$M_A2" 0 || rc=1 ;;
+        A2) put_marker "$M_A" 1 && put_marker "$M_A2" 1 || rc=1 ;;
+        off) put_marker "$M_A2" 0 && put_marker "$M_A" 0 || rc=1 ;;
+    esac
+    flags_for "$1" || rc=1
+    wr_end
+    [ "$rc" -eq 0 ] && [ "$(cur_stage)" = "$1" ] && flags_ok "$1" || { say "STAGE=FAILED"; return 1; }
+    note "STAGE $was -> $1"
+    say "STAGE=$1"
+    if [ "$1" != off ] && alive "$P_RECV" "$RECV_NAME"; then say "NOTE=runtime running: stop and start-bg to apply"; fi
+    if [ "$1" != off ]; then say "NOTE=btstack picks the add-on up at its next start (reboot or ConnectionManager restart)"; fi
+    return 0
+}
+
+do_status(){
+    load_conf
+    echo "stage=$(cur_stage)"
+    echo "marker=$(rdval "$M_A") alt111=$(rdval "$M_A2")"
+    for _x in "receiver:$P_RECV:$RECV_NAME" "video:$P_VIDEO:$VIDEO_NAME" "bridge:$P_BRIDGE:$BRIDGE_NAME" "chansync:$P_CHAN:" "pfwatch:$P_PFW:"; do
+        _l=${_x%%:*}; _r=${_x#*:}; _pf=${_r%%:*}; _nm=${_r#*:}
+        if alive "$_pf" "$_nm"; then echo "$_l=running pid=$(pid_of "$_pf")"; else echo "$_l=stopped"; fi
+    done
+    if uap0_ready; then echo "uap0=up"; else echo "uap0=down"; fi
+    "$SHELLX" "$BIN/mibr-wireless-pf.ksh" status
+    for _f in btwcp_enable btwcp_off wcp_cp_off wcp_si_off wcp_touch_off wcp_alt_off; do
+        if [ -e "$PERSIST/$_f" ]; then echo "flag.$_f=1"; else echo "flag.$_f=0"; fi
+    done
+    [ -r "$SHM/wcp_chan_stable" ] && echo "chan_stable=$(rdval "$SHM/wcp_chan_stable")"
+    if [ -r "$OTA/libbtwcp.so" ]; then echo "libbtwcp=present"; else echo "libbtwcp=missing"; fi
+    echo "alt_geometry=${WCP_ALT_W}x${WCP_ALT_H} main_geometry=${WCP_WIDTH}x${WCP_HEIGHT}"
+}
+
+do_selftest(){
+    fail=0
+    ok(){ echo "ok $1"; }
+    bad(){ echo "FAIL $1"; fail=$((fail+1)); }
+    for _c in pidin ifconfig grep wc cp mv rm chmod sleep kill; do
+        if command -v "$_c" >/dev/null 2>&1; then ok "cmd $_c"; else bad "cmd $_c (not found)"; fi
+    done
+    if [ -x "$ON" ]; then ok "cmd on"; else echo "warn on missing: start-bg falls back to a plain background job"; fi
+    for _f in wcp_receiver wcp_video_stock libomonob-wireless-maps.so; do
+        if [ -s "$OPAQUE/$_f" ]; then ok "opaque $_f"; else bad "opaque $_f missing"; fi
+    done
+    if [ -s "$OTA/libbtwcp.so" ]; then ok "libbtwcp.so"; else bad "libbtwcp.so missing"; fi
+    if [ -x "$BRIDGE" ]; then ok "bridge"; else echo "warn bridge missing (needed for stage A2 only)"; fi
+    if [ -r "$ROOT/config/stock-btstack.expect" ]; then ok "stock-btstack.expect"; else bad "stock-btstack.expect missing"; fi
+    _h=; for _c in "$ROOT/bin/sha256sum" "$MIBR_ROOT/bin/sha256sum"; do [ -x "$_c" ] && { _h=$_c; break; }; done
+    MAN=$ROOT/config/opaque.sha256
+    if [ -n "$_h" ] && [ -r "$MAN" ]; then
+        while read -r _hx _nm; do
+            [ -n "$_nm" ] || continue
+            _o=$("$_h" "$OPAQUE/$_nm" 2>/dev/null); _a=${_o%% *}
+            if [ "$_a" = "$_hx" ]; then ok "sha256 $_nm"; else bad "sha256 $_nm"; fi
+        done < "$MAN"
+    else
+        echo "warn sha256 manifest check skipped (helper or opaque.sha256 missing)"
+    fi
+    if "$SHELLX" "$BIN/mibr-wireless-pf.ksh" check >/dev/null 2>&1; then ok "pf rule copy builds and passes the syntax check"; else bad "pf check (see $T/mibr-wireless-pf.log)"; fi
+    if uap0_ready; then ok "uap0 up"; else echo "info uap0 not up (hotspot off?)"; fi
+    if [ "$fail" -eq 0 ]; then echo "SELFTEST=PASS"; return 0; fi
+    echo "SELFTEST=FAIL count=$fail"; return 1
+}
+
+do_collect(){
+    d=$1
+    [ -n "$d" ] || { say "COLLECT=USAGE"; return 2; }
+    wr_begin "$d" "$d" || { say "COLLECT=DESTINATION_NOT_WRITABLE"; return 1; }
+    out=$d/mibr-wireless-logs
+    mkdir "$out" 2>/dev/null
+    [ -d "$out" ] && wtest "$out" || { wr_end; say "COLLECT=DESTINATION_NOT_WRITABLE"; return 1; }
+    for _f in "$T"/mibr-wireless*.log "$T"/mibr-wireless-receiver.out "$SHM"/btwcp*.log "$OTA/present_step.log"; do
+        [ -f "$_f" ] && cp -f "$_f" "$out/" 2>/dev/null
+    done
+    do_status > "$out/status.txt" 2>&1
+    PFC=${WCP_PFCTL:-/mnt/app/armle/sbin/pfctl}; [ -x "$PFC" ] || PFC=pfctl
+    "$PFC" -s rules > "$out/pf-rules.txt" 2>&1
+    "$PFC" -s nat > "$out/pf-nat.txt" 2>&1
+    "$IFCONFIG" uap0 > "$out/ifconfig-uap0.txt" 2>&1
+    # uaputl.cfg holds the hotspot password and is deliberately NOT collected
+    sync
+    wr_end
+    say "COLLECT=OK dir=$out"
+    return 0
+}
+
+case "$1" in
+    start) start_runtime; exit $? ;;
+    start-bg)
+        marker_on "$M_A" || { say "WIRELESS=DISABLED"; exit 0; }
+        if [ -x "$ON" ]; then
+            LD_PRELOAD= "$ON" -d "$SHELLX" "$SELF" start </dev/null >>"$LOGF" 2>&1 && { say "WIRELESS=START_BG"; exit 0; }
+        fi
+        ( LD_PRELOAD= "$SHELLX" "$SELF" start </dev/null >>"$LOGF" 2>&1 & )
+        say "WIRELESS=START_BG"; exit 0 ;;
+    stop) stop_runtime; exit 0 ;;
+    status) do_status; exit 0 ;;
+    stage) do_stage "$2"; exit $? ;;
+    selftest) do_selftest; exit $? ;;
+    collect-logs) do_collect "$2"; exit $? ;;
+    *) echo "usage: mibr-wireless.ksh start|start-bg|stop|status|stage A|A2|off|selftest|collect-logs <dir>"; exit 2 ;;
+esac
