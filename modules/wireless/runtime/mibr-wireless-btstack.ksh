@@ -68,7 +68,7 @@ if [ -r "$CTL" ]; then
     LD_PRELOAD= "$SHELLX" "$CTL" start-bg </dev/null >/dev/null 2>&1 &
 fi
 PRE=$LIB
-TRANSPORT=$ROOT/opaque/libv75-transport.so
+TRANSPORT=${WCP_CARPLAYMAPS:-/mnt/app/carplaymaps}/libv75-transport.so
 # The transport shim is only used when explicitly requested by config/use-transport = 1.
 if [ -r "$ROOT/config/use-transport" ] && [ -r "$TRANSPORT" ]; then
     t=; read t < "$ROOT/config/use-transport"

@@ -12,8 +12,8 @@ repository.
 | --- | --- |
 | `/mnt/app/root/mibr/addons/wireless/bin/` | the scripts below and `mibr-wcp-alt-bridge` |
 | `.../wireless/lib/` | extra libraries (prepended to `LD_LIBRARY_PATH`) |
-| `.../wireless/opaque/` | `wcp_receiver`, `wcp_video_stock`, `libomonob-wireless-maps.so`, `libv75-transport.so` (optional) |
-| `.../wireless/config/` | `stock-btstack.expect`, `opaque.sha256` (optional), `wireless.conf` (optional), `receiver.env` (optional), `use-transport` (optional) |
+| `/mnt/app/carplaymaps/` | vendor inputs placed by the installer: `wireless-receiver-exec`, `wireless-video-exec`, `libomonob-wireless-maps.so`, `libv75-transport.so`, `wcp_video_stock`, `wcp_receiver` (source of the copy to `/dev/shmem`), optional `wcp_video_tap`, `libv75-wireless-video-tap.so` |
+| `.../wireless/config/` | `stock-btstack.expect`, `opaque.sha256` (optional, names relative to `/mnt/app/carplaymaps`), `wireless.conf` (optional), `receiver.env` (optional), `use-transport` (optional) |
 | `/mnt/ota/libbtwcp.so` | Bluetooth interposer, hard path |
 | `/mnt/app/root/mibr/config/features/mibr-wireless.enabled`, `mibr-wireless-alt111.enabled` | stage markers (content `1` = on) |
 
@@ -30,12 +30,14 @@ repository.
 * **off** (default): marker `0`/absent, none of the flags below, nothing running.
 * **A** main display: `mibr-wireless.enabled=1`. The btstack wrapper preloads `libbtwcp.so`
   (`BTWCP_PRESENT=1`) and starts the runtime detached with an empty `LD_PRELOAD`. The runtime waits for
-  `uap0` (up, `inet 10.`; `UAP_WAIT` seconds, default 300), copies receiver and video to `/dev/shmem`,
-  starts the video process (`WCP_VIDEO_DMDT=1`), then the receiver with
-  `LD_PRELOAD=libomonob-wireless-maps.so`, applies the pf rules and starts pfwatch. Bluetooth pairing
+  `uap0` (up, `inet 10.`; `UAP_WAIT` seconds, default 300), copies `wcp_receiver` and `wcp_video` to `/dev/shmem`,
+  runs the vendor launcher `wireless-video-exec` (`WCP_VIDEO_DMDT=1`), then `wireless-receiver-exec`,
+  both with an empty `LD_PRELOAD` (the receiver launcher requires it, then verifies hashes, creates
+  `/ramdisk/.v75-native-*` and sets `V75_*`, the preloads and `WCP_FPS`). The launchers do not call
+  `clearenv`, so our `WCP_*` variables (`WCP_ALT_*`, `WCP_LOG_PATH`, `WCP_DATA`) reach the receiver. Then it applies the pf rules and starts pfwatch. Bluetooth pairing
   and enabling the hotspot stay manual.
 * **A2** adds the cluster stream: `mibr-wireless-alt111.enabled=1`, receiver gets `WCP_ALT_FEED_PORT=9997`
-  and `WCP_ALT_W/H` (default 1010x376), and `mibr-wcp-alt-bridge` is started (before the receiver) and
+  and `WCP_ALT_W/H` (default 1010x376), and `mibr-wcp-alt-bridge --in-port 9997 --out-port 19822 --state-prefix /tmp/mibr-wcp-alt111 --log /tmp/mibr-wcp-alt-bridge.log` is started (before the receiver) and
   forwards the stream into the existing type-111 pipeline. `WCP_ALT_NO_SHOWUI` is deliberately not set.
   No safe area or zoom: the receiver advertises one full-size view area.
 
@@ -61,7 +63,7 @@ modified.
 `config/wireless.conf`: `WCP_WIDTH`, `WCP_HEIGHT`, `WCP_WIDTH_MM`, `WCP_HEIGHT_MM` (defaults
 1264x640, 210x106 mm), `WCP_ALT_W`, `WCP_ALT_H` (1010x376), `WCP_FPS`, `WCP_VIDEO_FPS` (30),
 `UAP_WAIT`. `config/receiver.env`: extra `WCP_*`/`V75_*` variables for the receiver (`KEY=value`).
-`config/use-transport` = `1` adds `libv75-transport.so` to the preloads (off by default).
+`config/use-transport` = `1` adds `libv75-transport.so` to the btstack preload (off by default; the receiver launcher always loads it itself).
 `config/stock-btstack.expect`: `sha256=<hex>` and `size=<bytes>` of the stock btstack the add-on was
 qualified against. With a `sha256sum` helper in `bin/` the hash decides; without one only the size is
 checked (logged `size-only-unverified`).
@@ -90,7 +92,7 @@ collected.
 ## Emergency off
 
 1. `mibr-wireless.ksh stage off` stops everything in reverse order (pfwatch, pf back to stock, receiver,
-   bridge, video, chansync), restores the display context, removes the staged files and clears markers
+   bridge, video, chansync), removes `/ramdisk/.v75-native-*` once no receiver is left, restores the display context, removes the staged files and clears markers
    and flags.
 2. If the control script itself is unusable: set the marker `mibr-wireless.enabled` to `0` (pfwatch and
    chansync end by themselves, the btstack wrapper execs stock at its next start) and reboot.

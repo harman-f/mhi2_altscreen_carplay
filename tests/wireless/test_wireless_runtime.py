@@ -65,13 +65,12 @@ def sh_script(body):
 class Box:
     def __init__(self, tmp):
         self.tmp = tmp
-        d = {n: tmp / n for n in ("root", "persist", "ota", "shm", "t", "etc", "stubs", "out", "sd")}
+        d = {n: tmp / n for n in ("root", "persist", "ota", "shm", "t", "etc", "stubs", "out", "sd", "cpm", "ramdisk")}
         d["feat"] = tmp / "mibr" / "config" / "features"
         d["feat"].mkdir(parents=True)
         for p in d.values():
             p.mkdir(exist_ok=True)
         (d["root"] / "config").mkdir()
-        (d["root"] / "opaque").mkdir()
         self.d = d
         self.write_stubs()
         self.base_env = dict(
@@ -79,7 +78,7 @@ class Box:
             PATH=px(d["stubs"]) + os.pathsep + os.environ["PATH"],
             WCP_ADDON_ROOT=px(d["root"]), WCP_BIN=px(RT), MIBR_ROOT=px(tmp / "mibr"),
             WCP_FEATURES=px(d["feat"]), WCP_PERSIST=px(d["persist"]), WCP_OTA=px(d["ota"]),
-            WCP_SHM=px(d["shm"]), WCP_TMP=px(d["t"]), WCP_PF_ETC=px(d["etc"]),
+            WCP_SHM=px(d["shm"]), WCP_CARPLAYMAPS=px(d["cpm"]), WCP_RAMDISK=px(d["ramdisk"]), WCP_TMP=px(d["t"]), WCP_PF_ETC=px(d["etc"]),
             WCP_PFCTL=px(d["stubs"] / "pfctl"), WCP_IFCONFIG=px(d["stubs"] / "ifconfig"),
             WCP_ON=px(d["stubs"] / "on"), WCP_DMDT=px(d["stubs"] / "dmdt"),
             WCP_SHELL=BASH, WCP_NOMOUNT="1", WCP_SETTLE="0", WCP_UAP_NAP="0", WCP_KILLWAIT="3",
@@ -129,13 +128,15 @@ exit 0
         p.write_text(sh_script(
             '{ echo "LD_PRELOAD=$LD_PRELOAD"; echo "FEED=$WCP_ALT_FEED_PORT"; echo "ALTW=$WCP_ALT_W"; echo "ALTH=$WCP_ALT_H";\n'
             '  echo "DMDT=$WCP_VIDEO_DMDT"; echo "LOGPATH=$WCP_LOG_PATH"; echo "FPS=$WCP_FPS"; echo "W=$WCP_WIDTH";\n'
-            '  echo "LLP=$LD_LIBRARY_PATH"; echo "EXTRA=$V75_TEST"; } > $OUT/%s.env\nexec sleep 60\n' % name))
+            '  echo "LLP=$LD_LIBRARY_PATH"; echo "EXTRA=$V75_TEST"; echo "ARGS=$*"; echo "DATA=$WCP_DATA"; } > $OUT/%s.env\nexec sleep 60\n' % name))
         p.chmod(p.stat().st_mode | stat.S_IEXEC)
 
     def install_opaque(self, bridge=False):
-        o = self.d["root"] / "opaque"
-        self.fake_binary(o / "wcp_receiver", "receiver")
-        self.fake_binary(o / "wcp_video_stock", "video")
+        o = self.d["cpm"]
+        self.fake_binary(o / "wireless-receiver-exec", "receiver")
+        self.fake_binary(o / "wireless-video-exec", "video")
+        (o / "wcp_receiver").write_bytes(b"RECV")
+        (o / "wcp_video_stock").write_bytes(b"VIDEO")
         (o / "libomonob-wireless-maps.so").write_bytes(b"MAPS")
         (o / "libv75-transport.so").write_bytes(b"TRANSPORT")
         (self.d["ota"] / "libbtwcp.so").write_bytes(b"BTWCP")
@@ -276,14 +277,14 @@ class BtstackWrapper(Base):
 
     @needs_preload_host
     def test_transport_shim_only_on_explicit_request(self):
-        (self.d["root"] / "opaque" / "libv75-transport.so").write_bytes(b"T")
+        (self.d["cpm"] / "libv75-transport.so").write_bytes(b"T")
         self.b.run("mibr-wireless-btstack.ksh", env=self.env)
         self.assertNotIn("transport", self.stock()["LD_PRELOAD"])
         (self.d["out"] / "stock.txt").unlink()
         (self.d["root"] / "config" / "use-transport").write_text("1\n")
         self.b.run("mibr-wireless-btstack.ksh", env=self.env)
         s = self.stock()
-        self.assertTrue(s["LD_PRELOAD"].startswith(px(self.d["root"]) + "/opaque/libv75-transport.so:"))
+        self.assertTrue(s["LD_PRELOAD"].startswith(px(self.d["cpm"]) + "/libv75-transport.so:"))
         self.assertEqual(s["TR"], "1")
 
 
@@ -477,12 +478,18 @@ class Control(Base):
             self.assertIn("WIRELESS=STARTED stage=A", out, out)
             r = self.b.env_of("receiver")
             v = self.b.env_of("video")
-            self.assertEqual(r["LD_PRELOAD"], px(self.d["root"]) + "/opaque/libomonob-wireless-maps.so")
+            self.assertEqual(r["LD_PRELOAD"], "")  # the vendor launcher requires an empty preload and sets its own
             self.assertEqual((r["FEED"], r["ALTW"]), ("", ""))  # stage A: no alt feed
             self.assertEqual((v["DMDT"], v["LD_PRELOAD"]), ("1", ""))
             self.assertEqual(r["FPS"], "30")
             self.assertEqual(r["W"], "1264")
             self.assertTrue(r["LOGPATH"].endswith("mibr-wireless-receiver.log"))
+            self.assertEqual(r["DATA"], px(self.d["persist"]) + "/wcp")
+            scope = self.d["ramdisk"] / ".v75-native-0123"
+            scope.mkdir()
+            (scope / "state").write_text("x")
+            keep = self.d["ramdisk"] / "other-file"
+            keep.write_text("x")
             self.assertTrue((self.d["shm"] / "wcp_receiver").exists() and (self.d["shm"] / "wcp_video").exists())
             self.assertFalse((self.d["out"] / "bridge.env").exists())
             self.assertIn("uap0:network", (self.d["stubs"] / "loaded").read_text())
@@ -497,6 +504,7 @@ class Control(Base):
                 self.assertNotEqual(subprocess.run([BASH, "-c", "kill -0 %s" % pid], capture_output=True).returncode, 0, pid)
             self.assertEqual(list(self.d["t"].glob("*.pid")), [])
             self.assertEqual(list(self.d["shm"].iterdir()), [])
+            self.assertEqual([x.name for x in self.d["ramdisk"].iterdir()], ["other-file"])
             self.assertEqual((self.d["stubs"] / "loaded").read_text(), STOCK_MLAN0)  # stock pf back
             self.assertIn("sc 0 0", (self.d["stubs"] / "dmdt.calls").read_text())
             self.assertIsNone(decoy.poll(), "a foreign process must never be signalled")
@@ -511,7 +519,7 @@ class Control(Base):
         self.assertIn("WIRELESS=STARTED stage=A2", out, out)
         r = self.b.env_of("receiver")
         self.assertEqual((r["FEED"], r["ALTW"], r["ALTH"], r["W"], r["EXTRA"]), ("9997", "800", "480", "1264", "yes"))
-        self.b.env_of("bridge")
+        self.assertEqual(self.b.env_of("bridge")["ARGS"], "--in-port 9997 --out-port 19822 --state-prefix %s/mibr-wcp-alt111 --log %s/mibr-wcp-alt-bridge.log" % (px(self.d["t"]), px(self.d["t"])))
         self.assertTrue(self.b.pid_alive(self.d["t"] / "mibr-wireless-bridge.pid"))
         self.assertFalse((self.d["persist"] / "wcp_alt_off").exists())
         self.b.run("mibr-wireless.ksh", "stop")
@@ -526,7 +534,7 @@ class Control(Base):
         self.assertIn("WIRELESS=UAP0_TIMEOUT", out)
         self.assertFalse((self.d["out"] / "receiver.env").exists())
         self.assertEqual([c for c in self.b.calls() if c.startswith("-f ")], [])
-        (self.d["root"] / "opaque" / "wcp_receiver").unlink()
+        (self.d["cpm"] / "wcp_receiver").unlink()
         (self.d["stubs"] / "uap_down").unlink()
         self.assertIn("WIRELESS=MISSING wcp_receiver", self.b.run("mibr-wireless.ksh", "start")[1])
 
@@ -552,7 +560,7 @@ class Control(Base):
         self.assertTrue((c / "status.txt").exists() and (c / "pf-rules.txt").exists() and (c / "mibr-wireless.log").exists())
         for f in c.iterdir():
             self.assertNotIn("topsecret", f.read_text())
-        (self.d["root"] / "opaque" / "wcp_video_stock").unlink()
+        (self.d["cpm"] / "wcp_video_stock").unlink()
         self.assertIn("SELFTEST=FAIL", self.b.run("mibr-wireless.ksh", "selftest")[1])
 
 

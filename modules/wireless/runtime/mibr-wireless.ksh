@@ -11,7 +11,8 @@
 ROOT=${WCP_ADDON_ROOT:-/mnt/app/root/mibr/addons/wireless}
 MIBR_ROOT=${MIBR_ROOT:-/mnt/app/root/mibr}
 BIN=${WCP_BIN:-$ROOT/bin}
-OPAQUE=${WCP_OPAQUE:-$ROOT/opaque}
+CPM=${WCP_CARPLAYMAPS:-/mnt/app/carplaymaps}
+RAMDISK=${WCP_RAMDISK:-/ramdisk}
 FEAT=${WCP_FEATURES:-$MIBR_ROOT/config/features}
 M_A=${WCP_MARKER:-$FEAT/mibr-wireless.enabled}
 M_A2=${WCP_MARKER_A2:-$FEAT/mibr-wireless-alt111.enabled}
@@ -184,8 +185,11 @@ start_runtime(){
     STAGE=$(cur_stage)
     if alive "$P_RECV" "$RECV_NAME"; then rm -f "$LOCK"; say "WIRELESS=ALREADY_RUNNING"; return 0; fi
     load_conf
-    for _f in wcp_receiver wcp_video_stock libomonob-wireless-maps.so; do
-        [ -r "$OPAQUE/$_f" ] && [ -s "$OPAQUE/$_f" ] || { rm -f "$LOCK"; say "WIRELESS=MISSING $_f"; note "missing $OPAQUE/$_f"; return 1; }
+    for _f in wcp_receiver wcp_video_stock libomonob-wireless-maps.so libv75-transport.so wireless-receiver-exec wireless-video-exec; do
+        [ -r "$CPM/$_f" ] && [ -s "$CPM/$_f" ] || { rm -f "$LOCK"; say "WIRELESS=MISSING $_f"; note "missing $CPM/$_f"; return 1; }
+    done
+    for _f in wireless-receiver-exec wireless-video-exec; do
+        [ -x "$CPM/$_f" ] || { rm -f "$LOCK"; say "WIRELESS=MISSING $_f (not executable)"; return 1; }
     done
     if [ "$STAGE" = A2 ] && [ ! -x "$BRIDGE" ]; then rm -f "$LOCK"; say "WIRELESS=MISSING mibr-wcp-alt-bridge"; return 1; fi
     if ! flags_ok "$STAGE"; then
@@ -208,37 +212,34 @@ start_runtime(){
     done
     note "uap0 up after ${_n}s"
     # stage the executables into tmpfs; the receiver is expected to run from there
-    cp -f "$OPAQUE/wcp_receiver" "$SHM/$RECV_NAME" 2>/dev/null && chmod 755 "$SHM/$RECV_NAME" 2>/dev/null
-    cp -f "$OPAQUE/wcp_video_stock" "$SHM/$VIDEO_NAME" 2>/dev/null && chmod 755 "$SHM/$VIDEO_NAME" 2>/dev/null
+    cp -f "$CPM/wcp_receiver" "$SHM/$RECV_NAME" 2>/dev/null && chmod 755 "$SHM/$RECV_NAME" 2>/dev/null
+    cp -f "$CPM/wcp_video_stock" "$SHM/$VIDEO_NAME" 2>/dev/null && chmod 755 "$SHM/$VIDEO_NAME" 2>/dev/null
     if [ ! -x "$SHM/$RECV_NAME" ] || [ ! -x "$SHM/$VIDEO_NAME" ]; then
         note "staging into $SHM failed"; rm -f "$LOCK"; say "WIRELESS=STAGE_FAILED"; return 1
     fi
     WCP_DATA=${WCP_DATA:-$PERSIST/wcp}
     export WCP_DATA WCP_WIDTH WCP_HEIGHT WCP_WIDTH_MM WCP_HEIGHT_MM WCP_FPS WCP_VIDEO_FPS
+    # The vendor launchers verify their inputs, set V75_*/preload variables and exec the real binary; neither
+    # calls clearenv, so the variables exported here reach the receiver and video process.
     # video first (the receiver connects to it), then the optional cluster bridge, then the receiver
     ( unset LD_PRELOAD
       export LD_LIBRARY_PATH=$VLD CPMAP_PRIMARY_30FPS=1 WCP_VIDEO_DMDT=1 WCP_VIDEO_RESTORE_CTX=${WCP_VIDEO_RESTORE_CTX:-0}
-      exec "$SHM/$VIDEO_NAME" </dev/null >"$T/mibr-wireless-video.log" 2>&1 ) &
+      exec "$CPM/wireless-video-exec" </dev/null >"$T/mibr-wireless-video.log" 2>&1 ) &
     echo $! > "$P_VIDEO"
     sec "$SETTLE"
     alive "$P_VIDEO" "$VIDEO_NAME" || note "WARN video process not running"
     if [ "$STAGE" = A2 ]; then
-        ( unset LD_PRELOAD; exec "$BRIDGE" </dev/null >>"$T/mibr-wireless-bridge.log" 2>&1 ) &
+        ( unset LD_PRELOAD; exec "$BRIDGE" --in-port 9997 --out-port 19822 --state-prefix "$T/mibr-wcp-alt111" --log "$T/mibr-wcp-alt-bridge.log" </dev/null >>"$T/mibr-wireless-bridge.log" 2>&1 ) &
         echo $! > "$P_BRIDGE"
         sec "$SETTLE"
         alive "$P_BRIDGE" "$BRIDGE_NAME" || note "WARN bridge not running"
     fi
-    PRE=$OPAQUE/libomonob-wireless-maps.so
-    if marker_on "$ROOT/config/use-transport" && [ -r "$OPAQUE/libv75-transport.so" ]; then
-        PRE=$OPAQUE/libv75-transport.so:$PRE
-        V75_WCP_TRANSPORT=1; export V75_WCP_TRANSPORT
-    fi
-    ( export LD_PRELOAD=$PRE LD_LIBRARY_PATH=$VLD WCP_LOG_PATH="$T/mibr-wireless-receiver.log"
+    ( export LD_PRELOAD= LD_LIBRARY_PATH=$VLD WCP_LOG_PATH="$T/mibr-wireless-receiver.log"
       if [ "$STAGE" = A2 ]; then
           export WCP_ALT_FEED_PORT=9997 WCP_ALT_W WCP_ALT_H
       fi
       load_receiver_env
-      exec "$SHM/$RECV_NAME" </dev/null >"$T/mibr-wireless-receiver.out" 2>&1 ) &
+      exec "$CPM/wireless-receiver-exec" </dev/null >"$T/mibr-wireless-receiver.out" 2>&1 ) &
     echo $! > "$P_RECV"
     sec "$SETTLE"
     alive "$P_RECV" "$RECV_NAME" || { note "ERROR receiver not running"; say "WIRELESS=RECEIVER_FAILED"; rm -f "$LOCK"; return 1; }
@@ -266,6 +267,12 @@ stop_runtime(){
     stop_pid "$P_BRIDGE" "$BRIDGE_NAME"
     stop_pid "$P_VIDEO" "$VIDEO_NAME"
     stop_pid "$P_CHAN"
+    # per-start scope directories of the receiver launcher (only when no receiver is left)
+    if ! alive "$P_RECV" "$RECV_NAME"; then
+        for _d in "$RAMDISK"/.v75-native-*; do
+            [ -d "$_d" ] && [ ! -h "$_d" ] && rm -rf "$_d" 2>/dev/null
+        done
+    fi
     if [ "$_video" = 1 ] && [ -x "$DMDT" ]; then
         # the video process switched the display context; give it back
         IPL_CONFIG_DIR=/etc/eso/production LD_LIBRARY_PATH=/mnt/app/eso/lib:/eso/lib:/mnt/app/armle/lib:/armle/lib \
@@ -325,8 +332,8 @@ do_selftest(){
         if command -v "$_c" >/dev/null 2>&1; then ok "cmd $_c"; else bad "cmd $_c (not found)"; fi
     done
     if [ -x "$ON" ]; then ok "cmd on"; else echo "warn on missing: start-bg falls back to a plain background job"; fi
-    for _f in wcp_receiver wcp_video_stock libomonob-wireless-maps.so; do
-        if [ -s "$OPAQUE/$_f" ]; then ok "opaque $_f"; else bad "opaque $_f missing"; fi
+    for _f in wcp_receiver wcp_video_stock libomonob-wireless-maps.so libv75-transport.so wireless-receiver-exec wireless-video-exec; do
+        if [ -s "$CPM/$_f" ]; then ok "carplaymaps $_f"; else bad "carplaymaps $_f missing"; fi
     done
     if [ -s "$OTA/libbtwcp.so" ]; then ok "libbtwcp.so"; else bad "libbtwcp.so missing"; fi
     if [ -x "$BRIDGE" ]; then ok "bridge"; else echo "warn bridge missing (needed for stage A2 only)"; fi
@@ -336,7 +343,7 @@ do_selftest(){
     if [ -n "$_h" ] && [ -r "$MAN" ]; then
         while read -r _hx _nm; do
             [ -n "$_nm" ] || continue
-            _o=$("$_h" "$OPAQUE/$_nm" 2>/dev/null); _a=${_o%% *}
+            _o=$("$_h" "$CPM/$_nm" 2>/dev/null); _a=${_o%% *}
             if [ "$_a" = "$_hx" ]; then ok "sha256 $_nm"; else bad "sha256 $_nm"; fi
         done < "$MAN"
     else
