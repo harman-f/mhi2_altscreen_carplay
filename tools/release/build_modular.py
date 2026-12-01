@@ -423,8 +423,8 @@ def add_wireless(repo, native, files, prov, binaries, pm, root, inputs):
     cj = inputs["connectivity"]
     vpath = root + "integration/variants.list"
     old, mode = files[vpath]
-    row = "%s %s %s %s %s %s\n" % (wi.CONNECTIVITY, cj["stock_sha256"], cj["patched_sha256"], transform,
-                                  sha(files[transform][0]), cj["mode"])
+    row = "%s %s %s %s %s%s\n" % (wi.CONNECTIVITY, cj["stock_sha256"], cj["patched_sha256"], transform,
+                                 sha(files[transform][0]), " " + cj["mode"] if cj["mode"] else "")
     new = old + (b"" if old.endswith(b"\n") else b"\n") + (
         "# optional wireless module: btstack exec -> module wrapper\n" + row).encode()
     files[vpath] = (new, mode)

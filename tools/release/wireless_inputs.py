@@ -20,13 +20,14 @@ Lock schema 1::
       "module": "wireless",
       "profile": "skoda-mu1440-p4526",
       "files": {"<name>": {"sha256": "<64 hex>", "size": <bytes>}, ...},
-      "connectivity_json": {"stock_sha256": "<64 hex>", "patched_sha256": "<64 hex>", "mode": "644"}
+      "connectivity_json": {"stock_sha256": "<64 hex>", "patched_sha256": "<64 hex>"[, "mode": "644"]}
     }
 
 ``<name>`` is one of the fixed names in OPAQUE below (the table is the public contract: names, unit targets and modes;
 it carries no hashes). ``stock_sha256`` is the measured stock state of the unit's connectivity.json and
 ``patched_sha256`` is what the committed transform (profile integration/connectivity-btstack.awk) makes of it;
-``make-lock`` computes both from a stock copy.
+``make-lock`` computes both from a stock copy. ``mode`` is optional: without it the installer keeps the file mode
+the unit has.
 
 Without the directory the module is simply not built (build_modular logs WIRELESS_MODULE=SKIPPED and the package is
 complete without it). With the directory every problem is a hard error: a half-valid input set never yields a package.
@@ -139,13 +140,13 @@ def load(directory, lock_sha256=None):
         files[name] = data
     cj = lock.get("connectivity_json")
     if (not isinstance(cj, dict) or not _is_hex(cj.get("stock_sha256")) or not _is_hex(cj.get("patched_sha256"))
-            or cj.get("mode", "644") not in ("644", "444", "755")):
+            or cj.get("mode") not in (None, "644", "444", "755")):
         raise WirelessInputError("wireless lock: connectivity_json stock/patched hashes malformed")
     if cj["stock_sha256"] == cj["patched_sha256"]:
         raise WirelessInputError("wireless lock: stock and patched connectivity hashes are equal")
     return {"files": files,
             "connectivity": {"stock_sha256": cj["stock_sha256"], "patched_sha256": cj["patched_sha256"],
-                             "mode": cj.get("mode", "644")},
+                             "mode": cj.get("mode")},
             "lock_sha256": sha(raw)}
 
 
@@ -174,7 +175,7 @@ def make_lock(directory, stock_connectivity, repo=ROOT):
     stock = Path(stock_connectivity).read_bytes()
     patched = run_transform(Path(repo) / "modules/profiles" / PROFILE_ID / CONNECTIVITY_TRANSFORM, stock)
     lock = {"schema": SCHEMA, "module": MODULE, "profile": PROFILE_ID, "files": entries,
-            "connectivity_json": {"stock_sha256": sha(stock), "patched_sha256": sha(patched), "mode": "644"}}
+            "connectivity_json": {"stock_sha256": sha(stock), "patched_sha256": sha(patched)}}
     (d / LOCK_NAME).write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     load(d)  # the freshly written lock must verify
     return lock
