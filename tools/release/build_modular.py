@@ -44,6 +44,7 @@ sys.path.insert(0, str(HERE.parent))
 import source_defaults_inventory as inv  # noqa: E402
 import check_profiles  # noqa: E402
 import generate_profiles_list  # noqa: E402
+import wireless_inputs  # noqa: E402
 
 PREFIX = "MIBR-CarPlay/"
 MODULES = ["carplay", "broker", "menu", "navigation"]
@@ -380,9 +381,63 @@ def select_profiles(repo, wanted):
     return {pid: docs[pid] for pid in sorted(wanted or docs)}
 
 
+def wireless_plan(selected, wireless_dir, lock_sha256):
+    """(inputs or None, optional_modules entry). No input directory or no Skoda profile: the module is skipped."""
+    if wireless_dir is None:
+        return None, {"status": "skipped", "reason": "no private wireless inputs supplied (--wireless-dir)"}
+    if wireless_inputs.PROFILE_ID not in selected:
+        return None, {"status": "skipped", "reason": "profile %s is not part of this package" % wireless_inputs.PROFILE_ID}
+    try:
+        return wireless_inputs.load(wireless_dir, lock_sha256), None
+    except wireless_inputs.WirelessInputError as exc:
+        raise AssembleError("WIRELESS_INPUTS_BLOCKED: %s" % exc) from exc
+
+
+def add_wireless(repo, native, files, prov, binaries, pm, root, inputs):
+    """Wireless module of the Skoda profile: own scripts, bridge, opaque private inputs, payload rows and the
+    connectivity.json variant row. Returns the optional_modules entry."""
+    wi = wireless_inputs
+    rows = []
+    for name in wi.OWN_SCRIPTS:
+        pkg = root + "wireless/bin/" + name
+        read_repo_file(repo, "modules/wireless/runtime/" + name, files, prov, pkg)
+        pm.append((sha(files[pkg][0]), "755", wi.ADDON + "/bin/" + name, pkg))
+    bridge = Path(native) / wi.BRIDGE_NATIVE
+    if not bridge.is_file() or bridge.is_symlink():
+        raise MissingInput(["native output " + wi.BRIDGE_NATIVE + " (wireless bridge)"])
+    data = bridge.read_bytes()
+    pkg = root + "wireless/bin/" + wi.BRIDGE
+    add(files, prov, pkg, data, {"origin": "native", "input": wi.BRIDGE_NATIVE}, 0o755)
+    binaries.append({"path": pkg, "sha256": sha(data), "status": STATUS_BINARY, "native_input": wi.BRIDGE_NATIVE})
+    pm.append((sha(data), "755", wi.ADDON + "/bin/" + wi.BRIDGE, pkg))
+    for name in sorted(inputs["files"]):
+        target, mode, _req = wi.OPAQUE[name]
+        data = inputs["files"][name]
+        pkg = root + "wireless/opaque/" + name
+        add(files, prov, pkg, data, {"origin": "private-input", "input": "wireless/files/" + name}, int(mode, 8))
+        pm.append((sha(data), mode, target, pkg))
+        rows.append({"path": pkg, "sha256": sha(data), "target": target, "mode": mode})
+    transform = root + wi.CONNECTIVITY_TRANSFORM
+    if transform not in files:
+        raise AssembleError("connectivity transform missing from the profile: " + transform)
+    cj = inputs["connectivity"]
+    vpath = root + "integration/variants.list"
+    old, mode = files[vpath]
+    row = "%s %s %s %s %s %s\n" % (wi.CONNECTIVITY, cj["stock_sha256"], cj["patched_sha256"], transform,
+                                  sha(files[transform][0]), cj["mode"])
+    new = old + (b"" if old.endswith(b"\n") else b"\n") + (
+        "# optional wireless module: btstack exec -> module wrapper\n" + row).encode()
+    files[vpath] = (new, mode)
+    prov[vpath] = dict(prov[vpath], origin="repo+generated-row", sha256=sha(new))
+    return {"status": "included", "profile": wi.PROFILE_ID, "lock_sha256": inputs["lock_sha256"],
+            "files": rows, "connectivity_variant": {"target": wi.CONNECTIVITY, "transform": transform,
+                                                   "stock_sha256": cj["stock_sha256"],
+                                                   "patched_sha256": cj["patched_sha256"]}}
+
+
 def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, scope=None,
              allow_dirty=False, menu_jar=None, allow_stale=False, version=None,
-             use_research_prebuilts=False):
+             use_research_prebuilts=False, wireless_dir=None, wireless_lock_sha256=None):
     """Return (zip entries {name: (bytes, mode)}, package metadata)."""
     native, repo = Path(native), Path(repo)
     installer = Path(installer) if installer is not None else repo / "installer"
@@ -418,6 +473,8 @@ def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, sco
         native_gate = check_fresh(repo, "native", build_prov["source_commit"],
                                   native_inputs(repo), allow_stale)
     freshness = {"native": native_gate}
+    wl_inputs, wl_entry = wireless_plan(selected, wireless_dir, wireless_lock_sha256)
+    optional_modules = {"wireless": wl_entry} if wl_entry else {}
     hmi_commit = Path(hmi_dir) / "SOURCE_COMMIT.txt" if hmi_dir is not None else None
     if hmi_commit is not None and hmi_commit.is_file():
         freshness["hmi"] = check_fresh(repo, "HMI", hmi_commit.read_text().strip(), list(HMI_INPUTS), allow_stale)
@@ -556,6 +613,8 @@ def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, sco
                        LSD_JARS + "MIBR-CarPlay.jar", root + "hmi/MIBR-CarPlay.jar"))
         else:
             missing.append(root + "hmi/MIBR-CarPlay.jar")
+        if wl_inputs is not None and pid == wireless_inputs.PROFILE_ID:
+            optional_modules["wireless"] = add_wireless(repo, native, files, prov, binaries, pm, root, wl_inputs)
         gen(root + "payload.manifest", "# sha256 mode target source\n" + "".join(
             "%s %s %s %s\n" % row for row in sorted(pm, key=lambda r: r[2])))
 
@@ -628,6 +687,7 @@ def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, sco
         "files": [{"path": p, "sha256": sha(files[p][0]), "mode": "%04o" % files[p][1],
                    "size": len(files[p][0])} for p in sorted(files)],
     }
+    meta["optional_modules"] = optional_modules
     if scope:
         meta["scope"] = scope
     # Product version (release/VERSION, committed) and the exact source commit; the installer
@@ -817,6 +877,10 @@ def main(argv=None, default_profiles=None, default_scope=None):
                     help="tests only: accept prebuilt artifacts whose inputs changed since their build")
     ap.add_argument("--use-research-prebuilts", action="store_true",
                     help="verify immutable private Research archive receipt and Git object source lock")
+    ap.add_argument("--wireless-dir", type=Path,
+                    help="private inputs of the optional wireless module (tools/release/wireless_inputs.py); "
+                         "absent: the module is skipped")
+    ap.add_argument("--wireless-lock-sha256", help="pinned SHA-256 of <wireless-dir>/WIRELESS_INPUTS.lock.json")
     ap.add_argument("--check", type=Path, metavar="ZIP",
                     help="fail if README/matrix in ZIP drift from registry and inventory")
     ap.add_argument("--self-test", action="store_true")
@@ -834,7 +898,8 @@ def main(argv=None, default_profiles=None, default_scope=None):
     try:
         files, meta = assemble(args.native_dir, args.repo, args.installer_dir, args.hmi_dir,
                                args.profiles, args.scope, args.allow_dirty, args.menu_jar, args.allow_stale,
-                                args.version, args.use_research_prebuilts)
+                                args.version, args.use_research_prebuilts, args.wireless_dir,
+                               args.wireless_lock_sha256)
     except MissingInput as exc:
         for item in exc.items:
             print("MISSING_INPUT: " + item, file=sys.stderr)
@@ -844,6 +909,11 @@ def main(argv=None, default_profiles=None, default_scope=None):
         sys.exit(1)
     for item in meta["missing_inputs"]:
         print("MISSING_INPUT: " + item, file=sys.stderr)
+    wl = meta["optional_modules"].get("wireless", {})
+    if wl.get("status") == "skipped":
+        print("WIRELESS_MODULE=SKIPPED: " + wl["reason"], file=sys.stderr)
+    elif wl:
+        print("WIRELESS_MODULE=INCLUDED files=%d lock_sha256=%s" % (len(wl["files"]), wl["lock_sha256"]), file=sys.stderr)
     if meta["missing_inputs"] and args.require_complete:
         sys.exit(2)
     digest = write_zip(files, args.out)

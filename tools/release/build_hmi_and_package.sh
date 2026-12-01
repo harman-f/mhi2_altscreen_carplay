@@ -216,6 +216,24 @@ for pattern in black white contrast motion; do
   python3 "$ROOT/modules/navigation/source/tools/make_calib_clip.py" \
     "$NATIVE/bin/navigation/mibr-calib-$pattern.avcc" --pattern "$pattern" "$FFMPEG"
 done
+# Optional wireless module of the Skoda profile. Its third-party files and their lock are private inputs outside the
+# checkout (tools/release/wireless_inputs.py, docs/installation/WIRELESS_ADDON.md). Without MIBR_WIRELESS_INPUT_DIR the
+# module is skipped and the package is complete without it; with it every problem ends the build.
+WIRELESS_ARGS=()
+if [[ -n "${MIBR_WIRELESS_INPUT_DIR:-}" ]]; then
+  ensure_private_path_outside_repo "$MIBR_WIRELESS_INPUT_DIR"
+  python3 -I "$ROOT/tools/release/wireless_inputs.py" check --dir "$MIBR_WIRELESS_INPUT_DIR" \
+    ${MIBR_WIRELESS_LOCK_SHA256:+--lock-sha256 "$MIBR_WIRELESS_LOCK_SHA256"} >/dev/null || {
+    echo 'PRIVATE_WIRELESS_INPUT_INVALID' >&2; exit 34;
+  }
+  mkdir -p "$NATIVE/bin/wireless"
+  "${DOCKER_ARGS[@]}" bash -c 'bash tools/build_wcp_alt_bridge.sh modules/wireless/bridge/mibr_wcp_alt_bridge.c /release-out/native/bin/wireless/mibr-wcp-alt-bridge'
+  WIRELESS_ARGS=(--wireless-dir "$MIBR_WIRELESS_INPUT_DIR")
+  if [[ -n "${MIBR_WIRELESS_LOCK_SHA256:-}" ]]; then WIRELESS_ARGS+=(--wireless-lock-sha256 "$MIBR_WIRELESS_LOCK_SHA256"); fi
+  echo 'WIRELESS_MODULE=INCLUDED (private inputs verified)'
+else
+  echo 'WIRELESS_MODULE=SKIPPED (MIBR_WIRELESS_INPUT_DIR not set)'
+fi
 (cd "$NATIVE" && find bin -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 (cd "$NATIVE" && sha256sum --check --strict SHA256SUMS >/dev/null) || {
   echo 'NATIVE_OUTPUT_MANIFEST_VERIFY_FAIL' >&2
@@ -254,6 +272,7 @@ python3 "$ROOT/tools/release/build_modular.py" \
   --native-dir "$NATIVE" \
   --hmi-dir "$OUT/hmi" \
   --out "$OUT/MIBR-CarPlay-three-profile-beta.zip" \
+  ${WIRELESS_ARGS[@]+"${WIRELESS_ARGS[@]}"} \
   --require-complete
 python3 "$ROOT/tools/validate_modular_package.py" \
   --require-complete "$OUT/MIBR-CarPlay-three-profile-beta.zip"

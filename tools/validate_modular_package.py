@@ -121,6 +121,56 @@ def check_boot_references(files, profiles):
         check(not absent, "%s: boot path not installed by the package: %s" % (pid, ", ".join(absent)))
 
 
+WIRELESS_PROFILE = "skoda-mu1440-p4526"
+WIRELESS_CONNECTIVITY = "/mnt/system/etc/eso/production/connectivity.json"
+WIRELESS_APP = "/mnt/app/root/mibr" + "/addons/wireless/"
+WIRELESS_ROOTS = ("/mnt/app/carplaymaps/", "/mnt/ota/", WIRELESS_APP)
+
+
+def wireless_targets(text):
+    return [l.split()[2] for l in text.splitlines() if l and not l.startswith("#") and len(l.split()) == 4
+            and l.split()[2].startswith(WIRELESS_ROOTS)]
+
+
+def check_wireless(files, meta, profiles):
+    """The optional wireless module is either complete (payload rows, files, connectivity variant, all
+    consistent with package.json optional_modules) or entirely absent. Nothing in between is accepted."""
+    opt = meta.get("optional_modules", {})
+    check(isinstance(opt, dict) and set(opt) <= {"wireless"}, "unknown optional module")
+    wl = opt.get("wireless") or {"status": "skipped"}
+    check(wl.get("status") in ("included", "skipped"), "invalid optional module status")
+    common = need(files, "installer/config/payload.manifest").decode()
+    check(not wireless_targets(common), "wireless payload targets in the common manifest")
+    for pid in sorted(profiles):
+        root = "profiles/" + pid + "/"
+        overlay = need(files, root + "payload.manifest").decode()
+        variants = need(files, root + "integration/variants.list").decode()
+        cj_rows = [l for l in variants.splitlines() if l and not l.startswith("#")
+                   and l.split()[0] == WIRELESS_CONNECTIVITY]
+        has_files = any(n.startswith(root + "wireless/") for n in files)
+        targets = wireless_targets(overlay)
+        if wl["status"] == "skipped" or pid != WIRELESS_PROFILE:
+            check(not targets and not has_files and not cj_rows,
+                  "%s: wireless module parts present but the module is not declared included" % pid)
+            continue
+        check(targets and has_files and len(cj_rows) == 1, "%s: wireless module is incomplete in the package" % pid)
+        cj = wl["connectivity_variant"]
+        check(cj_rows[0].split()[1:3] == [cj["stock_sha256"], cj["patched_sha256"]],
+              "connectivity variant row differs from package.json")
+        declared = {r["target"]: r for r in wl["files"]}
+        rows = {l.split()[2]: l.split() for l in overlay.splitlines()
+                if l and not l.startswith("#") and len(l.split()) == 4}
+        for target, row in declared.items():
+            check(target in rows and rows[target][0] == row["sha256"] and rows[target][3] == row["path"],
+                  "wireless payload row missing or different: " + target)
+        extra = [t for t in targets if t not in declared and not t.startswith(WIRELESS_APP)]
+        check(not extra, "undeclared wireless payload targets: " + ", ".join(extra))
+        for t in targets:
+            check(rows[t][3].startswith(root + "wireless/"), "wireless payload source outside the module: " + t)
+        check(WIRELESS_APP + "bin/mibr-wireless-btstack.ksh" in rows,
+              "wireless btstack wrapper is not installed")
+
+
 def check_target_scripts(files):
     """Every shell/awk file the unit runs must pass the MU1440 target-shell gate."""
     problems = []
@@ -322,6 +372,7 @@ def validate(path, require_complete=False):
                 continue
             check_variant(files, root, line)
     check_target_scripts(files)
+    check_wireless(files, meta, profiles)
     if "installer/config/payload.manifest" in files and not meta.get("missing_inputs"):
         # an incomplete package (declared MISSING_INPUT) is never installable; check it once complete
         check_boot_references(files, profiles)

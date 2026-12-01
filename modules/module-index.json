@@ -118,6 +118,32 @@
       ],
       "build_coverage": "target-specific-incomplete",
       "evidence": "docs/build/MU1440_MENU_RGI_SOURCE.md"
+    },
+    "wireless": {
+      "status": "indexed",
+      "distribution": "profiles/skoda-mu1440-p4526/wireless",
+      "optional": true,
+      "profile_scope": [
+        "skoda-mu1440-p4526"
+      ],
+      "private_inputs": "tools/release/wireless_inputs.py",
+      "depends_on": [
+        "carplay"
+      ],
+      "source": [
+        "modules/wireless/bridge"
+      ],
+      "runtime": [
+        "modules/wireless/runtime"
+      ],
+      "build_scripts": [
+        "tools/build_wcp_alt_bridge.sh"
+      ],
+      "outputs": [
+        "mibr-wcp-alt-bridge"
+      ],
+      "build_coverage": "optional-private-inputs-required",
+      "evidence": "docs/installation/WIRELESS_ADDON.md"
     }
   },
   "profiles": [

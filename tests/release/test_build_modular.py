@@ -4,6 +4,7 @@ All inputs are synthetic; no OEM bytes. Host-only.
 """
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,8 +16,25 @@ sys.path.insert(0, str(ROOT / "tools/release"))
 sys.path.insert(0, str(ROOT / "tools"))
 import build_modular as bm  # noqa: E402
 import validate_modular_package as vmp  # noqa: E402
+import wireless_inputs as wi  # noqa: E402
 
 SINGLE = "skoda-mu1440-p4526"
+SEAT = "seat-mu1409-p4708"
+WIRELESS_LOCK = wi.LOCK_NAME
+CONN_STOCK = b'{\n  "exec": "/eso/bin/apps/btstack",\n  "other": "/eso/bin/apps/x"\n}\n'
+
+
+def fake_wireless(base, stock=CONN_STOCK):
+    """A synthetic private input directory (dummy files, synthetic connectivity.json) with its lock."""
+    base = Path(base)
+    (base / "files").mkdir(parents=True)
+    for name in wi.OPAQUE:
+        (base / "files" / name).write_bytes(("synthetic " + name + "\n").encode())
+    stock_file = base / "stock-connectivity.json"
+    stock_file.write_bytes(stock)
+    wi.make_lock(base, stock_file, ROOT)
+    stock_file.unlink()
+    return base
 
 
 class BuildModularZip(unittest.TestCase):
@@ -134,6 +152,136 @@ class BuildModularZip(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(bm.load_zip(out)["package.json"])["profiles"], [SINGLE])
         vmp.validate(out, True)
+
+    # ---- optional wireless module (private inputs)
+    def wl_native(self, name="wn"):
+        native = self.t / name
+        if native.exists():
+            shutil.rmtree(native)
+        shutil.copytree(self.native, native)
+        (native / "bin/wireless").mkdir(parents=True)
+        (native / "bin/wireless/mibr-wcp-alt-bridge").write_bytes(b"\x7fELF synthetic bridge\n")
+        return native
+
+    def wl_build(self, name, wdir, **kw):
+        native = kw.pop("native", None) or self.wl_native()
+        kw.setdefault("hmi_dir", self.hmi)
+        kw.setdefault("allow_stale", True)
+        files, meta = bm.assemble(native, ROOT, self.inst, allow_dirty=True, wireless_dir=wdir, **kw)
+        return bm.write_zip(files, self.t / name), meta
+
+    def test_wireless_skipped_without_private_inputs(self):
+        _, meta = self.build("nowl.zip")
+        self.assertEqual(meta["optional_modules"]["wireless"]["status"], "skipped")
+        self.assertIn("no private wireless inputs", meta["optional_modules"]["wireless"]["reason"])
+        listing = bm.load_zip(self.t / "nowl.zip")
+        self.assertFalse([n for n in listing if "/wireless/" in n])
+        self.assertNotIn(b"connectivity.json", listing["profiles/%s/integration/variants.list" % SINGLE])
+        self.assertEqual(meta["package_status"], "complete")
+        vmp.validate(self.t / "nowl.zip", True)
+        r = subprocess.run([sys.executable, "-B", str(ROOT / "tools/release/build_modular.py"),
+                            "--native-dir", str(self.native), "--hmi-dir", str(self.hmi),
+                            "--installer-dir", str(self.inst), "--allow-dirty", "--allow-stale",
+                            "--out", str(self.t / "cli.zip")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("WIRELESS_MODULE=SKIPPED", r.stderr)
+
+    def test_wireless_included_with_private_inputs(self):
+        wdir = fake_wireless(self.t / "wl1")
+        a, meta = self.wl_build("wl.zip", wdir)
+        b, _ = self.wl_build("wl2.zip", wdir)
+        self.assertEqual(a, b)
+        wl = meta["optional_modules"]["wireless"]
+        self.assertEqual(wl["status"], "included")
+        listing = bm.load_zip(self.t / "wl.zip")
+        root = "profiles/%s/" % SINGLE
+        for name in wi.OPAQUE:
+            self.assertEqual(listing[root + "wireless/opaque/" + name], ("synthetic " + name + "\n").encode())
+        for name in wi.OWN_SCRIPTS:
+            self.assertIn(root + "wireless/bin/" + name, listing)
+        self.assertIn(root + "wireless/bin/mibr-wcp-alt-bridge", listing)
+        manifest = listing[root + "payload.manifest"].decode()
+        self.assertIn(" /mnt/ota/libbtwcp.so " + root + "wireless/opaque/libbtwcp.so", manifest)
+        self.assertIn(" /mnt/app/carplaymaps/jars/CarPlayWireless-SI.jar ", manifest)
+        self.assertIn("/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless-btstack.ksh", manifest)
+        self.assertIn("/mnt/app/root/mibr/addons/wireless/config/stock-btstack.expect", manifest)
+        # modes come from the table, executables 755 and libraries/jars 644
+        self.assertIn("755 /mnt/app/carplaymaps/wireless-receiver-exec ", manifest)
+        self.assertIn("644 /mnt/app/carplaymaps/libv75-transport.so ", manifest)
+        variants = listing[root + "integration/variants.list"].decode()
+        row = [l for l in variants.splitlines() if l.startswith(wi.CONNECTIVITY)]
+        self.assertEqual(len(row), 1, variants)
+        stock = wl["connectivity_variant"]["stock_sha256"]
+        self.assertEqual(row[0].split()[1], stock)
+        self.assertEqual(row[0].split()[3], root + wi.CONNECTIVITY_TRANSFORM)
+        # SEAT profiles carry nothing of it
+        for pid in meta["profiles"]:
+            if pid != SINGLE:
+                self.assertFalse([n for n in listing if n.startswith("profiles/%s/wireless/" % pid)])
+                self.assertNotIn(b"connectivity.json", listing["profiles/%s/integration/variants.list" % pid])
+                self.assertNotIn("carplaymaps", listing["profiles/%s/payload.manifest" % pid].decode())
+        self.assertNotIn("carplaymaps", listing["installer/config/payload.manifest"].decode())
+        vmp.validate(self.t / "wl.zip", True)
+        self.assertTrue(any(r["path"].endswith("mibr-wcp-alt-bridge") for r in meta["binaries"]))
+
+    def test_wireless_inputs_fail_closed(self):
+        good = fake_wireless(self.t / "wl3")
+
+        def broken(name, fn):
+            d = self.t / name
+            shutil.copytree(good, d)
+            fn(d)
+            with self.assertRaises(bm.AssembleError) as cm:
+                self.wl_build(name + ".zip", d)
+            self.assertIn("WIRELESS_INPUTS_BLOCKED", str(cm.exception))
+            return str(cm.exception)
+
+        broken("wb1", lambda d: (d / "files/wcp_receiver").write_bytes(b"tampered"))
+        broken("wb2", lambda d: (d / "files/extra.bin").write_bytes(b"unlisted"))
+        broken("wb3", lambda d: (d / "files/libbtwcp.so").unlink())
+        broken("wb4", lambda d: (d / WIRELESS_LOCK).write_text("{}"))
+        broken("wb5", lambda d: (d / WIRELESS_LOCK).unlink())
+
+        def unknown(d):
+            lock = json.loads((d / WIRELESS_LOCK).read_text())
+            lock["files"]["somebody-elses-file"] = lock["files"]["wcp_receiver"]
+            (d / "files/somebody-elses-file").write_bytes((d / "files/wcp_receiver").read_bytes())
+            (d / WIRELESS_LOCK).write_text(json.dumps(lock))
+        self.assertIn("unknown files", broken("wb6", unknown))
+        with self.assertRaises(bm.AssembleError) as cm:
+            self.wl_build("pin.zip", good, wireless_lock_sha256="0" * 64)
+        self.assertIn("pinned", str(cm.exception))
+        # the pinned lock is accepted
+        pin = wi.sha((good / WIRELESS_LOCK).read_bytes())
+        self.wl_build("pin2.zip", good, wireless_lock_sha256=pin)
+        # the bridge from the QNX build is part of the contract
+        native = self.wl_native("wn2")
+        (native / "bin/wireless/mibr-wcp-alt-bridge").unlink()
+        with self.assertRaises(bm.MissingInput):
+            self.wl_build("nb.zip", good, native=native)
+
+    def test_wireless_skipped_for_a_package_without_the_skoda_profile(self):
+        good = fake_wireless(self.t / "wl4")
+        _, meta = self.wl_build("seatonly.zip", good, profiles=[SEAT], scope=bm.SCOPE_VALUE)
+        self.assertEqual(meta["optional_modules"]["wireless"]["status"], "skipped")
+        self.assertFalse([n for n in bm.load_zip(self.t / "seatonly.zip") if "/wireless/" in n])
+
+    def test_validator_rejects_half_a_module(self):
+        good = fake_wireless(self.t / "wl5")
+        self.wl_build("half.zip", good)
+        listing = bm.load_zip(self.t / "half.zip")
+        root = "profiles/%s/" % SINGLE
+        # declared skipped but parts present
+        meta = json.loads(listing["package.json"])
+        meta["optional_modules"]["wireless"] = {"status": "skipped", "reason": "x"}
+        bad = dict(listing)
+        bad["package.json"] = json.dumps(meta, indent=2, sort_keys=True).encode() + b"\n"
+        bad["PACKAGE.sha256"] = "".join("%s  %s\n" % (bm.sha(d), n) for n, d in sorted(bad.items())
+                                         if n != "PACKAGE.sha256").encode()
+        bm.write_zip({n: (d, 0o644) for n, d in bad.items()}, self.t / "bad-skipped.zip")
+        with self.assertRaises(vmp.PackageError) as cm:
+            vmp.validate(self.t / "bad-skipped.zip")
+        self.assertIn("wireless", str(cm.exception))
 
     def test_subset_without_scope_refused(self):
         with self.assertRaises(bm.AssembleError):
