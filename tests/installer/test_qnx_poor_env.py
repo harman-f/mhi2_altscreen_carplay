@@ -22,6 +22,7 @@ from pathlib import Path
 
 import test_mibr_install as tmi
 import test_migrate_root as tmr
+import test_addon_wireless as taw
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools"))
@@ -164,6 +165,7 @@ QnxPoor_TestInterrupted = _poor(tmi.TestInterrupted)
 QnxPoor_TestUninstallRollback = _poor(tmi.TestUninstallRollback)
 QnxPoor_TestManifestMode = _poor(tmi.TestManifestMode)
 QnxPoor_Migrate = _poor(tmr.Cases_sh)
+QnxPoor_TestAddon = _poor(taw.TestAddon)
 
 if __name__ == "__main__":
     unittest.main()
