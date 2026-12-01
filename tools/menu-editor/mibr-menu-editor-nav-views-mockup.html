@@ -329,6 +329,33 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 #app[data-tab="nav"]{grid-template-columns:minmax(0,1fr)}
 #app[data-tab="nav"] #treePane,#app[data-tab="nav"] #panel{display:none!important}
 #app[data-tab="nav"] #viewPane{position:static!important;max-height:none!important;overflow:visible!important;width:100%}
+#app[data-tab="telemetry"]{display:block}
+#app[data-tab="telemetry"] #treePane,#app[data-tab="telemetry"] #panel{display:none!important}
+#app[data-tab="telemetry"] #viewPane{position:static!important;max-height:none!important;overflow:visible!important;width:100%;padding:0}
+.tl{max-width:940px;margin:0 auto}
+.tl h2{font-size:18px;margin:6px 0}
+.tl h3{font-size:15px;margin:0;flex:1 1 auto}
+.tl-note{font-size:13px;color:var(--muted);margin:6px 0 10px}
+.tl-card{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 14px;padding:10px 14px 14px;min-width:0}
+.tl-card legend{font-weight:650;padding:0 6px}
+.tl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 16px}
+.tl-f{display:flex;flex-direction:column;gap:3px;font-size:13px;min-width:0}
+.tl-f input{min-height:38px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.tl-f small,.tl-key{color:var(--muted);font-size:12px}
+.tl-chk{display:flex;align-items:center;gap:8px;font-size:13px}
+.tl-cat{margin-top:12px}
+.tl-cat-h{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.tl-cat-h button{min-height:30px;padding:2px 9px;font-size:13px}
+.tl-tab{width:100%;border-collapse:collapse}
+.tl-tab td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tl-tab td:first-child{width:34px}
+.tl-tab td:last-child{width:110px;white-space:nowrap}
+.tl-tab td label{display:block}
+.tl-tab input[type=number]{width:76px;min-height:32px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.tl-issues{color:var(--danger);background:var(--danger-soft);border-radius:8px;padding:8px 12px 8px 28px;font-size:13px}
+.tl-issues[hidden]{display:none}
+.tl-result{font-size:13px;color:var(--muted)}
+.tl-result.bad{color:var(--danger)}
 </style>
 </head>
 <body>
@@ -2255,6 +2282,7 @@ function renderViews(){
     else host.textContent="";
   }else if(tab==="safe"){window.MIBR_safe.renderStandalone(host)}
   else if(tab==="help")renderHelp(host);
+  else if(tab==="telemetry"&&window.MIBR_telemetry)window.MIBR_telemetry.render(host);
   else if(tab==="nav"&&navv){host.textContent="";navv.hidden=false;host.appendChild(navv)}
   else host.textContent="";
   var errs=checks.filter(function(c){return c.sev==="err"}).length,warns=checks.length-errs;
@@ -2268,7 +2296,7 @@ function renderViews(){
 }
 function renderTabs(){
   var tabs=$("tabs");tabs.textContent="";
-  [["menu",lang==="de"?"Menü-Editor":"Menu editor"],["nav",lang==="de"?"View-Konfigurator":"View configurator"],["safe",lang==="de"?"Safe Area":"Safe area"],["help",t("tabHelp")]].forEach(function(a){
+  [["menu",lang==="de"?"Menü-Editor":"Menu editor"],["nav",lang==="de"?"View-Konfigurator":"View configurator"],["safe",lang==="de"?"Safe Area":"Safe area"],["telemetry",lang==="de"?"Telemetrie":"Telemetry"],["help",t("tabHelp")]].forEach(function(a){
     var b=el("button",a[0]===tab?"on":"",a[1]);b.type="button";b.dataset.t=a[0];b.setAttribute("role","tab");b.setAttribute("aria-selected",String(a[0]===tab));
     b.addEventListener("click",function(){tab=a[0];$("app").dataset.tab=tab;renderTabs();renderViews();if(isNarrow())window.scrollTo(0,0)});
     tabs.appendChild(b);
@@ -3481,6 +3509,634 @@ bind();ui();
 })();
 </script>
 
+<script type="application/json" id="telemetryCatalog">{
+ "schema": "mibr-telemetry-catalog/1",
+ "categories": [
+  {
+   "id": "fuel",
+   "de": "Kraftstoff und Reichweite",
+   "en": "Fuel and range"
+  },
+  {
+   "id": "drive",
+   "de": "Fahren",
+   "en": "Driving"
+  },
+  {
+   "id": "consumption",
+   "de": "Verbrauch",
+   "en": "Consumption"
+  },
+  {
+   "id": "temperature",
+   "de": "Temperaturen",
+   "en": "Temperatures"
+  },
+  {
+   "id": "electrical",
+   "de": "Elektrik",
+   "en": "Electrical"
+  },
+  {
+   "id": "body",
+   "de": "Karosserie",
+   "en": "Body"
+  },
+  {
+   "id": "lights",
+   "de": "Beleuchtung",
+   "en": "Lighting"
+  },
+  {
+   "id": "position",
+   "de": "Position",
+   "en": "Position"
+  },
+  {
+   "id": "service",
+   "de": "Service und Wartung",
+   "en": "Service and maintenance"
+  },
+  {
+   "id": "dynamics",
+   "de": "Fahrdynamik",
+   "en": "Driving dynamics"
+  }
+ ],
+ "signals": [
+  {
+   "key": "fuel_level",
+   "de": "Tankfüllstand",
+   "en": "Fuel level",
+   "category": "fuel",
+   "unit": "%",
+   "ha_component": "sensor",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "fuel_warning",
+   "de": "Kraftstoffwarnung",
+   "en": "Fuel warning",
+   "category": "fuel",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "problem",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "range",
+   "de": "Reichweite",
+   "en": "Range",
+   "category": "fuel",
+   "unit": "km",
+   "ha_component": "sensor",
+   "device_class": "distance",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "odometer",
+   "de": "Kilometerstand",
+   "en": "Odometer",
+   "category": "drive",
+   "unit": "km",
+   "ha_component": "sensor",
+   "device_class": "distance",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "trip_distance_day",
+   "de": "Tagesstrecke",
+   "en": "Daily trip distance",
+   "category": "drive",
+   "unit": "km",
+   "ha_component": "sensor",
+   "device_class": "distance",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "speed",
+   "de": "Geschwindigkeit",
+   "en": "Speed",
+   "category": "drive",
+   "unit": "km/h",
+   "ha_component": "sensor",
+   "device_class": "speed",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "engine_speed",
+   "de": "Motordrehzahl",
+   "en": "Engine speed",
+   "category": "drive",
+   "unit": "rpm",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 5,
+   "status": "candidate"
+  },
+  {
+   "key": "current_gear",
+   "de": "Aktueller Gang",
+   "en": "Current gear",
+   "category": "drive",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "consumption_current",
+   "de": "Verbrauch aktuell",
+   "en": "Consumption, current",
+   "category": "consumption",
+   "unit": "L/100km",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "consumption_short_term",
+   "de": "Verbrauch Kurzzeit",
+   "en": "Consumption, short term",
+   "category": "consumption",
+   "unit": "L/100km",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "consumption_long_term",
+   "de": "Verbrauch Langzeit",
+   "en": "Consumption, long term",
+   "category": "consumption",
+   "unit": "L/100km",
+   "ha_component": "sensor",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "outside_temperature",
+   "de": "Außentemperatur",
+   "en": "Outside temperature",
+   "category": "temperature",
+   "unit": "°C",
+   "ha_component": "sensor",
+   "device_class": "temperature",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "coolant_temperature",
+   "de": "Kühlmitteltemperatur",
+   "en": "Coolant temperature",
+   "category": "temperature",
+   "unit": "°C",
+   "ha_component": "sensor",
+   "device_class": "temperature",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "oil_temperature",
+   "de": "Öltemperatur",
+   "en": "Oil temperature",
+   "category": "temperature",
+   "unit": "°C",
+   "ha_component": "sensor",
+   "device_class": "temperature",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "gearbox_oil_temperature",
+   "de": "Getriebeöltemperatur",
+   "en": "Gearbox oil temperature",
+   "category": "temperature",
+   "unit": "°C",
+   "ha_component": "sensor",
+   "device_class": "temperature",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "battery_voltage",
+   "de": "Bordnetzspannung",
+   "en": "Battery voltage",
+   "category": "electrical",
+   "unit": "V",
+   "ha_component": "sensor",
+   "device_class": "voltage",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "ignition",
+   "de": "Zündung",
+   "en": "Ignition",
+   "category": "electrical",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "power",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "start_stop_state",
+   "de": "Start-Stopp-Zustand",
+   "en": "Start-stop state",
+   "category": "electrical",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "doors_open",
+   "de": "Türen offen",
+   "en": "Doors open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "door",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "locked",
+   "de": "Verriegelt",
+   "en": "Locked",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "lock",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "windows_open",
+   "de": "Fenster offen",
+   "en": "Windows open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "window",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "sunroof_open",
+   "de": "Schiebedach offen",
+   "en": "Sunroof open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "window",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "lights_front",
+   "de": "Licht vorne",
+   "en": "Front lights",
+   "category": "lights",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "lights_rear",
+   "de": "Licht hinten",
+   "en": "Rear lights",
+   "category": "lights",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "parking_brake",
+   "de": "Feststellbremse",
+   "en": "Parking brake",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "position",
+   "de": "Position",
+   "en": "Position",
+   "category": "position",
+   "unit": null,
+   "ha_component": "device_tracker",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "heading",
+   "de": "Fahrtrichtung",
+   "en": "Heading",
+   "category": "position",
+   "unit": "°",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "tyre_pressures",
+   "de": "Reifendrücke",
+   "en": "Tyre pressures",
+   "category": "body",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "service_inspection_days",
+   "de": "Inspektion in Tagen",
+   "en": "Days to inspection",
+   "category": "service",
+   "unit": "d",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "service_oil_days",
+   "de": "Ölservice in Tagen",
+   "en": "Days to oil service",
+   "category": "service",
+   "unit": "d",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "oil_level",
+   "de": "Ölstand",
+   "en": "Oil level",
+   "category": "service",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "boost_pressure",
+   "de": "Ladedruck",
+   "en": "Boost pressure",
+   "category": "dynamics",
+   "unit": "bar",
+   "ha_component": "sensor",
+   "device_class": "pressure",
+   "default_enabled": false,
+   "default_interval_s": 5,
+   "status": "candidate"
+  },
+  {
+   "key": "lateral_acceleration",
+   "de": "Querbeschleunigung",
+   "en": "Lateral acceleration",
+   "category": "dynamics",
+   "unit": "m/s²",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 5,
+   "status": "candidate"
+  },
+  {
+   "key": "longitudinal_acceleration",
+   "de": "Längsbeschleunigung",
+   "en": "Longitudinal acceleration",
+   "category": "dynamics",
+   "unit": "m/s²",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 5,
+   "status": "candidate"
+  }
+ ]
+}</script>
+<script id="mibr-telemetry">
+/* Telemetry configuration (format v0, experimental): connection, signal selection and the
+   mibr-telemetry/ export folder. The project file carries only the non-secret part as the optional
+   top-level "telemetry" object. The MQTT password and the one-time Tailscale auth key live in memory
+   only: never in the project, the browser backup or the shared menu document; they appear only in the export. */
+(function(){
+"use strict";
+var CAT=JSON.parse(document.getElementById("telemetryCatalog").textContent);
+var SD="/net/mmx/fs/sda0/mibr-telemetry";
+var MIN_S=5,MAX_S=3600;
+function defaults(){
+ var sig=CAT.signals.map(function(s){return {key:s.key,enabled:!!s.default_enabled,interval_s:s.default_interval_s}});
+ return {version:0,vehicle_id:"mib",vehicle_name:"MIB",tailnet_hostname:"",control_url:"",broker:"",mqtt_user:"mib-car",
+  topic_prefix:"mib",discovery_prefix:"homeassistant",mock:true,interval_s:30,signals:sig}}
+var state=defaults();
+var secrets={mqtt_password:"",tailscale_authkey:""};
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function isObj(x){return !!x&&typeof x==="object"&&!Array.isArray(x)}
+function en(){return document.documentElement.lang==="en"}
+function tr(de,english){return en()?english:de}
+function interval(v,name){
+ if(typeof v!=="number"||!isFinite(v)||Math.floor(v)!==v||v<MIN_S||v>MAX_S)throw Error("Ungültiges Intervall (telemetry."+name+"), erlaubt "+MIN_S+".."+MAX_S+" s");
+ return v}
+/* Structural validation for the project file. Missing parts take the defaults (older project files);
+   unknown keys, including any secret, are dropped. Semantic checks (slug, host:port) happen in issues() and at export. */
+function validate(x){
+ var d=defaults();
+ if(x===undefined||x===null)return d;
+ if(!isObj(x))throw Error("Ungültige Telemetrie-Konfiguration (telemetry)");
+ ["vehicle_id","vehicle_name","tailnet_hostname","control_url","broker","mqtt_user","topic_prefix","discovery_prefix"].forEach(function(k){
+  var v=x[k];if(v===undefined)return;
+  if(typeof v!=="string"||v.length>200)throw Error("Ungültiger Wert: telemetry."+k);
+  d[k]=v});
+ if(x.mock!==undefined){if(typeof x.mock!=="boolean")throw Error("Ungültiger Wert: telemetry.mock");d.mock=x.mock}
+ if(x.interval_s!==undefined)d.interval_s=interval(x.interval_s,"interval_s");
+ if(x.signals!==undefined){
+  if(!Array.isArray(x.signals))throw Error("Ungültige Signalliste (telemetry.signals)");
+  x.signals.forEach(function(s){
+   if(!isObj(s)||typeof s.key!=="string")throw Error("Ungültiges Signal (telemetry.signals)");
+   var row=d.signals.filter(function(r){return r.key===s.key})[0];if(!row)return;
+   if(s.enabled!==undefined){if(typeof s.enabled!=="boolean")throw Error("Ungültiger Wert: telemetry.signals."+s.key+".enabled");row.enabled=s.enabled}
+   if(s.interval_s!==undefined)row.interval_s=interval(s.interval_s,"signals."+s.key+".interval_s")})}
+ return d}
+function resolvedHost(s){return s.tailnet_hostname||("mib-"+s.vehicle_id)}
+var RE_SLUG=/^[a-z0-9_-]+$/,RE_HOST=/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/,RE_BROKER=/^([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?):(\d{1,5})$/,
+ RE_PREFIX=/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/;
+function validInterval(v){return typeof v==="number"&&isFinite(v)&&Math.floor(v)===v&&v>=MIN_S&&v<=MAX_S}
+/* Semantic problems that block the export: [{field,de,en}] */
+function issues(){
+ var s=state,sec=secrets,r=[];
+ function bad(f,de,english){r.push({field:f,de:de,en:english})}
+ if(!RE_SLUG.test(s.vehicle_id)||s.vehicle_id.length>32)bad("vehicle_id","Fahrzeug-ID: nur a-z, 0-9, _ und - (höchstens 32 Zeichen).","Vehicle ID: only a-z, 0-9, _ and - (at most 32 characters).");
+ if(!s.vehicle_name.trim()||s.vehicle_name.length>64||/[\u0000-\u001f]/.test(s.vehicle_name))bad("vehicle_name","Fahrzeugname darf nicht leer sein (höchstens 64 Zeichen).","Vehicle name must not be empty (at most 64 characters).");
+ if(!RE_HOST.test(resolvedHost(s)))bad("tailnet_hostname","Tailnet-Hostname: Kleinbuchstaben, Ziffern und - (höchstens 63 Zeichen).","Tailnet hostname: lowercase letters, digits and - (at most 63 characters).");
+ if(s.control_url&&!/^https?:\/\/[^\s]+$/.test(s.control_url))bad("control_url","Control-URL muss mit http:// oder https:// beginnen.","Control URL must start with http:// or https://.");
+ var m=RE_BROKER.exec(s.broker);
+ if(!m||Number(m[3])<1||Number(m[3])>65535)bad("broker","Broker: Host:Port angeben, z. B. 100.64.0.10:1883 (Port 1..65535).","Broker: give host:port, e.g. 100.64.0.10:1883 (port 1..65535).");
+ if(!/^\S{1,128}$/.test(s.mqtt_user))bad("mqtt_user","MQTT-Benutzer: nicht leer, ohne Leerzeichen.","MQTT user: not empty, no whitespace.");
+ if(!sec.mqtt_password||/[\r\n]/.test(sec.mqtt_password))bad("mqtt_password","MQTT-Passwort fehlt (keine Zeilenumbrüche).","MQTT password is missing (no line breaks).");
+ if(sec.tailscale_authkey&&!/^\S+$/.test(sec.tailscale_authkey))bad("tailscale_authkey","Tailscale-Auth-Key darf keine Leerzeichen enthalten.","Tailscale auth key must not contain whitespace.");
+ if(!RE_PREFIX.test(s.topic_prefix))bad("topic_prefix","Topic-Präfix: Segmente aus A-Z, a-z, 0-9, _ und -, getrennt durch /.","Topic prefix: segments of A-Z, a-z, 0-9, _ and -, separated by /.");
+ if(!RE_PREFIX.test(s.discovery_prefix))bad("discovery_prefix","Discovery-Präfix: Segmente aus A-Z, a-z, 0-9, _ und -, getrennt durch /.","Discovery prefix: segments of A-Z, a-z, 0-9, _ and -, separated by /.");
+ [["interval_s",s.interval_s]].concat(s.signals.map(function(g){return ["signals."+g.key,g.interval_s]})).forEach(function(p){
+  if(!validInterval(p[1]))bad(p[0],"Intervall "+p[0]+": ganze Sekunden von "+MIN_S+" bis "+MAX_S+".","Interval "+p[0]+": whole seconds from "+MIN_S+" to "+MAX_S+".")});
+ return r}
+function telemetryJson(){
+ var s=state;
+ return {schema:0,vehicle_id:s.vehicle_id,vehicle_name:s.vehicle_name,tailnet_hostname:resolvedHost(s),control_url:s.control_url,
+  state_dir:SD+"/state",authkey_file:SD+"/tailscale_authkey",broker:s.broker,mqtt_user:s.mqtt_user,mqtt_password_file:SD+"/mqtt_password",
+  topic_prefix:s.topic_prefix,discovery_prefix:s.discovery_prefix,mock_interval_s:s.interval_s,tsnet_log_file:SD+"/logs/tsnet.log",mock:s.mock,
+  signals:s.signals.map(function(g){return {key:g.key,enabled:g.enabled,interval_s:g.interval_s}})}}
+/* Export files: [{path,text}]; throws with the first problem. The secrets appear only here. */
+function exportFiles(){
+ var p=issues();
+ if(p.length)throw Error(tr(p[0].de,p[0].en));
+ var f=[{path:"mibr-telemetry/telemetry.json",text:JSON.stringify(telemetryJson(),null,2)+"\n"},
+  {path:"mibr-telemetry/mqtt_password",text:secrets.mqtt_password}];
+ if(secrets.tailscale_authkey)f.push({path:"mibr-telemetry/tailscale_authkey",text:secrets.tailscale_authkey});
+ return f}
+function exportZip(){
+ var f=exportFiles();
+ if(!window.MIBR_project||!window.MIBR_project.zipFiles)throw Error("ZIP writer unavailable");
+ return window.MIBR_project.zipFiles(f)}
+function emit(){window.dispatchEvent(new CustomEvent("mibr:telemetrychange"))}
+
+/* ---- UI ---- */
+var host=null;
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function row(k){return state.signals.filter(function(r){return r.key===k})[0]}
+function showIssues(){
+ var box=document.getElementById("tl-issues");if(!box)return;
+ var p=issues();box.textContent="";box.hidden=!p.length;
+ p.forEach(function(i){box.appendChild(el("li","",en()?i.en:i.de))});
+ var b=document.getElementById("tl-export");if(b)b.disabled=!!p.length;
+ var h=document.getElementById("tl-tailnet_hostname");if(h)h.placeholder="mib-"+state.vehicle_id}
+function field(grid,id,de,english,type,hint,hintEn){
+ var lab=el("label","tl-f");lab.appendChild(el("span","",en()?english:de));
+ var inp=el("input");inp.type=type;inp.id=id;inp.autocomplete="off";inp.spellcheck=false;lab.appendChild(inp);
+ if(hint)lab.appendChild(el("small","",en()?hintEn:hint));
+ grid.appendChild(lab);return inp}
+function bindText(inp,key){
+ inp.value=state[key];
+ var h=function(){state[key]=inp.value;emit();showIssues()};
+ inp.addEventListener("input",h);inp.addEventListener("change",h)}
+function bindSecret(inp,key){
+ inp.value=secrets[key];inp.autocomplete="new-password";
+ var h=function(){secrets[key]=inp.value;showIssues()};
+ inp.addEventListener("input",h);inp.addEventListener("change",h)}
+function bindInterval(inp,get,set){
+ inp.type="number";inp.min=MIN_S;inp.max=MAX_S;inp.step=1;inp.value=get();
+ inp.addEventListener("change",function(){
+  var v=Math.round(Number(inp.value));if(!isFinite(v))v=get();
+  v=Math.min(MAX_S,Math.max(MIN_S,v));set(v);inp.value=v;emit();showIssues()})}
+function render(into){
+ host=into;host.textContent="";
+ var box=el("div","tl");box.id="telemetry-layer";
+ box.appendChild(el("h2","",tr("Telemetrie","Telemetry")));
+ box.appendChild(el("p","tl-note",tr(
+  "Format v0, experimentell. Der Editor erzeugt den Ordner mibr-telemetry/ für die SD-Karte. Die Auswertung auf der Unit ist noch nicht Teil dieser Version. Die Signalkandidaten stammen aus statischer Analyse der Fahrzeugdaten-Schnittstellen der Ziel-Firmware; Werte sind auf der Hardware nicht verifiziert.",
+  "Format v0, experimental. The editor builds the mibr-telemetry/ folder for the SD card. The unit-side consumer is not part of this release yet. The signal candidates come from static analysis of the target firmware's vehicle data interfaces; values are unverified on hardware.")));
+ var c1=el("fieldset","tl-card");c1.appendChild(el("legend","",tr("Verbindung","Connection")));
+ var g=el("div","tl-grid");c1.appendChild(g);
+ bindText(field(g,"tl-vehicle_id","Fahrzeug-ID","Vehicle ID","text","Nur a-z, 0-9, _ und -; Standard mib.","Only a-z, 0-9, _ and -; default mib."),"vehicle_id");
+ bindText(field(g,"tl-vehicle_name","Fahrzeugname","Vehicle name","text","Anzeigename, z. B. in Home Assistant.","Display name, e.g. in Home Assistant."),"vehicle_name");
+ var hn=field(g,"tl-tailnet_hostname","Tailnet-Hostname","Tailnet hostname","text","Leer = mib-<Fahrzeug-ID>.","Empty = mib-<vehicle ID>.");bindText(hn,"tailnet_hostname");
+ bindText(field(g,"tl-control_url","Control-URL (optional)","Control URL (optional)","text","Nur für ein eigenes Headscale; leer = Tailscale-Standard.","Only for a self-hosted Headscale; empty = Tailscale default."),"control_url");
+ bindText(field(g,"tl-broker","Broker (Host:Port)","Broker (host:port)","text","Tailnet-IP des MQTT-Brokers, z. B. 100.64.0.10:1883","Tailnet IP of the MQTT broker, e.g. 100.64.0.10:1883"),"broker");
+ bindText(field(g,"tl-mqtt_user","MQTT-Benutzer","MQTT user","text"),"mqtt_user");
+ bindSecret(field(g,"tl-mqtt_password","MQTT-Passwort","MQTT password","password","Wird nicht im Projekt, im Browser-Backup oder in der Cloud-Synchronisierung gespeichert, nur in den Export geschrieben. Nach dem Neuladen erneut eingeben.","Not stored in the project, the browser backup or the cloud sync; written only into the export. Enter it again after a reload."),"mqtt_password");
+ bindSecret(field(g,"tl-tailscale_authkey","Tailscale-Auth-Key (optional)","Tailscale auth key (optional)","password","Einmalig; die Unit löscht die Datei nach der Anmeldung. Gleiche Behandlung wie das Passwort.","One-time; the unit deletes the file after enrollment. Same handling as the password."),"tailscale_authkey");
+ bindText(field(g,"tl-topic_prefix","Topic-Präfix","Topic prefix","text"),"topic_prefix");
+ bindText(field(g,"tl-discovery_prefix","Discovery-Präfix","Discovery prefix","text","Home-Assistant-Standard: homeassistant.","Home Assistant default: homeassistant."),"discovery_prefix");
+ var mk=el("label","tl-chk"),mc=el("input");mc.type="checkbox";mc.id="tl-mock";mc.checked=state.mock;
+ mc.addEventListener("change",function(){state.mock=mc.checked;emit();showIssues()});
+ mk.appendChild(mc);mk.appendChild(el("span","",tr("Mock-Werte (synthetische Testwerte statt Fahrzeugdaten)","Mock values (synthetic test values instead of vehicle data)")));g.appendChild(mk);
+ var il=el("label","tl-f"),ii=el("input");ii.id="tl-interval_s";
+ il.appendChild(el("span","",tr("Mock-Intervall (Sekunden)","Mock interval (seconds)")));il.appendChild(ii);bindInterval(ii,function(){return state.interval_s},function(v){state.interval_s=v});g.appendChild(il);
+ box.appendChild(c1);
+ var c2=el("fieldset","tl-card");c2.appendChild(el("legend","",tr("Werte","Values")));
+ c2.appendChild(el("p","tl-note",tr("Alle Einträge sind Kandidaten und auf der Hardware nicht bestätigt.","All entries are candidates and not confirmed on hardware.")));
+ CAT.categories.forEach(function(cat){
+  var sigs=CAT.signals.filter(function(s){return s.category===cat.id});if(!sigs.length)return;
+  var sec=el("div","tl-cat"),hd=el("div","tl-cat-h");hd.appendChild(el("h3","",en()?cat.en:cat.de));
+  var on=el("button","",tr("alle an","all on")),off=el("button","",tr("alle aus","all off"));
+  on.type=off.type="button";on.dataset.tlCat=off.dataset.tlCat=cat.id;on.dataset.tlAll="on";off.dataset.tlAll="off";
+  [[on,true],[off,false]].forEach(function(p){p[0].addEventListener("click",function(){sigs.forEach(function(s){row(s.key).enabled=p[1];var cb=document.getElementById("tl-en-"+s.key);if(cb)cb.checked=p[1]});emit()})});
+  hd.appendChild(on);hd.appendChild(off);sec.appendChild(hd);
+  var tb=el("table","tl-tab"),tbd=el("tbody");tb.appendChild(tbd);
+  sigs.forEach(function(s){
+   var tr_=el("tr"),r=row(s.key);
+   var a=el("td"),cb=el("input");cb.type="checkbox";cb.id="tl-en-"+s.key;cb.checked=r.enabled;
+   cb.addEventListener("change",function(){r.enabled=cb.checked;emit()});a.appendChild(cb);tr_.appendChild(a);
+   var b=el("td"),nm=el("label","",en()?s.en:s.de);nm.htmlFor=cb.id;b.appendChild(nm);
+   b.appendChild(el("small","tl-key",s.key+(s.unit?" · "+s.unit:"")+" · "+s.ha_component+(s.device_class?" · "+s.device_class:"")+" · "+tr("Kandidat","candidate")));tr_.appendChild(b);
+   var c=el("td"),iv=el("input");iv.id="tl-iv-"+s.key;iv.setAttribute("aria-label",tr("Intervall in Sekunden","Interval in seconds"));
+   bindInterval(iv,function(){return r.interval_s},function(v){r.interval_s=v});c.appendChild(iv);c.appendChild(el("small",""," s"));tr_.appendChild(c);
+   tbd.appendChild(tr_)});
+  sec.appendChild(tb);c2.appendChild(sec)});
+ box.appendChild(c2);
+ var ul=el("ul","tl-issues");ul.id="tl-issues";box.appendChild(ul);
+ var bar=el("div","tools"),ex=el("button","primary",tr("Telemetrie-Ordner exportieren (ZIP)","Export telemetry folder (ZIP)"));ex.type="button";ex.id="tl-export";
+ ex.addEventListener("click",function(){
+  var res=document.getElementById("tl-result"),z;
+  try{z=exportZip()}catch(e){res.textContent=e.message;res.className="tl-result bad";return}
+  var u=URL.createObjectURL(new Blob([z],{type:"application/zip"})),a=document.createElement("a");a.href=u;a.download="mibr-telemetry.zip";a.hidden=true;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(u)},5000);
+  res.className="tl-result";
+  res.textContent=tr("ZIP erzeugt. Inhalt ins SD-Stammverzeichnis entpacken (mibr-telemetry/). Die ZIP-Datei enthält Zugangsdaten: nicht weitergeben.","ZIP created. Extract into the SD-card root (mibr-telemetry/). The ZIP holds credentials: do not share it.")});
+ var rs=el("button","",tr("Standardwerte","Defaults"));rs.type="button";rs.id="tl-reset";
+ rs.addEventListener("click",function(){state=defaults();emit();render(host)});
+ bar.appendChild(ex);bar.appendChild(rs);box.appendChild(bar);
+ var res=el("p","tl-result");res.id="tl-result";box.appendChild(res);
+ box.appendChild(el("p","tl-note",tr(
+  "Später soll sich der nicht geheime Teil per MQTT fernkonfigurieren lassen; Zugangsdaten bleiben immer auf der SD-Karte.",
+  "Later, the non-secret part may become remotely configurable over MQTT; credentials always stay on the SD card.")));
+ host.appendChild(box);showIssues()}
+window.MIBR_telemetry={defaults:function(){return defaults()},get:function(){return clone(state)},validate:validate,
+ set:function(x){state=validate(x);if(host&&document.getElementById("telemetry-layer"))render(host);emit()},
+ issues:function(){return issues()},exportFiles:exportFiles,exportZip:exportZip,render:render,catalog:function(){return clone(CAT)}};
+})();
+</script>
 <script id="mibr-project-controller">
 /* MIB-Konfigurator P0.5: shared browser project + SD export.
    Embedded in the standalone HTML by the release workflow.
@@ -3505,7 +4161,7 @@ function car(){return window.MIBR_getVehicle()}
 function system(){return window.MIBR_system}
 function capture(){var v=car(),n=window.MIBR_views.get();n.vehicle=clone(v);
   var s=system().get();
-  return {schema:SCHEMA,version:1,vehicle:clone(v),menu:window.MIBR_menu.get(),viewProfiles:n,options:s.options,keys:s.keys};}
+  return {schema:SCHEMA,version:1,vehicle:clone(v),menu:window.MIBR_menu.get(),viewProfiles:n,options:s.options,keys:s.keys,telemetry:window.MIBR_telemetry.get()};}
 function identical(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function validate(p){
   if(!p||p.schema!==SCHEMA||p.version!==1||!p.vehicle||!p.menu||!p.viewProfiles)throw Error(tr("Kein gültiges MIB-Projekt","Invalid MIB project"));
@@ -3516,6 +4172,8 @@ function validate(p){
   window.MIBR_views.validate(p.viewProfiles);
   /* options/keys are optional (older project files): missing parts take the unit defaults, invalid values are rejected. */
   system().validate({options:p.options,keys:p.keys});
+  /* telemetry is optional (older project files); secrets are never part of it. */
+  window.MIBR_telemetry.validate(p.telemetry);
   return {errors:m.errors||[]};
 }
 function persist(){
@@ -3537,8 +4195,9 @@ function applyProject(p){
     window.MIBR_setHardware(p.vehicle);
     window.MIBR_views.set(p.viewProfiles);
     system().set({options:p.options,keys:p.keys});
+    window.MIBR_telemetry.set(p.telemetry);
   }catch(e){
-    try{window.MIBR_menu.set(old.menu);window.MIBR_setHardware(old.vehicle);window.MIBR_views.set(old.viewProfiles);system().set({options:old.options,keys:old.keys})}catch(ignored){}
+    try{window.MIBR_menu.set(old.menu);window.MIBR_setHardware(old.vehicle);window.MIBR_views.set(old.viewProfiles);system().set({options:old.options,keys:old.keys});window.MIBR_telemetry.set(old.telemetry)}catch(ignored){}
     throw e;
   }finally{applying=false}
   persist();
@@ -3790,7 +4449,7 @@ $("projectFileIn").addEventListener("change",function(){readProject(this.files&&
 $("projectSave").addEventListener("click",saveProject);
 $("sdExport").addEventListener("click",sdExport);
 $("langSeg").addEventListener("click",function(){setTimeout(labels,0)});
-["mibr:menuchange","mibr:viewschange","mibr:safechange","mibr:vehiclechange","mibr:systemchange"].forEach(function(name){window.addEventListener(name,schedule)});
+["mibr:menuchange","mibr:viewschange","mibr:safechange","mibr:vehiclechange","mibr:systemchange","mibr:telemetrychange"].forEach(function(name){window.addEventListener(name,schedule)});
 try{var raw=localStorage.getItem(STORE);if(raw)applyProject(JSON.parse(raw));else persist()}
 catch(e){status(tr("Vorherige Einstellungen erhalten. Projekt-Wiederherstellung gescheitert: ","Previous settings preserved. Project restore failed: ")+e.message,true)}
 folderInit();

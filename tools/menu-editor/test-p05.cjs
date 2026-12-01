@@ -78,7 +78,7 @@ async function main(){
   assert.equal(w.MIBR_safe.activeView(),"center","Calibration initially follows active cockpit view");
   assert.ok($("#navv-guidance-advanced").tagName==="DETAILS","Experimental mapping stays available but collapsed");
   assert.equal($("#navv-guidance-advanced").open,false,"Guidance mapping is secondary");
-  assert.equal($$("#tabs button").length,4,"Four top tabs");
+  assert.equal($$("#tabs button").length,5,"Five top tabs");
   assert.ok($("#navv-view-workspace").children[0].classList.contains("navv-view-selector"),"Full width view selector first");
   assert.ok($("#navv-view-workspace").children[1].classList.contains("navv-view-preview"),"Single preview comes before settings");
   assert.ok($("#navv-view-workspace").children[2].classList.contains("navv-settings-grid"),"Two-column settings below preview");

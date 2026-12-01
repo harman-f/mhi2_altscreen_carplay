@@ -1,0 +1,447 @@
+{
+ "schema": "mibr-telemetry-catalog/1",
+ "categories": [
+  {
+   "id": "fuel",
+   "de": "Kraftstoff und Reichweite",
+   "en": "Fuel and range"
+  },
+  {
+   "id": "drive",
+   "de": "Fahren",
+   "en": "Driving"
+  },
+  {
+   "id": "consumption",
+   "de": "Verbrauch",
+   "en": "Consumption"
+  },
+  {
+   "id": "temperature",
+   "de": "Temperaturen",
+   "en": "Temperatures"
+  },
+  {
+   "id": "electrical",
+   "de": "Elektrik",
+   "en": "Electrical"
+  },
+  {
+   "id": "body",
+   "de": "Karosserie",
+   "en": "Body"
+  },
+  {
+   "id": "lights",
+   "de": "Beleuchtung",
+   "en": "Lighting"
+  },
+  {
+   "id": "position",
+   "de": "Position",
+   "en": "Position"
+  },
+  {
+   "id": "service",
+   "de": "Service und Wartung",
+   "en": "Service and maintenance"
+  },
+  {
+   "id": "dynamics",
+   "de": "Fahrdynamik",
+   "en": "Driving dynamics"
+  }
+ ],
+ "signals": [
+  {
+   "key": "fuel_level",
+   "de": "Tankfüllstand",
+   "en": "Fuel level",
+   "category": "fuel",
+   "unit": "%",
+   "ha_component": "sensor",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "fuel_warning",
+   "de": "Kraftstoffwarnung",
+   "en": "Fuel warning",
+   "category": "fuel",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "problem",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "range",
+   "de": "Reichweite",
+   "en": "Range",
+   "category": "fuel",
+   "unit": "km",
+   "ha_component": "sensor",
+   "device_class": "distance",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "odometer",
+   "de": "Kilometerstand",
+   "en": "Odometer",
+   "category": "drive",
+   "unit": "km",
+   "ha_component": "sensor",
+   "device_class": "distance",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "trip_distance_day",
+   "de": "Tagesstrecke",
+   "en": "Daily trip distance",
+   "category": "drive",
+   "unit": "km",
+   "ha_component": "sensor",
+   "device_class": "distance",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "speed",
+   "de": "Geschwindigkeit",
+   "en": "Speed",
+   "category": "drive",
+   "unit": "km/h",
+   "ha_component": "sensor",
+   "device_class": "speed",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "engine_speed",
+   "de": "Motordrehzahl",
+   "en": "Engine speed",
+   "category": "drive",
+   "unit": "rpm",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 5,
+   "status": "candidate"
+  },
+  {
+   "key": "current_gear",
+   "de": "Aktueller Gang",
+   "en": "Current gear",
+   "category": "drive",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "consumption_current",
+   "de": "Verbrauch aktuell",
+   "en": "Consumption, current",
+   "category": "consumption",
+   "unit": "L/100km",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "consumption_short_term",
+   "de": "Verbrauch Kurzzeit",
+   "en": "Consumption, short term",
+   "category": "consumption",
+   "unit": "L/100km",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "consumption_long_term",
+   "de": "Verbrauch Langzeit",
+   "en": "Consumption, long term",
+   "category": "consumption",
+   "unit": "L/100km",
+   "ha_component": "sensor",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "outside_temperature",
+   "de": "Außentemperatur",
+   "en": "Outside temperature",
+   "category": "temperature",
+   "unit": "°C",
+   "ha_component": "sensor",
+   "device_class": "temperature",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "coolant_temperature",
+   "de": "Kühlmitteltemperatur",
+   "en": "Coolant temperature",
+   "category": "temperature",
+   "unit": "°C",
+   "ha_component": "sensor",
+   "device_class": "temperature",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "oil_temperature",
+   "de": "Öltemperatur",
+   "en": "Oil temperature",
+   "category": "temperature",
+   "unit": "°C",
+   "ha_component": "sensor",
+   "device_class": "temperature",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "gearbox_oil_temperature",
+   "de": "Getriebeöltemperatur",
+   "en": "Gearbox oil temperature",
+   "category": "temperature",
+   "unit": "°C",
+   "ha_component": "sensor",
+   "device_class": "temperature",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "battery_voltage",
+   "de": "Bordnetzspannung",
+   "en": "Battery voltage",
+   "category": "electrical",
+   "unit": "V",
+   "ha_component": "sensor",
+   "device_class": "voltage",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "ignition",
+   "de": "Zündung",
+   "en": "Ignition",
+   "category": "electrical",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "power",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "start_stop_state",
+   "de": "Start-Stopp-Zustand",
+   "en": "Start-stop state",
+   "category": "electrical",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "doors_open",
+   "de": "Türen offen",
+   "en": "Doors open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "door",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "locked",
+   "de": "Verriegelt",
+   "en": "Locked",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "lock",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "windows_open",
+   "de": "Fenster offen",
+   "en": "Windows open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "window",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "sunroof_open",
+   "de": "Schiebedach offen",
+   "en": "Sunroof open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "window",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "lights_front",
+   "de": "Licht vorne",
+   "en": "Front lights",
+   "category": "lights",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "lights_rear",
+   "de": "Licht hinten",
+   "en": "Rear lights",
+   "category": "lights",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "parking_brake",
+   "de": "Feststellbremse",
+   "en": "Parking brake",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "position",
+   "de": "Position",
+   "en": "Position",
+   "category": "position",
+   "unit": null,
+   "ha_component": "device_tracker",
+   "default_enabled": true,
+   "default_interval_s": 30,
+   "status": "candidate"
+  },
+  {
+   "key": "heading",
+   "de": "Fahrtrichtung",
+   "en": "Heading",
+   "category": "position",
+   "unit": "°",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "tyre_pressures",
+   "de": "Reifendrücke",
+   "en": "Tyre pressures",
+   "category": "body",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "service_inspection_days",
+   "de": "Inspektion in Tagen",
+   "en": "Days to inspection",
+   "category": "service",
+   "unit": "d",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "service_oil_days",
+   "de": "Ölservice in Tagen",
+   "en": "Days to oil service",
+   "category": "service",
+   "unit": "d",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "oil_level",
+   "de": "Ölstand",
+   "en": "Oil level",
+   "category": "service",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "boost_pressure",
+   "de": "Ladedruck",
+   "en": "Boost pressure",
+   "category": "dynamics",
+   "unit": "bar",
+   "ha_component": "sensor",
+   "device_class": "pressure",
+   "default_enabled": false,
+   "default_interval_s": 5,
+   "status": "candidate"
+  },
+  {
+   "key": "lateral_acceleration",
+   "de": "Querbeschleunigung",
+   "en": "Lateral acceleration",
+   "category": "dynamics",
+   "unit": "m/s²",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 5,
+   "status": "candidate"
+  },
+  {
+   "key": "longitudinal_acceleration",
+   "de": "Längsbeschleunigung",
+   "en": "Longitudinal acceleration",
+   "category": "dynamics",
+   "unit": "m/s²",
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 5,
+   "status": "candidate"
+  }
+ ]
+}
