@@ -25,8 +25,8 @@ on:
       - 'modules/broker/runtime/**'
       - 'modules/wireless/runtime/**'
       - 'deployment/mu1440-parity-drive-v1/**'
-      - 'deployment/wireless-addon/**'
-      - 'installer/mibr-addon-wireless.ksh'
+      - 'installer/**'
+      - 'modules/profiles/skoda-mu1440-p4526/integration/**'
   push:
     branches: [ main ]
     paths:
@@ -51,8 +51,8 @@ on:
       - 'modules/broker/runtime/**'
       - 'modules/wireless/runtime/**'
       - 'deployment/mu1440-parity-drive-v1/**'
-      - 'deployment/wireless-addon/**'
-      - 'installer/mibr-addon-wireless.ksh'
+      - 'installer/**'
+      - 'modules/profiles/skoda-mu1440-p4526/integration/**'
 
 permissions:
   contents: read
@@ -139,20 +139,14 @@ jobs:
             modules/wireless/runtime/mibr-wireless-pf.ksh \
             modules/wireless/runtime/mibr-wireless-pfwatch.ksh \
             modules/wireless/runtime/mibr-wireless-chansync.ksh \
-            installer/mibr-addon-wireless.ksh \
-            deployment/wireless-addon/esd/scripts/wcp-common.sh \
-            deployment/wireless-addon/esd/scripts/wcp-collect-logs.sh \
-            deployment/wireless-addon/esd/scripts/wcp-off.sh \
-            deployment/wireless-addon/esd/scripts/wcp-on.sh \
-            deployment/wireless-addon/esd/scripts/wcp-status.sh \
             deployment/mu1440-parity-drive-v1/session-logging.sh
 
-      - name: Wireless add-on control scripts host tests
+      - name: Wireless module host tests (runtime scripts, installer module, lsd.sh gate)
         shell: bash
         run: |
           set -euxo pipefail
           python3 -B tests/wireless/test_wireless_runtime.py
-          python3 -B tests/installer/test_addon_wireless.py
+          python3 -B tests/installer/test_wireless_module.py
 
       - name: Build and test MIBR/3 host controller
         shell: bash

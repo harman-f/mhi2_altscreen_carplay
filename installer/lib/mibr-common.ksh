@@ -24,6 +24,7 @@ unset LD_PRELOAD
 APP=${MIBR_APP:-/mnt/app}
 SYSTEM=${MIBR_SYSTEM:-/mnt/system}
 ESO=${MIBR_ESO:-$APP/eso}
+OTA=${MIBR_OTA:-/mnt/ota}
 IFS_ROOT=${MIBR_IFS:-/ifs}
 ROOT=$APP/root
 NEW=$ROOT/mibr
@@ -56,6 +57,7 @@ END_OLD="# MIBR-KIT END"
 LOCKED=0
 MNT_APP=0
 MNT_SYS=0
+MNT_OTA=0
 RO_FAIL=0
 BLOCKS=0
 WARNS=0
@@ -106,6 +108,16 @@ mnt_rw(){
         mount -uw "$SYSTEM" >/dev/null 2>&1 || return 1
         MNT_SYS=1
       fi ;;
+    "$OTA"/*|"$OTA")
+      # /mnt/ota is a separate, normally read-only partition (only libbtwcp.so of the optional wireless
+      # module lives there). Like the SD: remount only when a write probe fails, restore only a remount done here.
+      if [ "$MNT_OTA" = 0 ] && ! no_mount; then
+        _op=$OTA/.mibr-rwprobe.$$
+        if ( echo probe > "$_op" ) 2>/dev/null; then rm -f "$_op"; return 0; fi
+        rm -f "$_op" 2>/dev/null
+        mount -uw "$OTA" >/dev/null 2>&1 || return 1
+        MNT_OTA=1
+      fi ;;
     *)
       if [ "$MNT_APP" = 0 ] && ! no_mount; then
         mount -uw "$APP" >/dev/null 2>&1 || return 1
@@ -116,7 +128,7 @@ mnt_rw(){
 }
 
 mnt_ro(){
-  if [ "$MNT_SYS" = 1 ] || [ "$MNT_APP" = 1 ] || [ "$MNT_SD" = 1 ]; then
+  if [ "$MNT_SYS" = 1 ] || [ "$MNT_APP" = 1 ] || [ "$MNT_SD" = 1 ] || [ "$MNT_OTA" = 1 ]; then
     sync || { say "  BLOCK sync failed before read-only restore"; RO_FAIL=1; }
   fi
   if [ "$MNT_SYS" = 1 ]; then
@@ -126,6 +138,10 @@ mnt_ro(){
   if [ "$MNT_APP" = 1 ]; then
     if mount -ur "$APP" >/dev/null 2>&1; then MNT_APP=0
     else say "  BLOCK $APP not back to read-only"; RO_FAIL=1; fi
+  fi
+  if [ "$MNT_OTA" = 1 ]; then
+    if mount -ur "$OTA" >/dev/null 2>&1; then MNT_OTA=0
+    else say "  BLOCK $OTA not back to read-only"; RO_FAIL=1; fi
   fi
   if [ "$MNT_SD" = 1 ]; then
     if mount -ur "$SDROOT" >/dev/null 2>&1; then MNT_SD=0
@@ -239,6 +255,7 @@ rebase(){
   case $1 in
     *..*|*' '*) return 1 ;;
     /mnt/system/*) echo "$SYSTEM/${1#/mnt/system/}" ;;
+    /mnt/ota/*) echo "$OTA/${1#/mnt/ota/}" ;;
     /mnt/app/eso/*) echo "$ESO/${1#/mnt/app/eso/}" ;;
     /mnt/app/*) echo "$APP/${1#/mnt/app/}" ;;
     /ifs/*) echo "$IFS_ROOT/${1#/ifs/}" ;;

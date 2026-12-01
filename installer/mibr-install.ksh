@@ -242,6 +242,9 @@ derive_rows(){
 payload_target_ok(){
   case $1 in
     "$LNEW"/*|/mnt/app/eso/lib/*|/mnt/app/eso/hmi/lsd/jars/*|/mnt/app/eso/hmi/lsd/mibr/icons/*) rebase "$1" >/dev/null ;;
+    # optional wireless module (only the profile payload manifest names these): the vendor-input tree below
+    # carplaymaps (a foreign file there is a BLOCK, see plan_carplaymaps) and exactly one file in /mnt/ota
+    /mnt/app/carplaymaps/*|/mnt/ota/libbtwcp.so) rebase "$1" >/dev/null ;;
     *) return 1 ;;
   esac
 }
@@ -381,6 +384,39 @@ plan_variants(){
   done < "$VAR"
 }
 
+# The optional wireless module places vendor inputs below /mnt/app/carplaymaps. The directory is accepted only
+# when it is absent, empty or holds nothing but files this package or an earlier install of it wrote; any other
+# file there is a foreign pre-installation and a BLOCK (nothing is overwritten or adopted).
+plan_carplaymaps(){
+  CPM_USED=0
+  while read -r _act _h _m _t _s _cls; do
+    case $_t in /mnt/app/carplaymaps/*) CPM_USED=1; break ;; esac
+  done < "$W/payload.plan"
+  [ "$CPM_USED" = 1 ] || return 0
+  _cd=$APP/carplaymaps
+  if [ -L "$_cd" ] || { [ -e "$_cd" ] && [ ! -d "$_cd" ]; }; then block "/mnt/app/carplaymaps is not a directory"; return 0; fi
+  [ -d "$_cd" ] || return 0
+  walk "$_cd" > "$W/cpm.list"
+  while IFS= read -r _f; do
+    _lt=/mnt/app/carplaymaps/${_f#"$_cd"/}
+    case $_f in *.mibr-tmp.*) continue ;; esac
+    grep -qF " $_lt " "$W/payload.plan" && continue
+    mf_find "$PREVMF" "$_lt" && continue
+    block "foreign file in /mnt/app/carplaymaps: $_lt (the wireless module does not install into a directory it does not own)"
+  done < "$W/cpm.list"
+}
+
+# An OEM variant this installer applied earlier must stay part of the package; dropping it silently would leave
+# the unit pointing at files the new install removes (e.g. the wireless btstack wrapper).
+plan_variant_continuity(){
+  for _rf in "$OWN"/*.owned; do
+    [ -f "$_rf" ] || continue
+    [ "$(getkey "$_rf" kind)" = variant ] || continue
+    _vt=$(getkey "$_rf" target)
+    grep -qF " $_vt " "$W/var.plan" || block "OEM variant $_vt was applied by an earlier install but this package does not ship it: --uninstall first, then install this package"
+  done
+}
+
 legacy_kit_evidence(){
   [ -f "$ROOT/mibr-kit/installed.manifest" ] && return 0
   [ -f "$ROOT/mibr-kit/installed-version.properties" ] && return 0
@@ -471,7 +507,9 @@ plan_space(){
 plan_apply(){
   say "[4] plan"
   plan_payload
+  plan_carplaymaps
   plan_variants
+  plan_variant_continuity
   plan_lsd
   plan_migration
   plan_space
@@ -498,15 +536,16 @@ plan_single_writer(){
 # record_created LOGICAL-PATH SHA: files the installer created outside the payload manifest (single-writer
 # gate, late-migrated files) go into version/install-created.receipt as "created <path> <sha>" rows, the
 # same format as install-defaults.receipt; --uninstall deletes a row's file when its bytes are unchanged.
-record_created(){
+record_created(){ # LOGICAL-PATH SHA [created|createddir]
   _rcf=$NEW/version/install-created.receipt
-  { [ -f "$_rcf" ] && cat "$_rcf"; echo "created $1 $2"; } > "$W/created.rows"
+  _rk=${3:-created}
+  { [ -f "$_rcf" ] && cat "$_rcf"; echo "$_rk $1 $2"; } > "$W/created.rows"
   # one row per path (last wins in uninstall; keep the file small on re-runs)
   : > "$W/created.new"
   while read -r _cw _cp _cs; do
-    [ "$_cw" = created ] || continue
+    [ "$_cw" = created ] || [ "$_cw" = createddir ] || continue
     [ "$_cp" = "$1" ] && [ "$_cs" != "$2" ] && continue
-    grep -qF "created $_cp $_cs" "$W/created.new" || echo "created $_cp $_cs" >> "$W/created.new"
+    grep -qF "$_cw $_cp $_cs" "$W/created.new" || echo "$_cw $_cp $_cs" >> "$W/created.new"
   done < "$W/created.rows"
   put "$W/created.new" "$_rcf" "$(sha_of "$W/created.new")" 644 || die 30 "cannot write created-files receipt"
 }
@@ -682,8 +721,28 @@ step_backup(){
   ok "backup manifest $(grep -c . "$BKM") rows"
 }
 
+# plan_wants_dir LOGICAL-DIR: does the payload plan write below it?
+plan_wants_dir(){
+  while read -r _wa _wh _wm _wt _wr; do
+    case $_wt in "$1"/*) return 0 ;; esac
+  done < "$W/payload.plan"
+  return 1
+}
+
+# mnt_for_payload: /mnt/ota is a partition of its own, remounted only when the plan writes there.
+mnt_for_payload(){
+  plan_wants_dir /mnt/ota && { mnt_rw "$OTA/x" || die 12 "cannot remount $OTA read-write"; }
+  return 0
+}
+
 step_payload(){
   say "[6] payload"
+  # directories the wireless module creates are recorded first, so --uninstall removes exactly those
+  for _cd in /mnt/app/carplaymaps /mnt/app/carplaymaps/jars; do
+    if plan_wants_dir "$_cd" && [ ! -e "$(rebase "$_cd")" ]; then
+      record_created "$_cd" - createddir
+    fi
+  done
   _first=1
   while read -r _act _h _m _t _s _cls; do
     case $_act in create|replace) ;; *) continue ;; esac
@@ -884,6 +943,7 @@ apply_main(){
   say "[5-10] writing"
   mnt_rw "$NEW" || die 12 "cannot remount $APP read-write"
   bk_adopt
+  mnt_for_payload
   [ -z "$(cat "$W/var.plan")" ] || mnt_rw "$SYSTEM/x" || die 12 "cannot remount $SYSTEM read-write"
   step_migrate; inject after_migrate
   step_backup; inject after_backup
@@ -1021,6 +1081,14 @@ un_plan(){
 un_apply(){
   mnt_rw "$NEW" || die 12 "cannot remount $APP read-write"
   [ ! -s "$W/un.var" ] || mnt_rw "$SYSTEM/x" || die 12 "cannot remount $SYSTEM read-write"
+  while read -r _ua _ut _ux; do
+    case $_ut in /mnt/ota/*) mnt_rw "$OTA/x" || die 12 "cannot remount $OTA read-write"; break ;; esac
+  done < "$W/un.pay"
+  # 0. optional wireless module: stop its runtime and reset its flags/markers while its control script still exists
+  if [ -f "$NEW/addons/wireless/bin/mibr-wireless.ksh" ]; then
+    say "  wireless module: stopping runtime, clearing flags"
+    "$SH_BIN" "$NEW/addons/wireless/bin/mibr-wireless.ksh" off >> "${LOG:-/dev/null}" 2>&1 || warn "wireless module: 'off' reported a failure (flags may remain under /mnt/persist)"
+  fi
   # 1. hook first: the unit stops loading MIBR before anything it needs disappears
   if [ "$UN_LSD" = remove ]; then
     lsd_scan "$W/lsd.un"
@@ -1052,9 +1120,11 @@ un_apply(){
   for _cr in "$NEW/version/install-defaults.receipt" "$NEW/version/install-created.receipt"; do
     [ -f "$_cr" ] || continue
     while read -r _w _p _s; do
-      [ "$_w" = created ] || continue
       _real=$(rebase "$_p") || continue
-      if [ "$(sha_of "$_real")" = "$_s" ]; then rm -f "$_real"; fi
+      case $_w in
+        created) if [ "$(sha_of "$_real")" = "$_s" ]; then rm -f "$_real"; fi ;;
+        createddir) prune "$_real" ;;
+      esac
     done < "$_cr"
   done
   for _f in "$NEW"/version/install-*.receipt; do
@@ -1066,11 +1136,12 @@ un_apply(){
     fi
     rm -f "$_f"
   done
+  rm -f "$NEW/config/features/wireless.conf" "$NEW/config/features/mibr-wireless.enabled" "$NEW/config/features/mibr-wireless-alt111.enabled"
   rm -f "$NEW/version/install-defaults.receipt" "$NEW/version/install-created.receipt" "$NEW/version/components.manifest" "$NEW/version/installed-version.properties"
   rm -f "$OWN"/*.owned
   rm -f "$PREVMF"
   prune "$OWN"
-  prune "$NEW/bin"; prune "$NEW/scripts"; prune "$NEW/config"
+  prune "$NEW/bin"; prune "$NEW/scripts"; prune "$NEW/config"; prune "$NEW/addons"
   if [ "$PURGE" = 1 ]; then
     rm -rf "$NEW" || die 30 "cannot purge $NEW"
     say "  purged $LNEW (backup and logs removed)"
@@ -1115,6 +1186,9 @@ rollback_main(){
   if [ "$BLOCKS" -gt 0 ]; then die 10 "$BLOCKS BLOCK(s); nothing was written"; fi
   mnt_rw "$NEW" || die 12 "cannot remount $APP read-write"
   [ ! -s "$W/rb.plan" ] || mnt_rw "$SYSTEM/x" || die 12 "cannot remount $SYSTEM read-write"
+  while read -r _ra _rt _rx; do
+    case $_rt in /mnt/ota/*) mnt_rw "$OTA/x" || die 12 "cannot remount $OTA read-write"; break ;; esac
+  done < "$W/rb.plan"
   for _pass in other lsd; do
     while read -r _k _t _pre _m _bkr; do
       if [ "$_pass" = lsd ] && [ "$_k" != lsd ]; then continue; fi
@@ -1126,6 +1200,13 @@ rollback_main(){
       [ "$_pass" = other ] && inject rb_mid
     done < "$W/rb.plan"
   done
+  # directories of the wireless module that the restore left empty (only ones the installer created)
+  if [ -f "$NEW/version/install-created.receipt" ]; then
+    while read -r _w _p _s; do
+      [ "$_w" = createddir ] || continue
+      _real=$(rebase "$_p") && prune "$_real"
+    done < "$NEW/version/install-created.receipt"
+  fi
   # installed.manifest: the rows of every restored file go back to what they were before install <id>
   # (dropped when the file did not exist), so a following --apply does not see the restored bytes as foreign
   if [ -f "$PREVMF" ]; then
