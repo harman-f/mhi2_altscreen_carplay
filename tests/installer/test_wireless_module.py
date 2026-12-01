@@ -155,6 +155,9 @@ class TestWirelessModule(WirelessBase):
         self.assertFalse((self.new / "backup").exists())
         r2 = self.apply()
         self.assertEqual(r2.returncode, 0, r2.stdout)
+        st = self.run_inst(script="mibr-status.ksh")
+        self.assertEqual(st.returncode, 0, st.stdout)
+        self.assertIn("drift=0", st.stdout)
 
     def test_uninstall_is_byte_identical(self):
         pre = self.unit_tree()
