@@ -69,6 +69,7 @@ mibr-parity-status-enabled|config/features/parity-status.conf|runtime-policy|pre
 mibr-rgi/rgi.on|config/features/rgi.conf|navigation-activation|convert-presence|KEEP_AT_LEGACY
 mibr/config/cockpit/view-profiles.conf|-|view-profile|preserve-native|KEEP_AT_LEGACY
 mibr/config/features/mibr-wireless-alt111.enabled|-|wireless-addon-stage|preserve-scalar|KEEP_AT_LEGACY
+mibr/addons/wireless/bin/mibr-wireless.ksh|-|wireless-module-script|hold-payload|EXCLUDE_NONCONFIG
 mibr-cpvc.enabled|config/features/cpvc.conf|runtime-policy|preserve-scalar|KEEP_AT_LEGACY
 mibr-kit/disabled|-|boot-kill-switch|hold-exact-presence|KEEP_AT_LEGACY
 mibr-rgi|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
@@ -138,6 +139,7 @@ ADDITIONAL_REASON = {
     "mibr-rgi/rgi.on": "no-writer-in-source",
     "mibr/config/cockpit/view-profiles.conf": "already-at-a3-location",
     "mibr/config/features/mibr-wireless-alt111.enabled": "already-at-a3-location",
+    "mibr/addons/wireless/bin/mibr-wireless.ksh": "payload-not-state",
     "mibr-cpvc.enabled": "early-boot-or-stock-backup-contract",
     "mibr-kit/disabled": "early-boot-or-stock-backup-contract",
     "mibr-rgi": "payload-not-state",
@@ -221,6 +223,7 @@ mibr-parity-status-enabled|DEFER_MIGRATION|config/features/parity-status.conf|pa
 mibr-rgi/rgi.on|DEFER_MIGRATION|config/features/rgi.conf|menu/broker (to be added)|no writer in source; two native readers in different processes
 mibr/config/cockpit/view-profiles.conf|KEEP_TECHNICALLY_REQUIRED|-|broker (mibr_durable_switch.c profile_set)|already at its A3 location; the broker is the only writer (CAS, stage+rename, .lastgood)
 mibr/config/features/mibr-wireless-alt111.enabled|KEEP_TECHNICALLY_REQUIRED|-|mibr-wireless.ksh (on, off)|already at its A3 location; the wireless add-on control script is the only writer and the btstack wrapper the reader
+mibr/addons/wireless/bin/mibr-wireless.ksh|EXCLUDE_NONCONFIG|-|installer payload|control script of the optional wireless module, installed by the package; boot.ksh runs it
 mibr-cpvc.enabled|DEFER_MIGRATION|config/features/cpvc.conf|cpvc_config.sh enable/disable|read by the boot.ksh hook of the generated lsd.sh block; migrate only with hook regeneration, together with the parity-drive marker it writes
 mibr-kit/disabled|KEEP_TECHNICALLY_REQUIRED|-|boot-guard.ksh (auto) or operator|kill switch read by the lsd.sh block, boot.ksh, boot-guard.ksh, mm-ipod-rgi and mibr-watch; a rename orphans an installed switch
 mibr-rgi|EXCLUDE_NONCONFIG|-|installer payload|directory of installed RGI binaries and the enable file; follows the payload layout
@@ -297,7 +300,7 @@ def source_spec():
                        "owner_role": owner, "format_policy": policy,
                        "disposition": disposition, "reason": reason,
                        "writer": MIGRATE_WRITERS.get(old)}
-    require(len(specs) == 42, "unexpected additional storage candidates")
+    require(len(specs) == 43, "unexpected additional storage candidates")
     return specs
 
 
@@ -400,8 +403,8 @@ def build(graph, specs=None, arch=None):
         arch = arch_spec()
     require(graph["migration_authorized"] is False,
             "graph unexpectedly authorized runtime writes")
-    require(len(graph["records"]) == 68, "source candidate count changed")
-    require(len({r["current_path"] for r in graph["records"]}) == 68,
+    require(len(graph["records"]) == 70, "source candidate count changed")
+    require(len({r["current_path"] for r in graph["records"]}) == 70,
             "duplicate current storage paths")
     require(all(r["destination_path"] is None for r in graph["records"]),
             "unexpected independently authorized graph destination")
@@ -413,7 +416,7 @@ def build(graph, specs=None, arch=None):
     expected = {r["current_path"] for r in graph["records"]
                 if r["kind"] not in ("carplay-registry-group",
                                      "broker-durable-switch")}
-    require(set(specs) == expected and len(specs) == 42,
+    require(set(specs) == expected and len(specs) == 43,
             "added/removed unreviewed legacy store or source classification")
     rows, targets = [], {}
     for original in sorted(graph["records"], key=lambda r: r["current_path"]):
@@ -532,7 +535,7 @@ def build(graph, specs=None, arch=None):
         "counts": {
             "input_candidate_paths": len(rows),
             "canonical_carplay_groups": 13,
-            "canonical_broker_CAS_files": 13,
+            "canonical_broker_CAS_files": 14,
             "additional_candidate_paths": len(specs),
             "target_names_proposed": len(targets),
             "held_without_target": len(rows) - len(targets),
@@ -571,16 +574,16 @@ def require_migration_authorized(plan):
 def self_test():
     graph = access.build(ROOT)
     plan = build(graph)
-    assert plan["counts"]["input_candidate_paths"] == 68
-    assert plan["counts"]["additional_candidate_paths"] == 42
+    assert plan["counts"]["input_candidate_paths"] == 70
+    assert plan["counts"]["additional_candidate_paths"] == 43
     assert not plan["migration_authorized"]
     rows = {r["current_path_candidate"]: r for r in plan["records"]}
     assert rows[OLD + "altscreen-u2/config/mibr-menu.conf"][
         "native_format_or_conversion_policy"] == "preserve-crc"
     counts = plan["counts"]["a3_dispositions"]
-    assert counts == {"MIGRATE": 18, "KEEP_AT_LEGACY": 44,
-                      "EXCLUDE_NONCONFIG": 3, "BLOCKED_INPUT": 3}, counts
-    assert plan["counts"]["target_names_proposed"] == 18
+    assert counts == {"MIGRATE": 19, "KEEP_AT_LEGACY": 44,
+                      "EXCLUDE_NONCONFIG": 4, "BLOCKED_INPUT": 3}, counts
+    assert plan["counts"]["target_names_proposed"] == 19
     for row in plan["records"]:
         assert (row["candidate_destination_path"] is not None) == \
             (row["a3_disposition"] == "MIGRATE"), row["current_path_candidate"]
@@ -608,9 +611,9 @@ def self_test():
     assert all(r["a3_disposition"] == "KEEP_AT_LEGACY" for r in plan["records"]
                if r["source_kind"] == "carplay-registry-group")
     arch = plan["counts"]["architecture_classes"]
-    assert arch == {"MIGRATE_AS_PLANNED": 18, "KEEP_TECHNICALLY_REQUIRED": 4,
+    assert arch == {"MIGRATE_AS_PLANNED": 19, "KEEP_TECHNICALLY_REQUIRED": 4,
                     "DEFER_MIGRATION": 20, "CONSOLIDATE_OR_RETIRE": 13,
-                    "EXCLUDE_NONCONFIG": 8, "BLOCKED_INPUT": 5}, arch
+                    "EXCLUDE_NONCONFIG": 9, "BLOCKED_INPUT": 5}, arch
     # KEEP now is not the end state: the registry groups have a long-term
     # target under config/carplay/ and one persistent owner.
     viewareas = rows[OLD + "mibr-carplay111-viewareas.conf"]

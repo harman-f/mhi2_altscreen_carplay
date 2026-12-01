@@ -1,6 +1,6 @@
 {
 "schema": "mibr-menu-catalog/1",
-"catalog": 2,
+"catalog": 3,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -523,6 +523,24 @@
 "en": "Logs to SD card",
 "desc_de": "Schreibt Diagnose-Logs auf die SD-Karte.",
 "desc_en": "Writes diagnostic logs to the SD card."
+},
+{
+"id": "wireless",
+"parent": "advanced",
+"kind": "toggle",
+"since": 3,
+"de": "Wireless CarPlay (Beta)",
+"en": "Wireless CarPlay (Beta)",
+"desc_de": "Schaltet das optionale Wireless-CarPlay-Modul ein oder aus. Nur sichtbar, wenn das Modul installiert ist. Wirksam nach Neustart der Unit.",
+"desc_en": "Switches the optional wireless CarPlay module on or off. Only visible when the module is installed. Applies after the unit restarts."
+},
+{
+"id": "wireless.hint",
+"parent": "advanced",
+"kind": "hint",
+"since": 3,
+"de": "Wireless CarPlay: wirksam nach Neustart",
+"en": "Wireless CarPlay: applies after restart"
 },
 {
 "id": "menu.load",

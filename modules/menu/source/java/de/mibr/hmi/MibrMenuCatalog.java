@@ -2,7 +2,7 @@
 package de.mibr.hmi;
 final class MibrMenuCatalog {
  private MibrMenuCatalog(){}
- static final int CATALOG=2;
+ static final int CATALOG=3;
  static final String[] IDS={
   "viewarea.selected",
   "navigation.surface",
@@ -57,6 +57,8 @@ final class MibrMenuCatalog {
   "engine.type",
   "menu.language",
   "sd_log",
+  "wireless",
+  "wireless.hint",
   "menu.load",
   "expert.mode",
   "scaling",
@@ -122,6 +124,8 @@ final class MibrMenuCatalog {
   "list",
   "list",
   "toggle",
+  "toggle",
+  "hint",
   "action",
   "list",
   "page",
@@ -187,6 +191,8 @@ final class MibrMenuCatalog {
   "Motorart",
   "Menüsprache",
   "Logs auf SD-Karte",
+  "Wireless CarPlay (Beta)",
+  "Wireless CarPlay: wirksam nach Neustart",
   "Menü laden",
   "Expertenmodus",
   "Skalierung",
@@ -252,6 +258,8 @@ final class MibrMenuCatalog {
   "Engine type",
   "Menu language",
   "Logs to SD card",
+  "Wireless CarPlay (Beta)",
+  "Wireless CarPlay: applies after restart",
   "Load menu",
   "Expert mode",
   "Scaling",
@@ -263,6 +271,6 @@ final class MibrMenuCatalog {
   "Diagnostics",
   "Version"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
- static final String BASIC="MIBR_MENU/1\ncatalog=2\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=9907a544\n";
+ static final int[] SINCE={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,3,1,1,1,1,1,1,1,1,1,1};
+ static final String BASIC="MIBR_MENU/1\ncatalog=3\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=9f7871ba\n";
 }

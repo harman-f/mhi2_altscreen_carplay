@@ -25,7 +25,8 @@ class ServiceTest(unittest.TestCase):
              "MIBR_V3_HOST_SCALING_PATH":str(base/"persistent"/"display-scaling.conf"),
              "MIBR_V3_HOST_SCALING_STATUS_PATH":str(base/"scaling.status"),
              "MIBR_V3_HOST_CARPLAY_NAV_PATH":str(base/"persistent"/"mibr-carplay-nav.conf"),
-             "MIBR_V3_HOST_SD_LOG_PATH":str(base/"persistent"/"mibr-sd-log.conf")}
+             "MIBR_V3_HOST_SD_LOG_PATH":str(base/"persistent"/"mibr-sd-log.conf"),
+             "MIBR_V3_HOST_WIRELESS_PATH":str(base/"persistent"/"wireless.conf")}
         self.env=env
         self.start_service()
         ready=self.p.stdout.readline().strip()
@@ -162,6 +163,22 @@ class ServiceTest(unittest.TestCase):
                          ("on","VERIFIED","1"))
         off=self.req("sdl_set2","SD_LOG_SET",{"value":"off","expected_revision":"1","request_id":"sdl_set2"})
         self.assertEqual((off["fields"]["value"],off["fields"]["revision"]),("off","2"))
+    def test_wireless_switch_reads_the_module_file_and_sets_with_cas(self):
+        # the file mibr-wireless.ksh writes (modules/wireless/runtime) is exactly the broker format
+        self.assertEqual(self.req("wl_cap","CAPABILITIES")["fields"]["wireless"],"1")
+        got=self.req("wl_get0","WIRELESS_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),("off","DEFAULT","0"))
+        path=Path(self.env["MIBR_V3_HOST_WIRELESS_PATH"])
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text("MIBR_WIRELESS/1\nrevision=3\nvalue=on\n")
+        path.chmod(0o644)
+        got=self.req("wl_get1","WIRELESS_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),("on","VERIFIED","3"))
+        off=self.req("wl_set1","WIRELESS_SET",{"value":"off","expected_revision":"3","request_id":"wl_set1"})
+        self.assertIsNone(off["error"],off)
+        self.assertEqual(path.read_text(),"MIBR_WIRELESS/1\nrevision=4\nvalue=off\n")
+        self.assertEqual(self.req("wl_stale","WIRELESS_SET",{"value":"on","expected_revision":"3",
+                         "request_id":"wl_stale"})["error"],"STALE_REVISION")
     def test_display_scaling_native_cas_persistence_and_truthful_unknowns(self):
         caps=self.req("scale_cap","CAPABILITIES")["fields"]
         self.assertEqual(caps["scaling"],"1")

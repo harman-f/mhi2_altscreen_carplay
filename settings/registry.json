@@ -210,6 +210,22 @@
       "set_op": "EXPERT_MODE_SET",
       "storage_group": "broker.expert_mode",
       "writer": "broker"
+    },
+    {
+      "id": "wireless",
+      "magic": "MIBR_WIRELESS/1",
+      "format": "cas",
+      "basename": "wireless.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_GET",
+      "set_op": "WIRELESS_SET",
+      "storage_group": "broker.wireless",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -1166,6 +1182,18 @@
       }
     },
     {
+      "id": "broker.wireless",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
       "id": "menu.language",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target_path": "/mnt/app/root/mibr/config/menu/language.conf",
@@ -2002,6 +2030,7 @@
     "/tmp/mibr-engine.boot",
     "/tmp/mibr-engine.lock",
     "/tmp/mibr-expert-mode-readonly.conf",
+    "/tmp/mibr-wireless-readonly.conf",
     "/tmp/mibr-hmi-activation.status",
     "/tmp/mibr-hmi-diag.log",
     "/tmp/mibr-hmi-up",
@@ -2070,12 +2099,15 @@
     "/tmp/mibr-vstatus-source.status",
     "/tmp/mibr-vstatus.status",
     "/tmp/mibr-watch.state",
-    "/tmp/mibr-watch.stop"
+    "/tmp/mibr-watch.stop",
+    "/tmp/mibr-wcp-alt111",
+    "/tmp/mibr-wireless-boot.log"
   ],
   "deployed_paths": [
     "/mnt/app/root/lib-target",
     "/mnt/app/root/mibr-gen2-reports",
     "/mnt/app/root/mibr-gen2-stage",
+    "/mnt/app/root/mibr/addons/wireless",
     "/mnt/app/root/mibr/bin",
     "/mnt/app/root/mibr/logs",
     "/mnt/app/root/mibr/scripts"

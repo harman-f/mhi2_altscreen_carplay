@@ -223,7 +223,7 @@ public final class MibrCarPlayMenuModel {
                 MibrMenuLayout.recoveryNote(),MibrMenuLayout.recoveryNote()));
         for(int i=0;i<page.children.size();i++){
             MibrMenuLayout.Node n=(MibrMenuLayout.Node)page.children.elementAt(i);
-            if(expert||!n.expert){
+            if((expert||!n.expert)&&MibrMenuFunctions.available(n.id)){
                 out.addElement(n);
                 // r15g: like the stock sound Item/SubItem pair: the edge row is collapsed; tapping it expands its OEM
                 // slider row directly below (one at a time). Only while the native slider source resolved.

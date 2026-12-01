@@ -74,7 +74,7 @@ SD-Karten-Stammverzeichnis/
     └── mibr-menu.txt
 ```
 
-Die Datei wird im unveränderten `MIBR_MENU/1`-Format mit `catalog=2`, `brand=skoda`, Zeilenstruktur und CRC32 erstellt.
+Die Datei wird im unveränderten `MIBR_MENU/1`-Format mit `catalog=3`, `brand=skoda`, Zeilenstruktur und CRC32 erstellt.
 
 Der aktuelle SD-Export ist ausdrücklich für **Škoda / MU1440 / AID10** freigegeben. Andere Hardwarekombinationen werden bis zu einer belegten Kompatibilität abgewiesen. Menüfehler verhindern den Export.
 

@@ -41,6 +41,9 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      "MIBR_V3_HOST_SAFE_CENTER_PATH","/tmp/mibr-safe-center-readonly.conf"},
     {"MIBR_EXPERT_MODE/1","on|off","off",MIBR_CONFIG_DIR "/features/expert-mode.conf","EXPERT_MODE_GET","EXPERT_MODE_SET","expert_mode",
      "MIBR_V3_HOST_EXPERT_MODE_PATH","/tmp/mibr-expert-mode-readonly.conf"},
+    /* optional wireless CarPlay module: the choice of the user; the module reads this file at boot (mibr-wireless.ksh) */
+    {"MIBR_WIRELESS/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless.conf","WIRELESS_GET","WIRELESS_SET","wireless",
+     "MIBR_V3_HOST_WIRELESS_PATH","/tmp/mibr-wireless-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

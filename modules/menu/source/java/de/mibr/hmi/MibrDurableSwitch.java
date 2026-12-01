@@ -58,8 +58,12 @@ final class MibrDurableSwitch {
     /** "Permanent" of the expert mode; "until restart" lives in MibrExpert. */
     static final MibrDurableSwitch EXPERT_MODE=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/expert-mode.conf","MIBR_EXPERT_MODE/1","EXPERT_MODE","expert_mode",ON_OFF,"off");
+    /** Optional wireless CarPlay module: the choice of the user. The module reads this file at boot (mibr-wireless.ksh boot)
+     *  and applies it; "on" takes effect with the next unit restart. */
+    static final MibrDurableSwitch WIRELESS=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless.conf","MIBR_WIRELESS/1","WIRELESS","wireless",ON_OFF,"off");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
-        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE};
+        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS};
 
     final String file,verb,capability;
     private final String magic;

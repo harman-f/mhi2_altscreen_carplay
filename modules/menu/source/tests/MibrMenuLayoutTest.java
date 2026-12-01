@@ -45,6 +45,13 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         check(child(child(s.root,"views"),"calib.image").key==MibrPopupEditorModel.CALIB_IMAGE,"calibration picture in Ansichten");
         check(child(s.root,"version")!=null&&child(child(s.root,"advanced"),"menu.load")!=null,"version on top, menu load in advanced");
         check(!child(child(s.root,"advanced"),"expert.mode").expert,"expert mode row is always visible");
+        /* optional wireless module: a durable on/off row in Advanced, hidden while the module is not installed */
+        check(child(child(s.root,"advanced"),"wireless").key==MibrPopupEditorModel.WIRELESS,"wireless row in advanced");
+        check(MibrPopupEditorModel.durable(MibrPopupEditorModel.WIRELESS)==MibrDurableSwitch.WIRELESS&&
+              MibrPopupEditorModel.durableCheck(MibrPopupEditorModel.WIRELESS),"wireless is a durable checkbox");
+        check("WIRELESS".equals(MibrDurableSwitch.WIRELESS.verb)&&"wireless".equals(MibrDurableSwitch.WIRELESS.capability),"wireless verb");
+        check(MibrMenuFunctions.available("expert.mode")&&!MibrMenuFunctions.available("wireless")&&
+              !MibrMenuFunctions.available("wireless.hint"),"wireless entries need the installed module");
         MibrMenuLayout b=MibrMenuLayout.parse(MibrMenuCatalog.BASIC.getBytes("UTF-8"));
         check(b.root.children.size()==2&&child(b.root,"version")!=null&&child(b.root,"advanced").children.size()==1&&child(child(b.root,"advanced"),"menu.load")!=null,"basic menu holds only version and menu load");
 
