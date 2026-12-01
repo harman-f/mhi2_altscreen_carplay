@@ -10,8 +10,16 @@ PIDFILE=/tmp/mibr-direct-auto-supervisor.pid
 BRIDGEPID=/tmp/mibr-direct-auto-bridge.pid
 AUTOHB=/tmp/mibr-direct-auto.heartbeat
 AUTOSTATE=/tmp/mibr-direct-auto.state
-SOURCE_STATE=/tmp/mibr-carplay111.state
-SOURCE_HB=/tmp/mibr-carplay111.heartbeat
+GEN2_STATE=/tmp/mibr-carplay111.state
+GEN2_HB=/tmp/mibr-carplay111.heartbeat
+# Optional wireless alt-screen source (default off: without the marker the
+# GEN2 source below is used exactly as before).
+WCP_MARKER=$MIBR_ROOT/config/features/mibr-wireless-alt111.enabled
+WCP_PREFIX=${MIBR_WCP_ALT_PREFIX:-/tmp/mibr-wcp-alt111}
+SOURCE_STATE=$GEN2_STATE
+SOURCE_HB=$GEN2_HB
+SOURCE_PORT=$ALTSCREEN111_TEE_PORT
+SOURCE_NAME=gen2
 GATE_STATS=/tmp/mibr-isotx2-gate.stats
 GATE=$BASE/scripts/writev_gate.sh
 BRIDGE=$BASE/bin/direct-ts-remux
@@ -31,6 +39,35 @@ publish_auto_hb(){
 
 publish_auto_state(){
   echo "$1" > "$AUTOSTATE" 2>/dev/null || true
+}
+
+# Choose the video source for the next DIRECT session. Called only between
+# sessions, so the choice stays latched while a remux runs (one writer only).
+pick_source(){
+  SOURCE_STATE=$GEN2_STATE
+  SOURCE_HB=$GEN2_HB
+  SOURCE_PORT=$ALTSCREEN111_TEE_PORT
+  SOURCE_NAME=gen2
+  [ -e "$WCP_MARKER" ] || return 0
+  PS_G=missing
+  [ -r "$GEN2_STATE" ] && PS_G=$(cat "$GEN2_STATE" 2>/dev/null)
+  [ "$PS_G" = "streaming" ] && return 0
+  PS_W=missing
+  [ -r "$WCP_PREFIX.state" ] && PS_W=$(cat "$WCP_PREFIX.state" 2>/dev/null)
+  [ "$PS_W" = "streaming" ] || return 0
+  [ -r "$WCP_PREFIX.heartbeat" ] || return 0
+  PS_PID=
+  [ -r "$WCP_PREFIX.pid" ] && PS_PID=$(cat "$WCP_PREFIX.pid" 2>/dev/null)
+  [ -n "$PS_PID" ] && kill -0 "$PS_PID" 2>/dev/null || return 0
+  PS_PORT=
+  [ -r "$WCP_PREFIX.port" ] && PS_PORT=$(cat "$WCP_PREFIX.port" 2>/dev/null)
+  case "$PS_PORT" in
+    ''|*[!0-9]*) return 0 ;;
+  esac
+  SOURCE_STATE=$WCP_PREFIX.state
+  SOURCE_HB=$WCP_PREFIX.heartbeat
+  SOURCE_PORT=$PS_PORT
+  SOURCE_NAME=wcp
 }
 
 gate_stock(){
@@ -97,6 +134,7 @@ while [ -e "$ENABLED" ]; do
     continue
   fi
 
+  pick_source
   CUR=missing
   [ -r "$SOURCE_STATE" ] && CUR=$(cat "$SOURCE_STATE" 2>/dev/null)
   if [ "$CUR" != "streaming" ] || [ ! -r "$SOURCE_HB" ]; then
@@ -144,6 +182,7 @@ while [ -e "$ENABLED" ]; do
   GATE_DIRECT=1
   publish_auto_state "direct_starting"
   auto_log "session=$SESSION DIRECT entered displaymanager_pid=$DM_BEFORE heartbeat_before=$HB_BEFORE"
+  [ "$SOURCE_NAME" = "wcp" ] && auto_log "session=$SESSION source=wcp port=$SOURCE_PORT"
 
   # Reload the runtime FPS override for every DIRECT session. The source-side
   # descriptor remains independent; this rate owns remux timestamps and pacing.
@@ -154,8 +193,9 @@ while [ -e "$ENABLED" ]; do
     sleep 2
     continue
   }
+  [ "$SOURCE_NAME" = "gen2" ] && SOURCE_PORT=$ALTSCREEN111_TEE_PORT
   MIBR_PACE="$DIRECT_PACE" MIBR_PACE_BUFFER="$DIRECT_PACE_BUFFER" \
-  "$BRIDGE" "tcp://127.0.0.1:$ALTSCREEN111_TEE_PORT" /dev/mlb/isoTX2 \
+  "$BRIDGE" "tcp://127.0.0.1:$SOURCE_PORT" /dev/mlb/isoTX2 \
       "$DIRECT_OUTPUT_FPS" 0 0 0x11 > "$BRIDGELOG" 2>&1 &
   BRIDGE_PID=$!
   echo "$BRIDGE_PID" > "$BRIDGEPID" 2>/dev/null || true
@@ -257,7 +297,8 @@ while [ -e "$ENABLED" ]; do
     echo "mode=auto-direct"
     echo "session=$SESSION"
     echo "stop_reason=$STOP_REASON"
-    echo "input=tcp://127.0.0.1:$ALTSCREEN111_TEE_PORT"
+    echo "input=tcp://127.0.0.1:$SOURCE_PORT"
+    [ "$SOURCE_NAME" = "wcp" ] && echo "source=wcp"
     echo "output=/dev/mlb/isoTX2"
     echo "source_max_fps=$ALTSCREEN111_FPS"
     echo "direct_output_fps=$DIRECT_OUTPUT_FPS"

@@ -10,6 +10,7 @@ on:
       - 'modules/broker/source/**'
       - 'modules/navigation/source/**'
       - 'modules/carplay/source/**'
+      - 'modules/wireless/**'
       - 'modules/menu/source/**'
       - 'tools/menu-editor/**'
       - 'tests/**'
@@ -32,6 +33,7 @@ on:
       - 'modules/broker/source/**'
       - 'modules/navigation/source/**'
       - 'modules/carplay/source/**'
+      - 'modules/wireless/**'
       - 'modules/menu/source/**'
       - 'tools/menu-editor/**'
       - 'tests/**'
@@ -100,11 +102,18 @@ jobs:
           set -euxo pipefail
           bash tools/test_parity_host.sh
 
+      - name: Run wireless alt-screen bridge host regressions
+        shell: bash
+        run: |
+          set -euxo pipefail
+          bash tools/test_wcp_alt_bridge_host.sh
+
       - name: Gate QNX shell compatibility for current runtime scripts
         shell: bash
         run: |
           set -euxo pipefail
           python3 -B tools/check_mu1440_target_shell.py --self-test --check \
+            modules/carplay/runtime/auto-direct/direct_ts_auto_supervisor.sh \
             modules/carplay/runtime/parity/master-script-basenames.sh \
             modules/carplay/runtime/parity/parity_drive_disable.sh \
             modules/carplay/runtime/parity/parity_drive_enable.sh \
@@ -203,6 +212,21 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" build/mu1440-source
           cp "$QNX_TOOLCHAIN_PROVENANCE" build/mu1440-source/QNX_TOOLCHAIN_PROVENANCE.txt
 
+      - name: Build wireless alt-screen bridge (QNX, build-only)
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p build/wcp-alt-bridge
+          docker run --rm --platform=linux/amd64 \
+            -v "$PWD:/src" -w /src "$IMAGE" \
+            bash -c 'bash tools/build_wcp_alt_bridge.sh modules/wireless/bridge/mibr_wcp_alt_bridge.c build/wcp-alt-bridge/mibr-wcp-alt-bridge && cp build/wcp-alt-bridge/mibr-wcp-alt-bridge /tmp/x && R=arm-unknown-nto-qnx6.5.0eabi-readelf && $R -h /tmp/x > build/wcp-alt-bridge/ELF_HEADER.txt && $R -d /tmp/x > build/wcp-alt-bridge/DYNAMIC.txt'
+          sudo chown -R "$(id -u):$(id -g)" build/wcp-alt-bridge
+          grep -q 'Machine:.*ARM' build/wcp-alt-bridge/ELF_HEADER.txt
+          grep -q 'Version5 EABI' build/wcp-alt-bridge/ELF_HEADER.txt
+          # Only libc and libsocket may be required at run time.
+          ! grep NEEDED build/wcp-alt-bridge/DYNAMIC.txt | grep -Ev 'libc\.so|libsocket\.so'
+          (cd build/wcp-alt-bridge && sha256sum mibr-wcp-alt-bridge | tee SHA256SUMS)
+
       - name: Verify expected installed source identities
         shell: bash
         run: |
@@ -281,4 +305,6 @@ jobs:
         with:
           name: mu1440-source-qnx-build
           retention-days: 30
-          path: build/mu1440-source/**
+          path: |
+            build/mu1440-source/**
+            build/wcp-alt-bridge/**
