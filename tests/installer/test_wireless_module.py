@@ -195,6 +195,32 @@ class TestWirelessModule(WirelessBase):
         self.assertFalse(self.cpm().exists())
         self.assertEqual(self.apply().returncode, 0, "reapply after rollback")
 
+    def test_upgrade_rollback_reapply_uninstall_is_stock(self):
+        """package without the module -> package with it -> --rollback -> --apply -> --uninstall: stock again
+        (the rollback must put the first install's lsd ownership receipt back)."""
+        pre = self.unit_tree()
+        self.with_wireless = False
+        self.build_package()
+        self.assertEqual(self.apply().returncode, 0)
+        a_id = next((self.new / "version").glob("install-p*.receipt")).name[len("install-"):-len(".receipt")]
+        self.with_wireless = True
+        self.build_package()
+        r = self.apply()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        b_id = [p.name[len("install-"):-len(".receipt")] for p in (self.new / "version").glob("install-p*.receipt")
+                if a_id not in p.name][0]
+        self.assertEqual(self.run_inst("--rollback", b_id).returncode, 0)
+        self.assertEqual(self.cj(), CONN_STOCK)
+        self.assertEqual(self.apply().returncode, 0)
+        r = self.run_inst("--uninstall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.cj(), CONN_STOCK)
+        self.assertEqual(self.lsd(), base.LSD_STOCK)
+        self.assertFalse(self.cpm().exists())
+        self.assertFalse(self.ota_file().exists())
+        post = self.unit_tree()
+        self.assertEqual({k: v for k, v in pre.items() if v[0] == "f"}, {k: v for k, v in post.items() if k in pre and v[0] == "f"})
+
     def test_foreign_file_in_carplaymaps_blocks(self):
         self.wr(self.cpm() / "somebody-elses.bin", b"x\n")
         before = self.unit_tree()
