@@ -23,6 +23,7 @@ on:
       - 'tools/source-overlays/**'
       - 'modules/carplay/runtime/**'
       - 'modules/broker/runtime/**'
+      - 'modules/wireless/runtime/**'
       - 'deployment/mu1440-parity-drive-v1/**'
   push:
     branches: [ main ]
@@ -46,6 +47,7 @@ on:
       - 'tools/source-overlays/**'
       - 'modules/carplay/runtime/**'
       - 'modules/broker/runtime/**'
+      - 'modules/wireless/runtime/**'
       - 'deployment/mu1440-parity-drive-v1/**'
 
 permissions:
@@ -128,7 +130,18 @@ jobs:
             modules/broker/runtime/mibr-control/mibr-watch.ksh \
             modules/broker/runtime/mibr-control/mibr-v3-boot.ksh \
             modules/broker/runtime/mibr-control/parity_drive_supervisor_r53.sh \
+            modules/wireless/runtime/mibr-wireless.ksh \
+            modules/wireless/runtime/mibr-wireless-btstack.ksh \
+            modules/wireless/runtime/mibr-wireless-pf.ksh \
+            modules/wireless/runtime/mibr-wireless-pfwatch.ksh \
+            modules/wireless/runtime/mibr-wireless-chansync.ksh \
             deployment/mu1440-parity-drive-v1/session-logging.sh
+
+      - name: Wireless add-on control scripts host tests
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 -B tests/wireless/test_wireless_runtime.py
 
       - name: Build and test MIBR/3 host controller
         shell: bash
