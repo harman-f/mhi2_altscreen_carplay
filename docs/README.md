@@ -13,6 +13,7 @@ Start with the information you need. **Current source, released packages and veh
 
 - **[Packages and release status](packages/README.md)** — legacy MU1440 package versus modular three-profile beta, plus what a PASS means.
 - [Developer installation and known target prerequisites](INSTALLATION.md) — **historical MU1440 developer package**, not universal instructions.
+- [Wireless CarPlay add-on installer (experimental, MU1440)](installation/WIRELESS_ADDON.md) — optional, default-off add-on: inputs, targets, uninstall, exit codes.
 - [Frozen reference release](../release/CURRENT.md) — exact historical artifacts and SHA-256.
 - [New package structure and manifests](build/PACKAGE_LAYOUT.md) — common modules, firmware profiles, J9 inputs and final ZIP gate.
 - [Configuration defaults and application timing](configuration/DEFAULT_CONFIGURATION_MATRIX.md) — 48 CarPlay keys, 13 broker switches, presets versus firmware profiles.

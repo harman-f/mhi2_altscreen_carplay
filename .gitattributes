@@ -17,3 +17,4 @@
 *.md whitespace=-blank-at-eol
 tools/source-overlays/*.diff whitespace=-blank-at-eol
 *.png binary
+*.esd text eol=lf

@@ -23,6 +23,8 @@ on:
       - 'modules/carplay/runtime/**'
       - 'modules/broker/runtime/**'
       - 'deployment/mu1440-parity-drive-v1/**'
+      - 'deployment/wireless-addon/**'
+      - 'installer/mibr-addon-wireless.ksh'
   push:
     branches: [ main ]
     paths:
@@ -45,6 +47,8 @@ on:
       - 'modules/carplay/runtime/**'
       - 'modules/broker/runtime/**'
       - 'deployment/mu1440-parity-drive-v1/**'
+      - 'deployment/wireless-addon/**'
+      - 'installer/mibr-addon-wireless.ksh'
 
 permissions:
   contents: read
@@ -119,7 +123,17 @@ jobs:
             modules/broker/runtime/mibr-control/mibr-watch.ksh \
             modules/broker/runtime/mibr-control/mibr-v3-boot.ksh \
             modules/broker/runtime/mibr-control/parity_drive_supervisor_r53.sh \
-            deployment/mu1440-parity-drive-v1/session-logging.sh
+            deployment/mu1440-parity-drive-v1/session-logging.sh \
+            installer/mibr-addon-wireless.ksh \
+            deployment/wireless-addon/esd/scripts/wcp-common.sh \
+            deployment/wireless-addon/esd/scripts/wcp-addon-check.sh \
+            deployment/wireless-addon/esd/scripts/wcp-addon-install.sh \
+            deployment/wireless-addon/esd/scripts/wcp-addon-uninstall.sh \
+            deployment/wireless-addon/esd/scripts/wcp-collect-logs.sh \
+            deployment/wireless-addon/esd/scripts/wcp-off.sh \
+            deployment/wireless-addon/esd/scripts/wcp-stage-a-on.sh \
+            deployment/wireless-addon/esd/scripts/wcp-stage-a2-on.sh \
+            deployment/wireless-addon/esd/scripts/wcp-status.sh
 
       - name: Build and test MIBR/3 host controller
         shell: bash
