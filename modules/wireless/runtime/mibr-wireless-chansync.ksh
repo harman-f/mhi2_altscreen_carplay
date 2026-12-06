@@ -18,6 +18,9 @@ STABLE_TICKS=${WCP_CHAN_STABLE_TICKS:-5}
 SETTLE_MAX=${WCP_CHAN_SETTLE_MAX_TICKS:-23}
 NAP=${WCP_CHANSYNC_NAP:-2}
 MAXTICKS=${WCP_CHANSYNC_MAXTICKS:-0}
+STATUSF=${WCP_STATUS_FILE:-$T/mibr-wireless.status}
+P_RECV=$T/mibr-wireless-receiver.pid
+SESSION=${WCP_SESSION_FILE:-$SHM/wcp_cp_session}
 PID=$T/mibr-wireless-chansync.pid
 STOP=$T/mibr-wireless-chansync.stop
 LOG=$T/mibr-wireless-chansync.log
@@ -45,6 +48,28 @@ uplink(){
         *RUNNING*) echo idle ;;
         *) echo down ;;
     esac
+}
+
+# status_tick CHANNEL: refreshes $STATUSF (written by mibr-wireless.ksh) while the runtime lives: ready <-> connected
+# (the receiver's session marker exists), the live channel, and error=RECEIVER_EXITED when the receiver is gone.
+# starting/ready/connected only; error and stopped are never touched. tmp + rename, one write per tick (0.5 Hz).
+status_tick(){
+    [ -f "$STATUSF" ] || return 0
+    st=; er=; bk=; cp=
+    while IFS= read -r l || [ -n "$l" ]; do
+        case "$l" in state=*) st=${l#state=} ;; last_error=*) er=${l#last_error=} ;; backend=*) bk=${l#backend=} ;; capabilities=*) cp=${l#capabilities=} ;; esac
+    done < "$STATUSF"
+    case "$st" in starting|ready|connected) ;; *) return 0 ;; esac
+    rp=; [ -s "$P_RECV" ] && read rp < "$P_RECV"
+    case "$rp" in ""|*[!0-9]*) rp= ;; esac
+    ns=$st
+    if [ "$st" != starting ]; then
+        if [ -n "$rp" ] && kill -0 "$rp" 2>/dev/null; then
+            if [ -e "$SESSION" ]; then ns=connected; else ns=ready; fi
+        else ns=error; er=RECEIVER_EXITED; rp=; fi
+    fi
+    { echo "state=$ns"; echo "channel=$1"; echo "receiver_pid=$rp"; echo "backend=$bk"; echo "capabilities=$cp"; echo "last_error=$er"; } > "$STATUSF.c.$$" 2>/dev/null         && mv -f "$STATUSF.c.$$" "$STATUSF" 2>/dev/null || rm -f "$STATUSF.c.$$" 2>/dev/null
+    return 0
 }
 
 # Replace the number of the first Channel= line (comment lines are skipped), keep every other line.
@@ -104,6 +129,7 @@ while :; do
     [ "$v" = 1 ] || break
     sync_once >/dev/null 2>&1
     c=$(live_chan)
+    status_tick "$c"
     if [ -n "$c" ]; then
         seen=$((seen+1))
         if [ "$c" = "$last" ]; then same=$((same+1)); else

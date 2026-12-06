@@ -18,6 +18,16 @@
 #        present; the touch jar replaces the OEM touch class for the whole screen and is listed only with touch=1
 #        (default 0: wcp_touch_off stays set), the steering-wheel zoom jar only with cluster_keys=1.
 #   off  everything back: markers 0, flags removed, runtime stopped, jar list removed.
+# The menu page "Wireless CarPlay (Beta)" owns five more broker switch files next to wireless.conf (same format):
+# wireless-alt111.conf (default on), wireless-touch.conf, wireless-keys.conf, wireless-hotspot.conf (default on,
+# off = flag wcp_hs_off set: the hotspot is not switched on automatically) and wireless-internet.conf (read by
+# mibr-wireless-pf.ksh). They are read after config/wireless.conf and win over it. The runtime publishes its state
+# in $TMP/mibr-wireless.status (state, channel, receiver_pid, backend, capabilities, last_error) for the menu.
+# CONTRACT (all the menu and the broker know): this script's verbs on|off|status|disconnect|forget|set KEY on|off|
+# collect-logs, plus the status file. "backend=" names the implementation behind it (omonob today); "capabilities="
+# lists what that backend can do, the menu hides every row whose capability is missing. Everything specific to the
+# Omonob receiver (wcp_* flags, UDP 7104, org.omonob.phone.* in the HMI) stays below this line, in this script
+# and in the HMI adapter MibrWirelessBackendOmonob; the menu code never names it.
 # Effective after the next unit restart (btstack and the HMI read their inputs at boot).
 # Only processes that this script started (own pid files) are ever signalled. All paths are fixed on the
 # unit and can be overridden for host tests only through WCP_* variables.
@@ -52,6 +62,7 @@ JARDIR=$CPM/jars
 LOCK=$T/mibr-wireless.lock
 RCLOCK=$T/mibr-wireless.reconcile.lock
 STOPREQ=$T/mibr-wireless.stopreq
+STATUSF=${WCP_STATUS_FILE:-$T/mibr-wireless.status}
 LOGF=$T/mibr-wireless.log
 P_VIDEO=$T/mibr-wireless-video.pid
 P_RECV=$T/mibr-wireless-receiver.pid
@@ -63,19 +74,23 @@ VIDEO_NAME=wcp_video
 BRIDGE_NAME=mibr-wcp-alt-bridge
 
 # Omonob runtime flags below $PERSIST that only this script sets or removes.
-FLAGS_ALWAYS_OFF="wcp_cp_off wcp_si_off wcp_touch_off"
+FLAGS_ALWAYS_OFF="wcp_cp_off wcp_si_off wcp_touch_off wcp_hs_off"
 FLAGS_NEVER_SET="wcp_cp_off wcp_si_off"
 # HMI jars in lsd.sh order: touch, phone, SI, CP; the steering-wheel zoom jar only with cluster_keys=1.
 TOUCH_JAR=MIBR-WcpTouch-MU1440.jar
 HMI_JARS="MIBR-OmonobPhone-MU1440.jar CarPlayWireless-SI.jar CarPlayWireless-CP.jar"
 KEYS_JAR=CarPlayClusterControls-MU1440.jar
+# ---- backend identity: the only place that says what the current backend can do ----
+BACKEND=omonob
+BACKEND_CAPS="auto,memory,disconnect,alt111,touch,cluster_keys,hotspot_auto,hotspot_internet,logs"
+CTRL_PORT=${WCP_CTRL_PORT:-7104}
 VLD=$ROOT/lib:/mnt/app/root/lib-target:/eso/lib:/mnt/app/usr/lib:/mnt/app/armle/lib:/mnt/app/armle/lib/dll:/mnt/app/armle/usr/lib:/lib:/usr/lib
 
 # defaults, overridable by config/wireless.conf (digits only)
 WCP_WIDTH=1264; WCP_HEIGHT=640; WCP_WIDTH_MM=210; WCP_HEIGHT_MM=106
 WCP_ALT_W=1010; WCP_ALT_H=376; WCP_FPS=30; WCP_VIDEO_FPS=30
 UAP_WAIT=300
-ALT111=1; CLUSTER_KEYS=0; TOUCH=0
+ALT111=1; CLUSTER_KEYS=0; TOUCH=0; HOTSPOT_AUTO=1; HOTSPOT_INTERNET=0
 
 say(){ echo "$1"; }
 note(){ echo "$1" >> "$LOGF" 2>/dev/null; }
@@ -102,9 +117,55 @@ load_conf(){
             alt111) ALT111=$v ;;
             cluster_keys) CLUSTER_KEYS=$v ;;
             touch) TOUCH=$v ;;
+            hotspot_internet) HOTSPOT_INTERNET=$v ;;
             *) note "conf: ignored unknown key $k" ;;
         esac
     done < "$CONF"
+}
+# swfile_value FILE MAGIC: on|off from a broker-format switch file, empty for anything else (missing, damaged, foreign).
+swfile_value(){
+    _sv=; _sm=; _si=0
+    [ -r "$1" ] || return 0
+    while IFS= read -r _sl || [ -n "$_sl" ]; do
+        _si=$((_si+1))
+        case $_si in
+            1) _sm=$_sl ;;
+            3) case "$_sl" in value=*) _sv=${_sl#value=} ;; esac ;;
+        esac
+    done < "$1"
+    [ "$_sm" = "$2" ] || return 0
+    case "$_sv" in on|off) echo "$_sv" ;; esac
+}
+# load_switches: the menu switch files win over config/wireless.conf.
+load_switches(){
+    _x=$(swfile_value "$FEAT/wireless-alt111.conf" MIBR_WIRELESS_ALT111/1)
+    case "$_x" in on) ALT111=1 ;; off) ALT111=0 ;; esac
+    _x=$(swfile_value "$FEAT/wireless-touch.conf" MIBR_WIRELESS_TOUCH/1)
+    case "$_x" in on) TOUCH=1 ;; off) TOUCH=0 ;; esac
+    _x=$(swfile_value "$FEAT/wireless-keys.conf" MIBR_WIRELESS_KEYS/1)
+    case "$_x" in on) CLUSTER_KEYS=1 ;; off) CLUSTER_KEYS=0 ;; esac
+    _x=$(swfile_value "$FEAT/wireless-hotspot.conf" MIBR_WIRELESS_HOTSPOT/1)
+    case "$_x" in on) HOTSPOT_AUTO=1 ;; off) HOTSPOT_AUTO=0 ;; esac
+    _x=$(swfile_value "$FEAT/wireless-internet.conf" MIBR_WIRELESS_INTERNET/1)
+    case "$_x" in on) HOTSPOT_INTERNET=1 ;; off) HOTSPOT_INTERNET=0 ;; esac
+}
+# every user of the configuration reads both layers
+load_conf_all(){ load_conf; load_switches; }
+
+# write_status STATE [ERROR]: the menu reads this file (state=starting|ready|connected|error|stopped, channel,
+# receiver_pid, last_error); tmp + rename, so a reader never sees half a file. The chansync loop refreshes it
+# every few seconds while the runtime lives (ready <-> connected, channel, receiver gone).
+write_status(){
+    _ws=$1; _we=$2; _wc=; _wp=
+    [ -r "$SHM/wcp_chan_stable" ] && read _wc < "$SHM/wcp_chan_stable"
+    case "$_wc" in *[!0-9]*) _wc= ;; esac
+    if alive "$P_RECV" "$RECV_NAME"; then _wp=$(pid_of "$P_RECV"); fi
+    # no new error given: keep the last one (a fresh start clears it)
+    if [ -z "$_we" ] && [ "$_ws" != starting ] && [ -r "$STATUSF" ]; then
+        while IFS= read -r _wl || [ -n "$_wl" ]; do case "$_wl" in last_error=*) _we=${_wl#last_error=} ;; esac; done < "$STATUSF"
+    fi
+    { echo "state=$_ws"; echo "channel=$_wc"; echo "receiver_pid=$_wp"; echo "backend=$BACKEND"; echo "capabilities=$BACKEND_CAPS"; echo "last_error=$_we"; } > "$STATUSF.tmp.$$" 2>/dev/null         && mv -f "$STATUSF.tmp.$$" "$STATUSF" 2>/dev/null || rm -f "$STATUSF.tmp.$$" 2>/dev/null
+    return 0
 }
 
 # ---- mount handling: remount only when a write test fails, restore only what we changed ----
@@ -149,7 +210,7 @@ sw_read(){
 # re-reads the file when it opens; a stale menu write is answered by the broker with STALE_REVISION.
 sw_write(){
     sw_read
-    [ "$SW_VAL" = "$1" ] && return 0
+    [ "$SW_VAL" = "$1" ] && { [ -r "$SW" ] || [ "$SW_FORCE" != 1 ]; } && return 0
     _n=$((SW_REV+1))
     { echo "$SW_MAGIC"; echo "revision=$_n"; echo "value=$1"; } > "$SW.tmp.$$" 2>/dev/null && mv -f "$SW.tmp.$$" "$SW" 2>/dev/null \
         || { rm -f "$SW.tmp.$$" 2>/dev/null; return 1; }
@@ -169,6 +230,7 @@ flags_for(){
             for _f in $FLAGS_NEVER_SET; do del_flag "$_f" || _rc=1; done
             if [ "$TOUCH" = 1 ]; then del_flag wcp_touch_off || _rc=1; else put_flag wcp_touch_off || _rc=1; fi
             put_flagval wcp_cp_stage 2 || _rc=1
+            if [ "$HOTSPOT_AUTO" = 1 ]; then del_flag wcp_hs_off || _rc=1; else put_flag wcp_hs_off || _rc=1; fi
             if [ "$1" = A2 ]; then del_flag wcp_alt_off || _rc=1; else put_flag wcp_alt_off || _rc=1; fi ;;
         off)
             del_flag btwcp_enable || _rc=1
@@ -183,6 +245,7 @@ flags_ok(){
             for _f in $FLAGS_NEVER_SET; do [ ! -e "$PERSIST/$_f" ] || return 1; done
             if [ "$TOUCH" = 1 ]; then [ ! -e "$PERSIST/wcp_touch_off" ] || return 1; else [ -e "$PERSIST/wcp_touch_off" ] || return 1; fi
             [ "$(rdval "$PERSIST/wcp_cp_stage")" = 2 ] || return 1
+            if [ "$HOTSPOT_AUTO" = 1 ]; then [ ! -e "$PERSIST/wcp_hs_off" ] || return 1; else [ -e "$PERSIST/wcp_hs_off" ] || return 1; fi
             if [ "$1" = A2 ]; then [ ! -e "$PERSIST/wcp_alt_off" ] || return 1; else [ -e "$PERSIST/wcp_alt_off" ] || return 1; fi ;;
     esac
     return 0
@@ -192,6 +255,25 @@ cur_stage(){
     if marker_on "$M_A2"; then echo A2; else echo A; fi
 }
 
+# jar_names: the jars the current configuration lists, in load order (names only).
+jar_names(){
+    _all=$HMI_JARS
+    [ "$TOUCH" = 1 ] && _all="$TOUCH_JAR $_all"
+    [ "$CLUSTER_KEYS" = 1 ] && _all="$_all $KEYS_JAR"
+    echo "$_all"
+}
+# jarlist_ok: the list on disk holds exactly the installed jars the configuration asks for (a changed touch or
+# cluster_keys switch regenerates it at the next boot).
+jarlist_ok(){
+    [ -s "$JARLIST" ] || return 1
+    _want=; for _j in $(jar_names); do [ -s "$JARDIR/$_j" ] && _want="$_want $JARDIR/$_j"; done
+    _have=
+    while IFS= read -r _jl || [ -n "$_jl" ]; do
+        case "$_jl" in ""|"#"*) continue ;; esac
+        _have="$_have $_jl"
+    done < "$JARLIST"
+    [ "$_want" = "$_have" ]
+}
 # gen_jar_list: config/hmi-jars.list = the HMI jars that are present, in load order (one path per line).
 JARS_N=0
 gen_jar_list(){
@@ -199,10 +281,7 @@ gen_jar_list(){
     mkdir -p "$ROOT/config" 2>/dev/null
     { echo "# generated by mibr-wireless.ksh on, do not edit"; } > "$_jl" 2>/dev/null || return 1
     JARS_N=0
-    _all=$HMI_JARS
-    [ "$TOUCH" = 1 ] && _all="$TOUCH_JAR $_all"
-    [ "$CLUSTER_KEYS" = 1 ] && _all="$_all $KEYS_JAR"
-    for _j in $_all; do
+    for _j in $(jar_names); do
         if [ -s "$JARDIR/$_j" ]; then echo "$JARDIR/$_j" >> "$_jl"; JARS_N=$((JARS_N+1)); else note "jar $_j not installed: not listed"; fi
     done
     mv -f "$_jl" "$JARLIST" 2>/dev/null || { rm -f "$_jl"; return 1; }
@@ -265,14 +344,15 @@ start_runtime(){
     rm -f "$STOPREQ" 2>/dev/null
     STAGE=$(cur_stage)
     if alive "$P_RECV" "$RECV_NAME"; then rm -f "$LOCK"; say "WIRELESS=ALREADY_RUNNING"; return 0; fi
-    load_conf
+    load_conf_all
+    write_status starting
     for _f in wcp_receiver wcp_video_stock libomonob-wireless-maps.so libv75-transport.so wireless-receiver-exec wireless-video-exec; do
-        [ -r "$CPM/$_f" ] && [ -s "$CPM/$_f" ] || { rm -f "$LOCK"; say "WIRELESS=MISSING $_f"; note "missing $CPM/$_f"; return 1; }
+        [ -r "$CPM/$_f" ] && [ -s "$CPM/$_f" ] || { rm -f "$LOCK"; say "WIRELESS=MISSING $_f"; note "missing $CPM/$_f"; write_status error "MISSING_$_f"; return 1; }
     done
     for _f in wireless-receiver-exec wireless-video-exec; do
-        [ -x "$CPM/$_f" ] || { rm -f "$LOCK"; say "WIRELESS=MISSING $_f (not executable)"; return 1; }
+        [ -x "$CPM/$_f" ] || { rm -f "$LOCK"; say "WIRELESS=MISSING $_f (not executable)"; write_status error "NOT_EXECUTABLE_$_f"; return 1; }
     done
-    if [ "$STAGE" = A2 ] && [ ! -x "$BRIDGE" ]; then rm -f "$LOCK"; say "WIRELESS=MISSING mibr-wcp-alt-bridge"; return 1; fi
+    if [ "$STAGE" = A2 ] && [ ! -x "$BRIDGE" ]; then rm -f "$LOCK"; say "WIRELESS=MISSING mibr-wcp-alt-bridge"; write_status error MISSING_BRIDGE; return 1; fi
     if ! flags_ok "$STAGE"; then
         note "flags do not match stage $STAGE: re-applying"
         if wr_begin "$PERSIST" "$PERSIST"; then flags_for "$STAGE"; wr_end; else note "WARN persist not writable"; fi
@@ -283,11 +363,11 @@ start_runtime(){
     # wait for the hotspot (the phone joins it); stop requests abort the wait
     _n=0
     while ! uap0_ready; do
-        if [ -e "$STOPREQ" ]; then note "stop requested during wait"; rm -f "$LOCK"; say "WIRELESS=ABORTED"; return 1; fi
+        if [ -e "$STOPREQ" ]; then note "stop requested during wait"; rm -f "$LOCK"; say "WIRELESS=ABORTED"; write_status stopped; return 1; fi
         if [ "$_n" -ge "$UAP_WAIT" ]; then
             note "uap0 not up after ${UAP_WAIT}s"
             touch "$T/mibr-wireless-chansync.stop" 2>/dev/null
-            rm -f "$LOCK"; say "WIRELESS=UAP0_TIMEOUT"; return 2
+            rm -f "$LOCK"; say "WIRELESS=UAP0_TIMEOUT"; write_status error UAP0_TIMEOUT; return 2
         fi
         sec "${WCP_UAP_NAP:-2}"; _n=$((_n+${WCP_UAP_NAP:-2}))
     done
@@ -296,7 +376,7 @@ start_runtime(){
     cp -f "$CPM/wcp_receiver" "$SHM/$RECV_NAME" 2>/dev/null && chmod 755 "$SHM/$RECV_NAME" 2>/dev/null
     cp -f "$CPM/wcp_video_stock" "$SHM/$VIDEO_NAME" 2>/dev/null && chmod 755 "$SHM/$VIDEO_NAME" 2>/dev/null
     if [ ! -x "$SHM/$RECV_NAME" ] || [ ! -x "$SHM/$VIDEO_NAME" ]; then
-        note "staging into $SHM failed"; rm -f "$LOCK"; say "WIRELESS=STAGE_FAILED"; return 1
+        note "staging into $SHM failed"; rm -f "$LOCK"; say "WIRELESS=STAGE_FAILED"; write_status error STAGE_FAILED; return 1
     fi
     WCP_DATA=${WCP_DATA:-$PERSIST/wcp}
     export WCP_DATA WCP_WIDTH WCP_HEIGHT WCP_WIDTH_MM WCP_HEIGHT_MM WCP_FPS WCP_VIDEO_FPS
@@ -323,7 +403,8 @@ start_runtime(){
       exec "$CPM/wireless-receiver-exec" </dev/null >"$T/mibr-wireless-receiver.out" 2>&1 ) &
     echo $! > "$P_RECV"
     sec "$SETTLE"
-    alive "$P_RECV" "$RECV_NAME" || { note "ERROR receiver not running"; say "WIRELESS=RECEIVER_FAILED"; rm -f "$LOCK"; return 1; }
+    alive "$P_RECV" "$RECV_NAME" || { note "ERROR receiver not running"; say "WIRELESS=RECEIVER_FAILED"; rm -f "$LOCK"; write_status error RECEIVER_FAILED; return 1; }
+    write_status ready
     "$SHELLX" "$BIN/mibr-wireless-pf.ksh" on >>"$LOGF" 2>&1 || note "WARN pf rules not applied (fail closed); pfwatch will retry"
     "$SHELLX" "$BIN/mibr-wireless-pfwatch.ksh" </dev/null >>"$LOGF" 2>&1 &
     rm -f "$LOCK"
@@ -361,6 +442,7 @@ stop_runtime(){
     fi
     rm -f "$SHM/$RECV_NAME" "$SHM/$VIDEO_NAME" "$SHM/wcp_chan_stable" "$SHM/alt_force_idr" \
         "$SHM/wcp_alt_active" "$SHM/wcp_touch_fg" "$STOPREQ" "$LOCK" 2>/dev/null
+    write_status stopped
     say "WIRELESS=STOPPED"
 }
 
@@ -395,7 +477,7 @@ do_set(){
 }
 
 do_on(){
-    load_conf
+    load_conf_all
     _st=A2; [ "$ALT111" = 1 ] || _st=A
     do_set "$_st" || return $?
     say "WIRELESS=ON touch=$TOUCH alt111=$ALT111 cluster_keys=$CLUSTER_KEYS jars=$JARS_N"
@@ -414,7 +496,7 @@ do_off(){
 # stage A|A2|off: aliases of older callers
 do_stage(){
     case "$1" in
-        A|A2) load_conf; do_set "$1" || return $?
+        A|A2) load_conf_all; do_set "$1" || return $?
               say "NOTE=effective after the next unit restart (btstack and the HMI read their inputs at boot)"
               return 0 ;;
         off) do_off; return $? ;;
@@ -435,11 +517,11 @@ rc_lock(){
 do_reconcile(){
     rc_lock || { note "reconcile: busy"; return 0; }
     sw_read
-    load_conf
+    load_conf_all
     _rc=0
     if [ "$SW_VAL" = on ]; then
         _st=A2; [ "$ALT111" = 1 ] || _st=A
-        if [ "$(cur_stage)" = "$_st" ] && flags_ok "$_st" && [ -s "$JARLIST" ]; then :
+        if [ "$(cur_stage)" = "$_st" ] && flags_ok "$_st" && jarlist_ok; then :
         else note "reconcile: switch on -> $_st"; do_set "$_st" >/dev/null || _rc=1; fi
     else
         if [ "$(cur_stage)" = off ] && [ ! -e "$PERSIST/btwcp_enable" ] && [ ! -e "$JARLIST" ]; then :
@@ -457,11 +539,16 @@ do_boot(){
 }
 
 do_status(){
-    load_conf
+    load_conf_all
     sw_read
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on stage=$(cur_stage)"; else echo "wireless=off stage=off"; fi
-    echo "config touch=$TOUCH alt111=$ALT111 cluster_keys=$CLUSTER_KEYS"
+    echo "config touch=$TOUCH alt111=$ALT111 cluster_keys=$CLUSTER_KEYS hotspot_auto=$HOTSPOT_AUTO hotspot_internet=$HOTSPOT_INTERNET"
+    if [ -r "$STATUSF" ]; then
+        while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
+    else
+        echo "status.state=none"
+    fi
     if [ -r "$JARLIST" ]; then
         while IFS= read -r _jl || [ -n "$_jl" ]; do
             case "$_jl" in ""|"#"*) continue ;; esac
@@ -477,13 +564,42 @@ do_status(){
     done
     if uap0_ready; then echo "uap0=up"; else echo "uap0=down"; fi
     "$SHELLX" "$BIN/mibr-wireless-pf.ksh" status
-    for _f in btwcp_enable btwcp_off wcp_cp_off wcp_si_off wcp_touch_off wcp_alt_off; do
+    for _f in btwcp_enable btwcp_off wcp_cp_off wcp_si_off wcp_touch_off wcp_alt_off wcp_hs_off; do
         if [ -e "$PERSIST/$_f" ]; then echo "flag.$_f=1"; else echo "flag.$_f=0"; fi
     done
     [ -r "$SHM/wcp_chan_stable" ] && echo "chan_stable=$(rdval "$SHM/wcp_chan_stable")"
     if [ -r "$OTA/libbtwcp.so" ]; then echo "libbtwcp=present"; else echo "libbtwcp=missing"; fi
     echo "alt_geometry=${WCP_ALT_W}x${WCP_ALT_H} main_geometry=${WCP_WIDTH}x${WCP_HEIGHT}"
 }
+
+# set KEY on|off: the five options of the menu page, written in the broker switch format (same files the menu's broker
+# verbs write); effective after the next restart.
+do_setopt(){
+    case "$1" in
+        alt111) _f=wireless-alt111.conf; _mg=MIBR_WIRELESS_ALT111/1 ;;
+        touch) _f=wireless-touch.conf; _mg=MIBR_WIRELESS_TOUCH/1 ;;
+        cluster_keys) _f=wireless-keys.conf; _mg=MIBR_WIRELESS_KEYS/1 ;;
+        hotspot_auto) _f=wireless-hotspot.conf; _mg=MIBR_WIRELESS_HOTSPOT/1 ;;
+        hotspot_internet) _f=wireless-internet.conf; _mg=MIBR_WIRELESS_INTERNET/1 ;;
+        *) say "SET=USAGE"; return 2 ;;
+    esac
+    case "$2" in on|off) ;; *) say "SET=USAGE"; return 2 ;; esac
+    SW=$FEAT/$_f; SW_MAGIC=$_mg; SW_FORCE=1
+    wr_begin /mnt/app "$FEAT" || { say "SET=FEATURE_DIR_NOT_WRITABLE"; return 1; }
+    sw_write "$2"; _r=$?
+    wr_end
+    [ "$_r" -eq 0 ] && { say "SET=OK $1=$2"; return 0; }
+    say "SET=FAILED"; return 1
+}
+# disconnect: end the running session. Backend omonob: "bye" to the receiver control port (the HMI adapter additionally
+# blocks the automatic re-entry; this verb is the SSH/script path and needs a shell with /dev/udp).
+do_disconnect(){
+    alive "$P_RECV" "$RECV_NAME" || { say "DISCONNECT=NOT_RUNNING"; return 1; }
+    if ( echo "WCbye" > "/dev/udp/127.0.0.1/$CTRL_PORT" ) 2>/dev/null; then say "DISCONNECT=SENT"; return 0; fi
+    say "DISCONNECT=UNSUPPORTED_SHELL"; return 3
+}
+# forget: remembered phones are a backend feature; omonob has no documented store this script may clear.
+do_forget(){ say "FORGET=UNSUPPORTED backend=$BACKEND"; return 3; }
 
 do_selftest(){
     fail=0
@@ -519,10 +635,13 @@ do_selftest(){
     echo "SELFTEST=FAIL count=$fail"; return 1
 }
 
+# collect-logs DIR [MOUNTPOINT]: copies into DIR/mibr-wireless-logs. With a mount point (the SD volume) that volume is
+# the one remounted writable and DIR is created below it; restored read-only afterwards.
 do_collect(){
-    d=$1
+    d=$1; m=${2:-$1}
     [ -n "$d" ] || { say "COLLECT=USAGE"; return 2; }
-    wr_begin "$d" "$d" || { say "COLLECT=DESTINATION_NOT_WRITABLE"; return 1; }
+    wr_begin "$m" "$m" || { say "COLLECT=DESTINATION_NOT_WRITABLE"; return 1; }
+    [ -d "$d" ] || mkdir -p "$d" 2>/dev/null
     out=$d/mibr-wireless-logs
     mkdir "$out" 2>/dev/null
     [ -d "$out" ] && wtest "$out" || { wr_end; say "COLLECT=DESTINATION_NOT_WRITABLE"; return 1; }
@@ -558,6 +677,9 @@ case "$1" in
     off) do_off; exit $? ;;
     stage) do_stage "$2"; exit $? ;;
     selftest) do_selftest; exit $? ;;
-    collect-logs) do_collect "$2"; exit $? ;;
-    *) echo "usage: mibr-wireless.ksh on|off|status|boot|reconcile|start|start-bg|stop|selftest|collect-logs <dir>"; exit 2 ;;
+    set) do_setopt "$2" "$3"; exit $? ;;
+    disconnect) do_disconnect; exit $? ;;
+    forget) do_forget; exit $? ;;
+    collect-logs) do_collect "$2" "$3"; exit $? ;;
+    *) echo "usage: mibr-wireless.ksh on|off|status|boot|reconcile|start|start-bg|stop|selftest|disconnect|forget|set <key> on|off|collect-logs <dir> [<mount>]"; exit 2 ;;
 esac

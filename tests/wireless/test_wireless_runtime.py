@@ -497,12 +497,16 @@ class Pf(Base):
         gen = (self.d["t"] / "mibr-wireless-pf.conf").read_text().splitlines()
         stock = STOCK_MLAN0.splitlines()
         k = next(n for n, x in enumerate(gen) if x.startswith("# mibr-wireless"))
-        self.assertEqual(gen[:k] + gen[k + 3:], stock)
+        # default hotspot_internet=0: tag + two pass rules + tag + the block rule, nothing else changes
+        self.assertEqual(gen[:k] + gen[k + 5:], stock)
         i = gen.index('block in quick on $wlan_if from any to ($wlan_if)')
-        self.assertTrue(gen[i - 3].startswith("# mibr-wireless"))
-        self.assertIn("port { 5000, 5001, 6030, 6031 }", gen[i - 2])
-        self.assertIn("port { 5020, 6000, 6003, 6004, 6011, 6020 }", gen[i - 1])
-        for l in gen[i - 2:i]:
+        self.assertTrue(gen[i - 5].startswith("# mibr-wireless"))
+        self.assertIn("port { 5000, 5001, 6030, 6031 }", gen[i - 4])
+        self.assertIn("port { 5020, 6000, 6003, 6004, 6011, 6020 }", gen[i - 3])
+        self.assertEqual(gen[i - 2], "# mibr-wireless: hotspot clients reach the unit only (hotspot_internet=0)")
+        self.assertEqual(gen[i - 1], "block in quick on uap0 from (uap0:network) to ! (uap0:network)")
+        self.assertLess(gen.index(gen[i - 1]), i)  # before the stock anchor
+        for l in gen[i - 4:i - 2]:
             self.assertIn("on uap0 ", l)
             self.assertIn("from (uap0:network) to (uap0)", l)
             self.assertNotIn("7000", l)
@@ -518,6 +522,40 @@ class Pf(Base):
         self.assertEqual(self.b.calls()[-1], "-f " + px(self.d["etc"] / "pf.mlan0.conf"))
         self.assertEqual((self.d["stubs"] / "loaded").read_text(), STOCK_MLAN0)
         self.assertEqual(self.snapshot(), before)
+
+    def gen_lines(self):
+        return (self.d["t"] / "mibr-wireless-pf.conf").read_text().splitlines()
+
+    def test_hotspot_internet_switch_or_conf_removes_the_block_rule(self):
+        blk = "block in quick on uap0 from (uap0:network) to ! (uap0:network)"
+        self.b.run("mibr-wireless-pf.ksh", "check")
+        self.assertIn(blk, self.gen_lines())
+        for text, want in (("MIBR_WIRELESS_INTERNET/1\nrevision=2\nvalue=on\n", False),
+                           ("MIBR_WIRELESS_INTERNET/1\nrevision=3\nvalue=off\n", True),
+                           ("OTHER/1\nrevision=3\nvalue=on\n", True),  # foreign file: default (0)
+                           ("MIBR_WIRELESS_INTERNET/1\nrevision=3\nvalue=maybe\n", True)):
+            (self.d["feat"] / "wireless-internet.conf").write_text(text)
+            self.assertEqual(self.b.run("mibr-wireless-pf.ksh", "check")[0], 0)
+            gen = self.gen_lines()
+            self.assertEqual(blk in gen, want, text)
+            self.assertEqual(len(gen), len(STOCK_MLAN0.splitlines()) + (5 if want else 3), text)
+            self.assertIn("pass in quick on uap0 proto tcp", "\n".join(gen))
+        (self.d["feat"] / "wireless-internet.conf").unlink()
+        (self.d["root"] / "config" / "wireless.conf").write_text("hotspot_internet=1\n")
+        self.b.run("mibr-wireless-pf.ksh", "check")
+        self.assertNotIn(blk, self.gen_lines())
+        # the switch file wins over wireless.conf
+        (self.d["feat"] / "wireless-internet.conf").write_text("MIBR_WIRELESS_INTERNET/1\nrevision=1\nvalue=off\n")
+        self.b.run("mibr-wireless-pf.ksh", "check")
+        self.assertIn(blk, self.gen_lines())
+
+    def test_on_reports_the_variant_and_stays_live_ours_in_both(self):
+        self.assertIn("internet=0", self.b.run("mibr-wireless-pf.ksh", "on")[1])
+        self.assertEqual(self.b.run("mibr-wireless-pf.ksh", "status")[1].strip(), "PF=ON")
+        self.b.run("mibr-wireless-pf.ksh", "off")
+        (self.d["feat"] / "wireless-internet.conf").write_text("MIBR_WIRELESS_INTERNET/1\nrevision=1\nvalue=on\n")
+        self.assertIn("internet=1", self.b.run("mibr-wireless-pf.ksh", "on")[1])
+        self.assertEqual(self.b.run("mibr-wireless-pf.ksh", "status")[1].strip(), "PF=ON")
 
     def test_off_when_ours_not_live_does_nothing(self):
         rc, out = self.b.run("mibr-wireless-pf.ksh", "off")
@@ -573,6 +611,16 @@ class PfWatch(Base):
         (self.d["stubs"] / "loaded").write_text(STOCK_MLAN0)
         self.b.run("mibr-wireless-pfwatch.ksh", env={"WCP_PFWATCH_MAXTICKS": "1"})
         self.assertEqual(len([c for c in self.b.calls() if c.startswith("-f ")]), 2)
+
+    def test_both_pf_variants_are_recognised_as_ours(self):
+        self.b.marker(1)
+        for internet in ("off", "on"):
+            (self.d["feat"] / "wireless-internet.conf").write_text("MIBR_WIRELESS_INTERNET/1\nrevision=1\nvalue=%s\n" % internet)
+            self.b.run("mibr-wireless-pf.ksh", "off")
+            self.b.run("mibr-wireless-pf.ksh", "on")
+            n = len([c for c in self.b.calls() if c.startswith("-f ")])
+            self.b.run("mibr-wireless-pfwatch.ksh", env={"WCP_PFWATCH_MAXTICKS": "2"})
+            self.assertEqual(len([c for c in self.b.calls() if c.startswith("-f ")]), n, internet)
 
     def test_feature_off_or_off_switch_ends_without_touching_pf(self):
         rc, out = self.b.run("mibr-wireless-pfwatch.ksh", env={"WCP_PFWATCH_MAXTICKS": "3"})
@@ -732,6 +780,159 @@ class Control(Base):
             self.assertNotIn("topsecret", f.read_text())
         (self.d["cpm"] / "wcp_video_stock").unlink()
         self.assertIn("SELFTEST=FAIL", self.b.run("mibr-wireless.ksh", "selftest")[1])
+
+
+class MenuContract(Base):
+    """What the menu page relies on: status file, switch files, set/disconnect/forget verbs, SD log collection."""
+    JARS = Stage.JARS
+    TOUCH = Stage.TOUCH
+
+    def status(self):
+        f = self.d["t"] / "mibr-wireless.status"
+        return dict(l.split("=", 1) for l in f.read_text().splitlines()) if f.exists() else {}
+
+    def opt(self, name, value, rev=1):
+        magic = {"wireless-alt111": "MIBR_WIRELESS_ALT111/1", "wireless-touch": "MIBR_WIRELESS_TOUCH/1",
+                 "wireless-keys": "MIBR_WIRELESS_KEYS/1", "wireless-hotspot": "MIBR_WIRELESS_HOTSPOT/1",
+                 "wireless-internet": "MIBR_WIRELESS_INTERNET/1"}[name]
+        (self.d["feat"] / (name + ".conf")).write_text("%s\nrevision=%d\nvalue=%s\n" % (magic, rev, value))
+
+    def test_status_file_lifecycle_fields_and_capabilities(self):
+        self.b.install_opaque(bridge=True)
+        self.b.run("mibr-wireless.ksh", "on")
+        self.assertEqual(self.status(), {})
+        rc, out = self.b.run("mibr-wireless.ksh", "start")
+        self.assertIn("WIRELESS=STARTED", out, out)
+        st = self.status()
+        self.assertEqual(list(st), ["state", "channel", "receiver_pid", "backend", "capabilities", "last_error"])
+        self.assertEqual((st["state"], st["backend"], st["last_error"]), ("ready", "omonob", ""))
+        self.assertTrue(st["receiver_pid"].isdigit())
+        self.assertNotIn("forget", st["capabilities"].split(","))
+        for cap in ("auto", "memory", "disconnect", "alt111", "touch", "cluster_keys", "hotspot_auto", "hotspot_internet", "logs"):
+            self.assertIn(cap, st["capabilities"].split(","))
+        self.assertFalse(list(self.d["t"].glob("mibr-wireless.status.tmp*")))
+        self.b.run("mibr-wireless.ksh", "stop")
+        st = self.status()
+        self.assertEqual((st["state"], st["receiver_pid"]), ("stopped", ""))
+        self.assertIn("status.state=stopped", self.b.run("mibr-wireless.ksh", "status")[1])
+
+    def test_chansync_tick_flips_ready_connected_and_reports_a_dead_receiver(self):
+        self.b.install_opaque(bridge=True)
+        self.b.run("mibr-wireless.ksh", "on")
+        self.b.run("mibr-wireless.ksh", "start")
+        env = {"WCP_CHANSYNC_MAXTICKS": "1"}
+        (self.d["shm"] / "wcp_cp_session").write_text("1\n")
+        self.b.run("mibr-wireless-chansync.ksh", "watch", env=env)  # single instance already runs: use a stopped one
+        # the running chansync (started by start) ticks too; wait for it
+        for _ in range(50):
+            if self.status().get("state") == "connected":
+                break
+            time.sleep(0.1)
+        st = self.status()
+        self.assertEqual(st["state"], "connected", st)
+        self.assertEqual(st["channel"], "9")  # live uap0 channel of the stub
+        (self.d["shm"] / "wcp_cp_session").unlink()
+        for _ in range(50):
+            if self.status().get("state") == "ready":
+                break
+            time.sleep(0.1)
+        self.assertEqual(self.status()["state"], "ready")
+        pid = (self.d["t"] / "mibr-wireless-receiver.pid").read_text().split()[0]
+        subprocess.run([BASH, "-c", "kill -9 %s" % pid], capture_output=True)
+        for _ in range(80):
+            if self.status().get("state") == "error":
+                break
+            time.sleep(0.1)
+        st = self.status()
+        self.assertEqual((st["state"], st["last_error"], st["receiver_pid"]), ("error", "RECEIVER_EXITED", ""))
+
+    def test_start_failures_publish_error_codes(self):
+        self.b.install_opaque(bridge=True)
+        self.b.run("mibr-wireless.ksh", "on")
+        (self.d["cpm"] / "wcp_receiver").unlink()
+        self.assertIn("WIRELESS=MISSING", self.b.run("mibr-wireless.ksh", "start")[1])
+        st = self.status()
+        self.assertEqual((st["state"], st["last_error"]), ("error", "MISSING_wcp_receiver"))
+        (self.d["cpm"] / "wcp_receiver").write_bytes(b"RECV")
+        (self.d["stubs"] / "uap_down").write_text("1")
+        (self.d["root"] / "config" / "wireless.conf").write_text("UAP_WAIT=1\n")
+        self.b.run("mibr-wireless.ksh", "start", env={"WCP_UAP_NAP": "1"})
+        self.assertEqual((self.status()["state"], self.status()["last_error"]), ("error", "UAP0_TIMEOUT"))
+        # a fresh start clears the old error
+        (self.d["stubs"] / "uap_down").unlink()
+        self.b.run("mibr-wireless.ksh", "start")
+        self.assertEqual((self.status()["state"], self.status()["last_error"]), ("ready", ""))
+
+    def test_switch_files_win_over_wireless_conf_and_reconcile_follows_them(self):
+        self.b.install_opaque(bridge=True)
+        (self.d["cpm"] / "jars").mkdir()
+        for n in self.JARS + [self.TOUCH]:
+            (self.d["cpm"] / "jars" / n).write_bytes(b"x\n")
+        (self.d["root"] / "config" / "wireless.conf").write_text("touch=1\nalt111=0\ncluster_keys=1\n")
+        self.b.switch("on", rev=1)
+        self.b.run("mibr-wireless.ksh", "reconcile")
+        names = lambda: [x.rsplit("/", 1)[1] for x in (self.d["root"] / "config" / "hmi-jars.list").read_text().splitlines() if x and x[0] != "#"]
+        self.assertIn(self.TOUCH, names())
+        self.assertIn("CarPlayClusterControls-MU1440.jar", names())
+        self.assertFalse((self.d["feat"] / "mibr-wireless-alt111.enabled").read_text().strip() == "1")
+        # the menu overrides every option
+        self.opt("wireless-touch", "off"); self.opt("wireless-keys", "off"); self.opt("wireless-alt111", "on")
+        self.b.run("mibr-wireless.ksh", "reconcile")
+        self.assertNotIn(self.TOUCH, names())
+        self.assertNotIn("CarPlayClusterControls-MU1440.jar", names())
+        self.assertEqual((self.d["feat"] / "mibr-wireless-alt111.enabled").read_text().strip(), "1")
+        self.assertTrue((self.d["persist"] / "wcp_touch_off").exists())
+        self.assertFalse((self.d["persist"] / "wcp_alt_off").exists())
+        # in step: a second reconcile writes nothing
+        before = (self.d["root"] / "config" / "hmi-jars.list").stat().st_mtime_ns
+        self.b.run("mibr-wireless.ksh", "reconcile")
+        self.assertEqual((self.d["root"] / "config" / "hmi-jars.list").stat().st_mtime_ns, before)
+
+    def test_hotspot_flag_follows_the_switch(self):
+        self.b.switch("on", rev=1)
+        self.b.run("mibr-wireless.ksh", "reconcile")
+        self.assertFalse((self.d["persist"] / "wcp_hs_off").exists())  # default: hotspot is switched on automatically
+        self.opt("wireless-hotspot", "off")
+        self.b.run("mibr-wireless.ksh", "reconcile")
+        self.assertTrue((self.d["persist"] / "wcp_hs_off").exists())
+        self.opt("wireless-hotspot", "on", rev=2)
+        self.b.run("mibr-wireless.ksh", "reconcile")
+        self.assertFalse((self.d["persist"] / "wcp_hs_off").exists())
+        self.opt("wireless-hotspot", "off", rev=3)
+        self.b.run("mibr-wireless.ksh", "reconcile")
+        self.b.switch("off", rev=2)
+        self.b.run("mibr-wireless.ksh", "reconcile")
+        self.assertFalse((self.d["persist"] / "wcp_hs_off").exists(), "off removes the flag again")
+
+    def test_set_verb_writes_broker_format_with_revisions_and_rejects_unknown(self):
+        for key, f, magic, default in (("alt111", "wireless-alt111.conf", "MIBR_WIRELESS_ALT111/1", "on"),
+                                       ("touch", "wireless-touch.conf", "MIBR_WIRELESS_TOUCH/1", "off"),
+                                       ("cluster_keys", "wireless-keys.conf", "MIBR_WIRELESS_KEYS/1", "off"),
+                                       ("hotspot_auto", "wireless-hotspot.conf", "MIBR_WIRELESS_HOTSPOT/1", "on"),
+                                       ("hotspot_internet", "wireless-internet.conf", "MIBR_WIRELESS_INTERNET/1", "off")):
+            other = "off" if default == "on" else "on"
+            rc, out = self.b.run("mibr-wireless.ksh", "set", key, default)  # same as the default, no file yet: still written
+            self.assertEqual((rc, (self.d["feat"] / f).read_text()), (0, "%s\nrevision=1\nvalue=%s\n" % (magic, default)), out)
+            self.assertEqual(self.b.run("mibr-wireless.ksh", "set", key, other)[0], 0)
+            self.assertEqual((self.d["feat"] / f).read_text(), "%s\nrevision=2\nvalue=%s\n" % (magic, other))
+        self.assertEqual(self.b.run("mibr-wireless.ksh", "set", "bogus", "on")[0], 2)
+        self.assertEqual(self.b.run("mibr-wireless.ksh", "set", "touch", "maybe")[0], 2)
+        self.assertFalse((self.d["feat"] / "wireless.conf").exists(), "the main switch is not touched")
+
+    def test_disconnect_and_forget_verbs(self):
+        rc, out = self.b.run("mibr-wireless.ksh", "disconnect")
+        self.assertEqual((rc, out.strip()), (1, "DISCONNECT=NOT_RUNNING"))
+        rc, out = self.b.run("mibr-wireless.ksh", "forget")
+        self.assertEqual((rc, out.strip()), (3, "FORGET=UNSUPPORTED backend=omonob"))
+
+    def test_collect_logs_below_an_sd_mount_creates_the_directory_and_restores_ro(self):
+        sdroot = self.d["sd"]
+        (self.d["t"] / "mibr-wireless.log").write_text("hello\n")
+        dest = sdroot / "esd" / "carplay-test" / "logs"
+        rc, out = self.b.run("mibr-wireless.ksh", "collect-logs", px(dest), px(sdroot))
+        self.assertIn("COLLECT=OK", out, out)
+        self.assertEqual((dest / "mibr-wireless-logs" / "mibr-wireless.log").read_text(), "hello\n")
+        self.assertEqual(self.b.run("mibr-wireless.ksh", "collect-logs")[0], 2)
 
 
 if __name__ == "__main__":
