@@ -180,8 +180,8 @@ def audit(path: Path) -> None:
     for marker in ('VEHICLE_DATA_SURVEY_2026-11-27.md', '25 / 25', 'Victor-Unsullied/mib2-sports-gauges', 'ijord/EXLAP-mib2-atlas', 'Matze89x/ha-car-assistant', 'korhojoa/exlap-client'):
         if marker not in data:
             errors.append("27 Nov vehicle-data evidence missing: "+marker)
-    if '9 / 9' not in data or data.count('data-search="tomasz-twardzicki MHI2 CarPlay Maps') != 1:
-        errors.append("nine distinct native research/port entries required")
+    if '11 / 11' not in data or data.count('data-search="tomasz-twardzicki MHI2 CarPlay Maps') != 1:
+        errors.append("eleven distinct native research/port entries required")
     for marker in ('ATLAS_REFRESH_2026-11-28.md', 'nadeem2626/mib2-wireless-carplay/releases/tag/v1.0', 'emotional-lau/Audi-MHI2-Wireless-CarPlay', 'MIBFlow v1.0.3', 'MIB Cluster Map v1.2.14', 'v2.3.0-rc4', 'MIGINC/Druck_RE', 'Car Assistant 0.6.0 Beta'):
         if marker not in data:
             errors.append("28 Nov evidence missing: "+marker)
@@ -191,6 +191,9 @@ def audit(path: Path) -> None:
     for marker in ('ATLAS_REFRESH_2026-12-06.md', 'MIB Cluster Map v1.2.17', 'GAL_ACK_EVERY_FRAME', 'CatPlay v0.37.0', 'BufferedAudio 103', 'Car Assistant 0.7.18 Beta', 'v2.3.0-rc21', 'a468757e73b7f1b6e9f2a91bda0858e20ba44816'):
         if marker not in data:
             errors.append("6 Dec evidence missing: "+marker)
+    for marker in ('PROJECT_DISCOVERY_2026-12-06.md', 'mlb-evo/mhi2q-evo', 'JxnLexn/mst2-wireless-carplay', 'wlrnet/mhi2-airplay', 'MacsInSpace/mib-settings', '25 additional records', '11 / 11'):
+        if marker not in data:
+            errors.append("6 Dec discovery missing: "+marker)
     if 'https://github.com/omonob/VW-MHI2-Wireless-Carplay-Maps/releases/tag/v3.2' not in data:
         errors.append("omonob latest release link missing")
     if 'MU1440 wireless still lacks hardware acceptance' in data or 'MU1440/790 have only offline V3.2 regression' in data:

@@ -3,6 +3,7 @@
 **Research status · latest targeted public source refresh 2026-12-06; original 58×22 scoring baseline still 2026-11-04.** This directory contains dated, independently scoped public-source evidence for the [single-file interactive MIB Atlas](../index.html). Individual project versions, target hardware and proof strength are not interchangeable.
 
 - [MIB Atlas recurring editorial and publication rules](MAINTENANCE_RULES.md)
+- [6 Dec 2026 expanded public project discovery](PROJECT_DISCOVERY_2026-12-06.md) — 25 additional repository records; native MHI2Q-EVO source, classic MHI2 AirPlay mirroring, MST2 wireless research, settings, graphics, projection and tools.
 - [6 Dec 2026 targeted public refresh](ATLAS_REFRESH_2026-12-06.md) — P4526 frame acknowledgement, CatPlay protocol fixes, Audi native wireless research, HA backend and ContiTool RC.
 - [30 Nov 2026 targeted public refresh](ATLAS_REFRESH_2026-11-30.md) — new MOST, MH2P and HD recovery releases, Car Assistant 0.6.0, and historical QNX tailscaled evidence correction.
 - [28 Nov 2026 targeted public refresh](ATLAS_REFRESH_2026-11-28.md) — native wireless ports and Audi RAM research, MIBFlow, cluster-map fixes, ContiTool RC and TPMS/HA tool updates.
