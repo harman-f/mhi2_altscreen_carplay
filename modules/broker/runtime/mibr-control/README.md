@@ -22,6 +22,7 @@ not a supported installation package.
 - `boot-guard.ksh check|clear` counts boots without a confirmed HMI start. After 4 in a row (`MIBR_GUARD_LIMIT`) it
   writes the `disabled` kill switch so a faulty menu JAR cannot lock the unit out; `mibr-watch.ksh` calls `clear` once the
   HMI has been up. Any failure of the guard itself means "load MIBR". Re-enable by deleting the `disabled` file.
+- Software CarPlay reconnect: **removed in r15i** (script `mibr-carplay-reconnect.ksh`, broker verb `CARPLAY_RECONNECT`, expert flag `config/features/carplay-reconnect.expert`). Car test r14b 2026-11-17: `start_stack::none` on `/ramdisk/pps/device/usb_ctrl1` dropped the USB media hub and the usblauncher stayed dead until a unit reboot. Zoom/safe-area changes apply at the next CarPlay connect (unplug/replug). The verb now answers `INVALID_REQUEST`.
 - `mibr-view.ksh` maintains the cockpit-view position and configured resync
   target, and optionally applies the existing `viewarea.selected` TEMP setting
   for the three map views. KEY40 long press records the view after the selected
