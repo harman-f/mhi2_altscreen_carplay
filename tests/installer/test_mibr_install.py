@@ -854,6 +854,27 @@ class TestRollbackKeepsReceipts(Base):
     def test_upgrade_rollback_reapply_uninstall_is_stock(self):
         self.chain()
 
+    def test_interrupted_receipt_snapshot_is_redone(self):
+        # The upgrade dies while copying the receipts: the half snapshot must not count on the re-run.
+        pre = self.unit_tree()
+        self.pkg_with_lib(b"lib-A\n")
+        self.assertEqual(self.apply().returncode, 0)
+        a_id = self.iids()[0]
+        self.pkg_with_lib(b"lib-B\n")
+        r = self.apply(env={"MIBR_INSTALL_FAIL_AT": "receipt_snapshot"})
+        self.assertEqual(r.returncode, 99, r.stdout + r.stderr)
+        r = self.apply()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        b_id = [i for i in self.iids() if i != a_id][0]
+        self.assertEqual(self.run_inst("--rollback", b_id).returncode, 0)
+        self.assertIn("dsitracer_flipped=1", (self.new / "version/ownership/lsd-block.owned").read_text())
+        self.assertEqual(self.apply().returncode, 0)
+        r = self.run_inst("--uninstall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.lsd(), LSD_STOCK)
+        post = self.unit_tree()
+        self.assertEqual({k: v for k, v in pre.items() if v[0] == "f"}, {k: v for k, v in post.items() if k in pre and v[0] == "f"})
+
 
 @unittest.skipUnless(shutil.which("ksh"), "no ksh")
 class TestRollbackKeepsReceiptsKsh(TestRollbackKeepsReceipts):

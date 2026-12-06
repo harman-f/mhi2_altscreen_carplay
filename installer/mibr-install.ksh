@@ -649,13 +649,17 @@ step_backup(){
     fi
   fi
   # ownership receipts as they were before this install (kept once): a later install overwrites them, and
-  # --rollback must put the previous install's receipts back (lsd-block.owned carries dsitracer_flipped)
-  if [ ! -d "$_mfp/owned.pre" ]; then
+  # --rollback must put the previous install's receipts back (lsd-block.owned carries dsitracer_flipped).
+  # The snapshot counts only with its completion marker: an interrupted or failed copy is redone on the
+  # next run (the receipts are not overwritten before this step finished).
+  if [ ! -f "$_mfp/owned.pre/.complete" ]; then
     mkdir -p "$_mfp/owned.pre" || die 30 "cannot create $_mfp/owned.pre"
     for _rf in "$OWN"/*.owned; do
       [ -f "$_rf" ] || continue
+      inject receipt_snapshot
       sdput "$_rf" "$_mfp/owned.pre/${_rf##*/}" "$(sha_of "$_rf")" || die 30 "cannot back up ownership receipt ${_rf##*/}"
     done
+    echo complete | sdput_text "$_mfp/owned.pre/.complete" || die 30 "cannot mark the ownership receipt backup complete"
   fi
   : > "$W/bk.cand"
   while read -r _act _s _m _t _src _cls; do
