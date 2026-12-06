@@ -405,6 +405,31 @@ class ServiceTest(unittest.TestCase):
             self.assertEqual(self.req("v5","VIEW_SET",bad)["error"],"INVALID_REQUEST",bad)
         self.assertEqual(self.req("v6","VIEW_GET",{"x":"1"})["error"],"INVALID_REQUEST")
         self.assertEqual(self.req("v7","VIEW_GET",secret="b"*64)["error"],"AUTH_REQUIRED")
+    def test_bootguard_reset_runs_the_guard_script_and_nothing_else(self):
+        """BOOTGUARD_RESET execs boot-guard.ksh reset (no arguments from the wire) against a temp /mnt/app copy."""
+        t=Path(self.temp.name)
+        app=t/"gapp";boot=app/"root/mibr/state/boot";boot.mkdir(parents=True)
+        (app/"root/mibr/version").mkdir()
+        (boot/"disabled").write_text("manual"+chr(10));(boot/"boot-count").write_text("4"+chr(10))
+        tools=t/"gtools";tools.mkdir()
+        for name,body in (("mount","exit 0"),("sync","exit 0")):
+            (tools/name).write_text("#!/bin/sh"+chr(10)+body+chr(10));(tools/name).chmod(0o755)
+        self.p.terminate();self.p.wait(timeout=5);self.p.stdout.close();self.p.stderr.close()
+        self.env.update({"MIBR_VIEW_SHELL":shutil.which("bash") or "/bin/sh",
+                         "MIBR_GUARD_SCRIPT":str(APP/"modules/broker/runtime/mibr-control/boot-guard.ksh"),
+                         "MIBR_GUARD_APP":str(app),"MIBR_APP_RW_LOCK":str(t/"glease"),
+                         "PATH":str(tools)+os.pathsep+self.env.get("PATH","")})
+        self.start_service()
+        ready=self.p.stdout.readline().strip()
+        self.assertTrue(ready.startswith("MIBR_V3_HOST_SERVICE_PORT="),ready)
+        self.port=int(ready.split("=")[1])
+        self.assertEqual(self.req("g1","BOOTGUARD_RESET",{"x":"1"})["error"],"INVALID_REQUEST")
+        self.assertEqual(self.req("g2","BOOTGUARD_RESET",secret="b"*64)["error"],"AUTH_REQUIRED")
+        self.assertTrue((boot/"disabled").exists())
+        got=self.req("g3","BOOTGUARD_RESET")
+        self.assertEqual((got["error"],got["fields"]["result"]),(None,"ok"))
+        self.assertFalse((boot/"disabled").exists())
+        self.assertEqual((boot/"boot-count").read_text().strip(),"0")
     def test_carplay_pause_through_the_menu_key(self):
         self.durable_service()
         pause=Path(self.temp.name)/"temp"/"mibr-parity-drive.pause"
