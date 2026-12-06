@@ -304,18 +304,28 @@ static int engine_op(void *context,const char *op,const char *value,char *out,si
     if(pid>0){(void)kill(pid,SIGKILL);(void)waitpid(pid,&status,0);rc=-1;}
     return rc;
 }
+/* wireless control script (optional module): SD log target of the MIBR convention (same volume and root as the
+ * cockpit diagnostics); the test build points both at a temporary directory. */
+#ifdef ALT111_SETTINGS_TEST
+#define MIBR_WIRELESS_LOG_DIR (getenv("MIBR_WIRELESS_LOG_DIR")?getenv("MIBR_WIRELESS_LOG_DIR"):"/net/mmx/fs/sda0/esd/carplay-test/logs")
+#define MIBR_WIRELESS_SD_MOUNT (getenv("MIBR_WIRELESS_SD_MOUNT")?getenv("MIBR_WIRELESS_SD_MOUNT"):"/net/mmx/fs/sda0")
+#else
+#define MIBR_WIRELESS_LOG_DIR "/net/mmx/fs/sda0/esd/carplay-test/logs"
+#define MIBR_WIRELESS_SD_MOUNT "/net/mmx/fs/sda0"
+#endif
 /* r55: cockpit view helper (position counter, safe area per view). Same pattern as the engine helper: fixed script
  * path, fixed argv (no shell string), key/value already allowlisted by the caller, 12 s bound. */
 static int view_op(void *context,const char *op,const char *key,const char *value,char *out,size_t cap){
     int fds[2],status=0,rc=-1,w;pid_t pid;size_t n=0;long long t0;
     const char *script,*shell="/bin/ksh";
     (void)context;
-    if(!out||cap<16||!op||(strcmp(op,"get")&&strcmp(op,"set")&&strcmp(op,"menu")&&strcmp(op,"guard")))return -1;
+    if(!out||cap<16||!op||(strcmp(op,"get")&&strcmp(op,"set")&&strcmp(op,"menu")&&strcmp(op,"guard")&&strcmp(op,"wireless")))return -1;
     if(!strcmp(op,"set")&&(!key||!value))return -1;
     script=!strcmp(op,"menu")?MIBR_SCRIPTS_DIR "/mibr-menu.ksh":!strcmp(op,"guard")?MIBR_SCRIPTS_DIR "/boot-guard.ksh":
-           MIBR_SCRIPTS_DIR "/mibr-view.ksh";
+           !strcmp(op,"wireless")?MIBR_ROOT_DIR "/addons/wireless/bin/mibr-wireless.ksh":MIBR_SCRIPTS_DIR "/mibr-view.ksh";
 #ifdef ALT111_SETTINGS_TEST
-    if(strcmp(op,"menu")&&strcmp(op,"guard")&&getenv("MIBR_VIEW_SCRIPT"))script=getenv("MIBR_VIEW_SCRIPT");
+    if(strcmp(op,"menu")&&strcmp(op,"guard")&&strcmp(op,"wireless")&&getenv("MIBR_VIEW_SCRIPT"))script=getenv("MIBR_VIEW_SCRIPT");
+    if(!strcmp(op,"wireless")&&getenv("MIBR_WIRELESS_SCRIPT"))script=getenv("MIBR_WIRELESS_SCRIPT");
     if(!strcmp(op,"guard")&&getenv("MIBR_GUARD_SCRIPT"))script=getenv("MIBR_GUARD_SCRIPT");
     if(!strcmp(op,"menu")&&getenv("MIBR_MENU_SCRIPT"))script=getenv("MIBR_MENU_SCRIPT");
     if(getenv("MIBR_VIEW_SHELL"))shell=getenv("MIBR_VIEW_SHELL");
@@ -331,6 +341,10 @@ static int view_op(void *context,const char *op,const char *key,const char *valu
         if(!strcmp(op,"set"))(void)execl(shell,"ksh",script,"set",key,value,(char *)NULL);
         else if(!strcmp(op,"menu"))(void)execl(shell,"ksh",script,"load",(char *)NULL);
         else if(!strcmp(op,"guard"))(void)execl(shell,"ksh",script,"reset",(char *)NULL);
+        /* wireless control script: the caller allowlists the verb (key); collect-logs always goes to the SD log root */
+        else if(!strcmp(op,"wireless")&&key&&!strcmp(key,"collect-logs"))
+            (void)execl(shell,"ksh",script,"collect-logs",MIBR_WIRELESS_LOG_DIR,MIBR_WIRELESS_SD_MOUNT,(char *)NULL);
+        else if(!strcmp(op,"wireless")&&key)(void)execl(shell,"ksh",script,key,(char *)NULL);
         else (void)execl(shell,"ksh",script,"get",(char *)NULL);
         _exit(127);
     }
@@ -366,7 +380,7 @@ static void audit(int role,const char *in,const char *out,unsigned long t0){
     int mutating=0;
     if(op){op=strchr(op+1,' ');
         if(op){op++;
-            mutating=!strncmp(op,"SET",3)||!strncmp(op,"ACTION",6)||!strncmp(op,"REQUEST_STATUS",14)||!strncmp(op,"ENGINE_SET",10)||!strncmp(op,"VIEW_SET",8)||!strncmp(op,"MENU_LOAD",9)||!strncmp(op,"BOOTGUARD_RESET",15);}}
+            mutating=!strncmp(op,"SET",3)||!strncmp(op,"ACTION",6)||!strncmp(op,"REQUEST_STATUS",14)||!strncmp(op,"ENGINE_SET",10)||!strncmp(op,"VIEW_SET",8)||!strncmp(op,"MENU_LOAD",9)||!strncmp(op,"BOOTGUARD_RESET",15)||!strncmp(op,"WIRELESS_CTL",12);}}
     if(!mutating&&!strstr(out," ERR "))return;
     for(i=0;i<sizeof(req)-1&&in[i]&&in[i]!='\n';i++){req[i]=in[i];}
     req[i]=0;

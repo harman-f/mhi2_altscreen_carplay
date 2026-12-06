@@ -226,6 +226,86 @@
       "set_op": "WIRELESS_SET",
       "storage_group": "broker.wireless",
       "writer": "broker"
+    },
+    {
+      "id": "wireless_alt111",
+      "magic": "MIBR_WIRELESS_ALT111/1",
+      "format": "cas",
+      "basename": "wireless-alt111.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_ALT111_GET",
+      "set_op": "WIRELESS_ALT111_SET",
+      "storage_group": "broker.wireless_alt111",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_touch",
+      "magic": "MIBR_WIRELESS_TOUCH/1",
+      "format": "cas",
+      "basename": "wireless-touch.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_TOUCH_GET",
+      "set_op": "WIRELESS_TOUCH_SET",
+      "storage_group": "broker.wireless_touch",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_keys",
+      "magic": "MIBR_WIRELESS_KEYS/1",
+      "format": "cas",
+      "basename": "wireless-keys.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_KEYS_GET",
+      "set_op": "WIRELESS_KEYS_SET",
+      "storage_group": "broker.wireless_keys",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_hotspot",
+      "magic": "MIBR_WIRELESS_HOTSPOT/1",
+      "format": "cas",
+      "basename": "wireless-hotspot.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_HOTSPOT_GET",
+      "set_op": "WIRELESS_HOTSPOT_SET",
+      "storage_group": "broker.wireless_hotspot",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_internet",
+      "magic": "MIBR_WIRELESS_INTERNET/1",
+      "format": "cas",
+      "basename": "wireless-internet.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_INTERNET_GET",
+      "set_op": "WIRELESS_INTERNET_SET",
+      "storage_group": "broker.wireless_internet",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -1194,6 +1274,66 @@
       }
     },
     {
+      "id": "broker.wireless_alt111",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-alt111.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-alt111.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_touch",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-touch.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-touch.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_keys",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-keys.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-keys.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_hotspot",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-hotspot.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-hotspot.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_internet",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-internet.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-internet.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
       "id": "menu.language",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target_path": "/mnt/app/root/mibr/config/menu/language.conf",
@@ -2031,7 +2171,6 @@
     "/tmp/mibr-engine.boot",
     "/tmp/mibr-engine.lock",
     "/tmp/mibr-expert-mode-readonly.conf",
-    "/tmp/mibr-wireless-readonly.conf",
     "/tmp/mibr-hmi-activation.status",
     "/tmp/mibr-hmi-diag.log",
     "/tmp/mibr-hmi-up",
@@ -2102,7 +2241,14 @@
     "/tmp/mibr-watch.state",
     "/tmp/mibr-watch.stop",
     "/tmp/mibr-wcp-alt111",
-    "/tmp/mibr-wireless-boot.log"
+    "/tmp/mibr-wireless-alt111-readonly.conf",
+    "/tmp/mibr-wireless-boot.log",
+    "/tmp/mibr-wireless-hotspot-readonly.conf",
+    "/tmp/mibr-wireless-internet-readonly.conf",
+    "/tmp/mibr-wireless-keys-readonly.conf",
+    "/tmp/mibr-wireless-readonly.conf",
+    "/tmp/mibr-wireless-touch-readonly.conf",
+    "/tmp/mibr-wireless.status"
   ],
   "deployed_paths": [
     "/mnt/app/root/lib-target",

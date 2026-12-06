@@ -42,7 +42,7 @@ SCAN_EXT = {".c", ".h", ".java", ".sh", ".ksh", ".py", ".awk", ".lua"}
 SCAN_SKIP_DIRS = {".git", "build", "__pycache__", "node_modules"}
 LITERAL = re.compile(r"(?:/mnt/app/root|/tmp/mibr)[A-Za-z0-9_./%*@+-]*")
 ROW = re.compile(
-    r'\{"(MIBR_[A-Z_]+/\d+)",(NULL|"[^"]*"),"([^"]*)",MIBR_CONFIG_DIR "([^"]+)",'
+    r'\{"(MIBR_[A-Z0-9_]+/\d+)",(NULL|"[^"]*"),"([^"]*)",MIBR_CONFIG_DIR "([^"]+)",'
     r'"(\w+)","(\w+)","(\w+)"', re.S)
 MAP_FILE = ROOT / "installer/config/root-migration.list"
 LEGACY_ROOT = "/mnt/app/root/"

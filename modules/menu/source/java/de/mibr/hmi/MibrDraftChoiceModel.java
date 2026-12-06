@@ -29,7 +29,7 @@ public final class MibrDraftChoiceModel {
         if (index == MibrPopupEditorModel.ENGINE) return MibrEngineState.VALUES;
         if (index == MibrPopupEditorModel.MENU_LANGUAGE) return new String[]{"AUTO","de","en"};
         if (index == MibrPopupEditorModel.CALIB_IMAGE) return MibrCalibration.IDS;
-        if (index == MibrPopupEditorModel.NAV_DEMO) return new String[]{"off","on"};
+        if (index == MibrPopupEditorModel.NAV_DEMO || MibrPopupEditorModel.backendCheck(index)) return new String[]{"off","on"};
         if (MibrPopupEditorModel.isSafe(index)) return MibrPopupEditorModel.safeField(index) == MibrSafeArea.RESET_FIELD ? MibrSafeArea.RESET_OPTIONS : MibrSafeArea.OPTIONS;
         if (index == MibrPopupEditorModel.EXPERT_MODE) return new String[]{"off","session","on"};
         if (MibrPopupEditorModel.durable(index) != null) return MibrPopupEditorModel.durable(index).values;

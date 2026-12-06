@@ -29,9 +29,9 @@ class RegistrySchema3(unittest.TestCase):
     def test_current_registry_is_valid(self):
         self.assertEqual(self.errors(registry()), [])
 
-    def test_fourteen_switches_match_c_table(self):
+    def test_nineteen_switches_match_c_table(self):
         reg = registry()
-        self.assertEqual(len(reg["switches"]), 14)
+        self.assertEqual(len(reg["switches"]), 19)
         self.assertEqual({s["id"] for s in reg["switches"]},
                          set(check.parse_c_table(C_TEXT)))
         self.assertEqual(reg["switches_pending"], [])

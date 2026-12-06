@@ -403,8 +403,8 @@ def build(graph, specs=None, arch=None):
         arch = arch_spec()
     require(graph["migration_authorized"] is False,
             "graph unexpectedly authorized runtime writes")
-    require(len(graph["records"]) == 70, "source candidate count changed")
-    require(len({r["current_path"] for r in graph["records"]}) == 70,
+    require(len(graph["records"]) == 75, "source candidate count changed")
+    require(len({r["current_path"] for r in graph["records"]}) == 75,
             "duplicate current storage paths")
     require(all(r["destination_path"] is None for r in graph["records"]),
             "unexpected independently authorized graph destination")
@@ -535,7 +535,7 @@ def build(graph, specs=None, arch=None):
         "counts": {
             "input_candidate_paths": len(rows),
             "canonical_carplay_groups": 13,
-            "canonical_broker_CAS_files": 14,
+            "canonical_broker_CAS_files": 19,
             "additional_candidate_paths": len(specs),
             "target_names_proposed": len(targets),
             "held_without_target": len(rows) - len(targets),
@@ -574,16 +574,16 @@ def require_migration_authorized(plan):
 def self_test():
     graph = access.build(ROOT)
     plan = build(graph)
-    assert plan["counts"]["input_candidate_paths"] == 70
+    assert plan["counts"]["input_candidate_paths"] == 75
     assert plan["counts"]["additional_candidate_paths"] == 43
     assert not plan["migration_authorized"]
     rows = {r["current_path_candidate"]: r for r in plan["records"]}
     assert rows[OLD + "altscreen-u2/config/mibr-menu.conf"][
         "native_format_or_conversion_policy"] == "preserve-crc"
     counts = plan["counts"]["a3_dispositions"]
-    assert counts == {"MIGRATE": 19, "KEEP_AT_LEGACY": 44,
+    assert counts == {"MIGRATE": 24, "KEEP_AT_LEGACY": 44,
                       "EXCLUDE_NONCONFIG": 4, "BLOCKED_INPUT": 3}, counts
-    assert plan["counts"]["target_names_proposed"] == 19
+    assert plan["counts"]["target_names_proposed"] == 24
     for row in plan["records"]:
         assert (row["candidate_destination_path"] is not None) == \
             (row["a3_disposition"] == "MIGRATE"), row["current_path_candidate"]
@@ -611,7 +611,7 @@ def self_test():
     assert all(r["a3_disposition"] == "KEEP_AT_LEGACY" for r in plan["records"]
                if r["source_kind"] == "carplay-registry-group")
     arch = plan["counts"]["architecture_classes"]
-    assert arch == {"MIGRATE_AS_PLANNED": 19, "KEEP_TECHNICALLY_REQUIRED": 4,
+    assert arch == {"MIGRATE_AS_PLANNED": 24, "KEEP_TECHNICALLY_REQUIRED": 4,
                     "DEFER_MIGRATION": 20, "CONSOLIDATE_OR_RETIRE": 13,
                     "EXCLUDE_NONCONFIG": 9, "BLOCKED_INPUT": 5}, arch
     # KEEP now is not the end state: the registry groups have a long-term

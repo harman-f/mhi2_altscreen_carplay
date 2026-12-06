@@ -19,6 +19,8 @@ final class MibrMenuLayout {
     static final int PAGE=0,KEY=1,DIAGNOSTICS=2,VERSION=3,NOTE=4,LOAD=5;
     /** r15: OEM slider row under a safe-area edge row; never in a menu file, added by the model at render time. */
     static final int SLIDER=6;
+    /** Action row with its own function (wireless page); "menu.load" stays LOAD. Taps are handled by id. */
+    static final int ACTION=7;
 
     static final class Node {
         final String id;
@@ -109,8 +111,8 @@ final class MibrMenuLayout {
     private static int kindOf(String catalogKind,String id){
         if("page".equals(catalogKind))return PAGE;
         if("fixedpage".equals(catalogKind))return "version".equals(id)?VERSION:DIAGNOSTICS;
-        if("hint".equals(catalogKind))return NOTE;
-        if("action".equals(catalogKind))return LOAD;
+        if("hint".equals(catalogKind)||"status".equals(catalogKind))return NOTE;
+        if("action".equals(catalogKind))return "menu.load".equals(id)?LOAD:ACTION;
         return KEY;
     }
     private Node node(String id,int kind,int key,boolean expert,Node parent,String de,String en){
@@ -180,7 +182,9 @@ final class MibrMenuLayout {
         /* functions newer than the file */
         for(int c=0;c<MibrMenuCatalog.IDS.length;c++){
             if(MibrMenuCatalog.SINCE[c]<=fileCatalog||byId.get(MibrMenuCatalog.IDS[c])!=null)continue;
-            byId.put(MibrMenuCatalog.IDS[c],catalogNode(c,false,fallback,"",""));
+            /* below its own catalog parent when the file has that page (a page of a later catalog brings its rows along) */
+            Node home=(Node)byId.get(MibrMenuCatalog.PARENT[c]);
+            byId.put(MibrMenuCatalog.IDS[c],catalogNode(c,false,home!=null&&home.kind==PAGE&&home!=root?home:fallback,"",""));
         }
         /* expert entries need their switch */
         if(anyExpert)ensure(byId,"expert.mode",fallback);

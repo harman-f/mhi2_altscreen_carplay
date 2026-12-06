@@ -60,6 +60,29 @@ SI (`CarPlayWireless-SI.jar`), CP (`CarPlayWireless-CP.jar`), cluster controls (
 `cluster_keys=1`); missing jars are not listed. The touch jar (`MIBR-WcpTouch-MU1440.jar`) replaces the OEM
 `TouchInputDeviceImpl` for the whole screen: use `touch=1` only after a successful test without it.
 
+## Menu contract (what the menu page "Wireless CarPlay (Beta)" relies on)
+
+The page (root menu, visible only while the module is installed; every row below the first only while the switch is on)
+knows nothing about the receiver. It talks to the module through this contract only:
+
+| Part | Content |
+| --- | --- |
+| `mibr-wireless.ksh` verbs | `on`, `off`, `status`, `disconnect`, `forget`, `set <alt111\|touch\|cluster_keys\|hotspot_auto\|hotspot_internet> <on\|off>`, `collect-logs <dir> [<mount>]` (the broker calls `collect-logs /net/mmx/fs/sda0/esd/carplay-test/logs /net/mmx/fs/sda0` through `WIRELESS_CTL`) |
+| `/tmp/mibr-wireless.status` | `state` (`starting`, `ready`, `connected`, `error`, `stopped`), `channel` (live hotspot channel), `receiver_pid`, `backend` (`omonob`), `capabilities` (comma list; the menu hides rows whose capability is missing), `last_error`. Written atomically by the control script at its transitions and refreshed every chansync tick (about 2 s) while the runtime lives (`ready` <-> `connected` follows `$SHM/wcp_cp_session`, a dead receiver becomes `error` / `RECEIVER_EXITED`) |
+| Option files | `config/features/wireless-{alt111,touch,keys,hotspot,internet}.conf` in the broker durable-switch format (`MIBR_WIRELESS_<NAME>/1`), written by the broker (`WIRELESS_<NAME>_SET`) or by the `set` verb; they win over `config/wireless.conf` (`alt111`, `touch`, `cluster_keys`, `hotspot_internet`). Defaults: alt111 on, touch off, cluster keys off, hotspot on, internet off |
+
+Capabilities of the `omonob` backend: `auto,memory,disconnect,alt111,touch,cluster_keys,hotspot_auto,hotspot_internet,logs`
+(no `forget`: there is no store the module may clear). Omonob-specific parts stay behind the contract: the `wcp_*` flags
+and UDP 7104 in these scripts, and `org.omonob.phone.*` (reflection, only when the classes are loaded) in the HMI adapter
+`MibrWirelessBackendOmonob`, which serves `auto`/`memory`/`disconnect`.
+
+* `hotspot_auto` off sets the Omonob flag `wcp_hs_off` (the hotspot is not switched on automatically); it is applied by
+  `reconcile`/`on` at the next boot like the other options, and removed again by `off`.
+* `hotspot_internet` (default off): `mibr-wireless-pf.ksh` inserts `block in quick on uap0 from (uap0:network) to !
+  (uap0:network)` before the stock anchor. Hotspot clients then reach only the unit (DHCP, DNS, CarPlay ports and SSH
+  to the unit stay allowed); the unit's own traffic is untouched. Read when the rules are loaded (next start).
+  pfwatch recognises both variants by the CarPlay pass rule they share.
+
 ## Flags under /mnt/persist (set and removed only by `on`/`off`)
 
 | Flag | on | off |
@@ -69,6 +92,7 @@ SI (`CarPlayWireless-SI.jar`), CP (`CarPlayWireless-CP.jar`), cluster controls (
 | `wcp_touch_off` | removed with `touch=1`, else set | removed |
 | `wcp_cp_stage` | `2` | removed |
 | `wcp_alt_off` | removed with `alt111=1`, else set | removed |
+| `wcp_hs_off` | removed with hotspot on (default), else set | removed |
 
 Every other file below `/mnt/persist` (pairing data in `wcp/`, licence file, `wcp_pfwatch_off`) is never
 modified.

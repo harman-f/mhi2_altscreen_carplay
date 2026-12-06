@@ -52,9 +52,9 @@ def inspect(source, inventory):
     original = inventory["broker"]["switches"]
     j = source[J]
     matches = PATTERN.findall(j)
-    check(len(original) == 14 and len(matches) == 14, "broker/Java count drift")
+    check(len(original) == 19 and len(matches) == 19, "broker/Java count drift")
     by_id = {item[3]: item for item in matches}
-    check(len(by_id) == 14, "duplicate Java capability")
+    check(len(by_id) == 19, "duplicate Java capability")
     check("new FileInputStream(f)" in j and "persistedValue()" in j,
           "Java direct reader absent")
     check(not any(t in j for t in ("FileOutputStream", "FileWriter", "RandomAccessFile")),
@@ -138,7 +138,7 @@ def inspect(source, inventory):
 
 def self_test(files, inventory):
     result = inspect(files, inventory)
-    assert result["counts"]["matched_broker_switches"] == 14
+    assert result["counts"]["matched_broker_switches"] == 19
     for file, old, new in (
         (J, "/mnt/app/root/mibr/config/navigation/carplay-nav.conf",
          "/mnt/app/root/mibr/config/navigation/wrong-nav.conf"),

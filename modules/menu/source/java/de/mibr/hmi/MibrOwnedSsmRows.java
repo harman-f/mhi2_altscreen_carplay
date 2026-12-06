@@ -546,6 +546,7 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
         else if(key==MibrPopupEditorModel.CARPLAY_NAV)drafts.readback(key,MibrDurableSwitch.CARPLAY_NAV.revision()!=null?
             MibrDurableSwitch.CARPLAY_NAV.value():MibrDurableSwitch.CARPLAY_NAV.persistedOn()?"on":"off");
         else if(key==MibrPopupEditorModel.NAV_DEMO)drafts.readback(key,MibrRgiCockpit.demoRequested()?"on":"off");
+        else if(MibrPopupEditorModel.backendCheck(key))drafts.readback(key,MibrWirelessMenu.backendValue(key)?"on":"off");
         else if(key==MibrPopupEditorModel.CALIB_IMAGE)drafts.readback(key,MibrCalibration.get());
         else if(MibrPopupEditorModel.durable(key)!=null){
             MibrDurableSwitch sw=MibrPopupEditorModel.durable(key);
@@ -639,6 +640,12 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
                         return;
                     }
                     if(menu.onDiagnostics()||menu.onVersion())return;
+                    String action=menu.actionId(rank);
+                    if(action!=null){
+                        MibrWirelessMenu.perform(action,v3);
+                        menu.refresh();
+                        return;
+                    }
                     if(menu.loadRow(rank)){
                         if(v3!=null)v3.menuLoad();
                         return;
@@ -647,6 +654,14 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
                         if(drafts.toggle(key)){
                             String wish=drafts.draft(key);drafts.discardDraft(key);
                             MibrRgiCockpit.requestDemo("on".equals(wish));
+                            menu.refresh();
+                        }
+                    }
+                    else if(MibrPopupEditorModel.backendCheck(key)){
+                        // the receiver backend owns the value (adapter named by the module's status file); the row shows its readback
+                        if(!drafts.liveViewGated(key)&&drafts.toggle(key)){
+                            String wish=drafts.draft(key);drafts.discardDraft(key);
+                            if(wish!=null)MibrWirelessMenu.setBackend(key,"on".equals(wish));
                             menu.refresh();
                         }
                     }

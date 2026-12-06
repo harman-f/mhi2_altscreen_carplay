@@ -800,6 +800,23 @@ final class MibrV3Session {
             }});}
         });
     }
+    private boolean wirelessBusy;
+    /** Wireless page: the broker runs one fixed verb of mibr-wireless.ksh (collect-logs, disconnect, forget); the row shows the outcome. */
+    void wirelessCtl(final String verb){
+        if(!attached||wirelessBusy)return;
+        wirelessBusy=true;
+        final String row=MibrWirelessMenu.idForVerb(verb);
+        MibrWirelessMenu.message(row,MibrI18n.pick("läuft…","running…"));changed();
+        final int version=epoch;
+        issue(id(),"WIRELESS_CTL",new String[]{"verb"},new String[]{verb},new MibrV3Client.Listener(){
+            public void onReply(final MibrV3Protocol.Frame f,final String error){relay(version,new Runnable(){public void run(){
+                wirelessBusy=false;
+                boolean ok=error==null&&f!=null&&f.ok();
+                MibrWirelessMenu.message(row,ok?MibrI18n.pick("erledigt","done"):MibrI18n.pick("fehlgeschlagen","failed"));
+                changed();
+            }});}
+        });
+    }
     private void menuDone(String text,boolean loaded){
         menuLoading=false;
         MibrMenuLayout.forget();
@@ -839,7 +856,7 @@ final class MibrV3Session {
             finalWriter=new Thread(new Runnable(){public void run(){writeFinal(c,base,list);}},"MibrFinalWriter");
             finalWriter.setDaemon(true);finalWriter.start();
         }
-        attached=false;epoch++;menuLoading=false;guardResetting=false;MibrBootGuardStatus.message(null);MibrMenuLayout.message(null);resetWireQueue();busy=false;loaded=false;writable=false;scalingAvailable=false;scalingRefreshInFlight=false;scalingSetInFlight=false;scalingRefreshPending=false;MibrScalingState.reset();
+        attached=false;epoch++;menuLoading=false;guardResetting=false;wirelessBusy=false;MibrWirelessMenu.resetMessages();MibrBootGuardStatus.message(null);MibrMenuLayout.message(null);resetWireQueue();busy=false;loaded=false;writable=false;scalingAvailable=false;scalingRefreshInFlight=false;scalingSetInFlight=false;scalingRefreshPending=false;MibrScalingState.reset();
         for(int i=0;i<dirty.length;i++){dirty[i]=false;attempts[i]=0;}
     }
 

@@ -26,7 +26,12 @@ class ServiceTest(unittest.TestCase):
              "MIBR_V3_HOST_SCALING_STATUS_PATH":str(base/"scaling.status"),
              "MIBR_V3_HOST_CARPLAY_NAV_PATH":str(base/"persistent"/"mibr-carplay-nav.conf"),
              "MIBR_V3_HOST_SD_LOG_PATH":str(base/"persistent"/"mibr-sd-log.conf"),
-             "MIBR_V3_HOST_WIRELESS_PATH":str(base/"persistent"/"wireless.conf")}
+             "MIBR_V3_HOST_WIRELESS_PATH":str(base/"persistent"/"wireless.conf"),
+             "MIBR_V3_HOST_WIRELESS_ALT111_PATH":str(base/"persistent"/"wireless-alt111.conf"),
+             "MIBR_V3_HOST_WIRELESS_TOUCH_PATH":str(base/"persistent"/"wireless-touch.conf"),
+             "MIBR_V3_HOST_WIRELESS_KEYS_PATH":str(base/"persistent"/"wireless-keys.conf"),
+             "MIBR_V3_HOST_WIRELESS_HOTSPOT_PATH":str(base/"persistent"/"wireless-hotspot.conf"),
+             "MIBR_V3_HOST_WIRELESS_INTERNET_PATH":str(base/"persistent"/"wireless-internet.conf")}
         self.env=env
         self.start_service()
         ready=self.p.stdout.readline().strip()
@@ -179,6 +184,39 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(path.read_text(),"MIBR_WIRELESS/1\nrevision=4\nvalue=off\n")
         self.assertEqual(self.req("wl_stale","WIRELESS_SET",{"value":"on","expected_revision":"3",
                          "request_id":"wl_stale"})["error"],"STALE_REVISION")
+    def test_wireless_option_switches_defaults_files_and_cas(self):
+        """The five options of the wireless menu page: broker format files that mibr-wireless.ksh reads."""
+        caps=self.req("wo_cap","CAPABILITIES")["fields"]
+        for name,default in (("alt111","on"),("touch","off"),("keys","off"),("hotspot","on"),("internet","off")):
+            self.assertEqual(caps["wireless_"+name],"1")
+            op="WIRELESS_%s_"%name.upper()
+            got=self.req("wo_g_"+name,op+"GET")
+            self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),(default,"DEFAULT","0"),name)
+            other="off" if default=="on" else "on"
+            put=self.req("wo_s_"+name,op+"SET",{"value":other,"expected_revision":"0","request_id":"wo_s_"+name})
+            self.assertIsNone(put["error"],put)
+            path=Path(self.env["MIBR_V3_HOST_WIRELESS_%s_PATH"%name.upper()])
+            self.assertEqual(path.read_text(),"MIBR_WIRELESS_%s/1\nrevision=1\nvalue=%s\n"%(name.upper(),other))
+            self.assertEqual(self.req("wo_x_"+name,op+"SET",{"value":"maybe","expected_revision":"1","request_id":"wo_x_"+name})["error"],"INVALID_REQUEST")
+    def test_wireless_ctl_runs_only_the_fixed_verbs_of_the_control_script(self):
+        t=Path(self.temp.name)
+        log=t/"wctl.log";sdmount=t/"sdmount";sdmount.mkdir()
+        script=t/"wctl.ksh"
+        script.write_text("#!/bin/sh"+chr(10)+'echo "$@" >> '+str(log)+chr(10)+'case "$1" in collect-logs) echo COLLECT=OK;; forget) exit 3;; *) echo "$1=SENT";; esac'+chr(10))
+        self.p.terminate();self.p.wait(timeout=5);self.p.stdout.close();self.p.stderr.close()
+        self.env.update({"MIBR_VIEW_SHELL":shutil.which("bash") or "/bin/sh","MIBR_WIRELESS_SCRIPT":str(script),
+                         "MIBR_WIRELESS_LOG_DIR":str(sdmount/"logs"),"MIBR_WIRELESS_SD_MOUNT":str(sdmount)})
+        self.start_service()
+        ready=self.p.stdout.readline().strip()
+        self.assertTrue(ready.startswith("MIBR_V3_HOST_SERVICE_PORT="),ready)
+        self.port=int(ready.split("=")[1])
+        for bad in ({},{"verb":"on"},{"verb":"collect-logs","x":"1"},{"verb":"collect-logs;id"},{"verb":"set"}):
+            self.assertEqual(self.req("wc_bad","WIRELESS_CTL",bad)["error"],"INVALID_REQUEST",bad)
+        self.assertEqual(self.req("wc_auth","WIRELESS_CTL",{"verb":"disconnect"},secret="b"*64)["error"],"AUTH_REQUIRED")
+        self.assertEqual(self.req("wc_1","WIRELESS_CTL",{"verb":"collect-logs"})["fields"]["result"],"ok")
+        self.assertEqual(self.req("wc_2","WIRELESS_CTL",{"verb":"disconnect"})["fields"]["result"],"ok")
+        self.assertEqual(self.req("wc_3","WIRELESS_CTL",{"verb":"forget"})["error"],"WIRELESS_FAILED")
+        self.assertEqual(log.read_text().splitlines(),["collect-logs %s %s"%(sdmount/"logs",sdmount),"disconnect","forget"])
     def test_display_scaling_native_cas_persistence_and_truthful_unknowns(self):
         caps=self.req("scale_cap","CAPABILITIES")["fields"]
         self.assertEqual(caps["scaling"],"1")

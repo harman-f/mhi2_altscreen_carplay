@@ -375,7 +375,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 3,
+"catalog": 4,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -404,6 +404,10 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "hint": {
 "de": "Hinweis: Text ohne Funktion, freier Text",
 "en": "Note: text without a function, free text"
+},
+"status": {
+"de": "Status: Zeile mit einem Wert aus dem Code, nur Anzeige",
+"en": "Status: line with a value computed by the code, display only"
 }
 },
 "functions": [
@@ -832,6 +836,152 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "Applies after reconnect"
 },
 {
+"id": "wireless_cp",
+"parent": "root",
+"kind": "page",
+"since": 4,
+"de": "Wireless CarPlay (Beta)",
+"en": "Wireless CarPlay (Beta)",
+"desc_de": "Eigene Seite des optionalen Wireless-CarPlay-Moduls. Nur sichtbar, wenn das Modul installiert ist.",
+"desc_en": "Own page of the optional wireless CarPlay module. Only visible when the module is installed."
+},
+{
+"id": "wireless",
+"parent": "wireless_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Wireless CarPlay",
+"en": "Wireless CarPlay",
+"desc_de": "Schaltet das optionale Wireless-CarPlay-Modul ein oder aus. Wirksam nach Neustart der Unit. Die Zeilen darunter erscheinen nur bei eingeschaltetem Modul.",
+"desc_en": "Switches the optional wireless CarPlay module on or off. Applies after the unit restarts. The rows below only appear while the module is on."
+},
+{
+"id": "wireless.hint",
+"parent": "wireless_cp",
+"kind": "hint",
+"since": 4,
+"de": "Wirkt nach Neustart",
+"en": "Applies after restart"
+},
+{
+"id": "wireless.status",
+"parent": "wireless_cp",
+"kind": "status",
+"since": 4,
+"de": "Status",
+"en": "Status",
+"desc_de": "Zustand des Moduls: Aus, Neustart nötig, Bereit, Verbunden oder Fehler, mit Hotspot-Kanal.",
+"desc_en": "State of the module: off, restart needed, ready, connected or error, with the hotspot channel."
+},
+{
+"id": "wireless.auto",
+"parent": "wireless_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Automatisch verbinden",
+"en": "Connect automatically",
+"desc_de": "Das iPhone verbindet sich selbst, sobald es in Reichweite ist. Nur mit Backend-Unterstützung.",
+"desc_en": "The iPhone connects by itself when in range. Only with backend support."
+},
+{
+"id": "wireless.memory",
+"parent": "wireless_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Letztes iPhone merken",
+"en": "Remember last iPhone",
+"desc_de": "Merkt sich das zuletzt verbundene iPhone.",
+"desc_en": "Remembers the iPhone that was connected last."
+},
+{
+"id": "wireless.forget",
+"parent": "wireless_cp",
+"kind": "action",
+"since": 4,
+"de": "Gemerktes iPhone vergessen",
+"en": "Forget remembered iPhone",
+"desc_de": "Vergisst das gemerkte iPhone (zweimal tippen). Nur mit Backend-Unterstützung.",
+"desc_en": "Forgets the remembered iPhone (tap twice). Only with backend support."
+},
+{
+"id": "wireless.disconnect",
+"parent": "wireless_cp",
+"kind": "action",
+"since": 4,
+"de": "Verbindung trennen",
+"en": "Disconnect",
+"desc_de": "Trennt die laufende Wireless-Verbindung. Nur sichtbar, solange verbunden.",
+"desc_en": "Ends the running wireless connection. Only visible while connected."
+},
+{
+"id": "wireless.alt111",
+"parent": "wireless_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Karte im Kombi",
+"en": "Map in instrument cluster",
+"desc_de": "Zeigt die CarPlay-Karte im Kombi (Virtual Cockpit). Wirkt nach Neustart.",
+"desc_en": "Shows the CarPlay map in the instrument cluster. Applies after restart."
+},
+{
+"id": "wireless.touch",
+"parent": "wireless_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Touch über Wireless",
+"en": "Touch over wireless",
+"desc_de": "Touch-Bedienung des CarPlay-Bildes über Wireless. Wirkt nach Neustart.",
+"desc_en": "Touch operation of the CarPlay picture over wireless. Applies after restart."
+},
+{
+"id": "wireless.touch.hint",
+"parent": "wireless_cp",
+"kind": "hint",
+"since": 4,
+"de": "Achtung: ersetzt die Touch-Verarbeitung des ganzen Displays. Nur aktivieren, wenn es ohne funktioniert hat.",
+"en": "Warning: replaces the touch handling of the whole display. Only enable it after it worked without."
+},
+{
+"id": "wireless.keys",
+"parent": "wireless_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Lenkrad-Zoom Kombi-Karte",
+"en": "Steering wheel zoom, cluster map",
+"desc_de": "Lenkradtasten zoomen die Karte im Kombi. Wirkt nach Neustart.",
+"desc_en": "Steering wheel keys zoom the map in the cluster. Applies after restart."
+},
+{
+"id": "wireless.hotspot",
+"parent": "wireless_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Hotspot automatisch einschalten",
+"en": "Switch hotspot on automatically",
+"desc_de": "Schaltet den Unit-Hotspot beim Start selbst ein. Aus: der Hotspot bleibt manuell. Wirkt nach Neustart.",
+"desc_en": "Switches the unit hotspot on by itself at start. Off: the hotspot stays manual. Applies after restart."
+},
+{
+"id": "wireless.internet",
+"parent": "wireless_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Internet für Hotspot-Geräte",
+"en": "Internet for hotspot devices",
+"desc_de": "Aus (Standard): Geräte am Hotspot erreichen nur die Unit. Wirkt nach Neustart.",
+"desc_en": "Off (default): devices on the hotspot reach only the unit. Applies after restart."
+},
+{
+"id": "wireless.logs",
+"parent": "wireless_cp",
+"kind": "action",
+"since": 4,
+"de": "Logs auf SD sichern",
+"en": "Save logs to SD",
+"desc_de": "Kopiert die Wireless-Logs auf die SD-Karte.",
+"desc_en": "Copies the wireless logs to the SD card."
+},
+{
 "id": "advanced",
 "parent": "root",
 "kind": "page",
@@ -898,24 +1048,6 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "Logs to SD card",
 "desc_de": "Schreibt Diagnose-Logs auf die SD-Karte.",
 "desc_en": "Writes diagnostic logs to the SD card."
-},
-{
-"id": "wireless",
-"parent": "advanced",
-"kind": "toggle",
-"since": 3,
-"de": "Wireless CarPlay (Beta)",
-"en": "Wireless CarPlay (Beta)",
-"desc_de": "Schaltet das optionale Wireless-CarPlay-Modul ein oder aus. Nur sichtbar, wenn das Modul installiert ist. Wirksam nach Neustart der Unit.",
-"desc_en": "Switches the optional wireless CarPlay module on or off. Only visible when the module is installed. Applies after the unit restarts."
-},
-{
-"id": "wireless.hint",
-"parent": "advanced",
-"kind": "hint",
-"since": 3,
-"de": "Wireless CarPlay: wirksam nach Neustart",
-"en": "Wireless CarPlay: applies after restart"
 },
 {
 "id": "menu.load",
@@ -1784,9 +1916,9 @@ function renderPreview(host){
   kids.forEach(function(k){
     var sp=sliderSpec(k);
     if(sp){if(sp.type!=="px")hasZoom=true;list.appendChild(sliderRow(k,sp,list));if(pvOpen===k.id)list.appendChild(sliderSub(k,sp));return}
-    var kind=kindOf(k),r=el("div","pr"+(kind==="hint"?" h":"")+(pvFocus===k.id?" f":""));
+    var kind=kindOf(k),r=el("div","pr"+(kind==="hint"||kind==="status"?" h":"")+(pvFocus===k.id?" f":""));
     r.appendChild(el("div","lbl",titleOf(k)||"–"));
-    if(kind==="hint"){/* plain text */}
+    if(kind==="hint"||kind==="status"){/* plain text */}
     else if(kind==="toggle"){var on=pvChecked[k.id]!==false;r.appendChild(el("div","cbx"+(on?" on":"")))}
     else if(kind==="list"||kind==="number"){var v=sampleVal(k);if(v)r.appendChild(el("div","val",v));r.appendChild(el("div","tri"))}
     else if(kind==="page"||kind==="fixedpage"){r.appendChild(el("div","pgc"))}

@@ -62,8 +62,20 @@ final class MibrDurableSwitch {
      *  and applies it; "on" takes effect with the next unit restart. */
     static final MibrDurableSwitch WIRELESS=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/wireless.conf","MIBR_WIRELESS/1","WIRELESS","wireless",ON_OFF,"off");
+    /** Options of the wireless menu page; the module's scripts read the same files (mibr-wireless.ksh, mibr-wireless-pf.ksh). */
+    static final MibrDurableSwitch WIRELESS_ALT111=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-alt111.conf","MIBR_WIRELESS_ALT111/1","WIRELESS_ALT111","wireless_alt111",ON_OFF,"on");
+    static final MibrDurableSwitch WIRELESS_TOUCH=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-touch.conf","MIBR_WIRELESS_TOUCH/1","WIRELESS_TOUCH","wireless_touch",ON_OFF,"off");
+    static final MibrDurableSwitch WIRELESS_KEYS=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-keys.conf","MIBR_WIRELESS_KEYS/1","WIRELESS_KEYS","wireless_keys",ON_OFF,"off");
+    static final MibrDurableSwitch WIRELESS_HOTSPOT=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-hotspot.conf","MIBR_WIRELESS_HOTSPOT/1","WIRELESS_HOTSPOT","wireless_hotspot",ON_OFF,"on");
+    static final MibrDurableSwitch WIRELESS_INTERNET=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-internet.conf","MIBR_WIRELESS_INTERNET/1","WIRELESS_INTERNET","wireless_internet",ON_OFF,"off");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
-        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS};
+        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
+        WIRELESS_ALT111,WIRELESS_TOUCH,WIRELESS_KEYS,WIRELESS_HOTSPOT,WIRELESS_INTERNET};
 
     final String file,verb,capability;
     private final String magic;

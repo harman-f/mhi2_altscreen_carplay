@@ -106,7 +106,7 @@ public final class MibrV3Protocol {
            !op.equals("MENU_LANGUAGE_GET")&&!op.equals("MENU_LANGUAGE_SET")&&
            !op.equals("CARPLAY_NAV_GET")&&!op.equals("CARPLAY_NAV_SET")&&
            !op.equals("SD_LOG_GET")&&!op.equals("SD_LOG_SET")&&
-           !op.equals("WIRELESS_GET")&&!op.equals("WIRELESS_SET")&&
+           !op.startsWith("WIRELESS_")&&
            !op.startsWith("NAV_")&&!op.startsWith("SAFE_")&&
            !op.equals("EXPERT_MODE_GET")&&!op.equals("EXPERT_MODE_SET")&&!op.equals("MENU_LOAD")&&!op.equals("BOOTGUARD_RESET"))
             throw new IllegalArgumentException("BAD_VERB_OR_ID");

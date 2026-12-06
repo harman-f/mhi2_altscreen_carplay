@@ -44,6 +44,17 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* optional wireless CarPlay module: the choice of the user; the module reads this file at boot (mibr-wireless.ksh) */
     {"MIBR_WIRELESS/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless.conf","WIRELESS_GET","WIRELESS_SET","wireless",
      "MIBR_V3_HOST_WIRELESS_PATH","/tmp/mibr-wireless-readonly.conf"},
+    /* options of the wireless menu page; mibr-wireless.ksh reads these files at boot / pf load (modules/wireless/runtime) */
+    {"MIBR_WIRELESS_ALT111/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-alt111.conf","WIRELESS_ALT111_GET","WIRELESS_ALT111_SET","wireless_alt111",
+     "MIBR_V3_HOST_WIRELESS_ALT111_PATH","/tmp/mibr-wireless-alt111-readonly.conf"},
+    {"MIBR_WIRELESS_TOUCH/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-touch.conf","WIRELESS_TOUCH_GET","WIRELESS_TOUCH_SET","wireless_touch",
+     "MIBR_V3_HOST_WIRELESS_TOUCH_PATH","/tmp/mibr-wireless-touch-readonly.conf"},
+    {"MIBR_WIRELESS_KEYS/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-keys.conf","WIRELESS_KEYS_GET","WIRELESS_KEYS_SET","wireless_keys",
+     "MIBR_V3_HOST_WIRELESS_KEYS_PATH","/tmp/mibr-wireless-keys-readonly.conf"},
+    {"MIBR_WIRELESS_HOTSPOT/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-hotspot.conf","WIRELESS_HOTSPOT_GET","WIRELESS_HOTSPOT_SET","wireless_hotspot",
+     "MIBR_V3_HOST_WIRELESS_HOTSPOT_PATH","/tmp/mibr-wireless-hotspot-readonly.conf"},
+    {"MIBR_WIRELESS_INTERNET/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-internet.conf","WIRELESS_INTERNET_GET","WIRELESS_INTERNET_SET","wireless_internet",
+     "MIBR_V3_HOST_WIRELESS_INTERNET_PATH","/tmp/mibr-wireless-internet-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

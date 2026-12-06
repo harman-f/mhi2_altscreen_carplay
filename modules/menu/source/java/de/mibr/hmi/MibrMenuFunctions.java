@@ -20,6 +20,13 @@ final class MibrMenuFunctions {
         {"carplay_nav",new Integer(MibrPopupEditorModel.CARPLAY_NAV)},
         {"sd_log",new Integer(MibrPopupEditorModel.SD_LOG)},
         {"wireless",new Integer(MibrPopupEditorModel.WIRELESS)},
+        {"wireless.alt111",new Integer(MibrPopupEditorModel.WL_ALT111)},
+        {"wireless.touch",new Integer(MibrPopupEditorModel.WL_TOUCH)},
+        {"wireless.keys",new Integer(MibrPopupEditorModel.WL_KEYS)},
+        {"wireless.hotspot",new Integer(MibrPopupEditorModel.WL_HOTSPOT)},
+        {"wireless.internet",new Integer(MibrPopupEditorModel.WL_INTERNET)},
+        {"wireless.auto",new Integer(MibrPopupEditorModel.WL_AUTO)},
+        {"wireless.memory",new Integer(MibrPopupEditorModel.WL_MEMORY)},
         {"nav_source",new Integer(MibrPopupEditorModel.NAV_SOURCE)},
         {"nav_display",new Integer(MibrPopupEditorModel.NAV_DISPLAY)},
         {"nav_line",new Integer(MibrPopupEditorModel.NAV_TEXT)},
@@ -34,11 +41,9 @@ final class MibrMenuFunctions {
     private static final String[] SAFE={"safe_voll.","safe_wide.","safe_center."};
     private static final String[] SAFE_FIELDS={"x","y","w","h","reset"};
 
-    /** Entries of an optional module exist only while the module is installed (its control script is on the unit). */
+    /** Entries of an optional module exist only while the module is installed and, below its first row, switched on. */
     static boolean available(String id){
-        if(id.equals("wireless")||id.equals("wireless.hint"))
-            return new java.io.File("/mnt/app/root/mibr","addons/wireless/bin/mibr-wireless.ksh").isFile();
-        return true;
+        return MibrWirelessMenu.available(id);
     }
 
     /** The row, or -1 for an ID without a function in this build. */

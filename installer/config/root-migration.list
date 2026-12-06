@@ -37,6 +37,12 @@ mibr-kit/boot-count state/boot/boot-count file
 
 # optional wireless module menu switch (no legacy file ever existed; the row only gives the broker path its M1 location)
 altscreen-u2/config/mibr-wireless.conf config/features/wireless.conf file
+# options of the wireless menu page (same: location only)
+altscreen-u2/config/mibr-wireless-alt111.conf config/features/wireless-alt111.conf file
+altscreen-u2/config/mibr-wireless-touch.conf config/features/wireless-touch.conf file
+altscreen-u2/config/mibr-wireless-keys.conf config/features/wireless-keys.conf file
+altscreen-u2/config/mibr-wireless-hotspot.conf config/features/wireless-hotspot.conf file
+altscreen-u2/config/mibr-wireless-internet.conf config/features/wireless-internet.conf file
 
 # plan: broker:sd_log (BLOCKED_INPUT reader; location only)
 altscreen-u2/config/mibr-sd-log.conf config/features/sd-log.conf file

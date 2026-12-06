@@ -30,7 +30,12 @@ public final class MibrPopupEditorModel {
         /** Kalibrierbild: RAM checkbox like the demo route. */
         CALIB_IMAGE = SAFE_END + 1,
         /** Wireless CarPlay (optional module): checkbox, broker WIRELESS_*, values on/off; applies after a restart. */
-        WIRELESS = SAFE_END + 2, VIRTUAL_END = SAFE_END + 3;
+        WIRELESS = SAFE_END + 2,
+        /** Wireless page options (broker switches, checkboxes; applied after a restart). */
+        WL_ALT111 = SAFE_END + 3, WL_TOUCH = SAFE_END + 4, WL_KEYS = SAFE_END + 5, WL_HOTSPOT = SAFE_END + 6, WL_INTERNET = SAFE_END + 7,
+        /** Wireless page rows that live in the receiver backend's HMI side (MibrWirelessBackend), not in a broker file. */
+        WL_AUTO = SAFE_END + 8, WL_MEMORY = SAFE_END + 9,
+        VIRTUAL_END = SAFE_END + 10;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -48,6 +53,11 @@ public final class MibrPopupEditorModel {
         if(index==NAV_NIGHT)return MibrDurableSwitch.NAV_NIGHT;
         if(index==EXPERT_MODE)return MibrDurableSwitch.EXPERT_MODE;
         if(index==WIRELESS)return MibrDurableSwitch.WIRELESS;
+        if(index==WL_ALT111)return MibrDurableSwitch.WIRELESS_ALT111;
+        if(index==WL_TOUCH)return MibrDurableSwitch.WIRELESS_TOUCH;
+        if(index==WL_KEYS)return MibrDurableSwitch.WIRELESS_KEYS;
+        if(index==WL_HOTSPOT)return MibrDurableSwitch.WIRELESS_HOTSPOT;
+        if(index==WL_INTERNET)return MibrDurableSwitch.WIRELESS_INTERNET;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;
@@ -60,8 +70,11 @@ public final class MibrPopupEditorModel {
     }
     /** Durable rows that are checkboxes; the other durable rows are dropdowns. */
     static boolean durableCheck(int index) {
-        return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS;
+        return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS||
+            index>=WL_ALT111&&index<=WL_INTERNET;
     }
+    /** Checkboxes whose value the receiver backend owns (read and written through MibrWirelessBackend). */
+    static boolean backendCheck(int index){return index==WL_AUTO||index==WL_MEMORY;}
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }
     public static boolean isScaling(int index) { return index == SCALE_MAIN || index == SCALE_CLUSTER || index == SCALE_PHYSICAL || index == SCALE_MAIN_PHYSICAL; }
@@ -95,7 +108,7 @@ public final class MibrPopupEditorModel {
      * (App-Vorgabe) is not offered, but a read-back "user" is shown unchecked.
      */
     public boolean directToggle(int index) {
-        if(durableCheck(index)||index==NAV_DEMO)return true;
+        if(durableCheck(index)||backendCheck(index)||index==NAV_DEMO)return true;
         if(!visible(index) || isVirtual(index))return false;
         String key=MibrSettingsCatalog.KEYS[index];
         return "navigation.ETA".equals(key) || "navigation.speedLimit".equals(key) ||
@@ -125,6 +138,7 @@ public final class MibrPopupEditorModel {
         // No writable UI without a separately verified MIBR/3 language store
         if(index==MENU_LANGUAGE)return !MibrI18n.menuWritable();
         if(durable(index)!=null)return !durable(index).writable();
+        if(backendCheck(index))return !MibrWirelessMenu.backendReady();
         if(!visible(index) || isVirtual(index))return false;
         String key=MibrSettingsCatalog.KEYS[index];
         // carplay.enabled (r10 dropdown under Erweitert) needs a qualified
@@ -189,7 +203,7 @@ public final class MibrPopupEditorModel {
         String value = drafts[index].hasDraft() ? drafts[index].draft() : current[index];
         // First explicit tap selects 1 if current UNKNOWN. Never display an
         // inferred effective value: the draft is only local and not ACKed.
-        if (durableCheck(index)||index==NAV_DEMO) return drafts[index].chooseDraft(checked(index, value) ? "off" : "on");
+        if (durableCheck(index)||backendCheck(index)||index==NAV_DEMO) return drafts[index].chooseDraft(checked(index, value) ? "off" : "on");
         String on = "TRISTATE".equals(MibrSettingsCatalog.UI_KINDS[index]) ? "yes" : "1";
         String off = "TRISTATE".equals(MibrSettingsCatalog.UI_KINDS[index]) ? "no" : "0";
         return drafts[index].chooseDraft(checked(index, value) ? off : on);

@@ -38,6 +38,36 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.wireless_alt111": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-alt111.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-alt111.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_touch": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-touch.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-touch.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_keys": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-keys.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-keys.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_hotspot": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-hotspot.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-hotspot.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_internet": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-internet.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-internet.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "menu.language": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target": "/mnt/app/root/mibr/config/menu/language.conf",
