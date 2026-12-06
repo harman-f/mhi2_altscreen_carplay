@@ -128,6 +128,12 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
+    assert(MIBR_SWITCH_COUNT==14u);
+    assert(!strcmp(mibr_switch_defs[13].magic,"MIBR_TELEMETRY/1")&&!strcmp(mibr_switch_defs[13].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[13].path,"/mnt/app/root/mibr/config/features/telemetry.conf"));
+    assert(!strcmp(mibr_switch_defs[13].capability,"telemetry_enabled"));
+    assert(mibr_switch_for_op("TELEMETRY_SET",&set)==&mibr_switch_defs[13]&&set==1);
+    assert(mibr_switch_for_op("TELEMETRY_GET",&set)==&mibr_switch_defs[13]&&set==0);
     assert(!strcmp(mibr_switch_defs[2].default_value,"dist"));
     assert(mibr_switch_valid(&mibr_switch_defs[2],"street")&&!mibr_switch_valid(&mibr_switch_defs[2],"both"));
     assert(!mibr_switch_valid(&mibr_switch_defs[0],"street"));

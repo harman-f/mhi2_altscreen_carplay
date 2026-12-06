@@ -58,8 +58,11 @@ final class MibrDurableSwitch {
     /** "Permanent" of the expert mode; "until restart" lives in MibrExpert. */
     static final MibrDurableSwitch EXPERT_MODE=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/expert-mode.conf","MIBR_EXPERT_MODE/1","EXPERT_MODE","expert_mode",ON_OFF,"off");
+    /** r17: in-car telemetry service (mibmqtt on the SD card); the broker runs mibr-telemetry.ksh after a change. */
+    static final MibrDurableSwitch TELEMETRY=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/telemetry.conf","MIBR_TELEMETRY/1","TELEMETRY","telemetry_enabled",ON_OFF,"off");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
-        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE};
+        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,TELEMETRY};
 
     final String file,verb,capability;
     private final String magic;

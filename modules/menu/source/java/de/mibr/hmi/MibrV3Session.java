@@ -429,6 +429,7 @@ final class MibrV3Session {
                     MibrSafeArea.drop(sw);
                 }
                 // r15 live edit: a slider moved on while this SET was in flight -> send the newest wish now.
+                if(saved&&sw==MibrDurableSwitch.TELEMETRY)telemetryApply();
                 if(saved&&sw.values==null){
                     String next=MibrSafeArea.due(sw);
                     if(next!=null){safeSend(sw,key,next);changed();return;}
@@ -782,6 +783,12 @@ final class MibrV3Session {
                 String done=menuSkipped>0?MibrI18n.pick("geladen, "+menuSkipped+" unbekannt übersprungen","loaded, "+menuSkipped+" unknown skipped"):MibrI18n.pick("geladen","loaded");
                 menuDone(same?done:MibrI18n.pick("Speichern unbestätigt","Save not confirmed"),same);
             }});}
+        });
+    }
+    /** r17: after the telemetry switch was stored the broker starts or stops the SD service (fire and forget, the row shows only the stored value). */
+    private void telemetryApply(){
+        issue(id(),"TELEMETRY_APPLY",new String[0],new String[0],new MibrV3Client.Listener(){
+            public void onReply(final MibrV3Protocol.Frame f,final String error){}
         });
     }
     private boolean guardResetting;

@@ -162,6 +162,43 @@ class ServiceTest(unittest.TestCase):
                          ("on","VERIFIED","1"))
         off=self.req("sdl_set2","SD_LOG_SET",{"value":"off","expected_revision":"1","request_id":"sdl_set2"})
         self.assertEqual((off["fields"]["value"],off["fields"]["revision"]),("off","2"))
+    def test_telemetry_switch_cas_persistence_and_apply_verb(self):
+        """r17: telemetry_enabled is a normal broker switch (default off); TELEMETRY_APPLY only execs mibr-telemetry.ksh apply."""
+        env=self.env
+        t=Path(self.temp.name)
+        env["MIBR_V3_HOST_TELEMETRY_PATH"]=str(t/"persistent"/"telemetry.conf")
+        stub=t/"tele-stub.sh"
+        stub.write_text("#!/bin/sh"+chr(10)+'echo "$*" >> '+str(t/"tele-calls")+chr(10)+'echo MIBR_TELEMETRY_APPLY=START'+chr(10))
+        stub.chmod(0o755)
+        env.update({"MIBR_VIEW_SHELL":shutil.which("bash") or "/bin/sh","MIBR_TELEMETRY_SCRIPT":str(stub)})
+        self.restart_service()
+        self.assertEqual(self.req("tel_cap","CAPABILITIES")["fields"]["telemetry_enabled"],"1")
+        got=self.req("tel_get0","TELEMETRY_GET")
+        self.assertIsNone(got["error"],got)
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"],
+                          got["fields"]["writer"]),("off","DEFAULT","0","ENABLED"))
+        saved=self.req("tel_set1","TELEMETRY_SET",{"value":"on","expected_revision":"0","request_id":"tel_set1"})
+        self.assertIsNone(saved["error"],saved)
+        self.assertEqual((saved["fields"]["value"],saved["fields"]["revision"]),("on","1"))
+        self.assertEqual(Path(env["MIBR_V3_HOST_TELEMETRY_PATH"]).read_text(),"MIBR_TELEMETRY/1"+chr(10)+"revision=1"+chr(10)+"value=on"+chr(10))
+        self.assertEqual(self.req("tel_bad","TELEMETRY_SET",{"value":"yes","expected_revision":"1",
+                         "request_id":"tel_bad"})["error"],"INVALID_REQUEST")
+        self.assertEqual(self.req("tel_stale","TELEMETRY_SET",{"value":"off","expected_revision":"0",
+                         "request_id":"tel_stale"})["error"],"STALE_REVISION")
+        # TELEMETRY_SET alone never runs the script; the apply verb takes no wire arguments and needs the secret
+        self.assertFalse((t/"tele-calls").exists())
+        self.assertEqual(self.req("tel_a1","TELEMETRY_APPLY",{"x":"1"})["error"],"INVALID_REQUEST")
+        self.assertEqual(self.req("tel_a2","TELEMETRY_APPLY",secret="b"*64)["error"],"AUTH_REQUIRED")
+        self.assertFalse((t/"tele-calls").exists())
+        ok=self.req("tel_a3","TELEMETRY_APPLY")
+        self.assertEqual((ok["error"],ok["fields"]["result"]),(None,"ok"))
+        self.assertEqual((t/"tele-calls").read_text().strip(),"apply")
+        self.restart_service()
+        got=self.req("tel_get1","TELEMETRY_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),("on","VERIFIED","1"))
+        # a script that fails or prints nothing recognizable is TELEMETRY_FAILED
+        stub.write_text("#!/bin/sh"+chr(10)+"exit 3"+chr(10))
+        self.assertEqual(self.req("tel_a4","TELEMETRY_APPLY")["error"],"TELEMETRY_FAILED")
     def test_display_scaling_native_cas_persistence_and_truthful_unknowns(self):
         caps=self.req("scale_cap","CAPABILITIES")["fields"]
         self.assertEqual(caps["scaling"],"1")

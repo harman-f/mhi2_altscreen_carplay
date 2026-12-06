@@ -210,6 +210,22 @@
       "set_op": "EXPERT_MODE_SET",
       "storage_group": "broker.expert_mode",
       "writer": "broker"
+    },
+    {
+      "id": "telemetry_enabled",
+      "magic": "MIBR_TELEMETRY/1",
+      "format": "cas",
+      "basename": "telemetry.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "TELEMETRY_GET",
+      "set_op": "TELEMETRY_SET",
+      "storage_group": "broker.telemetry_enabled",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -1166,6 +1182,18 @@
       }
     },
     {
+      "id": "broker.telemetry_enabled",
+      "current_path": "/mnt/app/root/mibr/config/features/telemetry.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/telemetry.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
       "id": "menu.language",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target_path": "/mnt/app/root/mibr/config/menu/language.conf",
@@ -2053,14 +2081,25 @@
     "/tmp/mibr-safe-voll-readonly.conf",
     "/tmp/mibr-safe-wide-readonly.conf",
     "/tmp/mibr-sd-log-readonly.conf",
+    "/tmp/mibr-telemetry-readonly.conf",
+    "/tmp/mibr-telemetry.child",
+    "/tmp/mibr-telemetry.lock",
+    "/tmp/mibr-telemetry.log",
+    "/tmp/mibr-telemetry.pid",
+    "/tmp/mibr-telemetry.state",
+    "/tmp/mibr-telemetry.status",
+    "/tmp/mibr-telemetry.stop",
     "/tmp/mibr-v3-boot.log",
     "/tmp/mibr-v3-hmi.secret",
     "/tmp/mibr-v3-mailbox-probe-%ld.req",
     "/tmp/mibr-v3-parity-integration-%ld.req",
     "/tmp/mibr-v3-service.log",
     "/tmp/mibr-v3-service.pid",
+    "/tmp/mibr-comfort-source.status",
     "/tmp/mibr-vdata-source.status",
     "/tmp/mibr-vdata-speed.ring",
+    "/tmp/mibr-vdata-comfort.vss",
+    "/tmp/mibr-vdata-comfort.vss.tmp",
     "/tmp/mibr-vdata-status.vss",
     "/tmp/mibr-vdata.status",
     "/tmp/mibr-view-profiles.conf",

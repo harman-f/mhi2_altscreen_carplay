@@ -32,6 +32,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.telemetry_enabled": {
+      "current": "/mnt/app/root/mibr/config/features/telemetry.conf",
+      "target": "/mnt/app/root/mibr/config/features/telemetry.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "menu.language": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target": "/mnt/app/root/mibr/config/menu/language.conf",

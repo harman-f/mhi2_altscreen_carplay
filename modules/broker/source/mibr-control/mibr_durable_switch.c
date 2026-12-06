@@ -41,6 +41,9 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      "MIBR_V3_HOST_SAFE_CENTER_PATH","/tmp/mibr-safe-center-readonly.conf"},
     {"MIBR_EXPERT_MODE/1","on|off","off",MIBR_CONFIG_DIR "/features/expert-mode.conf","EXPERT_MODE_GET","EXPERT_MODE_SET","expert_mode",
      "MIBR_V3_HOST_EXPERT_MODE_PATH","/tmp/mibr-expert-mode-readonly.conf"},
+    /* r17: in-car telemetry service (mibmqtt on the SD card). Off by default; mibr-telemetry.ksh reads this file. */
+    {"MIBR_TELEMETRY/1","on|off","off",MIBR_CONFIG_DIR "/features/telemetry.conf","TELEMETRY_GET","TELEMETRY_SET","telemetry_enabled",
+     "MIBR_V3_HOST_TELEMETRY_PATH","/tmp/mibr-telemetry-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

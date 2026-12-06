@@ -28,6 +28,9 @@ LOG=$T/mibr-watch.log
 PROFILE_READY=$T/mibr-cpvc-profile-ready
 CP_STATE=$T/mibr-carplay111.state
 VIEW=$MIBR_ROOT/scripts/mibr-view.ksh
+TELE=$MIBR_ROOT/scripts/mibr-telemetry.ksh
+TELE_LOG=$T/mibr-telemetry.log
+tele_done=0
 cp_last=
 
 alive(){
@@ -103,9 +106,19 @@ check_guard(){
     [ -r "$GUARD" ] && "$SHELLX" "$GUARD" clear >>"$LOG" 2>&1
 }
 
+# r17: once the HMI reported up, start the SD telemetry service when its switch is on (the script itself does nothing
+# otherwise). One detached background call, once per boot: never delays the HMI or the guard, failures only in the log.
+check_telemetry(){
+    [ "$tele_done" -eq 0 ] && [ -e "$HMI_UP" ] || return 0
+    tele_done=1
+    [ -r "$TELE" ] || return 0
+    "$SHELLX" "$TELE" start >>"$TELE_LOG" 2>&1 </dev/null &
+}
+
 waited=0
 while [ "$waited" -lt "$INITIAL" ] && [ ! -e "$STOP" ]; do
     check_guard
+    check_telemetry
     sleep "$FAST"
     waited=$((waited+FAST))
 done
@@ -115,6 +128,7 @@ while [ ! -e "$STOP" ]; do
     check_supervisor
     check_view_sync
     check_guard
+    check_telemetry
     publish
     sleep "$TICK"
     waited=$((waited+TICK))
