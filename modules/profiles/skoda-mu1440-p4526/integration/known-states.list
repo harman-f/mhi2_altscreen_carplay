@@ -37,3 +37,7 @@
 /mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 62e3fcf22ab5368266c9ea33817a787e1533932e8ae8a6a73913af8647f0b4e3 pkg-beta-r15k
 # Own beta package 1.7.0-beta.wcp2 (private wireless-module build, 2026-12-01): menu JAR. GEN2 library unchanged from r15k.
 /mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 089e16c88f8d79ac8c977c2f0e70bc8be73fcb666978ce312dc371f019883a40 pkg-beta-wcp2
+# Own beta package r16b (1.5.0-beta.18, 2026-12-06): menu JAR with the kill-switch status/reset row. Natives as r15k except the broker.
+/mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 929db5f5afecf5a3937ef9088e283a19c302009eaad62348a154b7530fad56ea pkg-beta-r16b
+# Own beta package 1.7.0-beta.wcp3 (private wireless-module build on r16b, 2026-12-06): menu JAR.
+/mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar d43638e2a67e5bb7706895c96e9050ccf72821eb54dac82d3a75d28c46c37827 pkg-beta-wcp3

@@ -5,7 +5,7 @@
   "research_commit": "619fa9f9b3fa03500356cf681647cf925e3f413b",
   "research_archive_path": "MIBR-CarPlay-beta-3profile-r15k.zip",
   "research_blob": "7a45d5b04385d4d4fe8fd247310ace213c6b04e0",
-  "reviewed_public_source_commit": "1cf78bcddde87e22624e45a70c9dcb1969e0f9c0",
+  "reviewed_public_source_commit": "491f159eac57e303506ea40e4f04e9a13277baf8",
   "profiles": [
     "skoda-mu1440-p4526",
     "seat-mu1409-p4708",
@@ -13,7 +13,7 @@
   ],
   "git_objects": {
     "modules/carplay/source": "188f704967b035f3bb05542ee6c404bc14850706",
-    "modules/broker/source": "3cf2aa0d9822aee9327d692c8b215a689c64f8f2",
+    "modules/broker/source": "342b05087c0912fc2be63df37d1acb7528df449f",
     "modules/navigation/source/src": "83c15c21fd9b6f293d88dae58fe3b6063432e98a",
     "modules/navigation/source/third_party": "67dec5a1dd6b1437daea3719737fbf65d51c8de4",
     "modules/navigation/source/tools": "e249e90412f193b8726e468ab72a0dfd11c1a777",
@@ -30,6 +30,6 @@
     "tools/ci_qnx65_image.sh": "11ac40ee99d2c3cb7f84152f4667938430c37340",
     "tools/qnx65-image.lock": "6304e13a38bbe5ca2f306ba820dcebc8a8cacc64",
     "modules/module-index.json": "e9b393da5f1b059306e6c99438462538ee406859",
-    "settings/registry.json": "55d9938ad4dd37f9c0262df4cf4d6c936c3fd4be"
+    "settings/registry.json": "406de849fa8026253760cd260ef842e59d793796"
   }
 }
