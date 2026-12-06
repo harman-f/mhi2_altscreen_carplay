@@ -4,6 +4,11 @@
 #   clear  called by mibr-watch.ksh once the HMI has been up for a while.
 # After LIMIT boots in a row without a cleared counter it writes the kill switch, so a menu JAR that
 # stops the HMI from starting cannot lock the unit out. Back on: delete /mnt/app/root/mibr/state/boot/disabled.
+# Self-healing (2026-12): short ignition cycles also end boots before the HMI confirms, so an AUTOMATIC
+# kill switch ("auto: ...") is not final. Every PROBE_EVERY-th boot while it is set loads MIBR once more
+# (MIBR_BOOT_GUARD=PROBE); if the HMI comes up in that boot, "clear" moves the switch to state/boot/last-trip.
+# A manually written switch (any other text) is never probed. The SD card file mibr-notschalter-reset
+# (root of /fs/sda0) removes either kind at the next check and is renamed to *.done.
 # The ONLY kill switch is $MIBR_ROOT/state/boot/disabled and the counter is state/boot/boot-count; the legacy
 # mibr-kit/disabled is never read (single kill switch, E4).
 # A broken structure behaves as DISABLED (rc 1, MIBR_BOOT_GUARD=STRUCTURE_INVALID): state/boot exists but is
@@ -17,13 +22,33 @@ BOOTD=$MIBR_ROOT/state/boot
 VERSIOND=$MIBR_ROOT/version
 COUNT=$BOOTD/boot-count
 DISABLED=$BOOTD/disabled
-LIMIT=${MIBR_GUARD_LIMIT:-4}
+LAST=$BOOTD/last-trip
+PROBE=$BOOTD/probe-count
+LIMIT=${MIBR_GUARD_LIMIT:-6}
+PROBE_EVERY=${MIBR_GUARD_PROBE_EVERY:-3}
+SDRESET=${MIBR_GUARD_SD_RESET:-/fs/sda0/mibr-notschalter-reset}
 LEASE=${MIBR_APP_RW_LOCK:-/tmp/mibr-app-rw.lock}
 
-read_count(){
+read_num(){
     n=0
-    [ -s "$COUNT" ] && read n < "$COUNT"
+    [ -s "$1" ] && read n < "$1"
     case "$n" in ''|*[!0-9]*) n=0 ;; esac
+}
+read_count(){ read_num "$COUNT"; }
+is_auto(){
+    r=; [ -s "$DISABLED" ] && read r < "$DISABLED"
+    case "$r" in auto:*) return 0 ;; esac
+    return 1
+}
+move_to_last(){
+    # One rename keeps the reason for the menu; the switch itself is gone.
+    mount -uw "$A" 2>/dev/null || return 1
+    mv "$DISABLED" "$LAST" 2>/dev/null
+    rc=$?
+    rm -f "$PROBE" 2>/dev/null
+    sync
+    mount -ur "$A" 2>/dev/null
+    return $rc
 }
 write_file(){
     mount -uw "$A" 2>/dev/null || return 1
@@ -48,7 +73,22 @@ lease_get(){
 
 case "$1" in
     check)
-        [ -r "$DISABLED" ] && { echo MIBR_BOOT_GUARD=DISABLED; exit 1; }
+        if [ -e "$SDRESET" ] && [ -e "$DISABLED" ]; then
+            move_to_last && { write_file "$COUNT" 0; echo MIBR_BOOT_GUARD=SD_RESET; }
+            mv "$SDRESET" "$SDRESET.done" 2>/dev/null
+        fi
+        if [ -r "$DISABLED" ]; then
+            if is_auto; then
+                read_num "$PROBE"
+                if [ $((n+1)) -ge "$PROBE_EVERY" ]; then
+                    write_file "$PROBE" 0
+                    echo MIBR_BOOT_GUARD=PROBE
+                    exit 0
+                fi
+                write_file "$PROBE" $((n+1))
+            fi
+            echo MIBR_BOOT_GUARD=DISABLED; exit 1
+        fi
         if { [ -e "$BOOTD" ] && [ ! -d "$BOOTD" ]; } || [ ! -d "$VERSIOND" ]; then
             echo MIBR_BOOT_GUARD=STRUCTURE_INVALID; exit 1
         fi
@@ -65,10 +105,13 @@ case "$1" in
         ;;
     clear)
         read_count
-        [ "$n" -eq 0 ] && exit 0
+        healed=0
+        is_auto && healed=1
+        [ "$n" -eq 0 ] && [ "$healed" -eq 0 ] && exit 0
         lease_get || { echo MIBR_BOOT_GUARD=CLEAR_BUSY; exit 1; }
-        write_file "$COUNT" 0
-        rc=$?
+        rc=0
+        [ "$n" -eq 0 ] || { write_file "$COUNT" 0; rc=$?; }
+        [ "$healed" -eq 1 ] && move_to_last && echo MIBR_BOOT_GUARD=HEALED
         rm -f "$LEASE"
         echo MIBR_BOOT_GUARD=CLEARED
         exit $rc

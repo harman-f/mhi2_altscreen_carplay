@@ -19,9 +19,13 @@ not a supported installation package.
   Auto-Direct start, CPVC profile replay (`modules/carplay/runtime/cpvc/cpvc_config.sh _boot-replay`) followed by the
   parity supervisor, then `mibr-v3-boot.ksh`. Every step is optional; it never blocks the HMI boot and exits early when
   `/mnt/app/root/mibr/state/boot/disabled` exists.
-- `boot-guard.ksh check|clear` counts boots without a confirmed HMI start. After 4 in a row (`MIBR_GUARD_LIMIT`) it
-  writes the `disabled` kill switch so a faulty menu JAR cannot lock the unit out; `mibr-watch.ksh` calls `clear` once the
-  HMI has been up. Any failure of the guard itself means "load MIBR". Re-enable by deleting the `disabled` file.
+- `boot-guard.ksh check|clear` counts boots without a confirmed HMI start. After 6 in a row (`MIBR_GUARD_LIMIT`) it
+  writes the `disabled` kill switch (`auto: ...`) so a faulty menu JAR cannot lock the unit out; `mibr-watch.ksh` calls
+  `clear` about 20 s after the HMI reported up (`/tmp/mibr-hmi-up`), also during its initial wait, so short ignition
+  cycles after a real HMI start do not count. An automatic switch heals itself: every 3rd boot (`MIBR_GUARD_PROBE_EVERY`)
+  loads MIBR once more (`PROBE`); if the HMI comes up, `clear` moves `disabled` to `state/boot/last-trip`. A manual
+  switch (any other text) is never probed. The SD file `/fs/sda0/mibr-notschalter-reset` removes either kind at the
+  next boot (renamed to `.done`). Any failure of the guard itself means "load MIBR".
 - `mibr-view.ksh` maintains the cockpit-view position and configured resync
   target, and optionally applies the existing `viewarea.selected` TEMP setting
   for the three map views. KEY40 long press records the view after the selected

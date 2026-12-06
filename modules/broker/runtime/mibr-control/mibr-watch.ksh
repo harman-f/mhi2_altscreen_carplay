@@ -1,8 +1,9 @@
 #!/bin/ksh
 # Platform watchdog, started once by mibr-v3-boot.ksh. Restarts the broker, the key daemon and the
 # cockpit supervisor when they died, at most MAX times per boot each, and reports the state for the
-# Diagnose page (/tmp/mibr-watch.state). Once the HMI is up for a while it clears the boot guard's
-# counter. It never touches parity-session or CarPlay itself. /tmp/mibr-watch.stop ends it (installers).
+# Diagnose page (/tmp/mibr-watch.state). HMI_STABLE seconds after the HMI reported up it clears the
+# boot guard's counter; that check also runs every few seconds during the INITIAL wait, so a short
+# ignition cycle after a real HMI start no longer counts as a failed boot. It never touches parity-session or CarPlay itself. /tmp/mibr-watch.stop ends it (installers).
 PATH=$PATH:/proc/boot:/bin:/usr/bin:/mnt/app/armle/bin:/mnt/app/armle/usr/bin
 A=${MIBR_WATCH_APP:-/mnt/app}
 T=${MIBR_WATCH_TMP:-/tmp}
@@ -10,7 +11,8 @@ SHELLX=${MIBR_WATCH_SHELL:-/bin/ksh}
 TICK=${MIBR_WATCH_TICK:-15}
 INITIAL=${MIBR_WATCH_INITIAL:-60}
 MAX=${MIBR_WATCH_MAX:-3}
-HMI_STABLE=${MIBR_WATCH_HMI_STABLE:-120}
+HMI_STABLE=${MIBR_WATCH_HMI_STABLE:-20}
+FAST=${MIBR_WATCH_FAST:-5}
 MIBR_ROOT=${MIBR_ROOT:-$A/root/mibr}
 BOOT=$MIBR_ROOT/scripts/mibr-v3-boot.ksh
 BROKER=$MIBR_ROOT/bin/mibr-v3-service
@@ -38,6 +40,7 @@ echo $$ > "$PID" || exit 1
 broker_n=0; key40_n=0; sup_n=0
 broker_s=ok; key40_s=ok; sup_s=ok
 guard_cleared=0
+hmi_seen=-1
 waited=0
 
 note(){ echo "$1" >> "$LOG" 2>/dev/null; }
@@ -93,13 +96,19 @@ check_view_sync(){
     cp_last=$s
 }
 check_guard(){
-    [ "$guard_cleared" -eq 0 ] && [ -e "$HMI_UP" ] && [ "$waited" -ge "$HMI_STABLE" ] || return 0
+    [ "$guard_cleared" -eq 0 ] && [ -e "$HMI_UP" ] || return 0
+    [ "$hmi_seen" -ge 0 ] || hmi_seen=$waited
+    [ $((waited - hmi_seen)) -ge "$HMI_STABLE" ] || return 0
     guard_cleared=1
     [ -r "$GUARD" ] && "$SHELLX" "$GUARD" clear >>"$LOG" 2>&1
 }
 
-sleep "$INITIAL"
-waited=$INITIAL
+waited=0
+while [ "$waited" -lt "$INITIAL" ] && [ ! -e "$STOP" ]; do
+    check_guard
+    sleep "$FAST"
+    waited=$((waited+FAST))
+done
 while [ ! -e "$STOP" ]; do
     check_broker
     check_key40
