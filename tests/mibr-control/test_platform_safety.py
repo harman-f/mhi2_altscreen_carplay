@@ -56,7 +56,9 @@ class BootGuard(Sandbox):
         self.mibr = self.app / "root/mibr"
         (self.mibr / "state/boot").mkdir(parents=True)
         (self.mibr / "version").mkdir(parents=True)  # a migrated / installed structure
-        self.env.update(MIBR_GUARD_APP=str(self.app), MIBR_APP_RW_LOCK=str(self.root / "lease"))
+        self.probe_mark = self.root / "mibr-boot-probe"
+        self.env.update(MIBR_GUARD_APP=str(self.app), MIBR_APP_RW_LOCK=str(self.root / "lease"),
+                        MIBR_GUARD_PROBE_MARK=str(self.probe_mark), MIBR_GUARD_SD=str(self.root / "sd"))
         self.disabled = self.mibr / "state/boot/disabled"
         self.count = self.mibr / "state/boot/boot-count"
         self.legacy = self.app / "root/mibr-kit"
@@ -158,6 +160,9 @@ class BootGuard(Sandbox):
         self.assertEqual([r.returncode for r in out], [1, 1, 0, 1, 1, 0])
         self.assertIn("MIBR_BOOT_GUARD=PROBE", out[2].stdout)
         self.assertTrue(self.disabled.exists(), "a probe alone must not remove the switch")
+        self.assertTrue(self.probe_mark.exists(), "the probe boot is marked in RAM for boot.ksh")
+        self.run_guard("check")
+        self.assertFalse(self.probe_mark.exists(), "the next normal boot drops the marker")
 
     def test_manual_switch_is_never_probed(self):
         self.disabled.write_text("manual\n")
@@ -229,6 +234,21 @@ class BootGuard(Sandbox):
         self.assertFalse(self.disabled.exists())
         self.assertFalse(sd.exists())
         self.assertTrue((self.root / "sd-reset.done").exists())
+        sd_mounts = [m for m in self.mounts() if m.endswith(str(self.root / "sd"))]
+        self.assertEqual([m.split()[0] for m in sd_mounts], ["-uw", "-ur"], "SD remounted rw and restored ro")
+
+    def test_sd_reset_only_when_marker_is_consumed(self):
+        sd = self.root / "sd-reset"
+        self.env["MIBR_GUARD_SD_RESET"] = str(sd)
+        self.disabled.write_text("manual\n")
+        sd.write_text("")
+        # A read-only SD: renaming the marker fails, everything else moves normally.
+        real_mv = shutil.which("mv")
+        self.script(self.tools / "mv", f'#!/bin/sh\ncase "$1" in *sd-reset) exit 1 ;; esac\nexec {real_mv} "$@"\n')
+        result = self.run_guard("check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("SD_RESET_NOT_CONSUMED", result.stdout)
+        self.assertTrue(self.disabled.exists())
 
     def test_public_lsd_block_lets_the_probe_through(self):
         block = (ROOT / "installer/config/lsd-block.txt").read_text()
