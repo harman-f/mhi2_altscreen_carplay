@@ -8,7 +8,7 @@
 # stops the HMI from starting cannot lock the unit out. Back on: delete /mnt/app/root/mibr/state/boot/disabled.
 # Self-healing (2026-12): short ignition cycles also end boots before the HMI confirms, so an AUTOMATIC
 # kill switch ("auto: ...") is not final. Every PROBE_EVERY-th boot while it is set loads MIBR once more
-# (MIBR_BOOT_GUARD=PROBE); if the HMI comes up in that boot, "clear" moves the switch to state/boot/last-trip.
+# (MIBR_BOOT_GUARD=PROBE, RAM marker /tmp/mibr-boot-probe for boot.ksh); if the HMI comes up in that boot, "clear" moves the switch to state/boot/last-trip.
 # A manually written switch (any other text) is never probed. The SD card file mibr-notschalter-reset
 # (root of /fs/sda0) removes either kind at the next check and is renamed to *.done.
 # The ONLY kill switch is $MIBR_ROOT/state/boot/disabled and the counter is state/boot/boot-count; the legacy
@@ -28,7 +28,9 @@ LAST=$BOOTD/last-trip
 PROBE=$BOOTD/probe-count
 LIMIT=${MIBR_GUARD_LIMIT:-6}
 PROBE_EVERY=${MIBR_GUARD_PROBE_EVERY:-3}
-SDRESET=${MIBR_GUARD_SD_RESET:-/fs/sda0/mibr-notschalter-reset}
+SDMNT=${MIBR_GUARD_SD:-/fs/sda0}
+SDRESET=${MIBR_GUARD_SD_RESET:-$SDMNT/mibr-notschalter-reset}
+PROBEMARK=${MIBR_GUARD_PROBE_MARK:-/tmp/mibr-boot-probe}
 LEASE=${MIBR_APP_RW_LOCK:-/tmp/mibr-app-rw.lock}
 
 read_num(){
@@ -88,15 +90,27 @@ reset_all(){
 
 case "$1" in
     check)
+        rm -f "$PROBEMARK" 2>/dev/null
         if [ -e "$SDRESET" ] && [ -e "$DISABLED" ]; then
-            move_to_last && { write_file "$COUNT" 0; echo MIBR_BOOT_GUARD=SD_RESET; }
+            # The SD may come back read-only after a reboot: remount it, consume the marker, restore ro.
+            # Only a consumed marker resets, so a stuck marker can never keep removing later switches.
+            mount -uw "$SDMNT" 2>/dev/null
             mv "$SDRESET" "$SDRESET.done" 2>/dev/null
+            sync
+            mount -ur "$SDMNT" 2>/dev/null
+            if [ -e "$SDRESET" ]; then
+                echo MIBR_BOOT_GUARD=SD_RESET_NOT_CONSUMED
+            else
+                move_to_last && { write_file "$COUNT" 0; echo MIBR_BOOT_GUARD=SD_RESET; }
+            fi
         fi
         if [ -r "$DISABLED" ]; then
             if is_auto; then
                 read_num "$PROBE"
                 if [ $((n+1)) -ge "$PROBE_EVERY" ]; then
                     write_file "$PROBE" 0
+                    # RAM marker: boot.ksh and the other boot parts run in a probe boot despite the switch.
+                    echo 1 > "$PROBEMARK" 2>/dev/null
                     echo MIBR_BOOT_GUARD=PROBE
                     exit 0
                 fi
