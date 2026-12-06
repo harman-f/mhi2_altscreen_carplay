@@ -233,7 +233,7 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
             System.arraycopy(rows,0,withGuard,0,rows.length);
             withGuard[rows.length]=MibrBootGuardStatus.statusLine();
             // The only action on this page: the broker resets the kill switch (tap on the last row).
-            withGuard[rows.length+1]=MibrBootGuardStatus.actionLabel();
+            withGuard[rows.length+1]=MibrBootGuardStatus.resetRowLabel();
             rows=withGuard;
             // Ranks count only non-null rows (see the count loop below), so the action's rank does too.
             int shown=0;for(int i=0;i<rows.length;i++)if(rows[i]!=null)shown++;

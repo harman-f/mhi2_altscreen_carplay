@@ -47,12 +47,12 @@ public final class MibrBootGuardStatusTest {
         // A missing state directory is the normal "off" state, never an exception.
         MibrBootGuardStatus.dir = new File(dir, "nope").getPath();
         check("Kill switch: off (failed starts 0/6)".equals(MibrBootGuardStatus.statusLine()), MibrBootGuardStatus.statusLine());
-        check("Reset kill switch".equals(MibrBootGuardStatus.actionLabel()), "action label");
+        check("Reset kill switch".equals(MibrBootGuardStatus.resetRowLabel()), "action label");
         MibrBootGuardStatus.message("reset");
-        check("Reset kill switch: reset".equals(MibrBootGuardStatus.actionLabel()), "action label with outcome");
+        check("Reset kill switch: reset".equals(MibrBootGuardStatus.resetRowLabel()), "action label with outcome");
         MibrBootGuardStatus.message(null);
         MibrI18n.forced = "de_DE";
-        check("Notschalter zurücksetzen".equals(MibrBootGuardStatus.actionLabel()), "german action label");
+        check("Notschalter zurücksetzen".equals(MibrBootGuardStatus.resetRowLabel()), "german action label");
         System.out.println("MibrBootGuardStatusTest OK");
     }
 }
