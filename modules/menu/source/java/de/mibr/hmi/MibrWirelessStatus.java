@@ -100,7 +100,9 @@ final class MibrWirelessStatus {
         boolean applied=applied();
         if(!switchOn&&!applied)return MibrI18n.pick("Aus","Off");
         if(switchOn!=applied)return MibrI18n.pick("Neustart nötig","Restart needed");
-        String state=info.present&&info.fresh?info.state:"";
+        /* error and stopped are final states nobody refreshes; the others are only believed while they are fresh */
+        boolean last="error".equals(info.state)||"stopped".equals(info.state);
+        String state=info.present&&(info.fresh||last)?info.state:"";
         String channel=info.channel.length()>0?MibrI18n.pick(", Hotspot-Kanal ",", hotspot channel ")+info.channel:"";
         if("connected".equals(state))return MibrI18n.pick("Verbunden","Connected")+channel;
         if("ready".equals(state))return MibrI18n.pick("Bereit, wartet auf iPhone","Ready, waiting for iPhone")+channel;

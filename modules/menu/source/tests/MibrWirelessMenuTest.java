@@ -75,6 +75,9 @@ public final class MibrWirelessMenuTest {
         status(st, "connected", all, "omonob", "11", "");
         st.setLastModified(System.currentTimeMillis() - 60000L);
         check("Status unbekannt".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())) && !MibrWirelessMenu.available("wireless.disconnect"), "stale status");
+        status(st, "stopped", all, "omonob", "", "");
+        st.setLastModified(System.currentTimeMillis() - 60000L);
+        check("Gestoppt".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())), "a stopped state stays readable");
         // restart needed the other way round
         status(st, "ready", all, "omonob", "9", "");
         marker.delete();

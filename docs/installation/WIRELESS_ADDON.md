@@ -41,7 +41,7 @@ A package without the module must not be installed over an installation that has
 
 ## Switching (menu)
 
-`Advanced` → **Wireless CarPlay (Beta)** (a checkbox, followed by the note "applies after restart"). The entry exists only while the module is installed. It writes the broker's durable switch `wireless` (`config/features/wireless.conf`, format `MIBR_WIRELESS/1`, `revision`, `value=on|off`, default `off`).
+The root menu has its own page **Wireless CarPlay (Beta)** (it exists only while the module is installed). Row 1 is the checkbox for the broker's durable switch `wireless` (`config/features/wireless.conf`, format `MIBR_WIRELESS/1`, `revision`, `value=on|off`, default `off`), followed by the note "applies after restart". The other rows appear only while row 1 is on: status (off / restart needed / starting / ready, waiting for iPhone / connected / error, plus the hotspot channel), connect automatically, remember last iPhone, disconnect (only while connected), map in the cluster (`alt111`, default on), touch over wireless (`touch`, default off, with a warning), steering wheel zoom of the cluster map (`cluster_keys`, default off), switch the hotspot on automatically (default on; off sets the flag `wcp_hs_off`), internet for hotspot devices (`hotspot_internet`, default off: hotspot clients reach only the unit) and save logs to SD (`/esd/carplay-test/logs/mibr-wireless-logs`). The option rows are broker switches `wireless-{alt111,touch,keys,hotspot,internet}.conf` read by the module scripts and apply after a restart. The page knows the receiver only through the status file `/tmp/mibr-wireless.status` (including its `backend=` and `capabilities=` lines: rows the backend cannot serve are hidden), the broker and the fixed verbs of `mibr-wireless.ksh`; see `modules/wireless/runtime/README.md`. Forgetting a remembered phone is not offered by the current (omonob) backend.
 
 The switch is the choice of the user; the module applies it at the next restart:
 
@@ -60,7 +60,7 @@ on | off | status | boot | reconcile | start | start-bg | stop | selftest | coll
 
 * `on`: switch, marker, flags and jar list on (effective after the next unit restart). `off`: everything back; stops the runtime, restores the stock packet-filter rules. **`off` is the emergency stop**: it also sets the menu switch to `off`, so a restart does not turn it on again. It works with the module partly broken.
 * `status` prints `switch=`, the applied state, the HMI jars, processes and flags.
-* Sub-settings stay in `addons/wireless/config/wireless.conf` (digits only, no menu entry): `touch=0|1` (default 0), `alt111=1|0` (default 1), `cluster_keys=0|1` (default 0), plus the geometry keys of `modules/wireless/runtime/README.md`.
+* Sub-settings can also stay in `addons/wireless/config/wireless.conf` (digits only; the menu option files above win): `touch=0|1` (default 0), `alt111=1|0` (default 1), `cluster_keys=0|1` (default 0), plus the geometry keys of `modules/wireless/runtime/README.md`.
 
 **Touch warning.** The touch jar replaces the OEM class `TouchInputDeviceImpl` for the whole touch screen and was rebuilt from a decompilation. Set `touch=1` only after a successful test without it.
 
