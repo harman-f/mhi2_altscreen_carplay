@@ -2001,6 +2001,7 @@
     "/tmp/mibr-altscreen-logs",
     "/tmp/mibr-altscreen-session-rc",
     "/tmp/mibr-app-rw.lock",
+    "/tmp/mibr-boot-probe",
     "/tmp/mibr-calib.enabled",
     "/tmp/mibr-carplay-autodirect",
     "/tmp/mibr-carplay-nav-readonly.conf",
