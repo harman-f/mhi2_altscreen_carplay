@@ -27,7 +27,9 @@ from check_mu1440_target_shell import scan_awk_text, scan_text  # noqa: E402
 PREFIX = "MIBR-CarPlay/"
 PROFILES = {"skoda-mu1440-p4526", "seat-mu1409-p4708", "seat-mu1447-p4709"}
 SINGLE_SCOPE = "single-profile"
-TRANSFORM_SUFFIXES = (".awk", ".sed", ".block", ".patch", ".ksh", ".sh")
+# Only kinds the unit can execute: its GNU Awk 3.1.5 and ksh. sed is not a unit dependency
+# (docs/testing/MU1440_QNX_SHELL_COMPATIBILITY.md); .block/.patch have no installer semantics.
+TRANSFORM_SUFFIXES = (".awk", ".ksh", ".sh")
 TARGET_SHELL_SUFFIXES = (".sh", ".ksh")
 OEM_NAMES = ("smartphone_integrator.json", "startup.sh", "lsd.jxe")
 HEX = "0123456789abcdef"
@@ -470,6 +472,12 @@ def self_test():
                sealed(lambda f: variants(f, good.replace(sha(b"{ print }\n"), sha(b"other")))))
         reject("non-hex stock sha", "64-hex", sealed(lambda f: variants(f, good.replace(sha(b"stock"), "zz"))))
         reject("variants line too short", "malformed variants line", sealed(lambda f: variants(f, "/x/v1 a b\n")))
+
+        def sed_transform(f):
+            f[root + "integration/si.sed"] = b"s/a/b/\n"
+            variants(f, "/x/v1 %s %s %sintegration/si.sed %s 644\n"
+                     % (sha(b"stock"), sha(b"patched"), root, sha(b"s/a/b/\n")))
+        reject("sed transform (sed is not a unit dependency)", "OEM-looking payload", sealed(sed_transform))
 
         def printf_script(f):
             f["common/carplay/scripts/x.ksh"] = b"#!/bin/ksh\nprintf '%s\\n' x\n"
