@@ -178,6 +178,46 @@ class BootGuard(Sandbox):
         self.run_guard("clear")
         self.assertTrue(self.disabled.exists())
 
+    def test_reset_removes_switch_trip_and_counters_in_one_window(self):
+        probe = self.mibr / "state/boot/probe-count"
+        last = self.mibr / "state/boot/last-trip"
+        self.disabled.write_text("manual\n")
+        last.write_text("auto: 6 boots without a confirmed HMI start\n")
+        probe.write_text("2\n")
+        self.count.write_text("5\n")
+        result = self.run_guard("reset")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("MIBR_BOOT_GUARD=RESET", result.stdout)
+        for gone in (self.disabled, last, probe):
+            self.assertFalse(gone.exists())
+        self.assertEqual(self.count.read_text().strip(), "0")
+        self.assertEqual(self.mounts(), [f"-uw {self.app}", f"-ur {self.app}"])
+        self.assertFalse((self.root / "lease").exists(), "the lease must be released")
+        self.assertEqual(self.run_guard("check").returncode, 0)
+
+    def test_reset_without_any_state_still_succeeds(self):
+        self.assertEqual(self.run_guard("reset").returncode, 0)
+        self.assertEqual(self.count.read_text().strip(), "0")
+
+    def test_reset_reports_failure_when_remount_fails(self):
+        self.disabled.write_text("manual\n")
+        self.env["MOUNT_FAIL"] = "1"
+        result = self.run_guard("reset")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("MIBR_BOOT_GUARD=RESET_FAILED", result.stdout)
+        self.assertTrue(self.disabled.exists())
+        self.assertFalse((self.root / "lease").exists())
+
+    def test_reset_is_busy_while_another_holder_has_the_lease(self):
+        sleeper = subprocess.Popen(["sleep", "30"])
+        self.addCleanup(sleeper.kill)
+        (self.root / "lease").write_text(str(sleeper.pid) + "\n")
+        self.disabled.write_text("manual\n")
+        result = self.run_guard("reset")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("RESET_BUSY", result.stdout)
+        self.assertTrue(self.disabled.exists())
+
     def test_sd_reset_file_removes_any_switch(self):
         sd = self.root / "sd-reset"
         self.env["MIBR_GUARD_SD_RESET"] = str(sd)
