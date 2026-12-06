@@ -18,7 +18,7 @@ final class MibrBootGuardStatus {
     static synchronized void message(String text){message=text;}
 
     /** The action row of the Diagnose page: title plus the outcome of the last tap. */
-    static String actionLabel(){
+    static String resetRowLabel(){
         String text=MibrI18n.pick("Notschalter zurücksetzen","Reset kill switch");
         String m=message();
         return m==null?text:text+": "+m;
