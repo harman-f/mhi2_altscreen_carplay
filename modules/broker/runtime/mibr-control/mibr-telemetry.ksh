@@ -11,6 +11,7 @@
 #   The detached worker is a small supervisor: when mibmqtt exits while the switch is still on and no stop was
 #   requested (marker /tmp/mibr-telemetry.stop) it restarts it after 10 s, 30 s, 60 s, then every 120 s, logging every
 #   restart; after 10 consecutive crashes within 30 min it gives up and status reports MIBR_TELEMETRY=FAILED.
+#   The supervisor also proves the SD card writable before every (re)start and every 5 minutes (remount + log when not).
 #   stop    sets the stop marker, then SIGTERM, up to 15 s wait, SIGKILL fallback; the SD card goes read-only again only when no other MIBR
 #           component (SD logs switch, cockpit supervisor) may still write there.
 #   status  one line MIBR_TELEMETRY=RUNNING pid=<n> | STOPPED | DISABLED | NO_SD (+ "mibmqtt status" when running).
@@ -48,6 +49,7 @@ NOMOUNT=${MIBR_TELEMETRY_NOMOUNT:-0}
 STOP_WAIT=${MIBR_TELEMETRY_STOP_WAIT:-15}
 START_WAIT=${MIBR_TELEMETRY_START_WAIT:-8}
 SETTLE=${MIBR_TELEMETRY_SETTLE:-2}
+SD_CHECK=${MIBR_TELEMETRY_SD_CHECK:-300}
 LOG_MAX=1048576
 case "$0" in /*) SELF=$0 ;; *) SELF=$PWD/$0 ;; esac
 
@@ -101,6 +103,17 @@ sd_rw(){
     [ -f "$t" ] || { note "SD_WRITE_TEST_FAILED"; return 1; }
     rm -f "$t" 2>/dev/null
     return 0
+}
+# Supervisor: other SD users (the cockpit supervisor) call "mount -ur" when they end. Before every (re)start and every
+# SD_CHECK seconds while running prove the card is writable; only when the write test fails remount it and log it.
+sd_assure(){
+    wt=$LOGDIR/.write-test-telemetry.w$$
+    if ( : > "$wt" ) 2>/dev/null && [ -f "$wt" ]; then rm -f "$wt" 2>/dev/null; return 0; fi
+    [ "$NOMOUNT" = 1 ] || mount -uw "$SDMNT" 2>/dev/null
+    mkdir -p "$LOGDIR" 2>/dev/null
+    if ( : > "$wt" ) 2>/dev/null && [ -f "$wt" ]; then rm -f "$wt" 2>/dev/null; note "SD_REMOUNTED (was not writable)"; return 0; fi
+    note "SD_REASSERT_FAILED"
+    return 1
 }
 # Back to read-only only when nobody else may write: the SD log switch is off and the cockpit supervisor is not
 # running. Unsure (or a failed remount) leaves it writable; the next SD-using action remounts itself anyway.
@@ -168,13 +181,18 @@ do_worker(){
     while :; do
         [ "$wstop" = 0 ] && [ ! -e "$STOPF" ] || break
         switch_on || { note "WORKER_SWITCH_OFF"; break; }
+        sd_assure
         "$BIN" run -config "$CFG" </dev/null >>"$RUNLOG" 2>&1 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
         cp=$!
         echo "$cp" > "$CHILD" 2>/dev/null
+        nextchk=$((SECONDS + SD_CHECK))
+        # poll instead of "wait": a trapped TERM then never leaves the child behind, and the SD card is re-checked
+        while kill -0 "$cp" 2>/dev/null; do
+            sleep 1
+            if [ "$SECONDS" -ge "$nextchk" ]; then sd_assure; nextchk=$((SECONDS + SD_CHECK)); fi
+        done
         wait "$cp"
         rc=$?
-        # a trapped signal ends wait early: wait again for the child that was told to end
-        while kill -0 "$cp" 2>/dev/null; do wait "$cp" 2>/dev/null; sleep 1; done
         cp=
         rm -f "$CHILD" 2>/dev/null
         if [ "$wstop" = 1 ] || [ -e "$STOPF" ]; then break; fi

@@ -14,7 +14,9 @@ SCRIPT = RUNTIME / "mibr-telemetry.ksh"
 WATCH = RUNTIME / "mibr-watch.ksh"
 SHELL = os.environ.get("DELTA_SHELL", shutil.which("bash") or "/bin/sh")
 STUB_ON = '#!/bin/sh\necho "on $*" >> "$STUB_LOG"\n[ "$1" = -d ] && shift\n[ "$1" = -f ] && shift 2\n"$@" </dev/null >/dev/null 2>&1 &\n'
-STUB_MOUNT = '#!/bin/sh\necho "mount $*" >> "$STUB_LOG"\n[ "${MOUNT_FAIL:-0}" != 1 ]\n'
+STUB_MOUNT = ('#!/bin/sh\n' 'echo "mount $*" >> "$STUB_LOG"' + chr(10) +
+              '[ "$1" = -uw ] && [ -n "$STUB_FIX" ] && [ -f "$STUB_FIX" ] && rm -f "$STUB_FIX" && mkdir "$STUB_FIX"' + chr(10) +
+              '[ "${MOUNT_FAIL:-0}" != 1 ]' + chr(10))
 # "run" loops until TERM; MIBMQTT_MODE=crash exits at once (counting runs), =deaf ignores TERM, "status" prints a line.
 STUB_BIN = r'''#!/bin/sh
 echo "mibmqtt $*" >> "$STUB_LOG"
@@ -216,6 +218,29 @@ class TelemetryScript(unittest.TestCase):
         self.assertTrue(self.until(lambda: not self.alive()))
         time.sleep(2.5)
         self.assertEqual(len((self.t / "runs.log").read_text().split()), 2, "no restart after stop")
+
+    def test_supervisor_remounts_the_sd_card_while_running(self):
+        """Another SD user went read-only (simulated: the log dir became a file, so the write test fails)."""
+        self.files()
+        self.switch("on")
+        logs = self.sd / "mib-telemetry/logs"
+        self.run_script("start", MIBR_TELEMETRY_SD_CHECK="2", STUB_FIX=str(logs))
+        shutil.rmtree(logs)
+        logs.write_text("not writable")
+        def logged():
+            p = self.t / "tele.log"
+            return p.exists() and "SD_REMOUNTED" in p.read_text()
+        self.assertTrue(self.until(logged, 20))
+        self.assertTrue(logs.is_dir(), "mount -uw fixed it")
+        self.assertEqual(sum(c.startswith("mount -uw") for c in self.calls()), 2, "one at start, one re-assert")
+        self.assertTrue(self.alive())
+
+    def test_supervisor_checks_the_sd_card_before_a_restart(self):
+        self.files()
+        self.switch("on")
+        self.run_script("start", MIBMQTT_MODE="crash", MIBR_TELEMETRY_MAX_CRASH="3")
+        self.assertTrue(self.until(lambda: (self.t / "state").exists(), 40))
+        self.assertEqual(sum(c.startswith("mount -uw") for c in self.calls()), 1, "card stayed writable: no extra remount")
 
     def test_stop_kills_a_deaf_service(self):
         self.files()
