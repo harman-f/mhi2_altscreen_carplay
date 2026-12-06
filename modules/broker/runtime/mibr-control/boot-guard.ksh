@@ -2,6 +2,8 @@
 # Boot guard, called from the MIBR-KIT block in lsd.sh before the MIBR JARs are put on the classpath.
 #   check  rc 0 = load MIBR, rc 1 = this boot runs without MIBR.
 #   clear  called by mibr-watch.ksh once the HMI has been up for a while.
+#   reset  called by the broker (verb BOOTGUARD_RESET, menu action "Notschalter zurücksetzen"): removes
+#          disabled, last-trip and probe-count and sets boot-count 0 in ONE read-write window, under the lease.
 # After LIMIT boots in a row without a cleared counter it writes the kill switch, so a menu JAR that
 # stops the HMI from starting cannot lock the unit out. Back on: delete /mnt/app/root/mibr/state/boot/disabled.
 # Self-healing (2026-12): short ignition cycles also end boots before the HMI confirms, so an AUTOMATIC
@@ -71,6 +73,19 @@ lease_get(){
     done
 }
 
+reset_all(){
+    # One mount -uw window for all four files; the lease keeps it from overlapping a clear or another reset.
+    mount -uw "$A" 2>/dev/null || return 1
+    [ -d "$BOOTD" ] || mkdir -p "$BOOTD" 2>/dev/null
+    rm -f "$DISABLED" "$LAST" "$PROBE" 2>/dev/null
+    echo 0 > "$COUNT.tmp" 2>/dev/null && mv "$COUNT.tmp" "$COUNT" 2>/dev/null
+    rc=$?
+    sync
+    mount -ur "$A" 2>/dev/null
+    [ ! -e "$DISABLED" ] || rc=1
+    return $rc
+}
+
 case "$1" in
     check)
         if [ -e "$SDRESET" ] && [ -e "$DISABLED" ]; then
@@ -116,6 +131,14 @@ case "$1" in
         echo MIBR_BOOT_GUARD=CLEARED
         exit $rc
         ;;
+    reset)
+        lease_get || { echo MIBR_BOOT_GUARD=RESET_BUSY; exit 1; }
+        reset_all
+        rc=$?
+        rm -f "$LEASE"
+        if [ "$rc" -eq 0 ]; then echo MIBR_BOOT_GUARD=RESET; else echo MIBR_BOOT_GUARD=RESET_FAILED; fi
+        exit $rc
+        ;;
 esac
-echo 'usage: boot-guard.ksh check|clear'
+echo 'usage: boot-guard.ksh check|clear|reset'
 exit 2
