@@ -821,6 +821,50 @@ class TestOriginContract(Base):
         self.assertFalse(late.exists())
 
 
+class TestRollbackKeepsReceipts(Base):
+    """r15k -> new -> --rollback -> --apply -> --uninstall must end byte-identical at stock: the rollback puts the
+    previous install's ownership receipts (lsd-block.owned with dsitracer_flipped) back."""
+
+    pkg_with_lib = TestOriginContract.pkg_with_lib
+    lib = TestOriginContract.lib
+    iids = TestOriginContract.iids
+
+    def chain(self):
+        pre = self.unit_tree()
+        self.pkg_with_lib(b"lib-A\n")
+        self.assertEqual(self.apply().returncode, 0)
+        a_id = self.iids()[0]
+        self.assertIn(b"DSITRACER_ACTIVATED=yes", self.lsd())
+        self.pkg_with_lib(b"lib-B\n")
+        self.assertEqual(self.apply().returncode, 0)
+        b_id = [i for i in self.iids() if i != a_id][0]
+        self.assertEqual(self.run_inst("--rollback", b_id).returncode, 0)
+        self.assertEqual(self.lib().read_bytes(), b"lib-A\n")
+        self.assertIn("dsitracer_flipped=1", (self.new / "version/ownership/lsd-block.owned").read_text())
+        r = self.apply()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self.run_inst("--uninstall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.lsd(), LSD_STOCK)
+        self.assertEqual(self.startup(), STARTUP_STOCK)
+        self.assertFalse(self.lib().exists())
+        post = self.unit_tree()
+        self.assertEqual({k: v for k, v in pre.items() if v[0] == "f"}, {k: v for k, v in post.items() if k in pre and v[0] == "f"})
+
+    def test_upgrade_rollback_reapply_uninstall_is_stock(self):
+        self.chain()
+
+
+@unittest.skipUnless(shutil.which("ksh"), "no ksh")
+class TestRollbackKeepsReceiptsKsh(TestRollbackKeepsReceipts):
+    shell = "ksh"
+
+
+@unittest.skipUnless(shutil.which("mksh"), "no mksh")
+class TestRollbackKeepsReceiptsMksh(TestRollbackKeepsReceipts):
+    shell = "mksh"
+
+
 class TestSdBackup(Base):
     def iid(self):
         return next((self.new / "version").glob("install-p*.receipt")).name[len("install-"):-len(".receipt")]

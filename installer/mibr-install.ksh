@@ -648,6 +648,15 @@ step_backup(){
     else echo none | sdput_text "$_mfp/installed.manifest.none" || die 30 "cannot back up installed.manifest"
     fi
   fi
+  # ownership receipts as they were before this install (kept once): a later install overwrites them, and
+  # --rollback must put the previous install's receipts back (lsd-block.owned carries dsitracer_flipped)
+  if [ ! -d "$_mfp/owned.pre" ]; then
+    mkdir -p "$_mfp/owned.pre" || die 30 "cannot create $_mfp/owned.pre"
+    for _rf in "$OWN"/*.owned; do
+      [ -f "$_rf" ] || continue
+      sdput "$_rf" "$_mfp/owned.pre/${_rf##*/}" "$(sha_of "$_rf")" || die 30 "cannot back up ownership receipt ${_rf##*/}"
+    done
+  fi
   : > "$W/bk.cand"
   while read -r _act _s _m _t _src _cls; do
     case $_act in replace|create) under_new "$_t" || echo "payload $_t $_s $_m - -" >> "$W/bk.cand" ;; esac
@@ -1150,6 +1159,11 @@ rollback_main(){
   for _rf in "$OWN"/*.owned; do
     [ -f "$_rf" ] || continue
     if [ "$(getkey "$_rf" install_id)" = "$RB_ID" ]; then rm -f "$_rf"; fi
+  done
+  # receipts of the earlier install that this install overwrote or whose file it removed come back
+  for _rf in "$BKBASE/$RB_ID/owned.pre"/*.owned; do
+    [ -f "$_rf" ] || continue
+    [ -f "$OWN/${_rf##*/}" ] || put "$_rf" "$OWN/${_rf##*/}" "$(sha_of "$_rf")" 644 || die 30 "cannot restore ownership receipt ${_rf##*/}"
   done
   if [ -f "$NEW/version/install-$RB_ID.receipt" ]; then
     { while IFS= read -r _rl || [ -n "$_rl" ]; do
