@@ -15,6 +15,7 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVAC" -encoding UTF-8 -d "$OUT/classes" \
   "$MODULE/java/de/mibr/hmi/MibrI18n.java" \
   "$MODULE/java/de/mibr/hmi/MibrEngineState.java" \
+  "$MODULE/java/de/mibr/hmi/MibrBootGuardStatus.java" \
   "$MODULE/java/de/mibr/hmi/MibrElementSpec.java" \
   "$MODULE/java/de/mibr/hmi/MibrElementTree.java" \
   "$MODULE/java/de/mibr/hmi/MibrElementEngine.java" \

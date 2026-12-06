@@ -107,7 +107,7 @@ public final class MibrV3Protocol {
            !op.equals("CARPLAY_NAV_GET")&&!op.equals("CARPLAY_NAV_SET")&&
            !op.equals("SD_LOG_GET")&&!op.equals("SD_LOG_SET")&&
            !op.startsWith("NAV_")&&!op.startsWith("SAFE_")&&
-           !op.equals("EXPERT_MODE_GET")&&!op.equals("EXPERT_MODE_SET")&&!op.equals("MENU_LOAD"))
+           !op.equals("EXPERT_MODE_GET")&&!op.equals("EXPERT_MODE_SET")&&!op.equals("MENU_LOAD")&&!op.equals("BOOTGUARD_RESET"))
             throw new IllegalArgumentException("BAD_VERB_OR_ID");
         if(names==null||values==null||names.length!=values.length||names.length>64||
            secret==null||secret.length()!=64)throw new IllegalArgumentException("BAD_FIELDS");
