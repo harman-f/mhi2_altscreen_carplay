@@ -1186,6 +1186,15 @@ class TestPacketFilter(Base):
         self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
         self.assertEqual(self.anchor_rules(), [])
 
+    def test_boot_with_wireless_on_but_a_failing_start_still_opens_lte(self):
+        # unit 2026-12-07: start-bg ended early (AP_DISABLED) before pf_apply, so the LTE option stayed without effect
+        self.use_dns_profile()
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)  # no payload: start fails
+        self.assertEqual(self.run_ctl("boot", env={"WCP_LTE_BOOT_DELAY": "1"}).returncode, 0)
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30), self.pfcalls() + [self.log()])
+        self.assertIn('anchor "mibr_uplink"', (self.pfs / "live").read_text())
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
+
     def test_switching_wireless_off_keeps_the_lte_opening(self):
         self.use_dns_profile()
         self.start_now()

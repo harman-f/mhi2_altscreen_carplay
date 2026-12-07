@@ -1036,6 +1036,9 @@ do_reconcile(){
 do_boot(){
     do_reconcile || note "boot: reconcile failed (stock behaviour stays)"
     if marker_on "$M_A"; then "$SHELLX" "$SELF" start-bg </dev/null >/dev/null 2>&1
+        # start-bg ends early (e.g. AP_DISABLED, payload check) before pf_apply/pf_watch_start: the LTE option must not depend
+        # on it. After the runtime had its chance, lte_boot is idempotent (pf_apply checks pf_rules_live, one watcher only).
+        ( trap '' HUP; sleep "${WCP_LTE_BOOT_DELAY:-90}"; lte_boot ) </dev/null >/dev/null 2>&1 &
     else ( lte_boot </dev/null >/dev/null 2>&1 & ); fi
     return 0
 }
