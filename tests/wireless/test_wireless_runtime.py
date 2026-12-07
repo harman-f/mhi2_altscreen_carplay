@@ -31,7 +31,7 @@ SIW = RT / "mibr-wireless-si.ksh"
 SHA = shutil.which("sha256sum")
 OPTS = {"usb": ("on", ("on", "off")), "auto": ("on", ("on", "off")), "keys": ("on", ("on", "off")),
         "padmode": ("cursor", ("cursor", "dpad")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
-        "internet": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "fps": ("30", ("30", "60")), "debug": ("off", ("off", "normal", "intense"))}
+        "internet": ("off", ("on", "off")), "lteopen": ("on", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "fps": ("30", ("30", "60")), "debug": ("off", ("off", "normal", "intense"))}
 
 
 def px(path):
@@ -903,9 +903,29 @@ def stock_profile(name, eol="\n"):
     return eol.join(lines) + eol
 
 
+def stock_profile_dns(name, eol="\n"):
+    """The stock profile with the OEM data anchors (the line the LTE block goes in front of)."""
+    return stock_profile(name, eol).replace("# name=", eol.join(["anchor mmi_data on ecm0 {", "anchor dns_data on ecm0 {", "}", "}"]) + eol + "# name=")
+
+
+UP_MARK = "MIBR-WIRELESS-UPLINK-BEGIN"
+UP_RULES = ["pass out quick on ecm0 proto { tcp, udp } from (ecm0) to any port 53 keep state",
+            "pass out quick on ecm0 proto tcp from (ecm0) to any port { 80, 443 } keep state",
+            "pass out quick on ecm0 proto udp from (ecm0) to any port { 3478, 41641 } keep state"]
+
+
 FAKE_PFCTL = r"""#!/bin/sh
 S="$FAKE_PF_STATE"
 echo "$*" >> "$S/calls"
+if [ "$1" = -a ]; then
+    case "$3 $4" in
+    "-s rules") cat "$S/anchor" 2>/dev/null; exit 0 ;;
+    "-nf "*) exit $(cat "$S/nrc" 2>/dev/null || echo 0) ;;
+    "-f "*) cp "$4" "$S/anchor"; exit 0 ;;
+    "-F rules") rm -f "$S/anchor"; exit 0 ;;
+    esac
+    exit 1
+fi
 case "$1 $2" in
 "-s queue") cat "$S/queue" 2>/dev/null; exit 0 ;;
 "-s rules") cat "$S/live" 2>/dev/null; exit 0 ;;
@@ -946,9 +966,13 @@ class TestPacketFilter(Base):
         self.addCleanup(lambda: self.etc.chmod(0o755))
         put(self.stubs / "pfctl", FAKE_PFCTL, 0o755)
         self.set_profile("pf.conf")
+        self.lte("off")  # the uap0 tests below are about the uap0 rules; the LTE anchor tests switch it on
         self.env.update(WCP_PFCTL=px(self.stubs / "pfctl"), WCP_AWK=px(Path(AWK)), WCP_PF_AWK=px(PF_AWK),
                         WCP_PF_ETC=px(self.etc), FAKE_PF_STATE=px(self.pfs), WCP_PFW_INTERVAL="1")
         self.addCleanup(self.kill_watcher)
+
+    def lte(self, value):
+        put(self.feat / "wireless-lteopen.conf", "MIBR_WIRELESS_LTEOPEN/1" + NL + "revision=1" + NL + "value=" + value + NL)
 
     def kill_watcher(self):
         pid = self.watcher_pid()
@@ -1082,6 +1106,96 @@ class TestPacketFilter(Base):
         self.assertIn("pf-watch=stopped", st)
         self.assertEqual(self.etc_bytes(), self.stock_bytes())
 
+    # ---- LTE uplink anchor (option lteopen, default on) ----
+    def use_dns_profile(self, name="pf.ecm0.conf", lte="on"):
+        self.lte(lte)
+        self.etc.chmod(0o755)
+        for n in PF_NAMES:
+            (self.etc / n).chmod(0o644)
+            (self.etc / n).write_bytes(stock_profile_dns(n, self.EOL).encode())
+            (self.etc / n).chmod(0o444)
+        self.etc.chmod(0o555)
+        put(self.pfs / "queue", {"pf.conf": "altq on uap0 priq", "pf.ecm0.conf": "altq on ecm0 priq"}[name] + NL)
+        put(self.pfs / "live", stock_profile_dns(name, self.EOL))
+
+    def anchor_rules(self):
+        f = self.pfs / "anchor"
+        return f.read_text().splitlines() if f.exists() else []
+
+    def test_lte_anchor_is_inserted_and_its_rules_are_loaded_by_default(self):
+        self.use_dns_profile()
+        self.start_now()
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertIn("224.0.0.251", live)  # the uap0 allowances are unchanged
+        self.assertLess(live.index('anchor "mibr_uplink"'), live.index("anchor dns_data"))
+        self.assertEqual(self.anchor_rules(), UP_RULES)
+        self.assertIn("-a mibr_uplink -f", "\n".join(self.pfcalls()))
+        self.assertIn("-nf", "\n".join(c for c in self.pfcalls() if "mibr_uplink.rules" in c))
+        self.assertIn("pf: PF_APPLIED", self.log())
+        self.assertEqual(self.etc_bytes(), {n: stock_profile_dns(n, self.EOL).encode() for n in PF_NAMES})
+
+    def test_lte_option_off_means_no_anchor_and_the_old_behaviour(self):
+        self.use_dns_profile(lte="off")
+        self.start_now()
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertIn("224.0.0.251", (self.pfs / "live").read_text())
+        self.assertEqual(self.anchor_rules(), [])
+        self.assertFalse(any(c.startswith("-a ") and "-f" in c for c in self.pfcalls()))
+
+    def test_a_profile_without_the_dns_data_anchor_gets_no_reference_and_no_retry_loop(self):
+        self.start_now()  # default profile of the fixture has no dns_data
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertIn("pf: PF_APPLIED", self.log())
+        self.assertEqual(len(self.loads()), 1)
+
+    def test_the_watcher_applies_again_when_only_the_anchor_rules_or_only_the_reference_are_gone(self):
+        self.use_dns_profile()
+        self.start_now()
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log(), 30))
+        (self.pfs / "anchor").unlink()  # anchor emptied, reference still there: only the anchor is loaded again
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30), self.pfcalls())
+        self.assertEqual(len(self.loads()), 1)
+        put(self.pfs / "live", stock_profile_dns("pf.ecm0.conf", self.EOL))  # OEM profile reload
+        self.assertTrue(self.wait_for(lambda: len(self.loads()) == 2 and 'anchor "mibr_uplink"' in (self.pfs / "live").read_text(), 30),
+                        self.pfcalls())
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30))
+
+    def test_disable_flushes_the_anchor_and_loads_stock(self):
+        self.use_dns_profile()
+        self.start_now()
+        self.lte("off")  # with the option still on, disable keeps the LTE opening (next test)
+        self.run_ctl("disable")
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertIn("-a mibr_uplink -F rules", self.pfcalls())
+        self.assertEqual(self.anchor_rules(), [])
+
+    def test_the_lte_option_works_with_wireless_off_and_leaves_uap0_alone(self):
+        self.use_dns_profile()
+        self.assertEqual(self.run_ctl("boot").returncode, 0)
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30), self.pfcalls() + [self.log()])
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertNotIn("224.0.0.251", live)
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log(), 30))
+        # the menu turns the option off: stock again and the watcher ends
+        pid = self.watcher_pid()
+        self.lte("off")
+        self.assertTrue(self.wait_for(lambda: not self.pid_alive(pid), 30))
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertEqual(self.anchor_rules(), [])
+
+    def test_switching_wireless_off_keeps_the_lte_opening(self):
+        self.use_dns_profile()
+        self.start_now()
+        self.run_ctl("disable")
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertNotIn("224.0.0.251", live)
+        self.assertEqual(self.anchor_rules(), UP_RULES)
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
+
     def test_restore_follows_a_profile_that_changed_in_the_meantime(self):
         self.start_now()
         self.set_profile("pf.mlan0.conf")  # the system switched profile; the watcher applies again on that profile
@@ -1094,6 +1208,7 @@ class TestPacketFilter(Base):
         self.start_now()
         self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
         pid = self.watcher_pid()
+        self.lte("off")  # with the LTE option on the watcher keeps running for that option alone
         put(self.feat / "mibr-wireless.enabled", "0" + NL)
         self.assertTrue(self.wait_for(lambda: not self.pid_alive(pid), 30))
 
@@ -1148,12 +1263,61 @@ class TestPacketFilterCrlf(TestPacketFilter):
 
 @unittest.skipUnless(AWK, "no awk")
 class TestPfTransform(unittest.TestCase):
-    def run_awk(self, mode, data):
+    def run_awk(self, mode, data, *extra):
         with tempfile.TemporaryDirectory() as d:  # a file argument, like the runtime: stdin would be text-mode on Windows hosts
             f = Path(d) / "profile"
             f.write_bytes(data)
-            r = subprocess.run([AWK, "-v", "mode=" + mode, "-f", str(PF_AWK), str(f)], capture_output=True)
+            r = subprocess.run([AWK, "-v", "mode=" + mode, *extra, "-f", str(PF_AWK), str(f)], capture_output=True)
         return r.returncode, r.stdout
+
+    def test_uplink_block_goes_in_front_of_the_first_dns_data_anchor_and_removes_cleanly(self):
+        for eol in ("\n", "\r\n") if awk_keeps_cr() else ("\n",):
+            stock = stock_profile_dns("pf.ecm0.conf", eol).encode()
+            rc, patched = self.run_awk("add", stock, "-v", "uplink=1")
+            self.assertEqual(rc, 0)
+            lines = patched.decode().splitlines()
+            i = lines.index("anchor dns_data on ecm0 {")
+            self.assertEqual(lines[i - 3][2:], "MIBR-WIRELESS-UPLINK-BEGIN (LTE uplink anchor for the mibr_uplink rules)")
+            self.assertEqual(lines[i - 2], 'anchor "mibr_uplink"')
+            self.assertEqual(lines[i - 1], "# MIBR-WIRELESS-UPLINK-END")
+            self.assertEqual(patched.count(MARK.encode()), 1)  # the uap0 block is still there
+            self.assertEqual(patched.count(b"\n"), stock.count(b"\n") + 7 + 3)
+            rc, back = self.run_awk("remove", patched, "-v", "uplink=1")
+            self.assertEqual((rc, back), (0, stock))
+
+    def test_without_uplink_the_output_is_unchanged_even_with_a_dns_data_anchor(self):
+        stock = stock_profile_dns("pf.ecm0.conf").encode()
+        rc, plain = self.run_awk("add", stock)
+        self.assertEqual(rc, 0)
+        self.assertNotIn(UP_MARK.encode(), plain)
+        self.assertNotIn(b"mibr_uplink", plain)
+        self.assertEqual(self.run_awk("add", stock, "-v", "uplink=0")[1], plain)
+        self.assertEqual(self.run_awk("remove", plain)[1], stock)
+
+    def test_uplink_needs_a_dns_data_anchor_and_no_marker_or_exit_1(self):
+        no_dns = stock_profile("pf.conf").encode()
+        self.assertEqual(self.run_awk("add", no_dns, "-v", "uplink=1")[0], 1)
+        self.assertEqual(self.run_awk("add", no_dns)[0], 0)
+        stock = stock_profile_dns("pf.conf").encode()
+        patched = self.run_awk("add", stock, "-v", "uplink=1")[1]
+        self.assertEqual(self.run_awk("add", patched, "-v", "uplink=1")[0], 1)
+        self.assertEqual(self.run_awk("remove", patched.replace(b"MIBR-WIRELESS-UPLINK-END", b"x"), "-v", "uplink=1")[0], 1)
+        # a profile without the uplink block is no "remove uplink" candidate
+        plain = self.run_awk("add", stock)[1]
+        self.assertEqual(self.run_awk("remove", plain, "-v", "uplink=1")[0], 1)
+        # a second dns_data anchor does not get a second block
+        twice = stock + b"anchor dns_data on mlan0 {\n}\n"
+        self.assertEqual(self.run_awk("add", twice, "-v", "uplink=1")[1].count(b'anchor "mibr_uplink"'), 1)
+
+    def test_uplink_only_mode_leaves_the_uap0_block_out(self):
+        stock = stock_profile_dns("pf.ecm0.conf").encode()
+        rc, patched = self.run_awk("add", stock, "-v", "uplink=1", "-v", "wl=0")
+        self.assertEqual(rc, 0)
+        self.assertNotIn(MARK.encode(), patched)
+        self.assertEqual(patched.count(b'anchor "mibr_uplink"'), 1)
+        # and even a profile without the uap0 stock rule is fine then
+        self.assertEqual(self.run_awk("add", stock.replace(ANCHOR.encode(), b"# gone"), "-v", "uplink=1", "-v", "wl=0")[0], 0)
+        self.assertEqual(self.run_awk("remove", patched, "-v", "uplink=1", "-v", "wl=0")[1], stock)
 
     def test_roundtrip_is_byte_exact_for_lf_and_crlf(self):
         for eol in ("\n", "\r\n") if awk_keeps_cr() else ("\n",):

@@ -46,6 +46,7 @@ altscreen-u2/config/mibr-wireless-speed.conf config/features/wireless-speed.conf
 altscreen-u2/config/mibr-wireless-internet.conf config/features/wireless-internet.conf file
 altscreen-u2/config/mibr-wireless-debug.conf config/features/wireless-debug.conf file
 altscreen-u2/config/mibr-wireless-follow.conf config/features/wireless-follow.conf file
+altscreen-u2/config/mibr-wireless-lteopen.conf config/features/wireless-lteopen.conf file
 altscreen-u2/config/mibr-wireless-fps.conf config/features/wireless-fps.conf file
 altscreen-u2/config/mibr-wireless-altscreen.conf config/features/wireless-altscreen.conf file
 altscreen-u2/config/mibr-wireless-zoom.conf config/features/wireless-zoom.conf file

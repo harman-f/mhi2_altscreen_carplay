@@ -87,6 +87,10 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      * that file); legacy_set mirrors the value into it (create on, remove off). Default off. Takes effect after a full restart. */
     {"MIBR_GOOGLE_EARTH/1","on|off","off",MIBR_CONFIG_DIR "/features/google-earth.conf","GOOGLE_EARTH_GET","GOOGLE_EARTH_SET","google_earth_enabled",
      "MIBR_V3_HOST_GOOGLE_EARTH_PATH","/tmp/mibr-google-earth-readonly.conf"},
+    /* Netzwerk page: "Internet via LTE for nav/Earth" (default on). mibr-wireless.ksh reads the file; on = the pf anchor mibr_uplink is
+     * loaded while LTE (ecm0) is the uplink (RAM only), see modules/wireless/runtime. Applied by the module's watcher / next boot. */
+    {"MIBR_WIRELESS_LTEOPEN/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-lteopen.conf","WIRELESS_LTEOPEN_GET","WIRELESS_LTEOPEN_SET","wireless_lteopen",
+     "MIBR_V3_HOST_WIRELESS_LTEOPEN_PATH","/tmp/mibr-wireless-lteopen-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

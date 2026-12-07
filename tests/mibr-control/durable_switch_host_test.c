@@ -186,7 +186,11 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==32u);
+    assert(MIBR_SWITCH_COUNT==33u);
+    assert(!strcmp(mibr_switch_defs[32].capability,"wireless_lteopen")&&!strcmp(mibr_switch_defs[32].default_value,"on"));
+    assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/wireless-lteopen.conf"));
+    assert(mibr_switch_for_op("WIRELESS_LTEOPEN_SET",&set)==&mibr_switch_defs[32]&&set==1);
+    assert(mibr_switch_for_op("WIRELESS_LTEOPEN_GET",&set)==&mibr_switch_defs[32]&&set==0);
     assert(!strcmp(mibr_switch_defs[31].capability,"google_earth_enabled")&&!strcmp(mibr_switch_defs[31].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[31].path,"/mnt/app/root/mibr/config/features/google-earth.conf"));
     assert(mibr_switch_for_op("GOOGLE_EARTH_SET",&set)==&mibr_switch_defs[31]&&set==1);

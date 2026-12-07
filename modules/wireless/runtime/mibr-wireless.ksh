@@ -53,6 +53,11 @@
 #   zoom on|off (default off): stage 3. Only with altscreen on: arms the alt library's rotary-zoom opt-in marker
 #   ($ZOOM_MARK, RAM) while the runtime runs and removes it again on stop; policy key wireless_zoom. The marker is global to
 #   the alt library (a wired session sees it too while it exists); the shell removes it only when this script created it.
+#   lteopen on|off (default on): "Internet via LTE for nav/Earth". While LTE (ecm0) is the uplink the OEM pf anchors mmi_data /
+#   dns_data block new outbound connections on ecm0 except short windows, so map tiles and the tailnet do not load. On: the pf
+#   transform also inserts the line  anchor "mibr_uplink"  before the first "anchor dns_data" line of the live profile and the
+#   rules (DNS, HTTP/HTTPS, WireGuard/STUN ports, out on ecm0, keep state) are loaded into that anchor, RAM only, see "packet
+#   filter" below. Independent of the wireless switch: the pf-watch watcher also runs for this option alone.
 #   ViewAreas, display scaling and the KEY40/44 view daemon need no switch: they read the shared MIBR config and state files.
 # They are rendered into $PERSIST/policy.conf (keys of the CarPlay settings model: last_used, wireless_carplay,
 # usb_carplay, auto_connect, console_keys, touchpad_mode, cursor_speed, wifi_internet, wifi_follow_client, debug_level) every time the
@@ -114,6 +119,8 @@ PF_AWK=${WCP_PF_AWK:-$BIN/mibr-wireless-pf.awk}
 PF_ETC=${WCP_PF_ETC:-/etc}
 PF_DIR=${WCP_PF_DIR:-${WCP_TMP:-/ramdisk}/mibr-wireless-pf}   # /tmp is /dev/shmem on MU1440: no subdirectories
 PF_RULE_PROBE=224.0.0.251
+PF_UP_ANCHOR=mibr_uplink
+PF_UP_RULES=$PF_DIR/mibr_uplink.rules
 PFW_INT=${WCP_PFW_INTERVAL:-20}
 HOOK_ENV=${WCP_HOOK_ENV:-/tmp/mibr-wireless.env}   # read by the wireless hook (whitelisted names only), always RAM, not $T
 ZOOM_MARK=${WCP_ZOOM_MARK:-/tmp/mibr-alt111-zoom-v1.enabled}    # opt-in marker of libmibr_carplay111 (always RAM, not $T)
@@ -149,6 +156,7 @@ opt_def(){
         padmode) OPT_FILE=wireless-padmode.conf; OPT_MAGIC=MIBR_WIRELESS_PADMODE/1; OPT_ALLOWED="cursor dpad"; OPT_DEFAULT=cursor ;;
         speed) OPT_FILE=wireless-speed.conf; OPT_MAGIC=MIBR_WIRELESS_SPEED/1; OPT_ALLOWED="veryslow slow normal fast"; OPT_DEFAULT=normal ;;
         internet) OPT_FILE=wireless-internet.conf; OPT_MAGIC=MIBR_WIRELESS_INTERNET/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
+        lteopen) OPT_FILE=wireless-lteopen.conf; OPT_MAGIC=MIBR_WIRELESS_LTEOPEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         follow) OPT_FILE=wireless-follow.conf; OPT_MAGIC=MIBR_WIRELESS_FOLLOW/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         rearm) OPT_FILE=wireless-rearm.conf; OPT_MAGIC=MIBR_WIRELESS_REARM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         altscreen) OPT_FILE=wireless-altscreen.conf; OPT_MAGIC=MIBR_WIRELESS_ALTSCREEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
@@ -425,38 +433,97 @@ pf_profile(){
     case "$_pq" in *"altq on mlan0 "*) _pp=pf.mlan0.conf; _pn=$((_pn+1)) ;; esac
     [ "$_pn" -le 1 ] && echo "$_pp" || echo
 }
-# pf_rules_live: 0 when the loaded ruleset contains our rules.
-pf_rules_live(){ "$PFCTL" -s rules 2>/dev/null | grep -q "$PF_RULE_PROBE"; }
+# pf_wl_wanted: the wireless module is on (uap0 allowances). pf_up_wanted PROFILE: the LTE option is on and the profile has the
+# OEM anchor the reference goes in front of (a profile without it stays untouched). pf_wanted: either of the two.
+pf_wl_wanted(){ marker_on "$M_A"; }
+pf_up_wanted(){
+    [ "$(opt_get lteopen)" = on ] || return 1
+    [ -n "$1" ] && [ -r "$PF_ETC/$1" ] || return 1
+    grep -Eq '^[[:space:]]*anchor[[:space:]]+dns_data([[:space:]]|$)' "$PF_ETC/$1" 2>/dev/null
+}
+pf_wanted(){ pf_wl_wanted || pf_up_wanted "$(pf_profile)"; }
+# pf_opt_wanted: either option is on at all (decides whether the watcher runs; pf_wanted decides whether there is anything to load).
+pf_opt_wanted(){ pf_wl_wanted || [ "$(opt_get lteopen)" = on ]; }
+# pf_main_ok PROFILE: the loaded main ruleset holds what is wanted: the uap0 rules when the module is on, the anchor
+# reference exactly when the LTE option applies.
+pf_main_ok(){
+    _mr=$("$PFCTL" -s rules 2>/dev/null)
+    if pf_wl_wanted; then case "$_mr" in *"$PF_RULE_PROBE"*) ;; *) return 1 ;; esac; fi
+    case "$_mr" in *"anchor \"$PF_UP_ANCHOR\""*) _mu=1 ;; *) _mu=0 ;; esac
+    if pf_up_wanted "$1"; then [ "$_mu" = 1 ] || return 1; else [ "$_mu" = 0 ] || return 1; fi
+    return 0
+}
+# pf_up_live: the anchor holds the rules (a profile reload by the OEM leaves the reference out and the anchor empty).
+pf_up_live(){ "$PFCTL" -a "$PF_UP_ANCHOR" -s rules 2>/dev/null | grep -q "ecm0"; }
+# pf_rules_live: 0 when the loaded ruleset is the wanted one (uap0 rules and/or the uplink reference with its rules).
+pf_rules_live(){
+    _pr=$(pf_profile)
+    pf_main_ok "$_pr" || return 1
+    if pf_up_wanted "$_pr"; then pf_up_live || return 1; fi
+    return 0
+}
+# pf_ours_present: anything of ours is in the live ruleset (either marker).
+pf_ours_present(){
+    _po=$("$PFCTL" -s rules 2>/dev/null)
+    case "$_po" in *"$PF_RULE_PROBE"*|*"anchor \"$PF_UP_ANCHOR\""*) return 0 ;; esac
+    return 1
+}
+# pf_load_uplink: the three rules of the anchor (DNS, web, tailnet/STUN), written to RAM, syntax checked, loaded.
+pf_load_uplink(){
+    {
+        echo 'pass out quick on ecm0 proto { tcp, udp } from (ecm0) to any port 53 keep state'
+        echo 'pass out quick on ecm0 proto tcp from (ecm0) to any port { 80, 443 } keep state'
+        echo 'pass out quick on ecm0 proto udp from (ecm0) to any port { 3478, 41641 } keep state'
+    } > "$PF_UP_RULES" 2>/dev/null || { PF_RESULT=PF_UPLINK_WRITE_FAILED; return 1; }
+    "$PFCTL" -nf "$PF_UP_RULES" >/dev/null 2>&1 || { PF_RESULT=PF_UPLINK_SYNTAX_FAILED; return 1; }
+    "$PFCTL" -a "$PF_UP_ANCHOR" -f "$PF_UP_RULES" >/dev/null 2>&1 || { PF_RESULT=PF_UPLINK_LOAD_FAILED; return 1; }
+    return 0
+}
 # pf_load_profile PROFILE: transform the stock profile, syntax check, load. Sets PF_RESULT on failure; a failed load puts the stock profile back.
 pf_load_profile(){
     _pl=$1
     [ -r "$PF_ETC/$_pl" ] || { PF_RESULT=PF_PROFILE_MISSING; return 1; }
-    "$AWKBIN" -v mode=add -f "$PF_AWK" "$PF_ETC/$_pl" > "$PF_DIR/$_pl.new" 2>/dev/null || { PF_RESULT=PF_PATTERN_MISMATCH; return 1; }
+    _pv=
+    if pf_up_wanted "$_pl"; then _pv="-v uplink=1"; fi
+    if pf_wl_wanted; then _pw=; else _pw="-v wl=0"; fi
+    "$AWKBIN" -v mode=add $_pv $_pw -f "$PF_AWK" "$PF_ETC/$_pl" > "$PF_DIR/$_pl.new" 2>/dev/null || { PF_RESULT=PF_PATTERN_MISMATCH; return 1; }
     # the syntax check is done on the live profile only: the other profiles name interfaces that need not exist now
     "$PFCTL" -nf "$PF_DIR/$_pl.new" >/dev/null 2>&1 || { PF_RESULT=PF_SYNTAX_FAILED; return 1; }
     if "$PFCTL" -f "$PF_DIR/$_pl.new" >/dev/null 2>&1; then return 0; fi
     "$PFCTL" -f "$PF_ETC/$_pl" >/dev/null 2>&1
     PF_RESULT=PF_LOAD_FAILED; return 1
 }
-# pf_apply: allowances in. PF_RESULT: PF_APPLIED, PF_ALREADY or a failure token (the live ruleset stays or returns to stock).
+# pf_apply: what is wanted in (uap0 allowances and/or the LTE anchor). PF_RESULT: PF_APPLIED, PF_ALREADY or a failure token (the live ruleset stays or returns to stock).
 pf_apply(){
     PF_RESULT=
+    pf_wanted || { PF_RESULT=PF_NOT_WANTED; return 1; }
     [ -x "$PFCTL" ] || { PF_RESULT=PF_NO_PFCTL; return 1; }
     [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ] || { PF_RESULT=PF_NO_AWK; return 1; }
     if pf_rules_live; then PF_RESULT=PF_ALREADY; echo 1 > "$PFAPPLIED" 2>/dev/null; return 0; fi
     mkdir -p "$PF_DIR" 2>/dev/null && chmod 700 "$PF_DIR" 2>/dev/null || { PF_RESULT=PF_NO_WORKDIR; return 1; }
     _pa=$(pf_profile)
     [ -n "$_pa" ] || { PF_RESULT=PF_PROFILE_UNCLEAR; return 1; }
-    pf_load_profile "$_pa" || return 1
-    echo 1 > "$PFAPPLIED" 2>/dev/null
-    # a profile switch between the decision and the load is followed once
-    _pb=$(pf_profile)
-    if [ -n "$_pb" ] && [ "$_pb" != "$_pa" ]; then
-        pf_load_profile "$_pb" || return 1
+    if pf_main_ok "$_pa"; then :
+    else
+        pf_load_profile "$_pa" || return 1
+        echo 1 > "$PFAPPLIED" 2>/dev/null
+        # a profile switch between the decision and the load is followed once
+        _pb=$(pf_profile)
+        if [ -n "$_pb" ] && [ "$_pb" != "$_pa" ]; then
+            pf_load_profile "$_pb" || return 1
+            _pa=$_pb
+        fi
+    fi
+    if pf_up_wanted "$_pa"; then
+        pf_load_uplink || { note "pf: $PF_RESULT"; return 1; }
+        echo 1 > "$PFAPPLIED" 2>/dev/null
+    else
+        "$PFCTL" -a "$PF_UP_ANCHOR" -F rules >/dev/null 2>&1
     fi
     if pf_rules_live; then PF_RESULT=PF_APPLIED; return 0; fi
     _pc=$(pf_profile); [ -n "$_pc" ] || _pc=pf.conf
     "$PFCTL" -f "$PF_ETC/$_pc" >/dev/null 2>&1
+    "$PFCTL" -a "$PF_UP_ANCHOR" -F rules >/dev/null 2>&1
     PF_RESULT=PF_NOT_EFFECTIVE; return 1
 }
 # pf_watch_*: background watcher (subcommand pf-watch). Detached like wireless-dio-ctl; one instance (pid file + kill -0).
@@ -477,17 +544,27 @@ pf_watch_stop(){
     note "pf-watch: stopped"
     return 0
 }
-# pf_watch_loop: ends by itself when the module is off or the pid file no longer names this process. Logs only on a state change.
+# pf_watch_loop: ends by itself when the pid file no longer names this process. It runs while the wireless module OR the LTE option
+# is on; with both off it puts the stock ruleset back and ends. Logs only on a state change.
 pf_watch_loop(){
     _me=$$; _sp=; _last=
     trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null; exit 0' TERM INT
     while :; do
         sleep "$PFW_INT" &
         _sp=$!; wait "$_sp"; _sp=
-        marker_on "$M_A" || break
         [ "$(pid_of "$PFWPID")" = "$_me" ] || break
-        follow_tick
+        if pf_wl_wanted; then follow_tick; fi
         pf_tools_ok || continue
+        if ! pf_opt_wanted; then
+            # both options off (the menu wrote the switch files): stock again, then the watcher ends (a later "on" takes effect
+            # with the next boot or "set lteopen on", like every wireless option)
+            pf_stock_back && note "pf-watch: nothing wanted, stock restored"
+            break
+        fi
+        if ! pf_wanted; then
+            # the LTE option alone and a profile without the OEM dns_data anchor: nothing to load, keep watching the profile
+            pf_stock_back; continue
+        fi
         if pf_rules_live; then
             [ "$_last" = live ] || { note "pf-watch: rules live"; _last=live; }
             continue
@@ -499,17 +576,30 @@ pf_watch_loop(){
     [ "$(pid_of "$PFWPID")" = "$_me" ] && rm -f "$PFWPID" 2>/dev/null
     exit 0
 }
+# pf_stock_back: the stock profile is loaded again and the anchor emptied (only when something of ours is live).
+pf_stock_back(){
+    [ -x "$PFCTL" ] || return 0
+    pf_ours_present || return 0
+    _pa=$(pf_profile); [ -n "$_pa" ] || _pa=pf.conf
+    if "$PFCTL" -f "$PF_ETC/$_pa" >/dev/null 2>&1; then
+        "$PFCTL" -a "$PF_UP_ANCHOR" -F rules >/dev/null 2>&1
+        PF_RESULT=PF_RESTORED; note "pf: $PF_RESULT"
+    else PF_RESULT=PF_RESTORE_FAILED; note "pf: $PF_RESULT (the next stock profile load is stock)"; return 1; fi
+    return 0
+}
 # pf_restore: watcher stopped, stock profile loaded when our rules are live. Silent no-op while nothing was ever applied.
 pf_restore(){
     PF_RESULT=
     pf_watch_stop
     [ -f "$PFAPPLIED" ] || return 0
     rm -f "$PFAPPLIED" 2>/dev/null
-    [ -x "$PFCTL" ] || return 0
-    pf_rules_live || return 0
-    _pa=$(pf_profile); [ -n "$_pa" ] || _pa=pf.conf
-    if "$PFCTL" -f "$PF_ETC/$_pa" >/dev/null 2>&1; then PF_RESULT=PF_RESTORED; note "pf: $PF_RESULT"
-    else PF_RESULT=PF_RESTORE_FAILED; note "pf: $PF_RESULT (the next stock profile load is stock)"; return 1; fi
+    pf_stock_back
+}
+# lte_boot: the LTE option alone (wireless off): apply and keep the watcher. Silent no-op while the option is off.
+lte_boot(){
+    [ "$(opt_get lteopen)" = on ] || return 0
+    if pf_apply; then note "pf: $PF_RESULT"; else note "pf: $PF_RESULT (LTE internet for nav/Earth not opened)"; fi
+    pf_watch_start
     return 0
 }
 
@@ -913,6 +1003,7 @@ do_on(){
 }
 do_off(){
     do_set off || return $?
+    lte_boot
     say "WIRELESS=OFF"
     return 0
 }
@@ -944,7 +1035,8 @@ do_reconcile(){
 # when it is on. Never blocks the HMI boot.
 do_boot(){
     do_reconcile || note "boot: reconcile failed (stock behaviour stays)"
-    if marker_on "$M_A"; then "$SHELLX" "$SELF" start-bg </dev/null >/dev/null 2>&1; fi
+    if marker_on "$M_A"; then "$SHELLX" "$SELF" start-bg </dev/null >/dev/null 2>&1
+    else ( lte_boot </dev/null >/dev/null 2>&1 & ); fi
     return 0
 }
 
@@ -953,7 +1045,7 @@ do_status(){
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on"; else echo "wireless=off"; fi
     echo "backend=$BACKEND capabilities=$BACKEND_CAPS"
-    for _o in usb auto keys padmode speed internet follow rearm altscreen zoom fps debug; do echo "option.$_o=$(opt_get $_o)"; done
+    for _o in usb auto keys padmode speed internet lteopen follow rearm altscreen zoom fps debug; do echo "option.$_o=$(opt_get $_o)"; done
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
     else
@@ -970,7 +1062,7 @@ do_status(){
     if dio_running; then echo "dio=running pid=$(pid_of "$DIOPID")"; else echo "dio=stopped"; fi
     if si_decide; then echo "si=armed variant=$SI_WHY"; else echo "si=stock reason=$SI_WHY"; fi
     if rgi_running; then echo "rgi-sink=running pid=$(pid_of "$RGIPID")"; else echo "rgi-sink=stopped"; fi
-    if [ -x "$PFCTL" ] && pf_rules_live; then echo "pf=allowances"; else echo "pf=stock"; fi
+    if [ -x "$PFCTL" ] && pf_ours_present; then echo "pf=allowances"; else echo "pf=stock"; fi
     if [ -f "$UAPSAVED" ]; then echo "uap-follow=changed"; else echo "uap-follow=untouched"; fi
     if pf_watch_running; then echo "pf-watch=running pid=$(pid_of "$PFWPID")"; else echo "pf-watch=stopped"; fi
     if [ -x "$BTSTACK_PATCHED" ]; then echo "btstack-patched=present"; else echo "btstack-patched=missing"; fi
@@ -994,6 +1086,10 @@ do_setopt(){
     # a running runtime (it owns $HOOK_ENV) takes the new frame rate / the altscreen request (CP_WIRELESS_ALT) at once; otherwise
     # start renders it
     if [ "$_r" -eq 0 ] && { [ "$1" = fps ] || [ "$1" = altscreen ]; } && [ -e "$FPSFLAG" ]; then fps_arm; fi
+    # the LTE option: the running watcher follows within PFW_INT seconds; apply at once, or start the watcher
+    if [ "$_r" -eq 0 ] && [ "$1" = lteopen ]; then
+        if pf_opt_wanted; then pf_apply >/dev/null; pf_watch_start; else pf_restore; fi
+    fi
     [ "$_r" -eq 0 ] && { say "SET=OK $1=$2"; return 0; }
     say "SET=FAILED"; return 1
 }
