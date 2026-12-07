@@ -20,7 +20,7 @@ import java.io.FileOutputStream;
  * STATE: not wired yet. Nothing calls start(), session() or navOwner(); the call site in the stock code and the
  * DSICarplay listener (see start()) follow separately.
  */
-final class MibrFuelPopupGate {
+public final class MibrFuelPopupGate {
     static final int WANT_FUEL = 0x04;
     /** File mtimes are coarse (1 s on some file systems): accept a file written this much before the session start. */
     static final long FRESH_TOLERANCE_MS = 2000L;
@@ -44,7 +44,7 @@ final class MibrFuelPopupGate {
     }
 
     /** True if the stock navigation offer must be hidden now. Never throws. */
-    static boolean suppress() {
+    public static boolean suppress() {
         boolean r = false;
         try {
             boolean session, nav;
