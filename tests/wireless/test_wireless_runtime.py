@@ -27,10 +27,11 @@ RT = HERE / "modules" / "wireless" / "runtime"
 BASH = os.environ.get("WCP_TEST_SHELL") or shutil.which("bash")
 CTL = RT / "mibr-wireless.ksh"
 BTW = RT / "mibr-wireless-btstack.ksh"
+SIW = RT / "mibr-wireless-si.ksh"
 SHA = shutil.which("sha256sum")
 OPTS = {"usb": ("on", ("on", "off")), "auto": ("on", ("on", "off")), "keys": ("on", ("on", "off")),
         "padmode": ("cursor", ("cursor", "dpad")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
-        "internet": ("off", ("on", "off")), "debug": ("off", ("off", "normal", "intense"))}
+        "internet": ("off", ("on", "off")), "rearm": ("on", ("on", "off")), "debug": ("off", ("off", "normal", "intense"))}
 
 
 def px(path):
@@ -237,7 +238,7 @@ class TestSwitchAndPolicy(Base):
         self.assertEqual(self.run_ctl("boot").returncode, 0)
         self.assertEqual(self.marker(), "1")
         for _ in range(50):
-            if (self.t / "mibr-wireless.status").exists():
+            if (self.t / "mibr-wireless.status").exists() and self.status().get("state") != "starting":
                 break
             time.sleep(0.1)
         st = self.status()
@@ -1030,15 +1031,269 @@ class TestPfTransform(unittest.TestCase):
             self.assertIn("allow-opts", line)
 
 
+SI_STOCK = b"#!/bin/sh\necho \"stock-si $*\" >> \"$CALLS\"\n"
+
+
+class SiBase(Base):
+    """A payload with the SI part: stock SI stub (the unit's), launcher stubs, patched SI copies, adapter, hook, hashes."""
+
+    def setUp(self):
+        super().setUp()
+        self.calls_f = self.tmp / "si.calls"
+        self.make_payload()
+        self.stock_si = self.tmp / "stock-si"
+        (self.tmp / "stock-si").write_bytes(b"#!/bin/sh\necho \"stock-si $*\" >> \"%s\"\n" % px(self.calls_f).encode())
+        os.chmod(self.stock_si, 0o755)
+        si = self.addon / "si"
+        for name, rel in (("rearm", "si_startup"), ("norearm", "si_startup_norearm")):
+            put(si / rel, "#!/bin/sh\necho \"startup-%s $*\" >> \"%s\"\n" % (name, px(self.calls_f)), 0o755)
+        put(si / "smartphone_integrator", "#!/bin/sh\necho patched-rearm\n", 0o755)
+        put(si / "norearm/smartphone_integrator", "#!/bin/sh\necho patched-norearm\n", 0o755)
+        (si / "libsi_adapter.so").write_bytes(b"adapter")
+        put(si / "si.stock.sha256", hashlib.sha256(self.stock_si.read_bytes()).hexdigest() + "  smartphone_integrator" + NL)
+        self.write_manifest()
+        self.wenv = {"WCP_STOCK_SI": px(self.stock_si), "WCP_STOCK_BTSTACK": px(self.tmp / "stock-btstack")}
+        self.env.update(self.wenv)
+
+    def run_si(self, *args):
+        r = self.run_ctl(*args, script=SIW)
+        return r, (self.calls_f.read_text().splitlines() if self.calls_f.exists() else [])
+
+    def mark(self, v="1\n"):
+        put(self.feat / "mibr-wireless.enabled", v)
+
+
+class TestSiWrapper(SiBase):
+    def test_off_or_damaged_marker_runs_the_stock_program_with_the_original_arguments(self):
+        for value in (None, "0\n", "", "yes\n"):
+            if value is not None:
+                self.mark(value)
+            r, calls = self.run_si("-sm-name", "smartphone_integrator", "a b")
+            self.assertEqual(calls, ["stock-si -sm-name smartphone_integrator a b"], (value, calls))
+            self.calls_f.unlink()
+
+    def test_armed_runs_the_rearm_launcher_with_the_original_arguments(self):
+        self.mark()
+        r, calls = self.run_si("-sm-name", "smartphone_integrator", "-sm-id", "353", "x y")
+        self.assertEqual(calls, ["startup-rearm -sm-name smartphone_integrator -sm-id 353 x y"])
+        self.assertEqual((self.t / "mibr-wireless-si.mode").read_text().strip(), "armed rearm")
+
+    def test_policy_key_selects_the_norearm_variant(self):
+        self.mark()
+        put(self.persist / "policy.conf", "usb_carplay=1\nsi_usb_rearm=0\n")
+        r, calls = self.run_si("a")
+        self.assertEqual(calls, ["startup-norearm a"])
+        self.assertEqual(self.run_si("--decide")[0].stdout.strip(), "armed norearm")
+        put(self.persist / "policy.conf", "si_usb_rearm=1\n")
+        self.assertEqual(self.run_si("--decide")[0].stdout.strip(), "armed rearm")
+        put(self.persist / "policy.conf", "si_usb_rearm=garbage\n")
+        self.assertEqual(self.run_si("--decide")[0].stdout.strip(), "armed rearm")
+
+    def test_decide_prints_and_starts_nothing(self):
+        r, calls = self.run_si("--decide")
+        self.assertEqual((r.stdout.strip(), calls), ("stock feature-off", []))
+        self.mark()
+        r, calls = self.run_si("--decide")
+        self.assertEqual((r.stdout.strip(), calls), ("armed rearm", []))
+
+    def _stock_with(self, why, *args):
+        r, calls = self.run_si("--decide")
+        self.assertEqual(r.stdout.strip(), "stock " + why)
+        self.calls_f.unlink() if self.calls_f.exists() else None
+        r, calls = self.run_si("q")
+        self.assertEqual(calls, ["stock-si q"], why)
+        self.assertIn(why, (self.t / "mibr-wireless-si.log").read_text())
+
+    def test_every_doubt_runs_stock(self):
+        self.mark()
+        si = self.addon / "si"
+        # the unit's SI is another build
+        self.stock_si.write_bytes(self.stock_si.read_bytes() + b"# other build\n")
+        self._stock_with("stock-hash-mismatch")
+        self.stock_si.write_bytes(self.stock_si.read_bytes()[:-len(b"# other build\n")])
+        self.assertEqual(self.run_si("--decide")[0].stdout.strip(), "armed rearm")
+        # each shipped part tampered with, one after the other
+        for rel, why in (("smartphone_integrator", "patched-si-hash-mismatch"), ("si_startup", "si-startup-hash-mismatch"),
+                         ("libsi_adapter.so", "si-adapter-hash-mismatch")):
+            orig = (si / rel).read_bytes()
+            (si / rel).write_bytes(orig + b"\n# tampered\n")
+            os.chmod(si / rel, 0o755)
+            self._stock_with(why)
+            (si / rel).write_bytes(orig)
+        orig = (self.addon / "lib/libcarplay_hook.so").read_bytes()
+        (self.addon / "lib/libcarplay_hook.so").write_bytes(orig + b"x")
+        self._stock_with("hook-hash-mismatch")
+        (self.addon / "lib/libcarplay_hook.so").write_bytes(orig)
+        self.assertEqual(self.run_si("--decide")[0].stdout.strip(), "armed rearm")
+        # the norearm variant is checked on its own
+        put(self.persist / "policy.conf", "si_usb_rearm=0\n")
+        (si / "norearm/smartphone_integrator").write_bytes(b"#!/bin/sh\necho changed\n")
+        os.chmod(si / "norearm/smartphone_integrator", 0o755)
+        self._stock_with("patched-si-hash-mismatch")
+
+    def test_missing_parts_hashes_or_tools_run_stock(self):
+        self.mark()
+        si = self.addon / "si"
+        (si / "si.stock.sha256").rename(si / "x")
+        self._stock_with("stock-hash-mismatch")
+        (si / "x").rename(si / "si.stock.sha256")
+        (si / "libsi_adapter.so").rename(si / "y")
+        self._stock_with("si-payload-missing")
+        (si / "y").rename(si / "libsi_adapter.so")
+        man = (self.addon / "MANIFEST.sha256").read_text()
+        # entry missing / listed twice
+        put(self.addon / "MANIFEST.sha256", "".join(l + NL for l in man.splitlines() if " si/si_startup" not in l or "norearm" in l))
+        self._stock_with("si-startup-hash-mismatch")
+        put(self.addon / "MANIFEST.sha256", man + [l for l in man.splitlines() if l.endswith(" si/si_startup")][0] + NL)
+        self._stock_with("si-startup-hash-mismatch")
+        put(self.addon / "MANIFEST.sha256", man)
+        self.assertEqual(self.run_si("--decide")[0].stdout.strip(), "armed rearm")
+        r = self.run_ctl("--decide", env={"WCP_SHA256": px(self.tmp / "no-sha")}, script=SIW)
+        self.assertEqual(r.stdout.strip(), "stock no-hash-tool")
+        r = self.run_ctl("--decide", env={"WCP_STOCK_SI": px(self.tmp / "no-si")}, script=SIW)
+        self.assertEqual(r.stdout.strip(), "stock stock-si-missing")
+
+    def test_the_stock_program_is_never_modified(self):
+        self.mark()
+        before = hashlib.sha256(self.stock_si.read_bytes()).hexdigest()
+        self.run_si("a")
+        self.run_ctl("enable")
+        self.run_ctl("disable")
+        self.assertEqual(hashlib.sha256(self.stock_si.read_bytes()).hexdigest(), before)
+
+
+class TestSiMode(SiBase):
+    """The runtime follows the wrapper: SI armed = no standalone dio_manager, rgi sink helper, status words."""
+
+    def setUp(self):
+        super().setUp()
+        self.rgi_calls = self.tmp / "rgi.calls"
+        self.rgi = self.tmp / "mibr-rgi"
+        put(self.rgi, "#!/bin/sh\necho \"$*\" >> \"%s\"\nexec sleep 60\n" % px(self.rgi_calls), 0o755)
+        self.env.update(WCP_RGI=px(self.rgi), WCP_RGI_ENABLE=px(self.feat / "rgi.on"), WCP_SI_WRAPPER=px(SIW))
+
+    def start(self):
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)
+        self.assertEqual(self.run_ctl("reconcile").returncode, 0)
+        r = self.run_ctl("start")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def log(self):
+        return (self.t / "mibr-wireless.log").read_text()
+
+    def test_armed_starts_the_chain_in_si_mode(self):
+        self.start()
+        self.assertEqual(self.dio_calls(), ["start --si --addon-dir %s" % px(self.addon)])
+        self.assertIn("si mode: armed", self.log())
+        st = self.run_ctl("status").stdout
+        self.assertIn("si=armed variant=rearm", st)
+        self.assertEqual(self.policy()["si_usb_rearm"], "1")
+
+    def test_the_norearm_option_reaches_the_policy_and_the_mode(self):
+        self.assertEqual(self.run_ctl("set", "rearm", "off").returncode, 0)
+        self.start()
+        self.assertEqual(self.policy()["si_usb_rearm"], "0")
+        self.assertIn("si=armed variant=norearm", self.run_ctl("status").stdout)
+
+    def test_a_stock_decision_keeps_the_standalone_chain(self):
+        self.stock_si.write_bytes(self.stock_si.read_bytes() + b"# other\n")
+        self.start()
+        self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
+        self.assertIn("si=stock reason=stock-hash-mismatch", self.run_ctl("status").stdout)
+
+    def test_a_missing_wrapper_means_standalone(self):
+        self.env["WCP_SI_WRAPPER"] = px(self.tmp / "no-wrapper")
+        self.start()
+        self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
+        self.assertIn("si=stock reason=no-wrapper", self.run_ctl("status").stdout)
+
+    def test_unlisted_si_files_fail_the_payload_closed(self):
+        put(self.addon / "si/extra", "x")
+        put(self.addon / "si/norearm/extra", "x")
+        self.start()
+        self.assertEqual(self.dio_calls(), [])
+        self.assertEqual(self.status()["last_error"], "PAYLOAD_UNLISTED_FILE")
+
+    def test_selftest_checks_the_stock_si(self):
+        r = self.run_ctl("selftest")
+        self.assertIn("ok stock smartphone_integrator matches si.stock.sha256", r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.stock_si.write_bytes(b"other")
+        r = self.run_ctl("selftest")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("FAIL stock smartphone_integrator does not match", r.stdout)
+
+    def test_no_si_payload_is_reported_as_standalone(self):
+        import shutil as _sh
+        _sh.rmtree(self.addon / "si")
+        self.write_manifest()
+        r = self.run_ctl("selftest")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("no SI payload", r.stdout)
+
+    def wait_rgi(self):
+        for _ in range(60):
+            if self.rgi_calls.exists():
+                break
+            time.sleep(0.1)
+
+    def test_rgi_sink_helper_starts_when_the_kit_is_enabled_and_stops_with_the_runtime(self):
+        put(self.feat / "rgi.on", "")
+        self.start()
+        self.wait_rgi()
+        self.assertEqual(self.rgi_calls.read_text().split(), ["--sink"])
+        pid = int((self.t / "mibr-wireless-rgi.pid").read_text())
+        self.assertIn("rgi-sink=running pid=%d" % pid, self.run_ctl("status").stdout)
+        self.run_ctl("stop")
+        self.assertFalse((self.t / "mibr-wireless-rgi.pid").exists())
+        for _ in range(30):
+            if not Path("/proc/%d" % pid).exists():
+                break
+            time.sleep(0.1)
+        else:
+            if os.name == "posix" and Path("/proc").exists():
+                self.fail("sink helper still running")
+        self.assertIn("rgi-sink=stopped", self.run_ctl("status").stdout)
+
+    def test_rgi_sink_helper_is_not_started_without_the_kit_or_the_binary(self):
+        self.start()
+        self.assertFalse(self.rgi_calls.exists())
+        self.assertIn("rgi sink: not started", self.log())
+        put(self.feat / "rgi.on", "")
+        self.rgi.unlink()
+        self.run_ctl("stop")
+        self.start()
+        self.assertIn("rgi sink: not started", self.log())
+
+    def test_rgi_sink_helper_runs_once_and_foreign_helpers_are_left_alone(self):
+        put(self.feat / "rgi.on", "")
+        self.start()
+        self.wait_rgi()
+        self.run_ctl("start")
+        time.sleep(0.5)
+        self.assertEqual(self.rgi_calls.read_text().split(), ["--sink"])
+        self.assertIn("rgi sink: already running", self.log())
+        # a pid file this module did not write for a live process of another name is not signalled
+        self.run_ctl("stop")
+        victim = subprocess.Popen(["sleep", "30"])
+        self.addCleanup(victim.kill)
+        put(self.t / "mibr-wireless-rgi.pid", "%d\n" % victim.pid)
+        # the process table answers with the real image name: it is not mibr-rgi, so it is not ours to stop
+        put(self.stubs / "pidin", "#!/bin/sh\necho \"  $2 1 /usr/bin/sleep\"\nexit 0\n", 0o755)
+        self.run_ctl("stop")
+        time.sleep(0.3)
+        self.assertIsNone(victim.poll())
+
+
 class TestScriptHygiene(unittest.TestCase):
     def test_scripts_use_no_external_printf_or_gnu_only_calls(self):
-        for script in (CTL, BTW):
+        for script in (CTL, BTW, SIW):
             text = script.read_text(encoding="utf-8").replace("\n", " ")
             for banned in ("printf ", " sed ", " tr ", " sha256sum ", "$(sha256sum", "date +", "readlink", "xargs", "mktemp"):
                 self.assertNotIn(banned, text, "%s uses %s" % (script.name, banned.strip()))
 
     def test_scripts_start_with_the_target_shebang(self):
-        for script in (CTL, BTW):
+        for script in (CTL, BTW, SIW):
             self.assertTrue(script.read_text(encoding="utf-8").startswith("#!/bin/ksh\n"))
 
 

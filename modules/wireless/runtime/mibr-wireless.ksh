@@ -10,7 +10,13 @@
 # hash mismatch, not executable) leaves the unit exactly stock (fail closed). The shell runtime only verifies, gets the
 # hotspot parameters (wireless-autoconf) and hands over to "wireless-dio-ctl start"; the payload chain runs its OWN
 # dio_manager with the hook preloaded, starts mdnsd and the daemon, and yields to any foreign (SI/USB) dio_manager. The
-# SI configuration (smartphone_integrator.json) and the MIBR carplay hook are not touched by this module. "enable" takes
+# SI configuration (smartphone_integrator.json) and the MIBR carplay hook are not touched by this module.
+# SI MODE (default when available): when the payload carries the patched smartphone_integrator below si/ and the launcher
+# wrapper mibr-wireless-si.ksh decides "armed" (see there), the unit's own smartphone_integrator launches the wireless
+# carplay child (dio_manager with the wireless hook), so NO standalone dio_manager is started: only the daemon and the
+# mDNS runtime run ("wireless-dio-ctl start --si"). Whenever the wrapper says "stock" (feature off, hash differences, files
+# missing) the standalone owner chain is the fallback. Both read the same decision ("mibr-wireless-si.ksh --decide").
+# "enable" takes
 # effect at once (detached worker); disabling stops the chain with "wireless-dio-ctl stop" (SIGTERM only) and needs no payload.
 #
 # Two states exist. The MENU SWITCH (config/features/wireless.conf, a "MIBR_WIRELESS/1" file of the broker durable
@@ -31,6 +37,8 @@
 #   usb on|off (default on)       auto on|off (default on)      keys on|off (default on)
 #   padmode cursor|dpad (cursor)  speed veryslow|slow|normal|fast (normal)
 #   internet on|off (default off) debug off|normal|intense (off)
+#   rearm on|off (default on): which patched smartphone_integrator the SI mode uses, with (on) or without (off) the stock USB
+#   re-arm behaviour; policy key si_usb_rearm, read by mibr-wireless-si.ksh (effective with the next SI start)
 # They are rendered into $PERSIST/policy.conf (keys of the CarPlay settings model: last_used, wireless_carplay,
 # usb_carplay, auto_connect, console_keys, touchpad_mode, cursor_speed, wifi_internet, debug_level) every time the
 # module is switched on or started. last_used is owned by the daemon and survives a re-render.
@@ -76,6 +84,11 @@ KILLWAIT=${WCP_KILLWAIT:-6}
 SELF=$BIN/mibr-wireless.ksh
 JARLIST=$ROOT/config/hmi-jars.list
 BTSTACK_PATCHED=${WCP_BTSTACK_PATCHED:-$BTDIR/btstack.patched}
+SIWRAP=${WCP_SI_WRAPPER:-$BIN/mibr-wireless-si.ksh}
+SIDIR=${WCP_SI_DIR:-$ROOT/si}
+STOCK_SI=${WCP_STOCK_SI:-/mnt/app/eso/bin/apps/smartphone_integrator}
+RGI=${WCP_RGI:-$MIBR_ROOT/bin/mibr-rgi}
+RGI_ENABLE=${WCP_RGI_ENABLE:-$FEAT/rgi.on}
 PFCTL=${WCP_PFCTL:-/mnt/app/armle/sbin/pfctl}
 AWKBIN=${WCP_AWK:-/mnt/app/armle/usr/bin/awk}
 PF_AWK=${WCP_PF_AWK:-$BIN/mibr-wireless-pf.awk}
@@ -90,6 +103,7 @@ RCLOCK=$T/mibr-wireless.reconcile.lock
 STATUSF=${WCP_STATUS_FILE:-$T/mibr-wireless.status}
 LOGF=$T/mibr-wireless.log
 DIOPID=${WCP_DIO_PID:-$T/mibr-wireless-dio.pid}
+RGIPID=${WCP_RGI_PID:-$T/mibr-wireless-rgi.pid}
 DIOWAIT=${WCP_DIO_STOP_WAIT:-40}
 
 # ---- backend identity: the only place that says what this implementation can do ----
@@ -111,6 +125,7 @@ opt_def(){
         padmode) OPT_FILE=wireless-padmode.conf; OPT_MAGIC=MIBR_WIRELESS_PADMODE/1; OPT_ALLOWED="cursor dpad"; OPT_DEFAULT=cursor ;;
         speed) OPT_FILE=wireless-speed.conf; OPT_MAGIC=MIBR_WIRELESS_SPEED/1; OPT_ALLOWED="veryslow slow normal fast"; OPT_DEFAULT=normal ;;
         internet) OPT_FILE=wireless-internet.conf; OPT_MAGIC=MIBR_WIRELESS_INTERNET/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
+        rearm) OPT_FILE=wireless-rearm.conf; OPT_MAGIC=MIBR_WIRELESS_REARM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         debug) OPT_FILE=wireless-debug.conf; OPT_MAGIC=MIBR_WIRELESS_DEBUG/1; OPT_ALLOWED="off normal intense"; OPT_DEFAULT=off ;;
         *) return 1 ;;
     esac
@@ -274,6 +289,12 @@ verify_payload(){
         case "$_rel" in bin/mibr-wireless*.ksh|bin/mibr-wireless-pf.awk) continue ;; esac
         case "$_listed" in *" $_rel "*) ;; *) PAYLOAD_ERR=PAYLOAD_UNLISTED_FILE; return 1 ;; esac
     done
+    # the same for the optional SI payload (si/, si/norearm/): everything there is listed and verified
+    for _of in "$ROOT"/si/* "$ROOT"/si/norearm/*; do
+        [ -f "$_of" ] || continue
+        _rel=${_of#"$ROOT"/}
+        case "$_listed" in *" $_rel "*) ;; *) PAYLOAD_ERR=PAYLOAD_UNLISTED_FILE; return 1 ;; esac
+    done
     [ -x "$DIOCTL" ] && [ -x "$DAEMON" ] && [ -x "$AUTOCONF" ] && [ -x "$BTSTACK_PATCHED" ] || { PAYLOAD_ERR=PAYLOAD_NOT_EXECUTABLE; return 1; }
     [ "$(first_token "$BTDIR/btstack.patched.sha256")" = "$(sha_of "$BTSTACK_PATCHED")" ] || { PAYLOAD_ERR=PATCHED_HASH_MISMATCH; return 1; }
     return 0
@@ -284,6 +305,24 @@ stock_btstack_ok(){
     [ -n "$_sh" ] && [ "$(sha_of "$STOCK_BTSTACK")" = "$_sh" ]
 }
 payload_present(){ [ -e "$MANIFEST" ] || [ -e "$DAEMON" ] || [ -e "$HOOK" ] || [ -e "$BTSTACK_PATCHED" ]; }
+# stock_si_ok: the OEM smartphone_integrator on the unit is the build the patched copies were made from (needs si/si.stock.sha256).
+stock_si_ok(){
+    _sh=$(first_token "$SIDIR/si.stock.sha256")
+    [ -n "$_sh" ] && [ "$(sha_of "$STOCK_SI")" = "$_sh" ]
+}
+# ---- SI mode decision: the wrapper is the single source of truth ----
+# si_decide: SI_MODE=armed|stock, SI_WHY (the wrapper's word); returns 0 when armed. No wrapper = stock (standalone chain).
+si_decide(){
+    SI_MODE=stock; SI_WHY=no-wrapper
+    [ -r "$SIWRAP" ] || return 1
+    _sd=$(LD_PRELOAD= "$SHELLX" "$SIWRAP" --decide 2>/dev/null)
+    case "$_sd" in
+        "armed rearm"|"armed norearm") SI_MODE=armed; SI_WHY=${_sd#armed }; return 0 ;;
+        "stock "*) SI_WHY=${_sd#stock } ;;
+        *) SI_WHY=wrapper-error ;;
+    esac
+    return 1
+}
 
 # ---- policy file ----
 policy_get(){
@@ -316,6 +355,7 @@ render_policy(){
       echo "touchpad_mode=$(opt_get padmode)"
       echo "cursor_speed=$_si"
       echo "wifi_internet=$(b01 "$(opt_get internet)")"
+      echo "si_usb_rearm=$(b01 "$(opt_get rearm)")"
       echo "debug_level=$_di"; } > "$POLICY.tmp.$$" 2>/dev/null && mv -f "$POLICY.tmp.$$" "$POLICY" 2>/dev/null \
         || { rm -f "$POLICY.tmp.$$" 2>/dev/null; return 1; }
     return 0
@@ -455,7 +495,13 @@ pf_restore(){
 # ---- the payload's DIO owner chain ----
 # dio_start: "wireless-dio-ctl start" (exit 0 started or already running, 1 failure, 2 usage, 78 missing addon file or ap.env).
 # Its output is discarded here (the chain keeps its own log in RAM); nothing it prints can reach a log of this module.
-dio_start(){ ( export LD_PRELOAD=; "$DIOCTL" start --addon-dir "$ROOT" </dev/null >/dev/null 2>&1 ); }
+dio_start(){
+    if [ "$SI_MODE" = armed ]; then
+        ( export LD_PRELOAD=; "$DIOCTL" start --si --addon-dir "$ROOT" </dev/null >/dev/null 2>&1 )
+    else
+        ( export LD_PRELOAD=; "$DIOCTL" start --addon-dir "$ROOT" </dev/null >/dev/null 2>&1 )
+    fi
+}
 # dio_stop: ask the chain to stop (SIGTERM only; the control program waits up to 40 s). A payload that does not verify is
 # not executed: then only the pid of this module's own pid file receives SIGTERM, and is waited for the same time.
 dio_stop(){
@@ -473,6 +519,27 @@ dio_stop(){
     return 0
 }
 dio_running(){ alive "$DIOPID"; }
+
+# ---- route guidance: mibr-rgi in sink mode ----
+# Wired sessions run mibr-rgi as a child of mm-ipod. A wireless-only session has no mm-ipod, so the runtime starts its own
+# helper in sink mode ("mibr-rgi --sink": wireless input only, one snapshot owner, see the helper source) when the route
+# guidance kit is enabled (config/features/rgi.on) and the helper is installed, and stops only that helper.
+rgi_running(){ alive "$RGIPID" mibr-rgi; }
+rgi_sink_start(){
+    [ -f "$RGI_ENABLE" ] && [ -x "$RGI" ] || { note "rgi sink: not started (kit disabled or helper missing)"; return 0; }
+    if rgi_running; then note "rgi sink: already running"; return 0; fi
+    rm -f "$RGIPID" 2>/dev/null
+    ( trap '' HUP; LD_PRELOAD= exec "$RGI" --sink </dev/null >/dev/null 2>&1 ) &
+    echo $! > "$RGIPID" 2>/dev/null
+    note "rgi sink: started pid=$(pid_of "$RGIPID")"
+    return 0
+}
+rgi_sink_stop(){
+    [ -e "$RGIPID" ] || return 0
+    stop_pid "$RGIPID" mibr-rgi
+    note "rgi sink: stopped"
+    return 0
+}
 
 # ---- hotspot parameters and daemon identity: the payload helper wireless-autoconf ----
 # ap_autoconf: the ONE place that invokes the helper. It reads the OEM ConnectionManager / persistence state, verifies it,
@@ -535,6 +602,8 @@ start_runtime(){
         write_status error "" "$AP_ERR"
         rm -f "$LOCK"; return 0
     fi
+    if si_decide; then note "si mode: armed ($SI_WHY): the unit's SI launches the wireless child, no standalone dio_manager"
+    else note "si mode: stock ($SI_WHY): standalone owner chain"; fi
     if pf_apply; then note "pf: $PF_RESULT"; else note "pf: $PF_RESULT (stock firewall kept; the phone may not reach the receiver)"; fi
     if dio_start; then _dr=0; else _dr=$?; fi
     case $_dr in
@@ -542,6 +611,7 @@ start_runtime(){
         78) note "dio chain: addon file or ap.env missing"; write_status error "" DIO_ADDON_MISSING; rm -f "$LOCK"; return 1 ;;
         *) note "dio chain did not start (exit $_dr)"; write_status error "" DIO_START_FAILED; rm -f "$LOCK"; return 1 ;;
     esac
+    rgi_sink_start
     if stock_btstack_ok; then note "btstack: stock hash matches, patched copy usable"; else note "btstack: stock hash differs, wrapper keeps stock"; fi
     # refresh the pid in the status file unless the daemon has already moved the state on
     if [ ! -r "$STATUSF" ] || grep -q '^state=starting$' "$STATUSF" 2>/dev/null; then write_status starting bluetooth; fi
@@ -550,6 +620,7 @@ start_runtime(){
     return 0
 }
 stop_runtime(){
+    rgi_sink_stop
     dio_stop
     pf_restore
     rm -f "$LOCK" 2>/dev/null
@@ -630,7 +701,7 @@ do_status(){
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on"; else echo "wireless=off"; fi
     echo "backend=$BACKEND capabilities=$BACKEND_CAPS"
-    for _o in usb auto keys padmode speed internet debug; do echo "option.$_o=$(opt_get $_o)"; done
+    for _o in usb auto keys padmode speed internet rearm debug; do echo "option.$_o=$(opt_get $_o)"; done
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
     else
@@ -645,6 +716,8 @@ do_status(){
         echo "policy=absent"
     fi
     if dio_running; then echo "dio=running pid=$(pid_of "$DIOPID")"; else echo "dio=stopped"; fi
+    if si_decide; then echo "si=armed variant=$SI_WHY"; else echo "si=stock reason=$SI_WHY"; fi
+    if rgi_running; then echo "rgi-sink=running pid=$(pid_of "$RGIPID")"; else echo "rgi-sink=stopped"; fi
     case "$(pf_count_marked)" in 4) echo "pf=allowances" ;; 0) echo "pf=stock" ;; *) echo "pf=partial" ;; esac
     if [ -x "$BTSTACK_PATCHED" ]; then echo "btstack-patched=present"; else echo "btstack-patched=missing"; fi
     if payload_present; then echo "payload=present"; else echo "payload=absent"; fi
@@ -728,6 +801,11 @@ do_selftest(){
     if payload_present; then
         if verify_payload; then ok "payload manifest and hashes"; else bad "payload: $PAYLOAD_ERR"; fi
         if stock_btstack_ok; then ok "stock btstack matches btstack.stock.sha256"; else bad "stock btstack does not match btstack.stock.sha256"; fi
+        if [ -e "$SIDIR/si.stock.sha256" ]; then
+            if stock_si_ok; then ok "stock smartphone_integrator matches si.stock.sha256"; else bad "stock smartphone_integrator does not match si.stock.sha256"; fi
+        else
+            echo "info no SI payload (standalone owner chain)"
+        fi
     else
         echo "info payload not installed (stock behaviour)"
     fi

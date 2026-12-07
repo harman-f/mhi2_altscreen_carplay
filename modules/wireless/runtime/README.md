@@ -27,9 +27,12 @@ until it exists. The broker passes only `collect-logs`, `disconnect` and `forget
 | `/tmp/mibr-wireless-pf/` | work directory of the transform (RAM, 0700) |
 | `/tmp/mibr-wireless.status` | status for the menu (below) |
 | `/tmp/mibr-wireless-dio.pid`, `/tmp/mibr-wireless-dio.log` | pid file and log of the payload's owner chain (`wireless-dio-ctl`), RAM |
+| `/tmp/mibr-wireless-si.mode`, `/tmp/mibr-wireless-si.log` | decision and log of the SI launcher wrapper (`armed rearm\|armed norearm\|stock <reason>`), RAM |
+| `/tmp/mibr-wireless-rgi.pid` | pid of the `mibr-rgi --sink` helper this module started (only that one is ever stopped), RAM |
 
 Options and defaults: `usb on`, `auto on`, `keys on`, `padmode cursor|dpad` (cursor), `speed veryslow|slow|normal|fast`
-(normal), `internet off`, `debug off|normal|intense` (off). They mirror the CarPlay settings model; the script renders them
+(normal), `internet off`, `rearm on|off` (on; policy key `si_usb_rearm`, selects the patched SI with or without the USB re-arm
+behaviour), `debug off|normal|intense` (off). They mirror the CarPlay settings model; the script renders them
 into `policy.conf` when the module is switched on or started, `last_used` is carried over unchanged.
 
 ## Status file
@@ -47,12 +50,15 @@ Capabilities implemented now: `policy`, `forget`, `logs`. Reserved for the runti
 `boot` (from `boot.ksh`) makes the applied state follow the menu switch and starts the worker when the policy is on; `enable`
 starts it at once (no restart). The detached worker (`start_runtime`): payload verification, `/mnt/persist/mibr/wireless`
 (0700, remount handling), `wireless-autoconf` writes `ap.env` (retry on exit 75, `AP_*` statuses otherwise), then
-`wireless-dio-ctl start --addon-dir <addon>` (exit 78 `DIO_ADDON_MISSING`, other failures `DIO_START_FAILED`). The chain in
-the payload runs a separate wireless `dio_manager` with only the hook preloaded, handles `mdnsd` and starts the daemon; it
-yields to any foreign SI/USB `dio_manager` (USB CarPlay has priority). The shell runtime does not touch
-`smartphone_integrator.json` or the wired CarPlay hook. `disable`/`off` and `stop` run `wireless-dio-ctl stop` (SIGTERM, up
+`wireless-dio-ctl start [--si] --addon-dir <addon>` (`--si` when `mibr-wireless-si.ksh --decide` says armed; exit 78 `DIO_ADDON_MISSING`, other failures `DIO_START_FAILED`). The chain in
+the payload runs, in SI mode, only the mDNS runtime and the daemon (the unit's smartphone_integrator, started through
+`mibr-wireless-si.ksh`, launches the wireless child), and in the standalone fallback a separate wireless `dio_manager` with
+only the hook preloaded plus `mdnsd` handling and the daemon; it yields to any foreign SI/USB `dio_manager` (USB CarPlay has
+priority). The shell runtime does not touch `smartphone_integrator.json` or the wired CarPlay hook. Then it starts
+`mibr-rgi --sink` when the route guidance kit is enabled. `disable`/`off` and `stop` run `wireless-dio-ctl stop` (SIGTERM, up
 to 40 s) and never need the payload. The btstack row (`mibr-wireless-btstack.ksh`) runs the patched copy only when marker,
-stock hash and patched hash agree.
+stock hash and patched hash agree; the SI row (`mibr-wireless-si.ksh`, `framework.json`) runs the patched SI only when marker,
+stock SI hash and the hashes of launcher, adapter, patched SI and hook agree.
 
 Payload `bin/`: `wireless-dio-ctl`, `wireless_runtime`, `wireless_dio_supervisor`, `dio_owner_exec`, `mdns_probe`,
 `wireless-dio-start.sh`, `wireless-autoconf`, `wireless-daemon`; `lib/libcarplay_hook.so`; `btstack/*`; `MANIFEST.sha256`

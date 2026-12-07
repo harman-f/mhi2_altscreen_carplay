@@ -41,3 +41,9 @@ daemon mirrors 0x5201/0x5202/0x5204 of its Wi-Fi iAP2 session there and sends 0x
 same `/dev/shmem/mibr-rgi.want` file as the wired path. 0x5200/0x5203 frames are session markers that clear the
 state. The frames feed the same parser and snapshot (`/dev/shmem/mibr-rgi.guidance`), so the HMI side is
 unchanged. Without that file the helper behaves exactly as before. Host tests: `tests/run_host_tests.sh`.
+
+`mibr-rgi --sink` is the way the wireless CarPlay runtime runs the helper in a wireless-only session (no mm-ipod parent): wireless
+input only, no wired iAP2 start, ended by SIGTERM or by removing `features/rgi.on`. Exactly one helper writes the snapshot, the
+pid in `/dev/shmem/mibr-rgi.owner`: a wired helper always takes the file over at its start and removes it at its end; a sink
+helper stays idle while another live process owns it and claims it again, from the current end of the sink, when that process
+is gone.

@@ -16,9 +16,15 @@ from test_mibr_install import PROFILE, REPO, Base, sh  # noqa: E402
 
 CONN_STOCK = (b'{\n  "services": [\n    {\n      "name": "btstack",\n      "exec": "/eso/bin/apps/btstack",\n'
               b'      "args": []\n    },\n    {\n      "name": "other",\n      "exec": "/eso/bin/apps/other"\n    }\n  ]\n}\n')
+FW_STOCK = (b'{\n  "apps": [\n    {\n      "name":"other","exec":"./bin/apps/other","node":"mmx",\n      "id":1\n    },\n'
+            b'    {\n      "name":"smartphone_integrator","exec":"./bin/apps/smartphone_integrator","node":"mmx","id":353,\n'
+            b'      "servicemgr":{"singleapp":true}\n    }\n  ]\n}\n')
 CJ_REL = "etc/eso/production/connectivity.json"
+FW_REL = "etc/eso/production/framework.json"
 AWK_REL = "integration/connectivity-btstack.awk"
+FW_AWK_REL = "integration/framework-si.awk"
 WRAPPER = "/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless-btstack.ksh"
+SI_WRAPPER = "/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless-si.ksh"
 ROOT = "/mnt/app/root/mibr"
 SHELLS = [s for s in ("sh", "ksh", "mksh") if shutil.which(s)]
 
@@ -35,6 +41,7 @@ class WirelessBase(Base):
     def build_unit(self):
         super().build_unit()
         self.wr(self.system / CJ_REL, CONN_STOCK)
+        self.wr(self.system / FW_REL, FW_STOCK)
 
     def build_package(self, extra=None):
         awk_path = REPO / "modules/profiles" / PROFILE / AWK_REL
@@ -42,9 +49,15 @@ class WirelessBase(Base):
         rc, patched = run_awk(awk_path, CONN_STOCK)
         assert rc == 0, rc
         self.cj_patched = patched
+        fw_awk_path = REPO / "modules/profiles" / PROFILE / FW_AWK_REL
+        fw_awk = fw_awk_path.read_bytes()
+        rc, fw_patched = run_awk(fw_awk_path, FW_STOCK)
+        assert rc == 0, rc
+        self.fw_patched = fw_patched
         root = "profiles/%s/" % PROFILE
         own = {
             "mibr-wireless-btstack.ksh": b"#!/bin/ksh\nexit 0\n",
+            "mibr-wireless-si.ksh": b"#!/bin/ksh\nexit 0\n",
             "mibr-wireless.ksh": b"#!/bin/ksh\nexit 0\n",
         }
         rows_c = []
@@ -63,11 +76,14 @@ class WirelessBase(Base):
                 rows.append("%s 0755 %s/addons/wireless/bin/%s %s" % (sh(d), ROOT, n, src))
             files[root + "payload.manifest"] = ("# sha256 mode target source\n" + "\n".join(rows) + "\n").encode()
             files[root + AWK_REL] = awk
+            files[root + FW_AWK_REL] = fw_awk
             startup = ("/mnt/system/etc/boot/startup.sh %s %s %sintegration/si.awk %s 755\n"
                        % (sh(base.STARTUP_STOCK), sh(base.STARTUP_STOCK + b"# patched-by-test\n"), root, sh(base.AWK)))
             cj = ("/mnt/system/%s %s %s %s%s %s 644\n"
                   % (CJ_REL, sh(CONN_STOCK), sh(patched), root, AWK_REL, sh(awk)))
-            files[root + "integration/variants.list"] = (startup + cj).encode()
+            fw = ("/mnt/system/%s %s %s %s%s %s 644\n"
+                  % (FW_REL, sh(FW_STOCK), sh(fw_patched), root, FW_AWK_REL, sh(fw_awk)))
+            files[root + "integration/variants.list"] = (startup + cj + fw).encode()
         else:
             files[root + "payload.manifest"] = b"# sha256 mode target source\n"
         files.update(extra or {})
@@ -75,6 +91,9 @@ class WirelessBase(Base):
 
     def cj(self):
         return (self.system / CJ_REL).read_bytes()
+
+    def fw(self):
+        return (self.system / FW_REL).read_bytes()
 
 
 class TestWirelessModule(WirelessBase):
@@ -84,6 +103,7 @@ class TestWirelessModule(WirelessBase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("CHECK_OK", r.stdout)
         self.assertIn("connectivity.json", r.stdout)
+        self.assertIn("framework.json", r.stdout)
         self.assertEqual(before, self.unit_tree())
 
     def test_apply_installs_module(self):
@@ -92,9 +112,14 @@ class TestWirelessModule(WirelessBase):
         self.assertEqual(self.cj(), self.cj_patched)
         self.assertIn(WRAPPER.encode(), self.cj())
         self.assertNotIn(b'"/eso/bin/apps/btstack"', self.cj())
+        self.assertEqual(self.fw(), self.fw_patched)
+        self.assertIn(SI_WRAPPER.encode(), self.fw())
+        self.assertNotIn(b'"./bin/apps/smartphone_integrator"', self.fw())
+        self.assertIn(b'"./bin/apps/other"', self.fw())
         add = self.new / "addons/wireless"
         self.assertTrue(os.access(add / "bin/mibr-wireless-btstack.ksh", os.X_OK))
         self.assertTrue(os.access(add / "bin/mibr-wireless.ksh", os.X_OK))
+        self.assertTrue(os.access(add / "bin/mibr-wireless-si.ksh", os.X_OK))
         # the lsd.sh block now carries the gate; there is no second wireless block
         lsd = self.lsd().decode()
         self.assertEqual(lsd.count("# MIBR-RUNTIME BEGIN"), 1)
@@ -106,6 +131,7 @@ class TestWirelessModule(WirelessBase):
         # backups of every replaced stock file are on the SD, none on flash
         bk = next(self.bkroot.glob("p*/oem"))
         self.assertEqual((bk / "pre/mnt/system" / CJ_REL).read_bytes(), CONN_STOCK)
+        self.assertEqual((bk / "pre/mnt/system" / FW_REL).read_bytes(), FW_STOCK)
         self.assertEqual((bk / "pre/mnt/app/eso/hmi/lsd/lsd.sh").read_bytes(), base.LSD_STOCK)
         self.assertFalse((self.new / "backup").exists())
         r2 = self.apply()
@@ -120,6 +146,7 @@ class TestWirelessModule(WirelessBase):
         r = self.run_inst("--uninstall")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.cj(), CONN_STOCK)
+        self.assertEqual(self.fw(), FW_STOCK)
         self.assertEqual(self.lsd(), base.LSD_STOCK)
         self.assertEqual(self.startup(), base.STARTUP_STOCK)
         self.assertFalse((self.new / "addons").exists())
@@ -135,6 +162,7 @@ class TestWirelessModule(WirelessBase):
         r = self.run_inst("--rollback", iid)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.cj(), CONN_STOCK)
+        self.assertEqual(self.fw(), FW_STOCK)
         self.assertEqual(self.lsd(), base.LSD_STOCK)
         self.assertEqual(self.startup(), base.STARTUP_STOCK)
         self.assertEqual(self.apply().returncode, 0, "reapply after rollback")
@@ -169,6 +197,35 @@ class TestWirelessModule(WirelessBase):
         r = self.apply()
         self.assertEqual(r.returncode, 10, r.stdout)
         self.assertEqual(before, self.unit_tree())
+
+    def test_framework_json_unknown_state_blocks_and_changes_nothing(self):
+        self.wr(self.system / FW_REL, FW_STOCK + b'"exec":"./bin/apps/smartphone_integrator"\n')
+        before = self.unit_tree()
+        r = self.apply()
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertEqual(before, self.unit_tree())
+
+    def test_foreign_change_of_framework_json_blocks_uninstall(self):
+        self.assertEqual(self.apply().returncode, 0)
+        self.wr(self.system / FW_REL, b"changed later\n")
+        before = self.unit_tree()
+        r = self.run_inst("--uninstall")
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertEqual(before, self.unit_tree())
+
+    def test_framework_transform_refuses_anything_but_exactly_one_exec_match(self):
+        awk = REPO / "modules/profiles" / PROFILE / FW_AWK_REL
+        self.assertEqual(run_awk(awk, FW_STOCK)[0], 0)
+        stock = b'"./bin/apps/smartphone_integrator"'
+        self.assertNotEqual(run_awk(awk, b'{"exec":"./bin/apps/other"}\n')[0], 0)
+        self.assertNotEqual(run_awk(awk, FW_STOCK + b'"exec":' + stock + b'\n')[0], 0)
+        self.assertNotEqual(run_awk(awk, b'{"name":' + stock + b'}\n')[0], 0)
+        self.assertNotEqual(run_awk(awk, b'{"exec":' + stock + b',"x":' + stock + b'}\n')[0], 0)
+        rc, out = run_awk(awk, FW_STOCK)
+        self.assertEqual(out.count(b"\n"), FW_STOCK.count(b"\n"))
+        # every other line is copied unchanged
+        a, b = FW_STOCK.splitlines(), out.splitlines()
+        self.assertEqual([x for x, y in zip(a, b) if x != y].__len__(), 1)
 
     def test_transform_refuses_anything_but_exactly_one_match(self):
         awk = REPO / "modules/profiles" / PROFILE / AWK_REL
@@ -211,9 +268,11 @@ class TestWirelessModule(WirelessBase):
             r = self.apply()
             self.assertEqual(r.returncode, 0, (point, r.stdout))
             self.assertEqual(self.cj(), refcj, point)
+            self.assertEqual(self.fw(), self.fw_patched, point)
             self.assertEqual(self.lsd().count(b"# MIBR-RUNTIME BEGIN"), 1, point)
             self.assertEqual(self.run_inst("--uninstall").returncode, 0, point)
             self.assertEqual(self.cj(), CONN_STOCK, point)
+            self.assertEqual(self.fw(), FW_STOCK, point)
 
 
 class TestModuleAbsent(WirelessBase):
@@ -223,6 +282,7 @@ class TestModuleAbsent(WirelessBase):
         r = self.apply()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.cj(), CONN_STOCK)
+        self.assertEqual(self.fw(), FW_STOCK)
         self.assertFalse((self.new / "addons").exists())
         self.assertIn("MIBRW_ON", self.lsd().decode())
         self.assertEqual(self.run_inst("--uninstall").returncode, 0)

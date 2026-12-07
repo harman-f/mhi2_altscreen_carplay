@@ -16,9 +16,15 @@
  *  - second input (wireless CarPlay): the wireless daemon mirrors 0x5201/0x5202/0x5204 of its Wi-Fi iAP2
  *    session as binary frames into SINK_FILE (format: mibr_rgi_sink.h) and sends 0x5200/0x5203 itself,
  *    driven by the same WANT_FILE. The frames feed the same parser and state. Without that file nothing
- *    changes for the wired path.
+ *    changes for the wired path;
+ *  - "--sink" (started by the wireless CarPlay runtime, not by mm-ipod): wireless input only, no wired iAP2 start, not bound
+ *    to a parent process; it ends on SIGTERM or when the enable file is gone. Exactly one helper writes the snapshot: the
+ *    pid in OWNER_FILE. A wired helper (mm-ipod child) always takes the file over at its start and removes it at its end;
+ *    a sink helper stays idle while another live process owns it and claims it again (from the current end of the sink)
+ *    when that process is gone.
  */
 #include <errno.h>
+#include <signal.h>
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -39,6 +45,7 @@
 #define WANT_FILE   "/dev/shmem/mibr-rgi.want"
 #define GUIDANCE    "/dev/shmem/mibr-rgi.guidance"
 #define SINK_FILE   "/dev/shmem/mibr-rgi.wireless"
+#define OWNER_FILE  "/dev/shmem/mibr-rgi.owner"
 #define IAP2_LOG    "/dev/shmem/iap2.log"
 #define IAP2_DEVICE "/dev/ipod0"
 #define OUT_LOG     "/tmp/mibr-rgi.log"
@@ -215,7 +222,60 @@ static void write_guidance(const struct helper *h, int receiving, unsigned long 
     close(fd);
 }
 
-int main(void)
+static volatile sig_atomic_t g_term;
+
+static void on_term(int sig)
+{
+    (void)sig;
+    g_term = 1;
+}
+
+static long owner_pid(void)
+{
+    char buf[32];
+    ssize_t n;
+    int fd = open(OWNER_FILE, O_RDONLY);
+
+    if (fd < 0) {
+        return 0;
+    }
+    n = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    if (n <= 0) {
+        return 0;
+    }
+    buf[n] = 0;
+    return atol(buf);
+}
+
+static int pid_live(long pid)
+{
+    return pid > 1 && (kill((pid_t)pid, 0) == 0 || errno == EPERM);
+}
+
+static void owner_claim(void)
+{
+    char buf[32];
+    int fd = open(OWNER_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+
+    if (fd >= 0) {
+        int n = snprintf(buf, sizeof(buf), "%ld\n", (long)getpid());
+
+        if (write(fd, buf, (size_t)n) < 0) {
+            out("owner file write failed");
+        }
+        close(fd);
+    }
+}
+
+static void owner_release(void)
+{
+    if (owner_pid() == (long)getpid()) {
+        unlink(OWNER_FILE);
+    }
+}
+
+int main(int argc, char **argv)
 {
     static struct helper h;
     static char chunk[4096];
@@ -228,9 +288,21 @@ int main(void)
     off_t sink_offset = 0;
     time_t ident_time = 0;
     struct stat st;
+    int sink_only = argc > 1 && strcmp(argv[1], "--sink") == 0;
+    int active = !sink_only; /* sink helper: owns the snapshot */
 
     if (access(ENABLE_FILE, F_OK) != 0) {
         return 0;
+    }
+    if (sink_only) {
+        struct sigaction sa;
+
+        memset(&sa, 0, sizeof(sa));
+        sa.sa_handler = on_term;
+        sigaction(SIGTERM, &sa, NULL);
+        sigaction(SIGINT, &sa, NULL);
+    } else {
+        owner_claim();
     }
     mibr_rgi_scan_reset(&h.scan);
     mibr_rgi_guidance_reset(&h.g);
@@ -242,10 +314,33 @@ int main(void)
     if (stat(SINK_FILE, &st) == 0) {
         sink_offset = st.st_size;
     }
-    out("helper started (parent %d)", (int)parent);
-    while (getppid() == parent && access(ENABLE_FILE, F_OK) == 0) {
+    out("helper started (%s, parent %d)", sink_only ? "wireless sink" : "wired", (int)parent);
+    while ((sink_only ? !g_term : getppid() == parent) && access(ENABLE_FILE, F_OK) == 0) {
         unsigned long now = now_ms();
-        int want = wanted();
+        int want;
+
+        if (sink_only) {
+            long o = owner_pid();
+
+            if (o > 0 && o != (long)getpid() && pid_live(o)) {
+                if (active) {
+                    out("wired helper %ld owns the snapshot; sink helper idle", o);
+                    active = 0;
+                }
+                usleep(200000);
+                continue;
+            }
+            if (!active || o != (long)getpid()) {
+                owner_claim();
+                active = 1;
+                sink_offset = stat(SINK_FILE, &st) == 0 ? st.st_size : 0;
+                mibr_rgi_sink_reset(&sink);
+                h.wl_received = 0;
+                mibr_rgi_guidance_reset(&h.g);
+                out("sink helper owns the snapshot");
+            }
+        }
+        want = wanted();
 
         /* Every Identification rewrites READY_FILE: a new connection needs a new start. */
         if (stat(READY_FILE, &st) == 0 && st.st_mtime != ident_time) {
@@ -272,7 +367,7 @@ int main(void)
             h.wl_received = 0;
             mibr_rgi_guidance_reset(&h.g);
         }
-        fd = open(IAP2_LOG, O_RDONLY);
+        fd = sink_only ? -1 : open(IAP2_LOG, O_RDONLY);
         if (fd >= 0) {
             off_t end = lseek(fd, 0, SEEK_END);
             ssize_t n;
@@ -315,7 +410,7 @@ int main(void)
             }
             close(fd);
         }
-        if (h.wanted && !received && !h.wl_received && access(READY_FILE, F_OK) == 0 &&
+        if (!sink_only && h.wanted && !received && !h.wl_received && access(READY_FILE, F_OK) == 0 &&
             (!last_send || now - last_send >= (attempts < 10 ? 2000ul : 30000ul))) {
             int rc = send_control(1);
 
@@ -339,8 +434,11 @@ int main(void)
         (void)send_control(0);
     }
     mibr_rgi_guidance_reset(&h.g);
-    write_guidance(&h, 0, now_ms() / 1000ul);
-    write_state(&h);
+    if (active) {
+        write_guidance(&h, 0, now_ms() / 1000ul);
+        write_state(&h);
+    }
+    owner_release();
     out("helper stopped");
     return 0;
 }

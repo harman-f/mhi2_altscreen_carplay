@@ -43,11 +43,11 @@ See `modules/wireless/runtime/README.md` for the file contract.
 ## Payload layout
 
 The private build delivers these files below `$MIBR_ROOT/addons/wireless/` (`MIBR_ROOT=/mnt/app/root/mibr`); the shell
-runtime (`bin/mibr-wireless.ksh`, `bin/mibr-wireless-btstack.ksh`) comes from this repository:
+runtime (`bin/mibr-wireless.ksh`, `bin/mibr-wireless-btstack.ksh`, `bin/mibr-wireless-si.ksh`) comes from this repository:
 
 | path | content |
 | --- | --- |
-| `bin/wireless-dio-ctl` | start / stop / status of the wireless owner chain (`start\|stop\|status\|run [--addon-dir DIR]`); exit 0 ok or already running, 1 failure, 2 usage, 3 status: not running, 78 addon file or `ap.env` missing; pid file `/tmp/mibr-wireless-dio.pid`, log `/tmp/mibr-wireless-dio.log` |
+| `bin/wireless-dio-ctl` | start / stop / status of the wireless owner chain (`start\|stop\|status\|run [--si] [--addon-dir DIR]`; `--si` = SI mode, only the mDNS runtime and the daemon, see "SI mode"); exit 0 ok or already running, 1 failure, 2 usage, 3 status: not running, 78 addon file or `ap.env` missing; pid file `/tmp/mibr-wireless-dio.pid`, log `/tmp/mibr-wireless-dio.log` |
 | `bin/wireless_runtime`, `bin/wireless_dio_supervisor`, `bin/dio_owner_exec`, `bin/mdns_probe`, `bin/wireless-dio-start.sh` | parts of the owner chain (supervisor, `dio_manager` launcher, mDNS handling); started only by `wireless-dio-ctl` |
 | `bin/wireless-daemon` | iAP2 / WLAN session daemon (ARMv7 QNX), started by the chain |
 | `bin/wireless-autoconf` | helper that derives the hotspot parameters and the daemon environment (`ap.env`) from the OEM state; read-only, no radio commands |
@@ -55,22 +55,47 @@ runtime (`bin/mibr-wireless.ksh`, `bin/mibr-wireless-btstack.ksh`) comes from th
 | `lib/libaac*.so` | optional AAC plugin loaded by the hook; verified only when present, and then it must be listed |
 | `btstack/btstack.patched` | patched copy of the OEM btstack; the stock program is never modified |
 | `btstack/btstack.stock.sha256`, `btstack/btstack.patched.sha256` | hash of the stock build the copy was made from, and of the copy |
+| `si/smartphone_integrator`, `si/norearm/smartphone_integrator` | patched copies of the OEM smartphone_integrator (SI): the default keeps the stock USB re-arm behaviour, the `norearm` copy is the selectable fallback |
+| `si/libsi_adapter.so`, `si/si_startup`, `si/si_startup_norearm` | the adapter preloaded into the patched SI, and the two exec-only launchers (fixed paths below `addons/wireless`, no environment override) |
+| `si/si.stock.sha256` | hash of the stock SI build the patched copies were made from |
 | `MANIFEST.sha256` | `<sha256>  <relative path>` for every payload file |
 
 Before anything is started the runtime verifies the manifest: every listed file must exist and match, the required files
 (`wireless-dio-ctl`, daemon, autoconf helper, hook, patched btstack and its two hash files) must be listed, an unlisted
-file below `bin/` or `lib/` is refused, the programs must be executable. **Any doubt leaves the unit stock** (fail closed)
+file below `bin/` or `lib/` is refused, the programs must be executable; the same holds for `si/` and `si/norearm/`. **Any doubt leaves the unit stock** (fail closed)
 and the reason is written to `last_error` in `/tmp/mibr-wireless.status` (`PAYLOAD_MISSING`, `PAYLOAD_HASH_MISMATCH`,
 `PAYLOAD_INCOMPLETE`, ...). `mibr-wireless.ksh selftest` performs the same verification, plus a check that the unit's btstack
-is the stock build the patched copy belongs to, without side effects.
+is the stock build the patched copy belongs to (and, when `si/` exists, that the unit's smartphone_integrator is the stock build
+the patched SI belongs to), without side effects.
 
 ## Architecture
 
-The module does not touch the wired CarPlay path. `smartphone_integrator.json`, `patch_carplay.sh` and the installer know
-nothing about wireless; wired CarPlay keeps the MIBR hook unchanged and there is no global stand-down. The payload brings its
-own owner chain: a **separate wireless `dio_manager`** with only the wireless hook preloaded, `mdnsd` handling (marker
-`/tmp/carplay_mdns_managed`) and the daemon, all started and supervised by `wireless-dio-ctl`. The chain yields whenever a
-foreign SI/USB `dio_manager` exists.
+`smartphone_integrator.json` and the wired CarPlay hook are not changed by the module; wired CarPlay keeps the MIBR hook.
+There are two ways to run the wireless session; the runtime picks one with the decision of the SI launcher wrapper:
+
+- **SI mode (default).** The unit's own smartphone_integrator (SI) launches the wireless carplay child. The module ships a
+  patched SI copy plus an adapter library below `addons/wireless/si/` (the OEM file under `/mnt/app/eso/bin/apps` is never
+  modified) and switches the SI launch entry of `/mnt/system/etc/eso/production/framework.json` to
+  `bin/mibr-wireless-si.ksh` (installer variant row, stock hash checked, byte-identical rollback). The wrapper execs the stock
+  SI with the original arguments unless the marker is on, the stock SI hash equals `si/si.stock.sha256` and the launcher,
+  adapter, patched SI and hook all match their `MANIFEST.sha256` entries; then it execs `si/si_startup`, which preloads
+  `libsi_adapter.so` into the patched SI (same pid, same arguments). The adapter marks WLAN children as wireless: only those
+  get the wireless hook as `LD_PRELOAD` and the pairing directory; wired USB children keep the environment of
+  `smartphone_integrator.json`. The runtime then starts only `wireless_runtime` (mDNS) with the daemon
+  (`wireless-dio-ctl start --si`): **no standalone `dio_manager`, owner or supervisor**.
+- **Standalone fallback.** Whenever the wrapper says "stock" (module off, hash differences, files missing) the payload's own
+  owner chain runs: a separate wireless `dio_manager` with only the wireless hook preloaded, `mdnsd` handling and the daemon,
+  started and supervised by `wireless-dio-ctl`; it yields whenever a foreign SI/USB `dio_manager` exists.
+
+`mibr-wireless.ksh status` shows the decision (`si=armed variant=rearm|norearm` or `si=stock reason=<why>`). The runtime and
+the wrapper use the same code (`mibr-wireless-si.ksh --decide`), so they cannot disagree.
+
+**USB re-arm variant.** The default patched SI keeps the stock USB re-arm behaviour, so USB CarPlay keeps working next to
+wireless. The option `rearm off` (policy key `si_usb_rearm=0`, effective with the next SI start) selects the `norearm` copy.
+
+**Route guidance.** With the route guidance kit enabled (`config/features/rgi.on`) and `bin/mibr-rgi` installed, the runtime
+starts `mibr-rgi --sink` for wireless-only sessions (there is no mm-ipod then) and stops only that helper. The helper reads the
+wireless frames from `/dev/shmem/mibr-rgi.wireless`; a wired helper (child of mm-ipod) takes over the snapshot while it lives.
 
 ## Enabling, disabling, start order
 
@@ -87,8 +112,9 @@ the worker whenever the policy is on. The worker proceeds in this order:
    with growing pauses. `AP_NOT_READY`, `AP_DISABLED` (hotspot off in the persistence), `AP_CONFIG_INVALID`, `AP_WRITE_FAILED`
    and `AP_CONFIG_MISSING` leave the unit stock; the next boot or enable tries again. The file is 0600 in a 0700 directory and
    its content is never logged;
-4. `bin/wireless-dio-ctl start --addon-dir <addon>`. Exit 78 is reported as `DIO_ADDON_MISSING`, any other failure as
-   `DIO_START_FAILED`.
+4. `bin/wireless-dio-ctl start [--si] --addon-dir <addon>` (`--si` when the SI wrapper decides "armed"). Exit 78 is reported
+   as `DIO_ADDON_MISSING`, any other failure as `DIO_START_FAILED`;
+5. the route guidance sink helper (see above), when the kit is enabled.
 
 The shell runtime itself starts neither `mdnsd` nor the daemon any more; the chain does.
 
