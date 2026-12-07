@@ -3566,6 +3566,11 @@ bind();ui();
    "id": "dynamics",
    "de": "Fahrdynamik",
    "en": "Driving dynamics"
+  },
+  {
+   "id": "auxheater",
+   "de": "Standheizung",
+   "en": "Auxiliary heater"
   }
  ],
  "signals": [
@@ -4005,6 +4010,98 @@ bind();ui();
    "ha_component": "sensor",
    "default_enabled": false,
    "default_interval_s": 5,
+   "status": "candidate"
+  },
+  {
+   "key": "aux_heater_on",
+   "de": "Standheizung läuft",
+   "en": "Auxiliary heater running",
+   "category": "auxheater",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "heat",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "aux_heater_state",
+   "de": "Standheizung Zustand",
+   "en": "Auxiliary heater state",
+   "category": "auxheater",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "aux_heater_remaining_min",
+   "de": "Standheizung Restlaufzeit",
+   "en": "Auxiliary heater remaining time",
+   "category": "auxheater",
+   "unit": "min",
+   "ha_component": "sensor",
+   "device_class": "duration",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "aux_heater_run_time_min",
+   "de": "Standheizung Laufzeit",
+   "en": "Auxiliary heater run time",
+   "category": "auxheater",
+   "unit": "min",
+   "ha_component": "sensor",
+   "device_class": "duration",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "aux_heater_active_timer",
+   "de": "Standheizung aktiver Timer",
+   "en": "Auxiliary heater active timer",
+   "category": "auxheater",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "aux_heater_next_departure",
+   "de": "Standheizung nächste Abfahrt",
+   "en": "Auxiliary heater next departure",
+   "category": "auxheater",
+   "unit": null,
+   "ha_component": "sensor",
+   "device_class": "timestamp",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "aux_heater_mode",
+   "de": "Standheizung Modus (Heizen/Lüften)",
+   "en": "Auxiliary heater mode (heat/vent)",
+   "category": "auxheater",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
+   "status": "candidate"
+  },
+  {
+   "key": "aux_heater_error",
+   "de": "Standheizung Fehlergrund",
+   "en": "Auxiliary heater error reason",
+   "category": "auxheater",
+   "unit": null,
+   "ha_component": "sensor",
+   "default_enabled": false,
+   "default_interval_s": 60,
    "status": "candidate"
   }
  ]

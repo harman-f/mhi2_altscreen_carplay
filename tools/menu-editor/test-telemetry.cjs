@@ -56,7 +56,7 @@ async function main(){
 
   // --- catalog ---
   assert.equal(catalogFile.schema,"mibr-telemetry-catalog/1");
-  assert.equal(catalogFile.signals.length,38);
+  assert.equal(catalogFile.signals.length,46);
   const keys=catalogFile.signals.map(s=>s.key);
   assert.equal(new Set(keys).size,keys.length,"Catalog keys are unique");
   const cats=new Set(catalogFile.categories.map(c=>c.id));
@@ -76,7 +76,7 @@ async function main(){
   click('#tabs [data-t=telemetry]');
   assert.ok($("#telemetry-layer"),"Telemetry tab renders");
   assert.equal($('#tabs [data-t=telemetry]').textContent,"Telemetrie");
-  assert.equal($$("#telemetry-layer tbody tr").length,38,"One row per catalog entry");
+  assert.equal($$("#telemetry-layer tbody tr").length,46,"One row per catalog entry");
   const cfg=T();
   assert.deepEqual({...cfg,signals:undefined},{version:0,vehicle_id:"mib",vehicle_name:"MIB",tailnet_hostname:"",control_url:"",broker:"",mqtt_user:"mib-car",
     topic_prefix:"mib",discovery_prefix:"homeassistant",mock:true,interval_s:30,signals:undefined});
@@ -187,7 +187,7 @@ async function main(){
   const zip=await JSZip.loadAsync(zipBytes);
   assert.deepEqual(Array.from(Object.keys(zip.files)).sort(),["mibr-telemetry/mqtt_password","mibr-telemetry/tailscale_authkey","mibr-telemetry/telemetry.json"]);
   assert.equal(await zip.file("mibr-telemetry/mqtt_password").async("string"),PASSWORD);
-  assert.deepEqual(JSON.parse(await zip.file("mibr-telemetry/telemetry.json").async("string")).signals.length,38);
+  assert.deepEqual(JSON.parse(await zip.file("mibr-telemetry/telemetry.json").async("string")).signals.length,46);
 
   // --- secrets never reach project JSON, browser storage or the cloud payload ---
   w.MIBR_menu.set(w.MIBR_menu.get());   // forces a menu save + cloud write
@@ -222,7 +222,7 @@ async function main(){
   // unknown signal keys are ignored (forward compatibility)
   const fwd=clone(project);fwd.telemetry.signals.push({key:"future_signal",enabled:true,interval_s:10});
   w.MIBR_project.apply(fwd);
-  assert.equal(T().signals.length,38);
+  assert.equal(T().signals.length,46);
 
   // --- reset ---
   click("#tl-reset");
