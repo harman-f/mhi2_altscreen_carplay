@@ -430,6 +430,14 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual((got["error"],got["fields"]["result"]),(None,"ok"))
         self.assertFalse((boot/"disabled").exists())
         self.assertEqual((boot/"boot-count").read_text().strip(),"0")
+    def test_carplay_reconnect_verb_is_gone(self):
+        """r15i: the software USB reconnect was removed (r14b car test 2026-11-17: start_stack::none killed the USB
+        launcher until reboot). The verb is an unknown operation now, with or without the old expert flag."""
+        flag=Path(self.temp.name)/"config"/"features"/"carplay-reconnect.expert"
+        flag.parent.mkdir(parents=True,exist_ok=True);flag.write_text("")
+        with self.assertRaises(api.FrameError):api.request("c0","CARPLAY_RECONNECT",None)  # client refuses it too
+        got=api.parse(self.wire(b"MIBR/3 c1 CARPLAY_RECONNECT auth="+b"a"*64+b"\n"),is_response=True)
+        self.assertEqual(got["error"],"INVALID_REQUEST")
     def test_carplay_pause_through_the_menu_key(self):
         self.durable_service()
         pause=Path(self.temp.name)/"temp"/"mibr-parity-drive.pause"
