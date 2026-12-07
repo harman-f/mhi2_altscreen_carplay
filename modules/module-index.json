@@ -135,7 +135,7 @@
       "runtime": [
         "modules/wireless/runtime"
       ],
-      "build_coverage": "skeleton-host-tests-only",
+      "build_coverage": "shell-runtime-host-tests-private-payload-required",
       "evidence": "docs/installation/WIRELESS_NATIVE_MODULE.md"
     }
   },

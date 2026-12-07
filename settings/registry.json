@@ -2308,6 +2308,8 @@
     "/tmp/mibr-wireless-readonly.conf",
     "/tmp/mibr-wireless-speed-readonly.conf",
     "/tmp/mibr-wireless-usb-readonly.conf",
+    "/tmp/mibr-wireless.active",
+    "/tmp/mibr-wireless.env",
     "/tmp/mibr-wireless.status"
   ],
   "deployed_paths": [

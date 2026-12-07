@@ -1,16 +1,17 @@
-# wireless module (native, skeleton)
+# wireless module (native)
 
 Optional module for native wireless CarPlay on the MU1440. Everything here is off by default: without the feature marker
 (`config/features/mibr-wireless.enabled`) the unit behaves exactly as before, and an install never switches the module on.
 
-**Status: skeleton.** The menu pages, the control script contract, the option files, the policy file, "forget" and the log
-copy are implemented and host-tested. The runtime itself (patched btstack copy, wireless daemon, HMI hook preload) is not
-shipped yet; its start order is written down in `runtime/mibr-wireless.ksh` (`start_runtime`) behind marked TODOs, and the
-script reports only the capabilities that exist (`policy,forget,logs`).
+**Status: shell runtime implemented, payload delivered separately.** The menu pages, the control script contract, the option
+files, the policy file, "forget", the log copy and the payload verification / activation / restore logic are host-tested. The
+binaries (daemon, autoconf helper, hook, patched btstack) are not in this repository; without them the module stays stock.
+See `docs/installation/WIRELESS_NATIVE_MODULE.md` ("Payload layout").
 
 Layout:
 
-- `runtime/mibr-wireless.ksh` - control script (`on|off|status|boot|reconcile|start|start-bg|stop|disconnect|forget|set|collect-logs|selftest`).
+- `runtime/mibr-wireless.ksh` - control script (`on|off|enable|disable|status|boot|reconcile|start|start-bg|stop|disconnect|forget|reset-identity|set|collect-logs|selftest`).
+- `runtime/mibr-wireless-dio.ksh` - launch wrapper for `dio_manager` (preload from `/tmp/mibr-wireless.env`; not wired yet).
 - `runtime/mibr-wireless-btstack.ksh` - exec target of the `btstack` entry in `connectivity.json` (installed through the
   profile's connectivity variant row); fails safe to the stock program.
 - `modules/profiles/skoda-mu1440-p4526/integration/connectivity-btstack.awk` - the one-line transform behind that row.

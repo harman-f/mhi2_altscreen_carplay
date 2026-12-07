@@ -4,7 +4,7 @@
 
 ## Verbs
 
-`on | off | status | boot | reconcile | start | start-bg | stop | disconnect | forget | set <opt> <value> | collect-logs <dir> [<mount>] | selftest`
+`on | off | enable | disable | status | boot | reconcile | start | start-bg | stop | disconnect | forget [peer] | reset-identity | set <opt> <value> | collect-logs <dir> [<mount>] | selftest`
 
 `boot` (from `boot.ksh`) makes the applied state follow the menu switch and starts the runtime in the background when the
 switch is on. `on`/`off` set both the switch and the applied state (SSH, emergency off). `forget [peer-<hex40>]` removes the remembered
@@ -21,6 +21,7 @@ until it exists. The broker passes only `collect-logs`, `disconnect` and `forget
 | `/mnt/persist/mibr/wireless/policy.conf` | rendered policy: `last_used`, `wireless_carplay`, `usb_carplay`, `auto_connect`, `console_keys`, `touchpad_mode`, `cursor_speed`, `wifi_internet`, `debug_level` |
 | `/mnt/persist/mibr/wireless/identity.bin` | accessory pairing identity, owned by the daemon; never copied into logs |
 | `/mnt/persist/mibr/wireless/peers/peer-<hex40>` | one file per paired iPhone, hook-owned (multiple supported, priority `last_used`); never copied into logs |
+| `/mnt/persist/mibr/wireless/ap.env` | hotspot parameters and daemon environment written by `wireless-autoconf` (0600); never logged or copied |
 | `/mnt/app/root/mibr/addons/wireless/config/hmi-jars.list` | HMI jars the lsd.sh block adds to the boot class path (absent until the hook exists) |
 | `/tmp/mibr-wireless.status` | status for the menu (below) |
 
@@ -38,14 +39,15 @@ bounds and strips the phone name.
 Capabilities implemented now: `policy`, `forget`, `logs`. Reserved for the runtime: `disconnect`, `keys`, `touchpad`,
 `cursor_speed`, `hotspot_internet`.
 
-## Start order (TODO, in `start_runtime`)
+## Start order (`start_runtime`, from the `boot` verb)
 
-1. btstack: the connectivity variant row points the `btstack` service at `mibr-wireless-btstack.ksh`, which runs the
-   patched copy when armed and the stock program otherwise.
-2. wireless daemon (iAP2, WLAN, session; owns `identity.bin`, `peers/` and `last_used`, writes `phase`, `phone`, `channel`).
-3. HMI hook preload (touchpad, console keys, cursor), listed in `hmi-jars.list`.
+1. payload verification against `MANIFEST.sha256` (fail closed, status `PAYLOAD_*`);
+2. `wireless-autoconf` writes `ap.env` (the daemon environment); retry on exit 75; `AP_*` statuses on the other codes;
+3. `/tmp/mibr-wireless.env` (preload for `dio_manager`) and `/tmp/mibr-wireless.active` (stand-down of `libmibr_carplay111`);
+4. the daemon, detached, pid file and log in `/tmp`.
 
-The skeleton renders the policy and then reports `state=error last_error=RUNTIME_NOT_IMPLEMENTED`.
+The btstack row (`mibr-wireless-btstack.ksh`) runs the patched copy only when marker, stock hash and patched hash agree.
+`disable`/`off` and `stop` remove everything under `/tmp` that the runtime created and never need the payload.
 
 ## Safety
 
