@@ -82,7 +82,16 @@ static void one(const struct mibr_switch_def *def){
     struct mibr_switch_guard guard={granted,restored,NULL};
     FILE *f;char raw[96];size_t n;
     assert(mkdtemp(dir)!=NULL);
-    assert(snprintf(path,sizeof(path),"%s/switch.conf",dir)>0);
+    /* mirrored switches write a side file relative to the config tree (<root>/config/features/x.conf -> <root>/state or <root>/vehicle):
+     * give them a private tree instead of letting the mirror escape into /tmp or / */
+    int nested=!strcmp(def->capability,"google_earth_enabled")||!strcmp(def->capability,"vehicle_data");
+    if(nested){
+        char sub[560];
+        assert(snprintf(sub,sizeof(sub),"%s/root",dir)>0&&!mkdir(sub,0755));
+        assert(snprintf(sub,sizeof(sub),"%s/root/config",dir)>0&&!mkdir(sub,0755));
+        assert(snprintf(sub,sizeof(sub),"%s/root/config/features",dir)>0&&!mkdir(sub,0755));
+        assert(snprintf(path,sizeof(path),"%s/root/config/features/switch.conf",dir)>0);
+    }else assert(snprintf(path,sizeof(path),"%s/switch.conf",dir)>0);
     /* a = a value other than the default, b = the default */
     char a[20]="10,58,100,100";const char *b=def->default_value;
     if(def->values){
@@ -113,7 +122,9 @@ static void one(const struct mibr_switch_def *def){
     /* a foreign or damaged file is not taken as a value */
     f=fopen(path,"w");assert(f);snprintf(damaged,sizeof(damaged),"%s\nrevision=2\nvalue=onnnnnnnnn\n",def->magic);fputs(damaged,f);fclose(f);
     assert(mibr_switch_load(def,path,&state,error,sizeof(error))!=0);
-    assert(!unlink(path));assert(!rmdir(dir));
+    assert(!unlink(path));
+    if(nested){char rm[600];snprintf(rm,sizeof(rm),"rm -rf '%s'",dir);assert(!system(rm));}
+    else assert(!rmdir(dir));
 }
 /* vehicle data: an unchanged SET still brings both mode files in line (upgrade with mode files "off" and no switch file) */
 static void vehicle_mirror(void){
