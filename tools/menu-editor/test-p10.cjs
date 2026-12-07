@@ -24,7 +24,7 @@ async function main(){
   // ---- defaults follow the unit sources
   const def=clone(sys.defaults());
   assert.deepEqual(def.keys,{viewStep:"4/40",viewResyncLong:"4/40",carplaySwitchLong:"4/44",menu:16,zoomWheelSource:40,zoomWheelAuto:false});
-  assert.deepEqual(def.options,{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}});
+  assert.deepEqual(def.options,{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,telemetrySsh:false,telemetryUplink:"lte_first",scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}});
   // key table: no power key; long-press selects only offer long-capable keys
   const table=clone(sys.keyTable());
   assert.ok(!table.some(k=>k.code==="13/88"),"power key not offered");
@@ -114,7 +114,7 @@ async function main(){
   const p0=clone(w.MIBR_project.capture());
   assert.deepEqual(p0.options,def.options);assert.deepEqual(p0.keys,def.keys);
   const p1=clone(p0);
-  p1.options={viewConfigMode:"perView",carplayNav:true,language:"en",expertMode:true,sdLog:true,telemetry:true,scaling:{mainZoom:"125",clusterZoom:"85",mainPhysical:"P30",clusterPhysical:"P50"}};
+  p1.options={viewConfigMode:"perView",carplayNav:true,language:"en",expertMode:true,sdLog:true,telemetry:true,telemetrySsh:true,telemetryUplink:"wlan_first",scaling:{mainZoom:"125",clusterZoom:"85",mainPhysical:"P30",clusterPhysical:"P50"}};
   p1.keys={viewStep:"4/46",viewResyncLong:"4/41",carplaySwitchLong:"4/40",menu:33,zoomWheelSource:44,zoomWheelAuto:true};
   w.MIBR_project.apply(p1);
   const p2=JSON.parse(JSON.stringify(w.MIBR_project.capture()));
@@ -122,6 +122,9 @@ async function main(){
   assert.equal($("#sys-keys-menu").value,"33","UI shows loaded menu key");
   assert.equal($("#sys-scaling-mainZoom").value,"125");
   assert.equal($("#sys-options-carplayNav").value,"true");
+  assert.equal($("#sys-options-telemetrySsh").checked,true,"UI shows telemetry_ssh");
+  assert.equal($("#sys-options-telemetryUplink").value,"wlan_first","UI shows telemetry_uplink");
+  assert.throws(()=>sys.validate({options:{telemetryUplink:"5g"}}),/telemetryUplink/,"unknown uplink mode rejected");
   assert.equal($("#sys-options-viewConfigMode").value,"perView","UI shows loaded view config mode");
   const vm=$("#sys-options-viewConfigMode");vm.value="global";vm.dispatchEvent(new w.Event("change"));
   assert.equal(w.MIBR_project.capture().options.viewConfigMode,"global","mode switch flows into capture");

@@ -33,7 +33,7 @@ async function main(){
   await new Promise(resolve=>setTimeout(resolve,20));
   assert.deepEqual(failures,[],"Startup runtime exception");
   assert.equal(query("#appTitle").textContent,"MIB-Konfigurator");
-  assert.equal(d.querySelectorAll("#tabs button").length,4);
+  assert.equal(d.querySelectorAll("#tabs button").length,5);
   assert.ok(d.querySelectorAll("#tree .row").length>15,"Missing existing menu tree");
   assert.ok(query("#menuTools")&&!query("#menuTools").hidden);
   assert.ok(query("#menuWorkspaceControls").contains(query("#menuTools")), "Menu toolbar must be owned by menu workspace");

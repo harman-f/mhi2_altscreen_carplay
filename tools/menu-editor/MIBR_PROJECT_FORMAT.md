@@ -123,6 +123,8 @@ Projektweite Einstellungen der Einheit, im Reiter „View-Konfigurator“ unter 
 | `options.expertMode` | `expert_mode` | Boolean, `false` |
 | `options.sdLog` | `sd_log` | Boolean, `false` |
 | `options.telemetry` | `telemetry_enabled` | Boolean, `false`; startet den Telemetrie-Dienst von der SD-Karte (MQTT, r17) |
+| `options.telemetrySsh` | `telemetry_ssh` | Boolean, `false`; SSH-Weiterleitung über das Tailnet (nur tailnet-intern, überschreibt `ssh_forward.enabled` aus `telemetry.json`) |
+| `options.telemetryUplink` | `telemetry_uplink` | `lte_first`, `wlan_first`, `lte_only`, `wlan_only`, `system`; `lte_first`. Verbindung nur des Telemetrie-Dienstes: bevorzugte Verbindung, Wechsel auf die Reserve nach wiederholten Fehlern, Rückkehr nach stabiler Phase; `*_only` ohne Reserve, `system` folgt der Standardroute. Andere Dienste der Unit bleiben unberührt |
 | `options.scaling.mainZoom` / `clusterZoom` | `scaling.main.zoomFactor` / `scaling.cluster.zoomFactor` | `AUTO`, `70`, `85`, `100`, `125`, `150`; `AUTO` |
 | `options.scaling.mainPhysical` / `clusterPhysical` | `scaling.main.physicalSize` / `scaling.cluster.physicalSize` | 50–200 % in 10-%-Schritten (r15j): 100/120/130/150 % als `BASE`/`P20`/`P30`/`P50`, alle anderen Stufen als Zahl `50` … `200`; `BASE` |
 | `keys.viewStep` | `key.view_step` | Taste aus der Tabelle, `4/40` |
@@ -163,7 +165,7 @@ Es handelt sich um einen Browser-Mock-up-Test, **nicht** um einen Fahrzeugtest. 
 | `/mibr-menu/mibr-menu.txt` | `MIBR_MENU/1`, unverändert (kein `export.id`, das Format ist streng) | ja |
 | `/mibr-config/view-profiles.conf` | `MIBR_NAV_VIEW_PROFILES/3` wie der `.conf`-Export, plus Zeile 3 `export.id=` | nein, Fahrzeugseite folgt |
 | `/mibr-config/keys.conf` | `MIBR_KEYS/1`: `version=1`, `export.id`, `key.view_step`, `key.view_resync_long`, `key.carplay_switch_long`, `key.menu`, `zoom.wheel_source`, `zoom.wheel_auto` (`0`/`1`) | nein |
-| `/mibr-config/options.conf` | `MIBR_OPTIONS/1`: `version=1`, `export.id`, `view_config_mode` (`global`/`per_view`), `carplay_nav`, `expert_mode`, `sd_log`, `telemetry_enabled` (`on`/`off`), `menu.language` (`AUTO`/`de`/`en`), `scaling.{main,cluster}.zoomFactor`, `scaling.{main,cluster}.physicalSize` | nein |
+| `/mibr-config/options.conf` | `MIBR_OPTIONS/1`: `version=1`, `export.id`, `view_config_mode` (`global`/`per_view`), `carplay_nav`, `expert_mode`, `sd_log`, `telemetry_enabled`, `telemetry_ssh` (`on`/`off`), `telemetry_uplink` (Modus, siehe oben), `menu.language` (`AUTO`/`de`/`en`), `scaling.{main,cluster}.zoomFactor`, `scaling.{main,cluster}.physicalSize` | nein |
 | `/mibr-config/mibr-project.json` | Projektdatei mit `exportId`, nur zum Zurückladen in den Editor | wird ignoriert |
 
 Alle `/mibr-config/*.conf` enden mit `crc32=<8 hex>`, berechnet über alle Bytes davor. Jede Datei ist höchstens 16384 Byte groß. Alle Dateien eines Exports tragen dieselbe `export.id=<JJJJMMTTThhmmssZ>-<8 hex>`. Eine `export.id`, die beim Import eines Profils als unbekannter Schlüssel übernommen wurde, ersetzt der nächste Export.

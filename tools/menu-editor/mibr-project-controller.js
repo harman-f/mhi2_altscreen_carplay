@@ -21,7 +21,7 @@ function car(){return window.MIBR_getVehicle()}
 function system(){return window.MIBR_system}
 function capture(){var v=car(),n=window.MIBR_views.get();n.vehicle=clone(v);
   var s=system().get();
-  return {schema:SCHEMA,version:1,vehicle:clone(v),menu:window.MIBR_menu.get(),viewProfiles:n,options:s.options,keys:s.keys};}
+  return {schema:SCHEMA,version:1,vehicle:clone(v),menu:window.MIBR_menu.get(),viewProfiles:n,options:s.options,keys:s.keys,telemetry:window.MIBR_telemetry.get()};}
 function identical(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function validate(p){
   if(!p||p.schema!==SCHEMA||p.version!==1||!p.vehicle||!p.menu||!p.viewProfiles)throw Error(tr("Kein gültiges MIB-Projekt","Invalid MIB project"));
@@ -32,6 +32,8 @@ function validate(p){
   window.MIBR_views.validate(p.viewProfiles);
   /* options/keys are optional (older project files): missing parts take the unit defaults, invalid values are rejected. */
   system().validate({options:p.options,keys:p.keys});
+  /* telemetry is optional (older project files); secrets are never part of it. */
+  window.MIBR_telemetry.validate(p.telemetry);
   return {errors:m.errors||[]};
 }
 function persist(){
@@ -53,8 +55,9 @@ function applyProject(p){
     window.MIBR_setHardware(p.vehicle);
     window.MIBR_views.set(p.viewProfiles);
     system().set({options:p.options,keys:p.keys});
+    window.MIBR_telemetry.set(p.telemetry);
   }catch(e){
-    try{window.MIBR_menu.set(old.menu);window.MIBR_setHardware(old.vehicle);window.MIBR_views.set(old.viewProfiles);system().set({options:old.options,keys:old.keys})}catch(ignored){}
+    try{window.MIBR_menu.set(old.menu);window.MIBR_setHardware(old.vehicle);window.MIBR_views.set(old.viewProfiles);system().set({options:old.options,keys:old.keys});window.MIBR_telemetry.set(old.telemetry)}catch(ignored){}
     throw e;
   }finally{applying=false}
   persist();
@@ -113,7 +116,7 @@ function keysText(id,k){
 }
 function optionsText(id,o){
   return withCrc(["MIBR_OPTIONS/1","version=1","export.id="+id,"view_config_mode="+(o.viewConfigMode==="perView"?"per_view":"global"),
-    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),
+    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),"telemetry_ssh="+onOff(o.telemetrySsh),"telemetry_uplink="+o.telemetryUplink,
     "scaling.main.zoomFactor="+o.scaling.mainZoom,"scaling.cluster.zoomFactor="+o.scaling.clusterZoom,
     "scaling.main.physicalSize="+o.scaling.mainPhysical,"scaling.cluster.physicalSize="+o.scaling.clusterPhysical]);
 }
@@ -306,7 +309,7 @@ $("projectFileIn").addEventListener("change",function(){readProject(this.files&&
 $("projectSave").addEventListener("click",saveProject);
 $("sdExport").addEventListener("click",sdExport);
 $("langSeg").addEventListener("click",function(){setTimeout(labels,0)});
-["mibr:menuchange","mibr:viewschange","mibr:safechange","mibr:vehiclechange","mibr:systemchange"].forEach(function(name){window.addEventListener(name,schedule)});
+["mibr:menuchange","mibr:viewschange","mibr:safechange","mibr:vehiclechange","mibr:systemchange","mibr:telemetrychange"].forEach(function(name){window.addEventListener(name,schedule)});
 try{var raw=localStorage.getItem(STORE);if(raw)applyProject(JSON.parse(raw));else persist()}
 catch(e){status(tr("Vorherige Einstellungen erhalten. Projekt-Wiederherstellung gescheitert: ","Previous settings preserved. Project restore failed: ")+e.message,true)}
 folderInit();
