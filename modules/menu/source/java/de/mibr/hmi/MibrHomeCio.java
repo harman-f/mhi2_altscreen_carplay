@@ -89,6 +89,8 @@ public final class MibrHomeCio {
         try { MibrRgiCockpit.start(); } catch (Throwable ignored) { }
         // CarPlay calls in the cockpit phone tab from the RAM call file (switch default on, inert without the file).
         try { MibrCockpitCalls.start(); } catch (Throwable ignored) { }
+        // CarPlay title, artist and cover in the cockpit media tab from the RAM now-playing file (switch default on, inert without the file).
+        try { MibrCockpitNowPlaying.start(); } catch (Throwable ignored) { }
         MibrServiceHealth.markHmiUp();
     }
 
