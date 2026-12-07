@@ -236,7 +236,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 2,
+"catalog": 3,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -781,6 +781,16 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Shows entries marked expert only. Until restart lasts until the unit starts again, permanent stays stored."
 },
 {
+"id": "telemetry",
+"parent": "advanced",
+"kind": "toggle",
+"since": 3,
+"de": "Telemetrie (MQTT)",
+"en": "Telemetry (MQTT)",
+"desc_de": "Startet den Telemetrie-Dienst von der SD-Karte (Fahrzeugdaten per MQTT). Ohne Dienst auf der SD-Karte passiert nichts.",
+"desc_en": "Starts the telemetry service from the SD card (vehicle data over MQTT). Nothing happens without the service on the SD card."
+},
+{
 "id": "scaling",
 "parent": "advanced",
 "kind": "page",
@@ -842,8 +852,8 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "kind": "fixedpage",
 "de": "Diagnose",
 "en": "Diagnostics",
-"desc_de": "Live-Werte und Dienstzustand, nur Anzeige.",
-"desc_en": "Live values and service state, display only."
+"desc_de": "Live-Werte, Dienstzustand und Notschalter-Status. Einzige Aktion: „Notschalter zurücksetzen“.",
+"desc_en": "Live values, service state and kill switch status. Only action: “Reset kill switch”."
 },
 {
 "id": "version",
