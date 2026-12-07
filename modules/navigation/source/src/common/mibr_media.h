@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * Wired CarPlay calls and now-playing: iAP2 decoding, merged state and the RAM state files for the
- * HMI (file format v1, key=value lines, last line "end=1"). Pure functions, no I/O: host-testable.
+ * Wired CarPlay calls and now-playing: parsing of the stock driver's PPS objects, merged state and the
+ * RAM state files for the HMI (file format v1, key=value lines, last line "end=1"). Pure functions,
+ * no I/O: host-testable.
  *
- * All message and parameter IDs below are protocol facts taken from knowledge of the iAP2 message
- * set, NOT yet checked against a capture of this unit: every ID is marked "verify against capture".
- * The parsers are tolerant: unknown parameters are skipped, every TLV is length checked (2 bytes
- * length including the 4-byte header, 2 bytes id), a damaged TLV ends parsing of that level.
+ * Source: the stock iAP2 driver publishes QNX PPS objects below /ramdisk/pps/iap2/ (telephony,
+ * nowplaying; they exist only while a phone is connected). Each object is text: a first line
+ * "[n]@<name>", then one "Key::value" line per attribute (empty attribute type). The parser is
+ * tolerant: unknown keys are skipped, CRLF line ends are accepted, keys are matched without regard
+ * to case, over-long values are cut (never in the middle of a UTF-8 character).
  */
 #ifndef MIBR_MEDIA_H
 #define MIBR_MEDIA_H
@@ -13,40 +15,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Control messages (protocol fact, verify against capture). */
-#define MIBR_MSG_CALL_STATE      0x4155u /* CallStateUpdate */
-#define MIBR_MSG_COMMS_UPDATE    0x4158u /* CommunicationsUpdate (0x4157 is StartCommunicationsUpdates in
-                                          * the message set as known; both ids are decoded, see below) */
-#define MIBR_MSG_COMMS_UPDATE_ALT 0x4157u
+/* Control messages of the call commands (accept / end / swap). */
 #define MIBR_MSG_ACCEPT_CALL     0x415Bu
 #define MIBR_MSG_END_CALL        0x415Cu
 #define MIBR_MSG_SWAP_CALLS      0x415Du
-#define MIBR_MSG_NOW_PLAYING     0x5001u /* NowPlayingUpdate */
-
-/* CallStateUpdate parameters (protocol fact, verify against capture). */
-#define MIBR_CALL_P_REMOTE_ID    0u  /* utf8 number / handle */
-#define MIBR_CALL_P_DISPLAY_NAME 1u  /* utf8 */
-#define MIBR_CALL_P_STATUS       2u  /* u8: 0 disconnected 1 sending 2 ringing 3 connecting 4 active 5 held 6 disconnecting */
-#define MIBR_CALL_P_DIRECTION    3u  /* u8: 0 unknown 1 incoming 2 outgoing */
-#define MIBR_CALL_P_UUID         4u  /* utf8 CallUUID */
-/* CommunicationsUpdate parameters (protocol fact, verify against capture). */
-#define MIBR_COMM_P_SIGNAL       0u  /* u8 */
-#define MIBR_COMM_P_REGISTRATION 1u  /* u8: 0 unknown 1 not registered 2 searching 3 denied 4 home 5 roaming 6 emergency only */
-#define MIBR_COMM_P_AIRPLANE     2u  /* u8 bool */
-#define MIBR_COMM_P_CARRIER      3u  /* utf8 */
-/* NowPlayingUpdate groups and attributes (protocol fact, verify against capture). */
-#define MIBR_NP_P_MEDIA_ITEM     0u  /* group MediaItemAttributes */
-#define MIBR_NP_P_PLAYBACK       1u  /* group PlaybackAttributes */
-#define MIBR_NP_M_PERSISTENT_ID  0u  /* u64 */
-#define MIBR_NP_M_TITLE          1u  /* utf8 */
-#define MIBR_NP_M_DURATION_MS    2u  /* u32 */
-#define MIBR_NP_M_ALBUM_TITLE    4u  /* utf8 */
-#define MIBR_NP_M_ARTIST         10u /* utf8 */
-#define MIBR_NP_M_ART_XFER_ID    26u /* u8 ArtworkFileTransferIdentifier */
-#define MIBR_NP_P_STATUS         0u  /* u8: 0 stopped 1 playing 2 paused 3 seek forward 4 seek backward */
-#define MIBR_NP_P_ELAPSED_MS     1u  /* u32 */
-#define MIBR_NP_P_APP_NAME       7u  /* utf8 */
-#define MIBR_NP_P_APP_BUNDLE     16u /* utf8 */
 
 #define MIBR_CALLS_MAX 7u
 #define MIBR_ID_MAX    64u
@@ -54,18 +26,35 @@
 #define MIBR_TITLE_MAX 128u
 #define MIBR_STATE_CAP 4096u
 
-/* --- TLV walking --------------------------------------------------------------------------- */
-/* Next TLV of body[0..len) at *off. 1 = parameter returned, 0 = end, -1 = damaged (stop). */
-int mibr_tlv_next(const uint8_t *body, size_t len, size_t *off, unsigned *id, const uint8_t **data,
-                  size_t *dlen);
-/* Control message 0x4040,len,id: body pointer and length, 0 if the header is not valid. */
-int mibr_msg_body(const uint8_t *msg, size_t len, unsigned *id, const uint8_t **body, size_t *blen);
+/* --- PPS object text ------------------------------------------------------------------------ */
+/* Calls cb(ctx, key, value) for every "Key::value" line of the object text (key and value are
+ * NUL terminated, CR stripped). The header line "[n]@name" and lines without the two colons are
+ * skipped. */
+typedef void (*mibr_pps_cb)(void *ctx, const char *key, const char *value);
+void mibr_pps_parse(const char *text, size_t len, mibr_pps_cb cb, void *ctx);
 
 /* Copy UTF-8 into dst (NUL terminated): control characters (newline, CR, tab ...) become a space,
  * the cut never splits a multi-byte character. Returns the copied length. */
 size_t mibr_copy_text(char *dst, size_t cap, const uint8_t *src, size_t len);
 
 /* --- calls ---------------------------------------------------------------------------------- */
+/* Raw values of the telephony object. */
+struct mibr_tel {
+    char id[MIBR_ID_MAX];                 /* UniqueCallID */
+    char status[32], dir[32];             /* CallStateStatus, CallStateDirection */
+    char number[MIBR_TEXT_MAX], name[MIBR_TEXT_MAX];
+    char op[MIBR_TEXT_MAX];               /* MobileOperator */
+    char signal[32], reg[48], airplane[16];
+};
+void mibr_tel_parse(const char *text, size_t len, struct mibr_tel *t);
+
+/* Mappings (case-insensitive, tolerant). Call status: file status 0..3, -1 = no call. */
+int mibr_map_call_status(const char *s);
+int mibr_map_call_dir(const char *s);       /* 0 incoming 1 outgoing 2 unknown */
+int mibr_map_signal(const char *s);         /* "N bars" -> N (0..5), else -1 */
+int mibr_map_registration(const char *s);   /* 0..6 as in the file format */
+int mibr_map_airplane(const char *s);
+
 struct mibr_call {
     int used, gone; /* gone: reported disconnected, written once more, then dropped */
     char id[MIBR_ID_MAX];
@@ -85,8 +74,11 @@ struct mibr_calls {
 };
 
 void mibr_calls_reset(struct mibr_calls *s); /* new session: no calls, no network; keeps gen/seq, ack = none */
-/* Merge one 0x4155 / 0x4158 / 0x4157 control message. Returns 1 if the visible state changed. */
-int mibr_calls_feed(struct mibr_calls *s, const uint8_t *msg, size_t len);
+/* Merge the current telephony object (t == NULL: object missing, no session). A call is present
+ * only with a UniqueCallID and a status other than disconnected; a call that disappears (other
+ * id, empty or unknown status, Disconnected, missing object) is kept once with status 0 until
+ * mibr_calls_commit. Returns 1 if the visible state changed. */
+int mibr_calls_update(struct mibr_calls *s, const struct mibr_tel *t);
 int mibr_calls_has_gone(const struct mibr_calls *s);
 void mibr_calls_commit(struct mibr_calls *s); /* after a write: drop the disconnected calls */
 /* Whole file text in one buffer, ends with "end=1\n". Returns the length, 0 if it did not fit. */
@@ -113,9 +105,8 @@ struct mibr_np {
     char title[MIBR_TITLE_MAX], artist[MIBR_TITLE_MAX], album[MIBR_TITLE_MAX];
     char app[MIBR_TEXT_MAX], bundle[MIBR_TEXT_MAX];
     long dur_ms, pos_ms;      /* -1 unknown */
-    uint64_t persistent_id;
-    int have_persistent;
-    int art_xfer_id;          /* -1 none */
+    int art_xfer_id;          /* MediaItemArtworkFileTransferIdentifier, -1 none */
+    long art_size;            /* MediaItemArtworkSize in bytes, -1 unknown */
     int art_dirty;            /* the cover must be (re)fetched */
     char art[48];             /* file name only, empty none */
     char art_crc[12];
@@ -124,8 +115,10 @@ struct mibr_np {
 };
 
 void mibr_np_reset(struct mibr_np *s); /* session end: state none, no fields; keeps gen/seq */
-/* Merge one 0x5001 message. Returns 1 if the visible state changed. */
-int mibr_np_feed(struct mibr_np *s, const uint8_t *msg, size_t len);
+/* Merge the current nowplaying object. Returns 1 if the visible state changed. art_dirty is set
+ * when the artwork identifier is non-empty and it, the title or the album changed (the identifier is
+ * a transfer id and can be reused for the next track). */
+int mibr_np_update(struct mibr_np *s, const char *text, size_t len);
 int mibr_np_has_state(const struct mibr_np *s);
 size_t mibr_np_text(const struct mibr_np *s, char *out, size_t cap);
 

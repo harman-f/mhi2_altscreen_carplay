@@ -68,9 +68,8 @@ size_t mibr_rgi_stop_message(uint8_t *out, size_t cap)
     return control_message(out, cap, MIBR_RGI_MSG_STOP, 0);
 }
 
-/* Scanner states: 0 searching the marker, 1 searching " CTRL[" after it, 2 reading hex,
- * 3 reading the two high digits of the message id. */
-static const char marker[] = "--?-- [msgid=";
+/* Scanner states: 0 searching the marker, 1 searching " CTRL[" after it, 2 reading hex. */
+static const char marker[] = "--?-- [msgid=52";
 static const char ctrl[] = "CTRL[";
 
 void mibr_rgi_scan_reset(struct mibr_rgi_scan *s)
@@ -79,8 +78,6 @@ void mibr_rgi_scan_reset(struct mibr_rgi_scan *s)
     s->match = 0;
     s->nibble = -1;
     s->len = 0;
-    s->idn = 0;
-    s->idhi = 0;
 }
 
 static int hexval(char c)
@@ -101,32 +98,8 @@ void mibr_rgi_scan_feed(struct mibr_rgi_scan *s, const char *data, size_t n, mib
         if (s->state == 0) {
             s->match = c == marker[s->match] ? s->match + 1 : (c == marker[0] ? 1u : 0u);
             if (s->match == sizeof(marker) - 1) {
-                s->state = 3;
+                s->state = 1;
                 s->match = 0;
-                s->idn = 0;
-                s->idhi = 0;
-            }
-        } else if (s->state == 3) {
-            int v = hexval(c);
-            unsigned groups = s->groups ? s->groups : MIBR_SCAN_RGI;
-
-            if (v < 0) {
-                mibr_rgi_scan_reset(s);
-                s->match = c == marker[0] ? 1u : 0u;
-                continue;
-            }
-            s->idhi = s->idhi << 4 | (unsigned)v;
-            if (++s->idn == 2) {
-                int ok = (s->idhi == 0x52 && (groups & MIBR_SCAN_RGI)) ||
-                         (s->idhi == 0x41 && (groups & MIBR_SCAN_CALL)) ||
-                         (s->idhi == 0x50 && (groups & MIBR_SCAN_NP));
-
-                if (ok) {
-                    s->state = 1;
-                    s->match = 0;
-                } else {
-                    mibr_rgi_scan_reset(s);
-                }
             }
         } else if (s->state == 1) {
             if (c == '\n' && s->match == 0) {
@@ -157,7 +130,7 @@ void mibr_rgi_scan_feed(struct mibr_rgi_scan *s, const char *data, size_t n, mib
                 }
             } else if (c == ']') {
                 if (s->len >= 6 && s->len <= sizeof(s->msg) && s->msg[0] == 0x40 && s->msg[1] == 0x40 &&
-                    s->msg[4] == s->idhi && (size_t)(s->msg[2] << 8 | s->msg[3]) <= s->len) {
+                    s->msg[4] == 0x52 && (size_t)(s->msg[2] << 8 | s->msg[3]) <= s->len) {
                     cb(ctx, s->msg, (size_t)(s->msg[2] << 8 | s->msg[3]));
                 }
                 mibr_rgi_scan_reset(s);

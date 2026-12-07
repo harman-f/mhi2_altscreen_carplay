@@ -2,6 +2,7 @@
 #include "mibr_media.h"
 
 #include <stdarg.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -17,46 +18,6 @@ static int bytes_differ(const void *a, const void *b, size_t n)
         }
     }
     return 0;
-}
-
-/* --- TLV walking --------------------------------------------------------------------------- */
-int mibr_tlv_next(const uint8_t *body, size_t len, size_t *off, unsigned *id, const uint8_t **data,
-                  size_t *dlen)
-{
-    size_t o = *off, plen;
-
-    if (o >= len) {
-        return 0;
-    }
-    if (len - o < 4) {
-        return -1;
-    }
-    plen = (size_t)(body[o] << 8 | body[o + 1]);
-    if (plen < 4 || plen > len - o) {
-        return -1;
-    }
-    *id = (unsigned)(body[o + 2] << 8 | body[o + 3]);
-    *data = body + o + 4;
-    *dlen = plen - 4;
-    *off = o + plen;
-    return 1;
-}
-
-int mibr_msg_body(const uint8_t *msg, size_t len, unsigned *id, const uint8_t **body, size_t *blen)
-{
-    size_t total;
-
-    if (len < 6 || msg[0] != 0x40 || msg[1] != 0x40) {
-        return 0;
-    }
-    total = (size_t)(msg[2] << 8 | msg[3]);
-    if (total < 6 || total > len) {
-        return 0;
-    }
-    *id = (unsigned)(msg[4] << 8 | msg[5]);
-    *body = msg + 6;
-    *blen = total - 6;
-    return 1;
 }
 
 size_t mibr_copy_text(char *dst, size_t cap, const uint8_t *src, size_t len)
@@ -89,21 +50,6 @@ size_t mibr_copy_text(char *dst, size_t cap, const uint8_t *src, size_t len)
     }
     memset(dst + n, 0, cap - n);
     return n;
-}
-
-/* Unsigned big-endian value of 1..8 bytes; 0 if the length is not usable. */
-static int be_value(const uint8_t *d, size_t n, uint64_t *v)
-{
-    size_t i;
-
-    if (n < 1 || n > 8) {
-        return 0;
-    }
-    *v = 0;
-    for (i = 0; i < n; i++) {
-        *v = *v << 8 | d[i];
-    }
-    return 1;
 }
 
 /* --- calls ---------------------------------------------------------------------------------- */
@@ -148,129 +94,255 @@ static struct mibr_call *call_find(struct mibr_calls *s, const char *id, int cre
     return free_slot;
 }
 
-static int map_call_status(unsigned st)
+static int ieq(const char *a, const char *b)
 {
-    switch (st) {
-    case 1: case 2: case 3: return 3; /* sending, ringing, connecting */
-    case 4: return 1;                 /* active */
-    case 5: return 2;                 /* held */
-    default: return 0;                /* disconnected, disconnecting, unknown value */
-    }
-}
-
-static void feed_call_state(struct mibr_calls *s, const uint8_t *body, size_t blen)
-{
-    size_t off = 0;
-    unsigned id;
-    const uint8_t *d;
-    size_t dl;
-    int rc;
-    char uuid[MIBR_ID_MAX] = "", number[MIBR_TEXT_MAX], name[MIBR_TEXT_MAX];
-    int have_uuid = 0, have_number = 0, have_name = 0, status = -1, dir = -1;
-    uint64_t v;
-    struct mibr_call *c;
-
-    while ((rc = mibr_tlv_next(body, blen, &off, &id, &d, &dl)) > 0) {
-        switch (id) {
-        case MIBR_CALL_P_UUID:
-            if (dl >= 2 && dl < MIBR_ID_MAX + 1) {
-                mibr_copy_text(uuid, sizeof(uuid), d, dl);
-                have_uuid = uuid[0] != 0;
-            }
-            break;
-        case MIBR_CALL_P_REMOTE_ID:
-            mibr_copy_text(number, sizeof(number), d, dl);
-            have_number = 1;
-            break;
-        case MIBR_CALL_P_DISPLAY_NAME:
-            mibr_copy_text(name, sizeof(name), d, dl);
-            have_name = 1;
-            break;
-        case MIBR_CALL_P_STATUS:
-            if (dl == 1 && be_value(d, dl, &v)) {
-                status = map_call_status((unsigned)v);
-            }
-            break;
-        case MIBR_CALL_P_DIRECTION:
-            if (dl == 1 && be_value(d, dl, &v)) {
-                dir = v == 1 ? 0 : v == 2 ? 1 : 2;
-            }
-            break;
-        default:
-            break; /* unknown parameter: skipped */
+    for (; *a && *b; a++, b++) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+            return 0;
         }
     }
-    if (!have_uuid) {
-        return;
-    }
-    c = call_find(s, uuid, status != 0);
-    if (!c) {
-        return;
-    }
-    if (have_number) {
-        memcpy(c->number, number, sizeof(c->number));
-    }
-    if (have_name) {
-        memcpy(c->name, name, sizeof(c->name));
-    }
-    if (dir >= 0) {
-        c->dir = dir;
-    }
-    if (status >= 0) {
-        c->status = status;
-        c->gone = status == 0;
-    }
+    return *a == *b;
 }
 
-static void feed_comms(struct mibr_calls *s, const uint8_t *body, size_t blen)
+static int icontains(const char *hay, const char *needle)
 {
-    size_t off = 0;
-    unsigned id;
-    const uint8_t *d;
-    size_t dl;
-    uint64_t v;
+    size_t n = strlen(needle), i;
 
-    while (mibr_tlv_next(body, blen, &off, &id, &d, &dl) > 0) {
-        switch (id) {
-        case MIBR_COMM_P_SIGNAL:
-            if (dl == 1 && be_value(d, dl, &v)) {
-                s->signal = v > 5 ? 5 : (int)v;
-            }
-            break;
-        case MIBR_COMM_P_REGISTRATION:
-            if (dl == 1 && be_value(d, dl, &v)) {
-                s->reg = v > 6 ? 0 : (int)v;
-            }
-            break;
-        case MIBR_COMM_P_AIRPLANE:
-            if (dl == 1 && be_value(d, dl, &v)) {
-                s->airplane = v != 0;
-            }
-            break;
-        case MIBR_COMM_P_CARRIER:
-            mibr_copy_text(s->op, sizeof(s->op), d, dl);
-            break;
-        default:
-            break;
+    for (i = 0; hay[i]; i++) {
+        size_t j;
+
+        for (j = 0; j < n && hay[i + j] && tolower((unsigned char)hay[i + j]) == tolower((unsigned char)needle[j]); j++) {
+        }
+        if (j == n) {
+            return 1;
         }
     }
+    return 0;
 }
 
-int mibr_calls_feed(struct mibr_calls *s, const uint8_t *msg, size_t len)
+static const char *skip_blank(const char *s)
 {
-    struct mibr_calls before;
-    const uint8_t *body;
-    size_t blen;
-    unsigned id;
+    while (*s == ' ' || *s == '\t') {
+        s++;
+    }
+    return s;
+}
 
-    if (!mibr_msg_body(msg, len, &id, &body, &blen)) {
+/* Value of whole decimal digits (optionally followed by blanks), -1 otherwise; at most 9 digits. */
+static long parse_num(const char *s, const char **rest)
+{
+    long v = 0;
+    unsigned n = 0;
+
+    s = skip_blank(s);
+    while (*s >= '0' && *s <= '9' && n < 9) {
+        v = v * 10 + (*s - '0');
+        s++;
+        n++;
+    }
+    if (!n || (*s >= '0' && *s <= '9')) {
+        return -1;
+    }
+    s = skip_blank(s);
+    if (rest) {
+        *rest = s;
+    } else if (*s) {
+        return -1; /* trailing garbage */
+    }
+    return v;
+}
+
+static void pps_copy(char *dst, size_t cap, const char *v)
+{
+    mibr_copy_text(dst, cap, (const uint8_t *)v, strlen(v));
+}
+
+/* --- PPS object text ------------------------------------------------------------------------ */
+void mibr_pps_parse(const char *text, size_t len, mibr_pps_cb cb, void *ctx)
+{
+    size_t i = 0;
+
+    while (i < len) {
+        size_t s = i, e, k, vlen;
+        char key[64], val[512];
+        const char *c1, *c2;
+
+        while (i < len && text[i] != '\n') {
+            i++;
+        }
+        e = i;
+        if (i < len) {
+            i++;
+        }
+        if (e > s && text[e - 1] == '\r') {
+            e--;
+        }
+        if (e == s || text[s] == '[') {
+            continue; /* empty line or the "[n]@name" header */
+        }
+        c1 = memchr(text + s, ':', e - s);
+        if (!c1) {
+            continue;
+        }
+        c2 = memchr(c1 + 1, ':', (size_t)(text + e - (c1 + 1)));
+        if (!c2) {
+            continue;
+        }
+        k = (size_t)(c1 - (text + s));
+        if (!k || k >= sizeof(key)) {
+            continue;
+        }
+        memcpy(key, text + s, k);
+        key[k] = 0;
+        vlen = (size_t)(text + e - (c2 + 1));
+        if (vlen > sizeof(val) - 1) {
+            vlen = sizeof(val) - 1;
+        }
+        memcpy(val, c2 + 1, vlen);
+        val[vlen] = 0;
+        cb(ctx, key, val);
+    }
+}
+
+static void tel_key(void *ctx, const char *k, const char *v)
+{
+    struct mibr_tel *t = ctx;
+
+    if (ieq(k, "UniqueCallID")) {
+        pps_copy(t->id, sizeof(t->id), v);
+    } else if (ieq(k, "CallStateStatus")) {
+        pps_copy(t->status, sizeof(t->status), v);
+    } else if (ieq(k, "CallStateDirection")) {
+        pps_copy(t->dir, sizeof(t->dir), v);
+    } else if (ieq(k, "CallStatePhoneNumber")) {
+        pps_copy(t->number, sizeof(t->number), v);
+    } else if (ieq(k, "CallStateCallerName")) {
+        pps_copy(t->name, sizeof(t->name), v);
+    } else if (ieq(k, "MobileOperator")) {
+        pps_copy(t->op, sizeof(t->op), v);
+    } else if (ieq(k, "TelephonySignalStrength")) {
+        pps_copy(t->signal, sizeof(t->signal), v);
+    } else if (ieq(k, "TelephonyRegistrationStatus")) {
+        pps_copy(t->reg, sizeof(t->reg), v);
+    } else if (ieq(k, "TelephonyAirplaneModeStatus")) {
+        pps_copy(t->airplane, sizeof(t->airplane), v);
+    }
+}
+
+void mibr_tel_parse(const char *text, size_t len, struct mibr_tel *t)
+{
+    memset(t, 0, sizeof(*t));
+    mibr_pps_parse(text, len, tel_key, t);
+}
+
+int mibr_map_call_status(const char *s)
+{
+    s = skip_blank(s);
+    if (ieq(s, "Active")) {
+        return 1;
+    }
+    if (ieq(s, "Held")) {
+        return 2;
+    }
+    if (ieq(s, "Sending") || ieq(s, "Ringing") || ieq(s, "Connecting")) {
+        return 3;
+    }
+    if (ieq(s, "Disconnected") || ieq(s, "Disconnecting")) {
         return 0;
     }
+    return -1; /* empty or unknown: no call */
+}
+
+int mibr_map_call_dir(const char *s)
+{
+    s = skip_blank(s);
+    return ieq(s, "Incoming") ? 0 : ieq(s, "Outgoing") ? 1 : 2;
+}
+
+int mibr_map_signal(const char *s)
+{
+    const char *rest;
+    long v = parse_num(s, &rest);
+
+    if (v < 0 || v > 5 || !(ieq(rest, "bars") || ieq(rest, "bar"))) {
+        return -1;
+    }
+    return (int)v;
+}
+
+int mibr_map_registration(const char *s)
+{
+    if (icontains(s, "Home")) {
+        return 4;
+    }
+    if (icontains(s, "Roaming")) {
+        return 5;
+    }
+    if (icontains(s, "Search")) {
+        return 2;
+    }
+    if (icontains(s, "Denied")) {
+        return 3;
+    }
+    if (icontains(s, "Emergency")) {
+        return 6;
+    }
+    if (icontains(s, "Not Registered") || icontains(s, "NotRegistered")) {
+        return 1;
+    }
+    return 0;
+}
+
+int mibr_map_airplane(const char *s)
+{
+    s = skip_blank(s);
+    return ieq(s, "1") || ieq(s, "true");
+}
+
+static void call_gone(struct mibr_call *c)
+{
+    if (!c->gone) {
+        c->status = 0;
+        c->gone = 1;
+    }
+}
+
+int mibr_calls_update(struct mibr_calls *s, const struct mibr_tel *t)
+{
+    struct mibr_calls before;
+    unsigned i;
+    int st = -1;
+
     memcpy(&before, s, sizeof(before));
-    if (id == MIBR_MSG_CALL_STATE) {
-        feed_call_state(s, body, blen);
-    } else if (id == MIBR_MSG_COMMS_UPDATE || id == MIBR_MSG_COMMS_UPDATE_ALT) {
-        feed_comms(s, body, blen);
+    if (!t) {
+        memset(s->op, 0, sizeof(s->op));
+        s->signal = -1;
+        s->reg = 0;
+        s->airplane = 0;
+    } else {
+        memcpy(s->op, t->op, sizeof(s->op));
+        s->signal = mibr_map_signal(t->signal);
+        s->reg = mibr_map_registration(t->reg);
+        s->airplane = mibr_map_airplane(t->airplane);
+        if (t->id[0]) {
+            st = mibr_map_call_status(t->status);
+        }
+    }
+    for (i = 0; i < MIBR_CALLS_MAX; i++) {
+        if (s->c[i].used && (st <= 0 || strcmp(s->c[i].id, t->id) != 0)) {
+            call_gone(&s->c[i]); /* vanished: reported once with status 0 */
+        }
+    }
+    if (st > 0) {
+        struct mibr_call *c = call_find(s, t->id, 1);
+
+        if (c) {
+            c->status = st;
+            c->gone = 0;
+            c->dir = mibr_map_call_dir(t->dir);
+            memcpy(c->number, t->number, sizeof(c->number));
+            memcpy(c->name, t->name, sizeof(c->name));
+        }
     }
     return bytes_differ(&before, s, sizeof(before));
 }
@@ -492,121 +564,86 @@ void mibr_np_reset(struct mibr_np *s)
     s->status = -1;
     s->dur_ms = s->pos_ms = -1;
     s->art_xfer_id = -1;
+    s->art_size = -1;
 }
 
-static void np_text(char *dst, size_t cap, const uint8_t *d, size_t dl, int *changed)
-{
-    char tmp[MIBR_TITLE_MAX];
-    size_t c = cap < sizeof(tmp) ? cap : sizeof(tmp);
+struct np_in {
+    char title[MIBR_TITLE_MAX], artist[MIBR_TITLE_MAX], album[MIBR_TITLE_MAX];
+    char app[MIBR_TEXT_MAX], bundle[MIBR_TEXT_MAX];
+    char status[32], dur[24], pos[24], art_id[24], art_size[24];
+};
 
-    mibr_copy_text(tmp, c, d, dl);
-    if (strcmp(dst, tmp) != 0) {
-        memset(dst, 0, cap);
-        memcpy(dst, tmp, strlen(tmp));
-        *changed = 1;
+static void np_key(void *ctx, const char *k, const char *v)
+{
+    struct np_in *n = ctx;
+
+    if (ieq(k, "MediaItemTitle")) {
+        pps_copy(n->title, sizeof(n->title), v);
+    } else if (ieq(k, "MediaItemArtist")) {
+        pps_copy(n->artist, sizeof(n->artist), v);
+    } else if (ieq(k, "MediaItemAlbumTitle")) {
+        pps_copy(n->album, sizeof(n->album), v);
+    } else if (ieq(k, "PlaybackAppName")) {
+        pps_copy(n->app, sizeof(n->app), v);
+    } else if (ieq(k, "PlaybackAppBundleID")) {
+        pps_copy(n->bundle, sizeof(n->bundle), v);
+    } else if (ieq(k, "PlaybackStatus")) {
+        pps_copy(n->status, sizeof(n->status), v);
+    } else if (ieq(k, "MediaItemPlaybackDurationInMilliseconds")) {
+        pps_copy(n->dur, sizeof(n->dur), v);
+    } else if (ieq(k, "PlaybackElapsedTimeInMilliseconds")) {
+        pps_copy(n->pos, sizeof(n->pos), v);
+    } else if (ieq(k, "MediaItemArtworkFileTransferIdentifier")) {
+        pps_copy(n->art_id, sizeof(n->art_id), v);
+    } else if (ieq(k, "MediaItemArtworkSize")) {
+        pps_copy(n->art_size, sizeof(n->art_size), v);
     }
 }
 
-static void np_media_item(struct mibr_np *s, const uint8_t *body, size_t blen, int *art_changed)
+/* Playing, SeekForward, SeekBackward and any other non-empty value: playing; empty: stopped. */
+static int map_np_status(const char *s)
 {
-    size_t off = 0;
-    unsigned id;
-    const uint8_t *d;
-    size_t dl;
-    uint64_t v;
-
-    while (mibr_tlv_next(body, blen, &off, &id, &d, &dl) > 0) {
-        switch (id) {
-        case MIBR_NP_M_PERSISTENT_ID:
-            if (dl == 8 && be_value(d, dl, &v) && (!s->have_persistent || s->persistent_id != v)) {
-                s->persistent_id = v;
-                s->have_persistent = 1;
-                *art_changed = 1;
-            }
-            break;
-        case MIBR_NP_M_TITLE:
-            np_text(s->title, sizeof(s->title), d, dl, art_changed);
-            break;
-        case MIBR_NP_M_ALBUM_TITLE:
-            np_text(s->album, sizeof(s->album), d, dl, art_changed);
-            break;
-        case MIBR_NP_M_ARTIST: {
-            int unused = 0;
-
-            np_text(s->artist, sizeof(s->artist), d, dl, &unused);
-            break;
-        }
-        case MIBR_NP_M_DURATION_MS:
-            if (be_value(d, dl, &v) && dl <= 4) {
-                s->dur_ms = (long)v;
-            }
-            break;
-        case MIBR_NP_M_ART_XFER_ID:
-            if (dl >= 1 && dl <= 2 && be_value(d, dl, &v) && s->art_xfer_id != (int)v) {
-                s->art_xfer_id = (int)v;
-                *art_changed = 1;
-            }
-            break;
-        default:
-            break;
-        }
+    s = skip_blank(s);
+    if (ieq(s, "Paused")) {
+        return 2;
     }
-}
-
-static void np_playback(struct mibr_np *s, const uint8_t *body, size_t blen)
-{
-    size_t off = 0;
-    unsigned id;
-    const uint8_t *d;
-    size_t dl;
-    uint64_t v;
-    int unused = 0;
-
-    while (mibr_tlv_next(body, blen, &off, &id, &d, &dl) > 0) {
-        switch (id) {
-        case MIBR_NP_P_STATUS:
-            if (dl == 1 && be_value(d, dl, &v)) {
-                s->status = v == 0 ? 0 : v == 2 ? 2 : (v == 1 || v == 3 || v == 4) ? 1 : s->status;
-            }
-            break;
-        case MIBR_NP_P_ELAPSED_MS:
-            if (dl <= 4 && be_value(d, dl, &v)) {
-                s->pos_ms = (long)v;
-            }
-            break;
-        case MIBR_NP_P_APP_NAME:
-            np_text(s->app, sizeof(s->app), d, dl, &unused);
-            break;
-        case MIBR_NP_P_APP_BUNDLE:
-            np_text(s->bundle, sizeof(s->bundle), d, dl, &unused);
-            break;
-        default:
-            break;
-        }
-    }
-}
-
-int mibr_np_feed(struct mibr_np *s, const uint8_t *msg, size_t len)
-{
-    struct mibr_np before;
-    const uint8_t *body, *d;
-    size_t blen, off = 0, dl;
-    unsigned id;
-    int art_changed = 0;
-
-    if (!mibr_msg_body(msg, len, &id, &body, &blen) || id != MIBR_MSG_NOW_PLAYING) {
+    if (ieq(s, "Stopped") || !*s) {
         return 0;
     }
+    return 1;
+}
+
+int mibr_np_update(struct mibr_np *s, const char *text, size_t len)
+{
+    struct mibr_np before;
+    struct np_in n;
+    long id;
+    int changed = 0;
+
     memcpy(&before, s, sizeof(before));
-    while (mibr_tlv_next(body, blen, &off, &id, &d, &dl) > 0) {
-        if (id == MIBR_NP_P_MEDIA_ITEM) {
-            np_media_item(s, d, dl, &art_changed);
-        } else if (id == MIBR_NP_P_PLAYBACK) {
-            np_playback(s, d, dl);
-        }
+    memset(&n, 0, sizeof(n));
+    mibr_pps_parse(text, len, np_key, &n);
+    if (strcmp(s->title, n.title) != 0 || strcmp(s->album, n.album) != 0) {
+        changed = 1;
     }
-    if (art_changed) {
+    memcpy(s->title, n.title, sizeof(s->title));
+    memcpy(s->artist, n.artist, sizeof(s->artist));
+    memcpy(s->album, n.album, sizeof(s->album));
+    memcpy(s->app, n.app, sizeof(s->app));
+    memcpy(s->bundle, n.bundle, sizeof(s->bundle));
+    s->status = map_np_status(n.status);
+    s->dur_ms = parse_num(n.dur, NULL);
+    s->pos_ms = parse_num(n.pos, NULL);
+    s->art_size = parse_num(n.art_size, NULL);
+    id = parse_num(n.art_id, NULL);
+    if (id != s->art_xfer_id) {
+        changed = 1;
+    }
+    s->art_xfer_id = (int)id;
+    if (id >= 0 && changed) {
         s->art_dirty = 1;
+    } else if (id < 0) {
+        s->art_dirty = 0;
     }
     return bytes_differ(&before, s, sizeof(before));
 }

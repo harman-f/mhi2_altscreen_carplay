@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * Host tests for the wired call / now-playing / cover code of the mibr-rgi helper.
+ * Host tests for the wired call / now-playing (PPS objects) / cover code of the mibr-rgi helper.
  *   cc -std=gnu99 -Wall -Wextra -Werror -I../src/common -I../third_party \
  *      mibr_media_test.c ../src/common/mibr_media.c ../src/common/mibr_cover.c \
- *      ../src/common/mibr_rgi_wire.c ../src/common/mibr_stb_impl.c -o /tmp/mibr_media_test
+ *      ../src/common/mibr_stb_impl.c -o /tmp/mibr_media_test
  * (the stb translation unit needs -w: third-party code). tests/run_mibr_media_test.sh does this.
  */
 #include <assert.h>
@@ -12,7 +12,6 @@
 
 #include "mibr_cover.h"
 #include "mibr_media.h"
-#include "mibr_rgi_wire.h"
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
 #define STBI_NO_STDIO
@@ -23,54 +22,40 @@
 static int checks;
 #define CHECK(c) do { checks++; if (!(c)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); exit(1); } } while (0)
 
-/* --- message builders ----------------------------------------------------------------------- */
-struct buf { uint8_t d[1024]; size_t n; };
+/* --- PPS objects ---------------------------------------------------------------------------- */
+static const char NP_OBJ[] =
+    "[n]@nowplaying\n"
+    "MediaItemAlbumTitle::Toll of Honor\n"
+    "MediaItemArtist::David Weber\n"
+    "MediaItemArtworkFileTransferIdentifier::130\n"
+    "MediaItemArtworkSize::168518\n"
+    "MediaItemComposer::Someone\n"
+    "MediaItemPlaybackDurationInMilliseconds::3153000\n"
+    "MediaItemTitle::Chapter 37\n"
+    "PlaybackAppBundleID::com.audible.iphone\n"
+    "PlaybackAppName::Audible\n"
+    "PlaybackElapsedTimeInMilliseconds::216000\n"
+    "PlaybackQueueIndex::4\n"
+    "PlaybackStatus::Paused\n";
 
-static void tlv(struct buf *b, unsigned id, const void *data, size_t n)
-{
-    b->d[b->n++] = (uint8_t)((n + 4) >> 8);
-    b->d[b->n++] = (uint8_t)(n + 4);
-    b->d[b->n++] = (uint8_t)(id >> 8);
-    b->d[b->n++] = (uint8_t)id;
-    memcpy(b->d + b->n, data, n);
-    b->n += n;
-}
-static void tlv_str(struct buf *b, unsigned id, const char *s) { tlv(b, id, s, strlen(s) + 1); }
-static void tlv_u8(struct buf *b, unsigned id, unsigned v) { uint8_t x = (uint8_t)v; tlv(b, id, &x, 1); }
-static void tlv_u32(struct buf *b, unsigned id, unsigned v)
-{
-    uint8_t x[4] = {(uint8_t)(v >> 24), (uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v};
-    tlv(b, id, x, 4);
-}
-static void tlv_u64(struct buf *b, unsigned id, uint64_t v)
-{
-    uint8_t x[8];
-    int i;
-    for (i = 0; i < 8; i++) x[i] = (uint8_t)(v >> (56 - 8 * i));
-    tlv(b, id, x, 8);
-}
-static void msg(struct buf *m, unsigned id, const struct buf *body)
-{
-    m->n = 0;
-    m->d[m->n++] = 0x40; m->d[m->n++] = 0x40;
-    m->d[m->n++] = (uint8_t)((body->n + 6) >> 8);
-    m->d[m->n++] = (uint8_t)(body->n + 6);
-    m->d[m->n++] = (uint8_t)(id >> 8);
-    m->d[m->n++] = (uint8_t)id;
-    memcpy(m->d + m->n, body->d, body->n);
-    m->n += body->n;
-}
+static const char TEL_RING[] =
+    "[n]@telephony\n"
+    "CallStateCallerName::Anna\n"
+    "CallStateDirection::Incoming\n"
+    "CallStatePhoneNumber::+4911\n"
+    "CallStateStatus::Connecting\n"
+    "MobileOperator::Telekom.de\n"
+    "TelephonyAirplaneModeStatus::0\n"
+    "TelephonyRegistrationStatus::Registered Home\n"
+    "TelephonySignalStrength::3 bars\n"
+    "TelephonyTTYStatus::0\n"
+    "UniqueCallID::49C1CD1C-0001\n";
 
-static void call_msg(struct buf *m, const char *uuid, int status, int dir, const char *num, const char *name)
+struct kv { char k[8][64], v[8][64]; int n; };
+static void kv_cb(void *ctx, const char *k, const char *v)
 {
-    struct buf b = {{0}, 0};
-    if (num) tlv_str(&b, MIBR_CALL_P_REMOTE_ID, num);
-    if (name) tlv_str(&b, MIBR_CALL_P_DISPLAY_NAME, name);
-    if (status >= 0) tlv_u8(&b, MIBR_CALL_P_STATUS, (unsigned)status);
-    if (dir >= 0) tlv_u8(&b, MIBR_CALL_P_DIRECTION, (unsigned)dir);
-    tlv_u8(&b, 99, 7); /* unknown parameter: skipped */
-    tlv_str(&b, MIBR_CALL_P_UUID, uuid);
-    msg(m, MIBR_MSG_CALL_STATE, &b);
+    struct kv *x = ctx;
+    if (x->n < 8) { strcpy(x->k[x->n], k); strcpy(x->v[x->n], v); x->n++; }
 }
 
 static int has_line(const char *text, const char *line)
@@ -85,161 +70,250 @@ static int has_line(const char *text, const char *line)
     return 0;
 }
 
+static void test_pps_parser(void)
+{
+    struct kv x = {{{0}}, {{0}}, 0};
+    const char *crlf = "[1]@x\r\nA::b\r\n\r\nno colons\r\nOne:colon\r\nC::d::e\r\n:: \r\n::novalue\r\nE::\r\n";
+    struct mibr_tel t;
+    static struct mibr_np s;
+
+    mibr_pps_parse(crlf, strlen(crlf), kv_cb, &x);
+    CHECK(x.n == 3);
+    CHECK(!strcmp(x.k[0], "A") && !strcmp(x.v[0], "b"));
+    CHECK(!strcmp(x.k[1], "C") && !strcmp(x.v[1], "d::e")); /* value keeps further colons */
+    CHECK(!strcmp(x.k[2], "E") && !strcmp(x.v[2], ""));
+    /* last line without newline, empty text, missing file = empty text */
+    x.n = 0;
+    mibr_pps_parse("K::v", 4, kv_cb, &x);
+    CHECK(x.n == 1 && !strcmp(x.v[0], "v"));
+    mibr_pps_parse("", 0, kv_cb, &x);
+    CHECK(x.n == 1);
+    /* telephony: sample object incl. unknown keys */
+    mibr_tel_parse(TEL_RING, sizeof(TEL_RING) - 1, &t);
+    CHECK(!strcmp(t.id, "49C1CD1C-0001") && !strcmp(t.status, "Connecting") && !strcmp(t.dir, "Incoming"));
+    CHECK(!strcmp(t.number, "+4911") && !strcmp(t.name, "Anna") && !strcmp(t.op, "Telekom.de"));
+    CHECK(!strcmp(t.signal, "3 bars") && !strcmp(t.reg, "Registered Home") && !strcmp(t.airplane, "0"));
+    /* case-insensitive keys, CRLF, control characters in values */
+    {
+        const char *o = "[n]@t\r\nuniquecallid::ID1\r\ncallstatecallername::A\tB\r\nCallStateStatus::active\r\n";
+        mibr_tel_parse(o, strlen(o), &t);
+        CHECK(!strcmp(t.id, "ID1") && !strcmp(t.name, "A B") && !strcmp(t.status, "active"));
+    }
+    {   /* a name longer than the field is cut inside the field, not in a UTF-8 character */
+        char o[400] = "CallStateCallerName::";
+        size_t i;
+        for (i = strlen(o); i < 300; i += 2) { o[i] = (char)0xC3; o[i + 1] = (char)0xA4; }
+        o[i] = 0;
+        mibr_tel_parse(o, strlen(o), &t);
+        CHECK(strlen(t.name) < MIBR_TEXT_MAX && strlen(t.name) % 2 == 0 && (unsigned char)t.name[0] == 0xC3);
+    }
+    /* now playing: parse + merge */
+    mibr_np_reset(&s);
+    CHECK(mibr_np_update(&s, NP_OBJ, sizeof(NP_OBJ) - 1));
+    CHECK(!strcmp(s.title, "Chapter 37") && !strcmp(s.artist, "David Weber") && !strcmp(s.album, "Toll of Honor"));
+    CHECK(!strcmp(s.app, "Audible") && !strcmp(s.bundle, "com.audible.iphone"));
+    CHECK(s.status == 2 && s.dur_ms == 3153000 && s.pos_ms == 216000 && s.art_xfer_id == 130 && s.art_size == 168518);
+    CHECK(s.art_dirty);
+}
+
+static void test_mappings(void)
+{
+    CHECK(mibr_map_call_status("Disconnected") == 0 && mibr_map_call_status("disconnecting") == 0);
+    CHECK(mibr_map_call_status("Sending") == 3 && mibr_map_call_status("RINGING") == 3 &&
+          mibr_map_call_status("Connecting") == 3);
+    CHECK(mibr_map_call_status("Active") == 1 && mibr_map_call_status("Held") == 2);
+    CHECK(mibr_map_call_status("") == -1 && mibr_map_call_status("Whatever") == -1);
+    CHECK(mibr_map_call_dir("Incoming") == 0 && mibr_map_call_dir("outgoing") == 1 &&
+          mibr_map_call_dir("") == 2 && mibr_map_call_dir("Unknown") == 2);
+    CHECK(mibr_map_signal("3 bars") == 3 && mibr_map_signal("1 bar") == 1 && mibr_map_signal("0 bars") == 0 &&
+          mibr_map_signal("5 BARS") == 5);
+    CHECK(mibr_map_signal("6 bars") == -1 && mibr_map_signal("") == -1 && mibr_map_signal("3") == -1 &&
+          mibr_map_signal("x bars") == -1 && mibr_map_signal("3 stars") == -1);
+    CHECK(mibr_map_registration("Registered Home") == 4 && mibr_map_registration("registered roaming") == 5);
+    CHECK(mibr_map_registration("Searching") == 2 && mibr_map_registration("Denied") == 3 &&
+          mibr_map_registration("Emergency Only") == 6);
+    CHECK(mibr_map_registration("Not Registered") == 1 && mibr_map_registration("NotRegistered") == 1);
+    CHECK(mibr_map_registration("") == 0 && mibr_map_registration("Unknown") == 0);
+    CHECK(mibr_map_airplane("1") == 1 && mibr_map_airplane("TRUE") == 1 && mibr_map_airplane("0") == 0 &&
+          mibr_map_airplane("") == 0);
+}
+
+static void tel_of(struct mibr_tel *t, const char *id, const char *status, const char *dir)
+{
+    memset(t, 0, sizeof(*t));
+    strcpy(t->id, id); strcpy(t->status, status); strcpy(t->dir, dir);
+    strcpy(t->number, "+4911"); strcpy(t->name, "Anna");
+    strcpy(t->signal, "4 bars"); strcpy(t->reg, "Registered Home"); strcpy(t->op, "Telekom.de");
+}
+
 static void test_calls(void)
 {
     static struct mibr_calls s;
-    struct buf m, b = {{0}, 0};
+    struct mibr_tel t;
     char text[MIBR_STATE_CAP];
     size_t n;
 
     mibr_calls_reset(&s);
     s.gen = 5; s.seq = 1;
-    /* two calls: one active incoming, one ringing outgoing */
-    call_msg(&m, "AAAA-1", 4, 1, "+4911", "Anna");
-    CHECK(mibr_calls_feed(&s, m.d, m.n));
-    call_msg(&m, "BBBB-2", 2, 2, "+4922", "Bernd");
-    CHECK(mibr_calls_feed(&s, m.d, m.n));
-    call_msg(&m, "BBBB-2", 2, 2, "+4922", "Bernd");
-    CHECK(!mibr_calls_feed(&s, m.d, m.n)); /* identical update: no change */
+    /* object from the unit: ringing incoming call */
+    mibr_tel_parse(TEL_RING, sizeof(TEL_RING) - 1, &t);
+    CHECK(mibr_calls_update(&s, &t));
+    CHECK(!mibr_calls_update(&s, &t)); /* identical object: no change */
     n = mibr_calls_text(&s, text, sizeof(text));
-    CHECK(n > 0 && n == strlen(text));
-    CHECK(has_line(text, "calls=2"));
-    CHECK(has_line(text, "c.0.id=AAAA-1") && has_line(text, "c.0.status=1") && has_line(text, "c.0.dir=0"));
-    CHECK(has_line(text, "c.1.id=BBBB-2") && has_line(text, "c.1.status=3") && has_line(text, "c.1.dir=1"));
-    CHECK(has_line(text, "c.0.number=+4911") && has_line(text, "c.1.name=Bernd"));
-    CHECK(strcmp(text + n - 6, "end=1\n") == 0);
-    /* hold, then end the second call: shown once with status 0, dropped by the next write */
-    call_msg(&m, "AAAA-1", 5, -1, NULL, NULL);
-    CHECK(mibr_calls_feed(&s, m.d, m.n));
-    n = mibr_calls_text(&s, text, sizeof(text));
-    CHECK(n && has_line(text, "c.0.status=2") && has_line(text, "c.0.name=Anna"));
-    call_msg(&m, "BBBB-2", 0, -1, NULL, NULL);
-    CHECK(mibr_calls_feed(&s, m.d, m.n));
-    CHECK(mibr_calls_has_gone(&s));
-    n = mibr_calls_text(&s, text, sizeof(text));
-    CHECK(has_line(text, "calls=2") && has_line(text, "c.1.status=0"));
+    CHECK(n > 0 && n == strlen(text) && strcmp(text + n - 6, "end=1\n") == 0);
+    CHECK(has_line(text, "v=1") && has_line(text, "src=wired") && has_line(text, "gen=5") && has_line(text, "calls=1"));
+    CHECK(has_line(text, "c.0.id=49C1CD1C-0001") && has_line(text, "c.0.status=3") && has_line(text, "c.0.dir=0"));
+    CHECK(has_line(text, "c.0.number=+4911") && has_line(text, "c.0.name=Anna"));
+    CHECK(has_line(text, "operator=Telekom.de") && has_line(text, "signal=3") && has_line(text, "reg=4") &&
+          has_line(text, "airplane=0"));
+    /* active, then held */
+    strcpy(t.status, "Active");
+    CHECK(mibr_calls_update(&s, &t));
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "calls=1") && has_line(text, "c.0.status=1"));
+    strcpy(t.status, "Held");
+    CHECK(mibr_calls_update(&s, &t));
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "c.0.status=2"));
+    /* Disconnected: emitted once with status 0, then dropped */
+    strcpy(t.status, "Disconnected");
+    CHECK(mibr_calls_update(&s, &t) && mibr_calls_has_gone(&s));
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "calls=1") && has_line(text, "c.0.status=0") && has_line(text, "c.0.name=Anna"));
+    CHECK(!mibr_calls_update(&s, &t)); /* still Disconnected: not a new emission */
     mibr_calls_commit(&s);
-    n = mibr_calls_text(&s, text, sizeof(text));
-    CHECK(n && has_line(text, "calls=1") && !strstr(text, "BBBB-2") && !mibr_calls_has_gone(&s));
-    /* disconnecting maps to 0 as well; unknown call reported disconnected is not created */
-    call_msg(&m, "CCCC-3", 0, -1, NULL, NULL);
-    CHECK(!mibr_calls_feed(&s, m.d, m.n));
-    call_msg(&m, "AAAA-1", 6, -1, NULL, NULL);
-    CHECK(mibr_calls_feed(&s, m.d, m.n) && mibr_calls_has_gone(&s));
-    /* garbage: truncated TLV and a missing UUID are tolerated */
-    b.n = 0; tlv_u8(&b, MIBR_CALL_P_STATUS, 4); b.d[0] = 0xFF; /* length beyond the body */
-    msg(&m, MIBR_MSG_CALL_STATE, &b);
-    CHECK(!mibr_calls_feed(&s, m.d, m.n));
-    b.n = 0; tlv_u8(&b, MIBR_CALL_P_STATUS, 4);
-    msg(&m, MIBR_MSG_CALL_STATE, &b);
-    CHECK(!mibr_calls_feed(&s, m.d, m.n));
-    /* session end clears everything, ack too */
-    s.ack = 12;
-    mibr_calls_reset(&s);
-    n = mibr_calls_text(&s, text, sizeof(text));
-    CHECK(has_line(text, "calls=0") && has_line(text, "signal=") && has_line(text, "operator=") &&
-          !strstr(text, "ack="));
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "calls=0") && !mibr_calls_has_gone(&s));
+    CHECK(!mibr_calls_update(&s, &t)); /* Disconnected call that was never shown or was dropped: not created */
+    /* a call whose id vanishes (empty status, empty id, missing object) is emitted once with 0 */
+    tel_of(&t, "ID-A", "Active", "Outgoing");
+    CHECK(mibr_calls_update(&s, &t));
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "c.0.dir=1"));
+    strcpy(t.status, "");
+    CHECK(mibr_calls_update(&s, &t) && mibr_calls_has_gone(&s));
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "c.0.status=0"));
+    mibr_calls_commit(&s);
+    tel_of(&t, "ID-B", "Ringing", "");
+    CHECK(mibr_calls_update(&s, &t));
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "c.0.dir=2") && has_line(text, "c.0.status=3"));
+    t.id[0] = 0; /* no UniqueCallID: no call */
+    CHECK(mibr_calls_update(&s, &t) && mibr_calls_has_gone(&s));
+    mibr_calls_commit(&s);
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "calls=0") && has_line(text, "operator=Telekom.de"));
+    /* new call id replaces the old one: old one once with 0, new one visible */
+    tel_of(&t, "ID-C", "Active", "Incoming");
+    mibr_calls_update(&s, &t);
+    tel_of(&t, "ID-D", "Active", "Incoming");
+    CHECK(mibr_calls_update(&s, &t));
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "calls=2") && has_line(text, "c.0.id=ID-C") && has_line(text, "c.0.status=0") &&
+          has_line(text, "c.1.id=ID-D") && has_line(text, "c.1.status=1"));
+    mibr_calls_commit(&s);
+    /* object missing: no session, call emitted once with 0, network cleared */
+    CHECK(mibr_calls_update(&s, NULL) && mibr_calls_has_gone(&s));
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "calls=1") && has_line(text, "c.0.status=0") && has_line(text, "operator=") &&
+          has_line(text, "signal=") && has_line(text, "reg=0"));
+    mibr_calls_commit(&s);
+    CHECK(!mibr_calls_update(&s, NULL));
+    /* signal without "bars": empty */
+    tel_of(&t, "ID-E", "Active", "Incoming");
+    strcpy(t.signal, "good");
+    mibr_calls_update(&s, &t);
+    mibr_calls_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "signal="));
+    /* ack */
     s.ack = 42;
     n = mibr_calls_text(&s, text, sizeof(text));
     CHECK(has_line(text, "ack=42") && strcmp(text + n - 6, "end=1\n") == 0);
-    CHECK(has_line(text, "v=1") && has_line(text, "src=wired") && has_line(text, "gen=5"));
-}
-
-static void test_comms(void)
-{
-    static struct mibr_calls s;
-    struct buf m, b = {{0}, 0};
-    char text[MIBR_STATE_CAP];
-
     mibr_calls_reset(&s);
-    tlv_u8(&b, MIBR_COMM_P_SIGNAL, 4);
-    tlv_u8(&b, MIBR_COMM_P_REGISTRATION, 5);
-    tlv_u8(&b, MIBR_COMM_P_AIRPLANE, 1);
-    tlv_str(&b, MIBR_COMM_P_CARRIER, "Tele\xC3\xA4kom\nX\r");
-    tlv_str(&b, 40, "ignored");
-    msg(&m, MIBR_MSG_COMMS_UPDATE, &b);
-    CHECK(mibr_calls_feed(&s, m.d, m.n));
-    CHECK(mibr_calls_text(&s, text, sizeof(text)));
-    CHECK(has_line(text, "signal=4") && has_line(text, "reg=5") && has_line(text, "airplane=1"));
-    CHECK(has_line(text, "operator=Tele\xC3\xA4kom X "));
-    CHECK(!strchr(text, '\r') && has_line(text, "calls=0"));
-    /* delta update: only the signal changes, the rest stays; same id decoded under the other message id */
-    b.n = 0; tlv_u8(&b, MIBR_COMM_P_SIGNAL, 9);
-    msg(&m, MIBR_MSG_COMMS_UPDATE_ALT, &b);
-    CHECK(mibr_calls_feed(&s, m.d, m.n));
     mibr_calls_text(&s, text, sizeof(text));
-    CHECK(has_line(text, "signal=5") && has_line(text, "reg=5") && has_line(text, "operator=Tele\xC3\xA4kom X "));
-    /* wrong-sized values are skipped */
-    b.n = 0; tlv(&b, MIBR_COMM_P_REGISTRATION, "\x00\x01", 2);
-    msg(&m, MIBR_MSG_COMMS_UPDATE, &b);
-    CHECK(!mibr_calls_feed(&s, m.d, m.n));
+    CHECK(has_line(text, "calls=0") && !strstr(text, "ack="));
+    CHECK(!strchr(text, '\r'));
 }
 
 static void test_np(void)
 {
     static struct mibr_np s;
-    struct buf m, item = {{0}, 0}, pb = {{0}, 0}, b = {{0}, 0};
-    char text[MIBR_STATE_CAP];
+    char text[MIBR_STATE_CAP], o[1024];
 
     mibr_np_reset(&s);
     s.gen = 3; s.seq = 1;
-    tlv_u64(&item, MIBR_NP_M_PERSISTENT_ID, 0x1122334455667788ull);
-    tlv_str(&item, MIBR_NP_M_TITLE, "Song\nA");
-    tlv_u32(&item, MIBR_NP_M_DURATION_MS, 215000);
-    tlv_str(&item, MIBR_NP_M_ALBUM_TITLE, "Album");
-    tlv_str(&item, MIBR_NP_M_ARTIST, "Artist");
-    tlv_u8(&item, MIBR_NP_M_ART_XFER_ID, 7);
-    tlv_u8(&item, 77, 1); /* unknown attribute */
-    tlv_u8(&pb, MIBR_NP_P_STATUS, 1);
-    tlv_u32(&pb, MIBR_NP_P_ELAPSED_MS, 1200);
-    tlv_str(&pb, MIBR_NP_P_APP_NAME, "Musik");
-    tlv_str(&pb, MIBR_NP_P_APP_BUNDLE, "com.apple.Music");
-    tlv(&b, MIBR_NP_P_MEDIA_ITEM, item.d, item.n);
-    tlv(&b, 50, "x", 1); /* unknown group */
-    tlv(&b, MIBR_NP_P_PLAYBACK, pb.d, pb.n);
-    msg(&m, MIBR_MSG_NOW_PLAYING, &b);
-    CHECK(mibr_np_feed(&s, m.d, m.n));
-    CHECK(s.art_dirty && s.art_xfer_id == 7 && s.status == 1 && s.pos_ms == 1200 && s.dur_ms == 215000);
+    CHECK(mibr_np_update(&s, NP_OBJ, sizeof(NP_OBJ) - 1));
     CHECK(mibr_np_text(&s, text, sizeof(text)));
-    CHECK(has_line(text, "state=playing") && has_line(text, "title=Song A") && has_line(text, "artist=Artist"));
-    CHECK(has_line(text, "album=Album") && has_line(text, "app=Musik") && has_line(text, "bundle=com.apple.Music"));
-    CHECK(has_line(text, "dur_ms=215000") && has_line(text, "pos_ms=1200") && has_line(text, "art="));
-    /* elapsed-only update keeps everything and does not ask for a new cover */
-    s.art_dirty = 0;
-    pb.n = 0; b.n = 0;
-    tlv_u32(&pb, MIBR_NP_P_ELAPSED_MS, 5000);
-    tlv(&b, MIBR_NP_P_PLAYBACK, pb.d, pb.n);
-    msg(&m, MIBR_MSG_NOW_PLAYING, &b);
-    CHECK(mibr_np_feed(&s, m.d, m.n) && !s.art_dirty && s.pos_ms == 5000 && !strcmp(s.title, "Song A"));
-    /* damaged nested group: ignored without touching the state */
-    b.n = 0; tlv(&b, MIBR_NP_P_MEDIA_ITEM, "\x00\x40\x00\x01", 4);
-    msg(&m, MIBR_MSG_NOW_PLAYING, &b);
-    CHECK(!mibr_np_feed(&s, m.d, m.n));
-    /* paused, new title: cover is dirty again */
-    item.n = pb.n = b.n = 0;
-    tlv_str(&item, MIBR_NP_M_TITLE, "Song B");
-    tlv_u8(&pb, MIBR_NP_P_STATUS, 2);
-    tlv(&b, MIBR_NP_P_MEDIA_ITEM, item.d, item.n);
-    tlv(&b, MIBR_NP_P_PLAYBACK, pb.d, pb.n);
-    msg(&m, MIBR_MSG_NOW_PLAYING, &b);
-    CHECK(mibr_np_feed(&s, m.d, m.n) && s.art_dirty);
-    mibr_np_text(&s, text, sizeof(text));
-    CHECK(has_line(text, "state=paused") && has_line(text, "title=Song B") && has_line(text, "gen=3"));
-    /* cover fields */
-    strcpy(s.art, "mibr-np-cover-0badf00d.png"); strcpy(s.art_crc, "0badf00d"); s.art_w = 256; s.art_h = 250;
-    strcpy(s.art_title, "Song B");
-    mibr_np_text(&s, text, sizeof(text));
-    CHECK(has_line(text, "art=mibr-np-cover-0badf00d.png") && has_line(text, "art_crc=0badf00d") &&
-          has_line(text, "art_w=256") && has_line(text, "art_h=250") && has_line(text, "art_title=Song B"));
+    CHECK(has_line(text, "state=paused") && has_line(text, "title=Chapter 37") && has_line(text, "artist=David Weber"));
+    CHECK(has_line(text, "album=Toll of Honor") && has_line(text, "app=Audible") &&
+          has_line(text, "bundle=com.audible.iphone") && has_line(text, "dur_ms=3153000") &&
+          has_line(text, "pos_ms=216000") && has_line(text, "src=wired") && has_line(text, "gen=3"));
+    /* playback status values */
+#define ST(v, want) do { snprintf(o, sizeof(o), "PlaybackStatus::%s\n", v); mibr_np_update(&s, o, strlen(o)); CHECK(s.status == (want)); } while (0)
+    ST("Playing", 1); ST("Paused", 2); ST("Stopped", 0); ST("SeekForward", 1); ST("SeekBackward", 1);
+    ST("Other", 1); ST("", 0);
+#undef ST
+    /* an object with CRLF and no artwork keys: dur/pos unknown, no cover request */
+    mibr_np_reset(&s);
+    {
+        const char *x = "[1]@np\r\nMediaItemTitle::T\r\nPlaybackStatus::Playing\r\n";
+        CHECK(mibr_np_update(&s, x, strlen(x)) && s.status == 1 && s.dur_ms == -1 && s.pos_ms == -1 &&
+              s.art_xfer_id == -1 && !s.art_dirty);
+        mibr_np_text(&s, text, sizeof(text));
+        CHECK(has_line(text, "dur_ms=") && has_line(text, "pos_ms=") && has_line(text, "state=playing"));
+    }
     /* end of session */
     mibr_np_reset(&s);
     {
         size_t n = mibr_np_text(&s, text, sizeof(text));
-        CHECK(has_line(text, "state=none") && has_line(text, "title=") && has_line(text, "dur_ms=") &&
-              has_line(text, "art=") && has_line(text, "art_title="));
-        CHECK(strcmp(text + n - 6, "end=1\n") == 0 && !mibr_np_has_state(&s));
+        CHECK(has_line(text, "state=none") && has_line(text, "title=") && has_line(text, "art_title="));
+        CHECK(strcmp(text + n - 6, "end=1\n") == 0 && !mibr_np_has_state(&s) && s.gen == 3);
     }
-    CHECK(s.gen == 3);
+    /* cover fields */
+    mibr_np_update(&s, NP_OBJ, sizeof(NP_OBJ) - 1);
+    strcpy(s.art, "mibr-np-cover-0badf00d.png"); strcpy(s.art_crc, "0badf00d"); s.art_w = 256; s.art_h = 250;
+    strcpy(s.art_title, "Chapter 37");
+    mibr_np_text(&s, text, sizeof(text));
+    CHECK(has_line(text, "art=mibr-np-cover-0badf00d.png") && has_line(text, "art_crc=0badf00d") &&
+          has_line(text, "art_w=256") && has_line(text, "art_h=250") && has_line(text, "art_title=Chapter 37"));
+}
+
+/* Cover refetch trigger: identifier non-empty and (identifier, title or album changed). */
+static void test_cover_trigger(void)
+{
+    static struct mibr_np s;
+    char o[512];
+    const char *fmt = "MediaItemTitle::%s\nMediaItemAlbumTitle::%s\nMediaItemArtworkFileTransferIdentifier::%s\n"
+                      "MediaItemArtworkSize::1000\nPlaybackElapsedTimeInMilliseconds::%s\nPlaybackStatus::Playing\n";
+#define FEED(t, a, id, pos) do { snprintf(o, sizeof(o), fmt, t, a, id, pos); mibr_np_update(&s, o, strlen(o)); } while (0)
+
+    mibr_np_reset(&s);
+    FEED("T1", "A1", "130", "0");
+    CHECK(s.art_dirty && s.art_xfer_id == 130);
+    s.art_dirty = 0;
+    FEED("T1", "A1", "130", "5000"); /* only the position moved */
+    CHECK(!s.art_dirty);
+    FEED("T2", "A1", "130", "0");    /* same transfer id reused for the next track */
+    CHECK(s.art_dirty);
+    s.art_dirty = 0;
+    FEED("T2", "A2", "130", "0");    /* album changed */
+    CHECK(s.art_dirty);
+    s.art_dirty = 0;
+    FEED("T2", "A2", "131", "0");    /* identifier changed */
+    CHECK(s.art_dirty && s.art_xfer_id == 131);
+    s.art_dirty = 0;
+    FEED("T3", "A2", "", "0");       /* title changed but no artwork: nothing to fetch */
+    CHECK(!s.art_dirty && s.art_xfer_id == -1);
+    FEED("T3", "A2", "131", "0");    /* identifier appears */
+    CHECK(s.art_dirty);
+    s.art_dirty = 0;
+    FEED("T3", "A2", "12x", "0");    /* not a number: no artwork */
+    CHECK(!s.art_dirty && s.art_xfer_id == -1);
+    snprintf(o, sizeof(o), "MediaItemArtworkFileTransferIdentifier::7\nMediaItemArtworkSize::900000\n");
+    mibr_np_update(&s, o, strlen(o));
+    CHECK(s.art_size == 900000 && s.art_dirty); /* the helper rejects sizes above the limit before fetching */
+#undef FEED
 }
 
 static void test_render_escaping(void)
@@ -304,37 +378,6 @@ static void test_commands(void)
     CHECK(mibr_cmd_message(&c, out, sizeof(out)) == 6 && out[5] == 0x5D && out[3] == 6);
     c.cmd = MIBR_CMD_ACCEPT; c.id[0] = 0;
     CHECK(mibr_cmd_message(&c, out, sizeof(out)) == 0); /* accept needs the call id */
-}
-
-/* --- scanner: the log lines of 0x41xx / 0x50xx are found, other groups are not ----------------- */
-struct got { unsigned ids[8]; unsigned n; };
-static void on_msg(void *ctx, const uint8_t *m, size_t len)
-{
-    struct got *g = ctx;
-    (void)len;
-    if (g->n < 8) g->ids[g->n++] = (unsigned)(m[4] << 8 | m[5]);
-}
-
-static void test_scanner(void)
-{
-    static struct mibr_rgi_scan sc;
-    struct got g = {{0}, 0};
-    const char *log =
-        "--?-- [msgid=6001] CTRL[40 40 00 06 60 01]\n"
-        "--?-- [msgid=4155] CTRL[40 40 00 0b 41 55 00 05 00 02 04]\n"
-        "--?-- [msgid=5001] CTRL[40 40 00 06\n 50 01]\n"
-        "--?-- [msgid=5201] CTRL[40 40 00 06 52 01]\n";
-
-    mibr_rgi_scan_reset(&sc);
-    sc.groups = MIBR_SCAN_CALL | MIBR_SCAN_NP | MIBR_SCAN_RGI;
-    mibr_rgi_scan_feed(&sc, log, strlen(log), on_msg, &g);
-    CHECK(g.n == 3 && g.ids[0] == 0x4155 && g.ids[1] == 0x5001 && g.ids[2] == 0x5201);
-    /* default (groups = 0) behaves as before: route guidance only */
-    memset(&sc, 0, sizeof(sc));
-    mibr_rgi_scan_reset(&sc);
-    g.n = 0;
-    mibr_rgi_scan_feed(&sc, log, strlen(log), on_msg, &g);
-    CHECK(g.n == 1 && g.ids[0] == 0x5201);
 }
 
 /* --- cover ---------------------------------------------------------------------------------- */
@@ -462,12 +505,13 @@ static void test_cover(void)
 
 int main(void)
 {
+    test_pps_parser();
+    test_mappings();
     test_calls();
-    test_comms();
     test_np();
+    test_cover_trigger();
     test_render_escaping();
     test_commands();
-    test_scanner();
     test_cover();
     printf("mibr_media_test: %d checks passed\n", checks);
     return 0;

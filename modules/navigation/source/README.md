@@ -26,15 +26,18 @@ The now-playing cover is decoded and re-encoded with the vendored public-domain 
 
 ## Wired calls, now playing and cover (mibr-rgi)
 
-Besides route guidance the helper reads the same driver log for iAP2 call state / communications
-updates and now-playing updates and writes `/dev/shmem/mibr-call.state`, `/dev/shmem/mibr-np.state`
-and `/dev/shmem/mibr-np-cover-<crc32>.png` (format v1, `key=value`, one write, last line `end=1`).
-The HMI command file `/dev/shmem/mibr-call.cmd` (`seq=<n> cmd=accept|end|swap id=<uuid>`) is polled
-and sent as AcceptCall/EndCall/SwapCalls. The parts follow the HMI switches
-`features/carplay-calls-cockpit.conf` and `features/carplay-cover-cockpit.conf` (default on,
-`value=off` disables). All iAP2 message and parameter ids in `src/common/mibr_media.h` are protocol
-facts that still have to be verified against a capture; the `libiap2client` artwork calls are used
-with unverified return semantics and their return codes are logged. Host tests:
+Besides route guidance the helper reads the stock iAP2 driver's PPS objects
+`/ramdisk/pps/iap2/telephony` and `/ramdisk/pps/iap2/nowplaying` (text, `Key::value` lines; they
+exist only while a phone is connected, a missing object means "no session") every ~300 ms and writes
+`/dev/shmem/mibr-call.state`, `/dev/shmem/mibr-np.state` and `/dev/shmem/mibr-np-cover-<crc32>.png`
+(format v1, `key=value`, one write, last line `end=1`). The unit holds no cover file, only the
+artwork transfer identifier and size, so the image bytes are fetched through `libiap2client`
+(`iap2_filexfer_read`, fallback `iap2_nowplay_getartwork`; return semantics unverified, return
+codes are logged) whenever the identifier, title or album changes. The HMI command file
+`/dev/shmem/mibr-call.cmd` (`seq=<n> cmd=accept|end|swap id=<uuid>`) is polled and sent as
+AcceptCall/EndCall/SwapCalls control messages (ids still to be verified against a capture). The
+parts follow the HMI switches `features/carplay-calls-cockpit.conf` and
+`features/carplay-cover-cockpit.conf` (default on, `value=off` disables). Host tests:
 `sh tests/run_mibr_media_test.sh`.
 
 ## Build

@@ -13,15 +13,21 @@
  *    vendored luka-dev parser, merges them and writes the snapshot GUIDANCE for the HMI (one
  *    buffer in one write: renaming fails on /dev/shmem, and the reader checks the first and last
  *    line; heartbeat every second), plus one log line per message to OUT_LOG.
- * The same log stream also feeds two more snapshots for the HMI (wired CarPlay; names, numbers,
- * titles and image bytes are never logged):
- *  - CALL_STATE: iAP2 call state and communications updates merged into a call table, plus the
- *    command file CALL_CMD (accept / end / swap, each new seq executed once, acknowledged in the
- *    next CALL_STATE). Switch: features/carplay-calls-cockpit.conf (default on, value=off disables);
- *  - NP_STATE: the now-playing attributes, plus a cover: when the artwork changes it is fetched from
- *    the driver with libiap2client, shrunk to 256x256 and written as one PNG named after the CRC-32
- *    of the original bytes, then the state is rewritten; at most two cover files are kept. Switch:
- *    features/carplay-cover-cockpit.conf.
+ * Wired CarPlay calls and now playing do not come from that log. The stock iAP2 driver publishes
+ * QNX PPS objects below /ramdisk/pps/iap2/ (telephony, nowplaying; the directory exists only while a
+ * phone is connected, a missing object means "no session"). The helper polls them every ~300 ms
+ * (stat mtime/size, whole object read, "Key::value" lines) and writes two more snapshots for the
+ * HMI (names, numbers, titles and image bytes are never logged):
+ *  - CALL_STATE: the single current call (UniqueCallID, status, direction, number, name) plus
+ *    operator, signal, registration and airplane mode, in the call table; a call that vanishes is
+ *    written once with status 0. The command file CALL_CMD (accept / end / swap, each new seq
+ *    executed once, acknowledged in the next CALL_STATE) is still sent as raw iAP2 messages.
+ *    Switch: features/carplay-calls-cockpit.conf (default on, value=off disables);
+ *  - NP_STATE: the now-playing attributes, plus a cover: the unit holds no cover file, only the
+ *    artwork transfer identifier and size in the PPS object, so when the identifier or the
+ *    title / album changes the bytes are fetched from the driver with libiap2client, shrunk to
+ *    256x256 and written as one PNG named after the CRC-32 of the original bytes, then the state is
+ *    rewritten; at most two cover files are kept. Switch: features/carplay-cover-cockpit.conf.
  * Both files are written in one write() with "end=1" as the last line. A new Identification or a
  * restarted log ends the session: calls and now-playing are cleared, covers deleted, gen increments.
  */
@@ -56,6 +62,10 @@
 #define CALLS_SWITCH MIBR_CONFIG_DIR "/features/carplay-calls-cockpit.conf"
 #define COVER_SWITCH MIBR_CONFIG_DIR "/features/carplay-cover-cockpit.conf"
 #define IAP2_LOG    "/dev/shmem/iap2.log"
+#define PPS_TEL     "/ramdisk/pps/iap2/telephony"
+#define PPS_NP      "/ramdisk/pps/iap2/nowplaying"
+#define PPS_POLL_MS 300ul
+#define PPS_REREAD_MS 1000ul /* stat times may be coarse: read at least this often */
 #define IAP2_DEVICE "/dev/ipod0"
 #define OUT_LOG     "/tmp/mibr-rgi.log"
 #define OUT_STATE   "/tmp/mibr-rgi.state"
@@ -69,6 +79,13 @@ int iap2_raw_msg_send(void *dev, const void *buf, size_t len);
 int iap2_nowplay_getartwork(void *dev, void *buf, size_t len);
 int iap2_filexfer_read(void *dev, int id, void *buf, size_t len);
 
+struct pps {
+    time_t mtime;
+    off_t size;
+    unsigned long last_read;
+    int known;
+};
+
 struct sw {
     time_t mtime;
     int known, off;
@@ -76,6 +93,7 @@ struct sw {
 
 struct helper {
     struct mibr_rgi_scan scan;
+    struct pps tel_pps, np_pps;
     unsigned updates, maneuvers, lanes, garbled;
     int wanted;
     struct mibr_rgi_guidance g;
@@ -83,7 +101,6 @@ struct helper {
     struct mibr_np np;
     struct sw calls_sw, cover_sw;
     int calls_on, cover_on, calls_dirty, np_dirty;
-    unsigned calls_msgs, np_msgs;
     unsigned long gone_due, art_due;
     unsigned art_tries;
     int cmd_baselined;
@@ -129,32 +146,82 @@ static void write_state(const struct helper *h)
 }
 
 static unsigned long now_ms(void);
+static void prune_covers(const char *keep1, const char *keep2);
 
 /* --- calls and now playing -------------------------------------------------------------------- */
-static void on_call_message(struct helper *h, const uint8_t *msg, size_t len)
+/* Read one PPS object. 1: new content in buf, 0: unchanged, -1: object (or directory) missing. */
+static int pps_poll(struct pps *p, const char *path, unsigned long now, char *buf, size_t cap, size_t *len)
 {
-    unsigned id = (unsigned)(msg[4] << 8 | msg[5]);
+    struct stat st;
+    size_t n = 0;
+    ssize_t r;
+    int fd;
 
-    if (!h->calls_on || (id != MIBR_MSG_CALL_STATE && id != MIBR_MSG_COMMS_UPDATE &&
-                         id != MIBR_MSG_COMMS_UPDATE_ALT)) {
+    if (stat(path, &st) != 0) {
+        p->known = 0;
+        return -1;
+    }
+    if (p->known && st.st_mtime == p->mtime && st.st_size == p->size && now - p->last_read < PPS_REREAD_MS) {
+        return 0;
+    }
+    fd = open(path, O_RDONLY);
+    if (fd < 0) {
+        p->known = 0;
+        return -1;
+    }
+    while (n < cap && (r = read(fd, buf + n, cap - n)) > 0) {
+        n += (size_t)r;
+    }
+    close(fd);
+    p->known = 1;
+    p->mtime = st.st_mtime;
+    p->size = st.st_size;
+    p->last_read = now;
+    *len = n;
+    return 1;
+}
+
+static void poll_telephony(struct helper *h, unsigned long now)
+{
+    static char text[32768];
+    static struct mibr_tel tel;
+    size_t n = 0;
+    int rc = pps_poll(&h->tel_pps, PPS_TEL, now, text, sizeof(text), &n);
+
+    if (rc == 0) {
         return;
     }
-    h->calls_msgs++;
-    if (mibr_calls_feed(&h->calls, msg, len)) {
+    if (rc > 0) {
+        mibr_tel_parse(text, n, &tel);
+    }
+    if (mibr_calls_update(&h->calls, rc > 0 ? &tel : NULL)) {
         h->calls.seq++;
         h->calls_dirty = 1;
     }
 }
 
-static void on_np_message(struct helper *h, const uint8_t *msg, size_t len)
+static void poll_nowplaying(struct helper *h, unsigned long now)
 {
-    unsigned id = (unsigned)(msg[4] << 8 | msg[5]);
+    static char text[32768];
+    size_t n = 0;
+    int rc = pps_poll(&h->np_pps, PPS_NP, now, text, sizeof(text), &n);
 
-    if (!h->cover_on || id != MIBR_MSG_NOW_PLAYING) {
+    if (rc == 0) {
         return;
     }
-    h->np_msgs++;
-    if (mibr_np_feed(&h->np, msg, len)) {
+    if (rc < 0) {
+        if (mibr_np_has_state(&h->np)) { /* phone gone: now playing none, covers deleted */
+            mibr_np_reset(&h->np);
+            h->np.gen++;
+            h->np.seq++;
+            h->np_dirty = 1;
+            h->art_due = 0;
+            h->prev_art[0] = 0;
+            prune_covers(NULL, NULL);
+        }
+        return;
+    }
+    if (mibr_np_update(&h->np, text, n)) {
         h->np.seq++;
         h->np_dirty = 1;
     }
@@ -287,6 +354,7 @@ static void session_reset(struct helper *h, int started)
     h->art_tries = 0;
     h->cmd_baselined = 0;
     h->prev_art[0] = 0;
+    h->tel_pps.known = h->np_pps.known = 0; /* read both objects again */
     prune_covers(NULL, NULL);
     if (h->calls_on) {
         write_calls(h, 0);
@@ -395,8 +463,9 @@ static void hex8(char *dst, uint32_t v)
     dst[8] = 0;
 }
 
-/* Fetch the artwork from the driver (getartwork first, the file transfer as fallback), shrink it,
- * write the PNG, then update the state. Returns 0 when done (also "no artwork"), -1 to retry. */
+/* Fetch the artwork from the driver (file transfer by identifier and size first, getartwork as
+ * fallback), shrink it, write the PNG, then update the state. Returns 0 when done (also "no
+ * artwork"), -1 to retry. */
 static int fetch_cover(struct helper *h)
 {
     static uint8_t buf[MIBR_COVER_MAX_BYTES + 1u];
@@ -404,20 +473,28 @@ static int fetch_cover(struct helper *h)
     size_t png_len = 0;
     unsigned w = 0, hh = 0;
     void *dev;
-    int n, rc;
+    int n = -1, rc;
     char crc[12], name[48], path[sizeof(COVER_DIR) + 48];
     uint32_t c;
 
+    if (h->np.art_xfer_id < 0) {
+        return 0;
+    }
+    if (h->np.art_size > (long)MIBR_COVER_MAX_BYTES) {
+        out("cover: announced size %ld rejected", h->np.art_size);
+        return 0;
+    }
     dev = iap2_connect(IAP2_DEVICE, 0);
     if (!dev) {
         out("cover: connect failed (%d)", errno);
         return -1;
     }
-    n = iap2_nowplay_getartwork(dev, buf, sizeof(buf));
-    out("cover: getartwork rc=%d", n);
-    if ((n <= 0 || (size_t)n > MIBR_COVER_MAX_BYTES) && h->np.art_xfer_id >= 0) {
-        n = iap2_filexfer_read(dev, h->np.art_xfer_id, buf, sizeof(buf));
-        out("cover: filexfer_read id=%d rc=%d", h->np.art_xfer_id, n);
+    n = iap2_filexfer_read(dev, h->np.art_xfer_id, buf,
+                           h->np.art_size > 0 ? (size_t)h->np.art_size : (size_t)MIBR_COVER_MAX_BYTES);
+    out("cover: filexfer_read id=%d size=%ld rc=%d", h->np.art_xfer_id, h->np.art_size, n);
+    if (n <= 0 || (size_t)n > MIBR_COVER_MAX_BYTES) {
+        n = iap2_nowplay_getartwork(dev, buf, sizeof(buf));
+        out("cover: getartwork rc=%d", n);
     }
     iap2_disconnect(dev);
     if (n <= 0 || (size_t)n > MIBR_COVER_MAX_BYTES) {
@@ -467,14 +544,6 @@ static void on_message(void *ctx, const uint8_t *msg, size_t len)
     struct helper *h = ctx;
     unsigned id = (unsigned)(msg[4] << 8 | msg[5]);
 
-    if (msg[4] == 0x41) {
-        on_call_message(h, msg, len);
-        return;
-    }
-    if (msg[4] == 0x50) {
-        on_np_message(h, msg, len);
-        return;
-    }
     if (!h->wanted) {
         return;
     }
@@ -582,7 +651,7 @@ int main(void)
     pid_t parent = getppid();
     off_t offset = 0;
     unsigned attempts = 0, written_seq = ~0u;
-    unsigned long last_send = 0, last_state = 0;
+    unsigned long last_send = 0, last_state = 0, last_pps = 0;
     int received = 0, fd;
     time_t ident_time = 0;
     struct stat st;
@@ -591,7 +660,6 @@ int main(void)
         return 0;
     }
     mibr_rgi_scan_reset(&h.scan);
-    h.scan.groups = MIBR_SCAN_RGI | MIBR_SCAN_CALL | MIBR_SCAN_NP;
     mibr_rgi_guidance_reset(&h.g);
     h.calls.gen = h.np.gen = (unsigned long)time(NULL); /* new per helper start, then +1 per session */
     mibr_calls_reset(&h.calls);
@@ -651,7 +719,7 @@ int main(void)
             while ((n = read(fd, chunk, sizeof(chunk))) > 0) {
                 unsigned before = h.updates + h.maneuvers + h.lanes;
 
-                if (h.wanted || h.calls_on || h.cover_on) {
+                if (h.wanted) {
                     mibr_rgi_scan_feed(&h.scan, chunk, (size_t)n, on_message, &h);
                 }
                 if (!received && h.updates + h.maneuvers + h.lanes != before) {
@@ -693,6 +761,15 @@ int main(void)
                 h.prev_art[0] = 0;
                 prune_covers(NULL, NULL);
                 write_np(&h, 0);
+            }
+        }
+        if (now - last_pps >= PPS_POLL_MS) {
+            last_pps = now;
+            if (h.calls_on) {
+                poll_telephony(&h, now);
+            }
+            if (h.cover_on) {
+                poll_nowplaying(&h, now);
             }
         }
         if (h.calls_on) {
