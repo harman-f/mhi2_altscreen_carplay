@@ -22,7 +22,7 @@ class MenuRowsConsistency(unittest.TestCase):
         self.ids = [f["id"] for f in self.catalog["functions"]]
 
     def test_one_catalog_number_and_unique_ids(self):
-        self.assertEqual(self.catalog["catalog"], 6)
+        self.assertEqual(self.catalog["catalog"], 7)
         self.assertEqual(len(self.ids), len(set(self.ids)))
         self.assertTrue(all(f.get("since", 0) <= self.catalog["catalog"] for f in self.catalog["functions"]))
 
@@ -40,7 +40,7 @@ class MenuRowsConsistency(unittest.TestCase):
         block = re.search(r"IDS=\{(.*?)\};", text, re.S).group(1)
         java_ids = re.findall(r'"([^"]+)"', block)
         self.assertEqual(sorted(java_ids), sorted(self.ids))
-        self.assertIn("CATALOG=6", text.replace(" ", ""))
+        self.assertIn("CATALOG=7", text.replace(" ", ""))
 
     def test_standard_menu_rows_are_catalog_rows(self):
         rows = [l.split("\t")[0] for l in (EDITOR / "standard-menu.txt").read_text(encoding="utf-8").splitlines()

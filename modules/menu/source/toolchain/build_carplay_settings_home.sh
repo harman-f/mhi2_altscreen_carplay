@@ -86,6 +86,8 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrComfortAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortSource.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterState.java" \
+ "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlanLogic.java" \
+ "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlan.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterSource.java" \
  "$SRC/java/de/mibr/hmi/MibrPlatformDefaults.java" \

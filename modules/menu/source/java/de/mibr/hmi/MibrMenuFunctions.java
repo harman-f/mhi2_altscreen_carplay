@@ -49,6 +49,7 @@ final class MibrMenuFunctions {
         {"telemetry",new Integer(MibrPopupEditorModel.TELEMETRY)},
         {"telemetry.ssh",new Integer(MibrPopupEditorModel.TELEMETRY_SSH)},
         {"telemetry.uplink",new Integer(MibrPopupEditorModel.TELEMETRY_UPLINK)},
+        {"auxheater.plan",new Integer(MibrPopupEditorModel.AUXHEATER_PLAN)},
         {"calib.image",new Integer(MibrPopupEditorModel.CALIB_IMAGE)},
     };
     /** The optional Google Earth module: its gate JAR in the HMI jar directory; without it the row does not exist (the path is only reassigned by host tests). */

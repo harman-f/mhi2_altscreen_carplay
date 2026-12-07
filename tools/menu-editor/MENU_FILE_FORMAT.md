@@ -32,7 +32,7 @@ Entry lines have five tab-separated fields: `id`, `parent`, `flags`, `de`, `en`.
 
 Last line: `crc32=<8 lower-case hex digits>`, CRC-32 (IEEE, as in zip) of all bytes before that line, including the LF before it. Nothing may follow it except one LF.
 
-The unit refuses a file with a wrong checksum, wrong magic or broken structure and keeps the stored one. It skips unknown IDs and reports how many. Catalog functions added in a later catalog than the file names are appended under `advanced`. Catalog 3 adds `telemetry` (toggle under `advanced`, after `expert.mode`). Catalog 6 (beta4) adds `google.earth` (toggle under `advanced`) together with the CarPlay, wireless, network and vehicle-data rows.
+The unit refuses a file with a wrong checksum, wrong magic or broken structure and keeps the stored one. It skips unknown IDs and reports how many. Catalog functions added in a later catalog than the file names are appended under `advanced`. Catalog 3 adds `telemetry` (toggle under `advanced`, after `expert.mode`). Catalog 6 (beta4) adds `google.earth` (toggle under `advanced`) together with the CarPlay, wireless, network and vehicle-data rows. Catalog 7 (beta5) adds `auxheater.plan` (toggle under `network`, after the telemetry rows).
 
 `standard-menu.txt` is the full menu an installation ships as `config/mibr-menu.conf`. The JAR holds only a basic menu (Version, Erweitert > Menü laden) for a missing or damaged file.
 

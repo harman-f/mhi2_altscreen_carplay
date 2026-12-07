@@ -1,5 +1,5 @@
 MIBR_MENU/1
-catalog=6
+catalog=7
 brand=skoda
 name=Standard
 viewarea.selected	root	-		
@@ -100,7 +100,8 @@ network	advanced	-
 telemetry	network	-		
 telemetry.ssh	network	-		
 telemetry.uplink	network	-		
+auxheater.plan	network	-		
 google.earth	advanced	-		
 diagnostics	advanced	-		
 version	root	-		
-crc32=65e42710
+crc32=9b60369d

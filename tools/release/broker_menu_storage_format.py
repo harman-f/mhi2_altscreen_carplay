@@ -90,9 +90,9 @@ def read_sources(root=ROOT):
 
 
 def build(sources, canonical, graph, checked):
-    require(canonical["counts"]["broker_switches"] == 32, "broker count drift")
+    require(canonical["counts"]["broker_switches"] == 33, "broker count drift")
     require(graph["migration_authorized"] is False, "migration state unexpectedly ready")
-    require(graph["counts"]["canonical_broker_switches"] == 32, "broker access graph drift")
+    require(graph["counts"]["canonical_broker_switches"] == 33, "broker access graph drift")
     hashes = {}
     for file, tokens in CHECKS.items():
         body = sources[file]
@@ -109,7 +109,7 @@ def build(sources, canonical, graph, checked):
             'compareTo("18446744073709551615")<=0' in j,
             "Java canonical revision policy drift")
     pairs = checked["broker_c_java_consistency"]
-    require(len(pairs) == 32, "selected C/Java path/operation mismatch")
+    require(len(pairs) == 33, "selected C/Java path/operation mismatch")
     by_path = {row["current_path"]: row for row in graph["records"]}
     broker_rows = []
     for pair in sorted(pairs, key=lambda p: p["path"]):
@@ -185,8 +185,8 @@ def self_test():
     graph = access.build(ROOT)
     cross = crosscheck.inspect(crosscheck.load(ROOT), reg)
     result = build(files, reg, graph, cross)
-    assert result["counts"]["selected_file_contracts"] == 34
-    assert len({row["path"] for row in result["broker_records"]}) == 32
+    assert result["counts"]["selected_file_contracts"] == 35
+    assert len({row["path"] for row in result["broker_records"]}) == 33
     for file, old, new in (
         (BROKER, "sync_dir(path)", "sync_dir_missing(path)"),
         (BROKER, "same(&now,observed)", "same(&now,not_observed)"),

@@ -42,6 +42,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrViewState.java" \
   "$MODULE/java/de/mibr/hmi/MibrComfortState.java" "$MODULE/tests/MibrComfortStateTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrAuxHeaterState.java" "$MODULE/tests/MibrAuxHeaterStateTest.java" \
+  "$MODULE/java/de/mibr/hmi/MibrAuxHeaterPlanLogic.java" "$MODULE/tests/MibrAuxHeaterPlanLogicTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrDropdownFrame.java" \
   "$OUT/generated/MibrSettingsCatalog.java" \
   "$OUT/generated/MibrMenuDefinition.java" \
@@ -59,6 +60,7 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrViewStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrComfortStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAuxHeaterStateTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAuxHeaterPlanLogicTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrCanonicalElementMenuTest
 "$JAVA" -Dmibr.menu.standard="$(cd "$MODULE/../../.." && pwd)/tools/menu-editor/standard-menu.txt" \
   -cp "$OUT/classes" de.mibr.hmi.MibrCarPlayMenuModelTest

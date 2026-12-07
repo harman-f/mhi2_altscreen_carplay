@@ -2,7 +2,7 @@
 package de.mibr.hmi;
 final class MibrMenuCatalog {
  private MibrMenuCatalog(){}
- static final int CATALOG=6;
+ static final int CATALOG=7;
  static final String[] IDS={
   "viewarea.selected",
   "navigation.surface",
@@ -102,6 +102,7 @@ final class MibrMenuCatalog {
   "telemetry",
   "telemetry.ssh",
   "telemetry.uplink",
+  "auxheater.plan",
   "google.earth",
   "diagnostics",
   "version"
@@ -206,6 +207,7 @@ final class MibrMenuCatalog {
   "toggle",
   "list",
   "toggle",
+  "toggle",
   "fixedpage",
   "fixedpage"
  };
@@ -308,6 +310,7 @@ final class MibrMenuCatalog {
   "Telemetrie (MQTT)",
   "SSH über Tailnet",
   "Telemetrie-Verbindung",
+  "Standheizung aus HA planen",
   "Google Earth (Satellitenkarte)",
   "Diagnose",
   "Version"
@@ -411,6 +414,7 @@ final class MibrMenuCatalog {
   "Telemetry (MQTT)",
   "SSH via tailnet",
   "Telemetry connection",
+  "Plan aux heater from HA",
   "Google Earth (satellite map)",
   "Diagnostics",
   "Version"
@@ -514,10 +518,11 @@ final class MibrMenuCatalog {
   "network",
   "network",
   "network",
+  "network",
   "advanced",
   "advanced",
   "root"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,6,1,1};
- static final String BASIC="MIBR_MENU/1\ncatalog=6\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=80f8f6bc\n";
+ static final int[] SINCE={1,1,1,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,6,1,1};
+ static final String BASIC="MIBR_MENU/1\ncatalog=7\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=86872242\n";
 }

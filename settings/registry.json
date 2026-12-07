@@ -520,6 +520,22 @@
       "set_op": "TELEMETRY_UPLINK_SET",
       "storage_group": "broker.telemetry_uplink",
       "writer": "broker"
+    },
+    {
+      "id": "auxheater_plan",
+      "magic": "MIBR_AUXHEATER_PLAN/1",
+      "format": "cas",
+      "basename": "auxheater-plan.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "AUXHEATER_PLAN_GET",
+      "set_op": "AUXHEATER_PLAN_SET",
+      "storage_group": "broker.auxheater_plan",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -1572,6 +1588,18 @@
       }
     },
     {
+      "id": "broker.auxheater_plan",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-auxheater-plan.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/auxheater-plan.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
       "id": "menu.language",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target_path": "/mnt/app/root/mibr/config/menu/language.conf",
@@ -2511,6 +2539,9 @@
     "/tmp/mibr-altscreen-logs",
     "/tmp/mibr-altscreen-session-rc",
     "/tmp/mibr-app-rw.lock",
+    "/tmp/mibr-auxheater-plan-readonly.conf",
+    "/tmp/mibr-auxheater-plan.req",
+    "/tmp/mibr-auxheater-source.status",
     "/tmp/mibr-boot-probe",
     "/tmp/mibr-calib.enabled",
     "/tmp/mibr-calls-hmi.log",
@@ -2602,6 +2633,8 @@
     "/tmp/mibr-v3-parity-integration-%ld.req",
     "/tmp/mibr-v3-service.log",
     "/tmp/mibr-v3-service.pid",
+    "/tmp/mibr-vdata-auxheater.vss",
+    "/tmp/mibr-vdata-auxheater.vss.tmp",
     "/tmp/mibr-vehicle-data-readonly.conf",
     "/tmp/mibr-vdata-source.status",
     "/tmp/mibr-vdata-speed.ring",

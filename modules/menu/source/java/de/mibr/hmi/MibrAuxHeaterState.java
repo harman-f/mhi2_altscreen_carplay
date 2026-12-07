@@ -11,7 +11,8 @@ import java.io.FileOutputStream;
  *
  * Keys: on, state (raw int), remaining_min, run_time_min, active_timer (0..3), timerN_hour / _minute / _date_mode
  * (3 = no date, 0 = with date) and, only with a date, timerN_year / _month / _day (N = 1..3), start_mode
- * (heat|vent|unknown; DSI default start mode 2 = heating, 1 = ventilation), error
+ * (heat|vent|unknown; DSI default start mode 2 = heating, 1 = ventilation), plan_seq / plan_status / plan_reason
+ * (receipt of MibrAuxHeaterPlan, only once it reported; status off|pending|applied|rejected|failed), error
  * (none|battery_low|fuel_low|battery_and_fuel_low|defect|max_time, same priority as the OEM ASL error-reason mapping).
  */
 final class MibrAuxHeaterState {
@@ -32,6 +33,9 @@ final class MibrAuxHeaterState {
     private int seq, events, writeFailures;
     private long lastWrite;
     private boolean dirty, renameBroken;
+    private boolean havePlan;
+    private long planSeq = -1;
+    private String planStatus, planReason;
 
     MibrAuxHeaterState(String outPath) { out = outPath; }
 
@@ -110,6 +114,19 @@ final class MibrAuxHeaterState {
         if (next == null ? error != null : !next.equals(error)) { error = next; dirty = true; }
     }
 
+    /* ---- read access for the planner (MibrAuxHeaterPlan): last genuine values, -1 / null when unknown ---- */
+    synchronized int[] peekTimer(int n) { return n < 1 || n > TIMERS || timer[n - 1] == null ? null : (int[]) timer[n - 1].clone(); }
+    synchronized int peekActive() { return haveActive ? active : -1; }
+    synchronized int peekRunning() { return haveRunning ? running : -1; }
+    synchronized int peekStart() { return haveStart ? start : -1; }
+
+    /** Receipt of the planner: plan_seq (omitted when seq < 0), plan_status, plan_reason. Marks dirty on change only. */
+    synchronized void plan(long seq, String status, String reason) {
+        if (status == null) return;
+        if (!havePlan || seq != planSeq || !status.equals(planStatus) || !reason.equals(planReason)) dirty = true;
+        havePlan = true; planSeq = seq; planStatus = status; planReason = reason;
+    }
+
     synchronized int events() { return events; }
     synchronized int writeFailures() { return writeFailures; }
     synchronized String counters() { return "events=" + events + "\nwrite_failures=" + writeFailures + "\n"; }
@@ -137,6 +154,11 @@ final class MibrAuxHeaterState {
         }
         if (haveStart) b.append("start_mode=").append(start == START_HEAT ? "heat" : start == START_VENT ? "vent" : "unknown").append('\n');
         if (error != null) b.append("error=").append(error).append('\n');
+        if (havePlan) {
+            if (planSeq >= 0) b.append("plan_seq=").append(planSeq).append('\n');
+            b.append("plan_status=").append(planStatus).append('\n');
+            b.append("plan_reason=").append(planReason).append('\n');
+        }
         if (b.length() == 0) return null;
         b.append("seq=").append(seq + 1).append('\n');
         b.append("updated_ms=").append(nowMs).append('\n');
