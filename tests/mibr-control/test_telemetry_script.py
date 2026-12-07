@@ -1,0 +1,305 @@
+"""r17: mibr-telemetry.ksh against stub on/mount/mibmqtt tools (host only; the QNX behaviour needs the unit)."""
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+import unittest
+
+from public_paths import RUNTIME
+
+SCRIPT = RUNTIME / "mibr-telemetry.ksh"
+WATCH = RUNTIME / "mibr-watch.ksh"
+SHELL = os.environ.get("DELTA_SHELL", shutil.which("bash") or "/bin/sh")
+STUB_ON = '#!/bin/sh\necho "on $*" >> "$STUB_LOG"\n[ "$1" = -d ] && shift\n[ "$1" = -f ] && shift 2\n"$@" </dev/null >/dev/null 2>&1 &\n'
+STUB_MOUNT = ('#!/bin/sh\n' 'echo "mount $*" >> "$STUB_LOG"' + chr(10) +
+              '[ "$1" = -uw ] && [ -n "$STUB_FIX" ] && [ -f "$STUB_FIX" ] && rm -f "$STUB_FIX" && mkdir "$STUB_FIX"' + chr(10) +
+              '[ "${MOUNT_FAIL:-0}" != 1 ]' + chr(10))
+# "run" loops until TERM; MIBMQTT_MODE=crash exits at once (counting runs), =deaf ignores TERM, "status" prints a line.
+STUB_BIN = r'''#!/bin/sh
+echo "mibmqtt $*" >> "$STUB_LOG"
+case "$1" in
+  status) echo "mqtt=connected"; echo "tailnet=up"; exit 0 ;;
+  run)
+    echo run >> "$STUB_RUNS"
+    case "$MIBMQTT_MODE" in
+      crash) exit 7 ;;
+      deaf) trap '' TERM; while :; do sleep 1; done ;;
+    esac
+    trap 'exit 0' TERM
+    while :; do sleep 1; done ;;
+esac
+'''
+
+
+@unittest.skipUnless(SCRIPT.is_file(), "script missing")
+class TelemetryScript(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="mibr-tele-")
+        self.addCleanup(self.temp.cleanup)
+        t = self.t = Path(self.temp.name)
+        (t / "tools").mkdir()
+        for name, text in (("on", STUB_ON), ("mount", STUB_MOUNT), ("sync", "#!/bin/sh\nexit 0\n")):
+            (t / "tools" / name).write_text(text)
+            (t / "tools" / name).chmod(0o755)
+        self.sd = t / "sd"
+        (self.sd / "mib-telemetry" / "bin").mkdir(parents=True)
+        self.feat = t / "mibr/config/features"
+        self.feat.mkdir(parents=True)
+        self.env = dict(os.environ, PATH=str(t / "tools") + os.pathsep + os.environ["PATH"],
+                        STUB_LOG=str(t / "calls.log"), STUB_RUNS=str(t / "runs.log"),
+                        MIBR_ROOT=str(t / "mibr"), MIBR_TELEMETRY_SD=str(self.sd),
+                        MIBR_TELEMETRY_PID=str(t / "pid"), MIBR_TELEMETRY_LOCK=str(t / "lock"),
+                        MIBR_TELEMETRY_LOG=str(t / "tele.log"), MIBR_TELEMETRY_STATUS=str(t / "st"),
+                        MIBR_TELEMETRY_STOPFILE=str(t / "stopf"), MIBR_TELEMETRY_CHILD=str(t / "child"),
+                        MIBR_TELEMETRY_STATE=str(t / "state"), MIBR_TELEMETRY_PARITY_PID=str(t / "nopar"),
+                        MIBR_TELEMETRY_ON=str(t / "tools" / "on"), MIBR_TELEMETRY_SHELL=SHELL,
+                        MIBR_TELEMETRY_SETTLE="0", MIBR_TELEMETRY_STOP_WAIT="3",
+                        MIBR_TELEMETRY_B1="1", MIBR_TELEMETRY_B2="1", MIBR_TELEMETRY_B3="1", MIBR_TELEMETRY_B4="1")
+        self.addCleanup(self.reap)
+
+    def reap(self):
+        for name in ("pid", "child"):
+            try:
+                os.kill(int((self.t / name).read_text().split()[0]), signal.SIGKILL)
+            except (OSError, ValueError, IndexError):
+                pass
+
+    def run_script(self, *args, **env):
+        e = dict(self.env, **env)
+        done = subprocess.run([SHELL, str(SCRIPT), *args], env=e, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, timeout=90)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def switch(self, value, name="telemetry.conf", magic="MIBR_TELEMETRY/1"):
+        (self.feat / name).write_text("%s\nrevision=1\nvalue=%s\n" % (magic, value))
+
+    def files(self, config=True, binary=True):
+        d = self.sd / "mib-telemetry"
+        if binary:
+            (d / "bin/mibmqtt").write_text(STUB_BIN)
+            (d / "bin/mibmqtt").chmod(0o755)
+        if config:
+            (d / "telemetry.json").write_text("{}\n")
+
+    def calls(self):
+        p = self.t / "calls.log"
+        return p.read_text().splitlines() if p.exists() else []
+
+    def alive(self):
+        try:
+            os.kill(int((self.t / "pid").read_text().split()[0]), 0)
+            return True
+        except (OSError, ValueError, IndexError):
+            return False
+
+    def until(self, cond, seconds=15):
+        end = time.time() + seconds
+        while time.time() < end:
+            if cond():
+                return True
+            time.sleep(0.2)
+        return cond()
+
+    def test_off_and_missing_files_do_nothing(self):
+        self.files()
+        self.assertEqual(self.run_script("start").strip(), "MIBR_TELEMETRY=DISABLED")  # no switch file = off
+        self.switch("off")
+        self.assertEqual(self.run_script("start").strip(), "MIBR_TELEMETRY=DISABLED")
+        self.assertEqual(self.run_script("status").strip(), "MIBR_TELEMETRY=DISABLED")
+        self.switch("on", magic="WRONG/1")                        # damaged file = off
+        self.assertEqual(self.run_script("start").strip(), "MIBR_TELEMETRY=DISABLED")
+        self.switch("on")
+        (self.sd / "mib-telemetry/telemetry.json").unlink()
+        self.assertEqual(self.run_script("start").strip(), "MIBR_TELEMETRY=NO_SD")
+        self.assertEqual(self.run_script("status").strip(), "MIBR_TELEMETRY=NO_SD")
+        self.assertEqual(self.calls(), [], "no mount, no on, no binary without switch and both files")
+        self.assertIn("START_NO_FILES", (self.t / "tele.log").read_text())
+
+    def test_start_status_stop_cycle(self):
+        self.files()
+        self.switch("on")
+        out = self.run_script("start").strip()
+        self.assertTrue(out.startswith("MIBR_TELEMETRY=RUNNING pid="), out)
+        self.assertTrue(self.alive())
+        calls = self.calls()
+        self.assertEqual(calls[0], "mount -uw %s" % self.sd)
+        self.assertTrue(any(c.startswith("on -d") for c in calls))
+        self.assertTrue(any(c == "mibmqtt run -config %s" % (self.sd / "mib-telemetry/telemetry.json") for c in calls))
+        self.assertFalse(any("-duration" in c for c in calls))
+        self.assertEqual(list((self.sd / "mib-telemetry/logs").glob(".write-test*")), [], "write test file removed")
+        self.assertEqual(self.run_script("start").strip(), out, "idempotent: same pid")
+        self.assertEqual(sum(c.startswith("mount -uw") for c in self.calls()), 1, "no second remount")
+        status = self.run_script("status").splitlines()
+        self.assertEqual(status[0], out)
+        self.assertEqual(status[1:], ["mqtt=connected", "tailnet=up"])
+        pid = int((self.t / "pid").read_text())
+        self.assertEqual(self.run_script("stop").strip(), "MIBR_TELEMETRY=STOPPED")
+        self.assertTrue((self.t / "stopf").exists(), "stop marker set")
+        self.assertTrue(self.until(lambda: not self.alive()))
+        self.assertFalse((self.t / "pid").exists())
+        self.assertEqual(self.calls()[-1], "mount -ur %s" % self.sd, "read-only again when nobody else writes")
+        self.assertEqual(self.run_script("status").strip(), "MIBR_TELEMETRY=STOPPED")
+        def gone():
+            try:
+                os.kill(pid, 0)
+                return False
+            except OSError:
+                return True
+        self.assertTrue(self.until(gone, 5), "supervisor process is gone")
+
+    def test_stop_leaves_sd_writable_while_others_may_write(self):
+        self.files()
+        self.switch("on")
+        self.run_script("start")
+        self.switch("on", name="sd-log.conf", magic="MIBR_SD_LOG/1")
+        self.run_script("stop")
+        self.assertFalse(any(c.startswith("mount -ur") for c in self.calls()))
+        self.assertIn("SD_LEFT_RW", (self.t / "tele.log").read_text())
+
+    def test_remount_failure_reports_no_sd(self):
+        self.files()
+        self.switch("on")
+        self.assertEqual(self.run_script("start", MOUNT_FAIL="1").strip(), "MIBR_TELEMETRY=NO_SD")
+        self.assertFalse(any(c.startswith("mibmqtt") for c in self.calls()))
+
+    def test_log_rotation_at_one_megabyte(self):
+        self.files()
+        self.switch("on")
+        logs = self.sd / "mib-telemetry/logs"
+        logs.mkdir()
+        (logs / "run.log").write_bytes(b"x" * (1048576 + 10))
+        self.run_script("start")
+        self.assertEqual((logs / "run.log.1").stat().st_size, 1048576 + 10)
+        self.assertLess((logs / "run.log").stat().st_size, 1000)
+        self.run_script("stop")
+        (logs / "run.log").write_bytes(b"y" * 100)
+        self.run_script("start")
+        self.assertFalse((logs / "run.log.1").read_bytes().startswith(b"y"), "small log is not rotated")
+        self.run_script("stop")
+
+    def test_apply_starts_or_stops_in_the_background(self):
+        self.files()
+        self.switch("on")
+        self.assertEqual(self.run_script("apply").strip(), "MIBR_TELEMETRY_APPLY=START")
+        self.assertTrue(self.until(self.alive))
+        self.switch("off")
+        self.assertEqual(self.run_script("apply").strip(), "MIBR_TELEMETRY_APPLY=STOP")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def test_supervisor_restarts_with_backoff_and_gives_up(self):
+        self.files()
+        self.switch("on")
+        e = dict(MIBMQTT_MODE="crash", MIBR_TELEMETRY_MAX_CRASH="4", MIBR_TELEMETRY_SETTLE="0")
+        self.run_script("start", **e)
+        self.assertTrue(self.until(lambda: (self.t / "state").exists(), 40), "gave up")
+        self.assertEqual((self.t / "state").read_text().strip(), "MIBR_TELEMETRY=FAILED")
+        runs = (self.t / "runs.log").read_text().split()
+        self.assertEqual(len(runs), 4)
+        log = (self.t / "tele.log").read_text()
+        self.assertEqual(log.count("RESTART mibmqtt"), 3)
+        self.assertIn("GAVE_UP", log)
+        self.assertTrue(self.until(lambda: not (self.t / "pid").exists()))
+        self.assertEqual(self.run_script("status", **e).strip(), "MIBR_TELEMETRY=FAILED")
+
+    def test_supervisor_restarts_after_a_crash_and_stop_ends_it(self):
+        self.files()
+        self.switch("on")
+        self.run_script("start")
+        child = int((self.t / "child").read_text())
+        os.kill(child, signal.SIGKILL)
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").read_text().split().__len__() >= 2, 20), "restarted")
+        self.assertIn("RESTART mibmqtt", (self.t / "tele.log").read_text())
+        self.assertTrue(self.alive())
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+        time.sleep(2.5)
+        self.assertEqual(len((self.t / "runs.log").read_text().split()), 2, "no restart after stop")
+
+    def test_supervisor_remounts_the_sd_card_while_running(self):
+        """Another SD user went read-only (simulated: the log dir became a file, so the write test fails)."""
+        self.files()
+        self.switch("on")
+        logs = self.sd / "mib-telemetry/logs"
+        self.run_script("start", MIBR_TELEMETRY_SD_CHECK="2", STUB_FIX=str(logs))
+        shutil.rmtree(logs)
+        logs.write_text("not writable")
+        def logged():
+            p = self.t / "tele.log"
+            return p.exists() and "SD_REMOUNTED" in p.read_text()
+        self.assertTrue(self.until(logged, 20))
+        self.assertTrue(logs.is_dir(), "mount -uw fixed it")
+        self.assertEqual(sum(c.startswith("mount -uw") for c in self.calls()), 2, "one at start, one re-assert")
+        self.assertTrue(self.alive())
+
+    def test_supervisor_checks_the_sd_card_before_a_restart(self):
+        self.files()
+        self.switch("on")
+        self.run_script("start", MIBMQTT_MODE="crash", MIBR_TELEMETRY_MAX_CRASH="3")
+        self.assertTrue(self.until(lambda: (self.t / "state").exists(), 40))
+        self.assertEqual(sum(c.startswith("mount -uw") for c in self.calls()), 1, "card stayed writable: no extra remount")
+
+    def test_stop_kills_a_deaf_service(self):
+        self.files()
+        self.switch("on")
+        self.run_script("start", MIBMQTT_MODE="deaf")
+        child = int((self.t / "child").read_text())
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+        def gone():
+            try:
+                os.kill(child, 0)
+                return False
+            except OSError:
+                return True
+        self.assertTrue(self.until(gone, 5))
+        self.assertIn("STOP_KILL", (self.t / "tele.log").read_text())
+
+    def test_switch_off_while_running_ends_supervision(self):
+        self.files()
+        self.switch("on")
+        self.run_script("start", MIBMQTT_MODE="crash", MIBR_TELEMETRY_MAX_CRASH="50")
+        self.switch("off")
+        self.assertTrue(self.until(lambda: not self.alive(), 15))
+        self.assertIn("WORKER_SWITCH_OFF", (self.t / "tele.log").read_text())
+
+
+class WatchHook(unittest.TestCase):
+    def test_watch_starts_telemetry_once_after_hmi_up(self):
+        text = WATCH.read_text()
+        self.assertIn('"$SHELLX" "$TELE" start >>"$TELE_LOG" 2>&1 </dev/null &', text)
+        body = text.split("check_telemetry(){")[1].split("}")[0]
+        self.assertIn('[ -e "$HMI_UP" ]', body)
+        self.assertIn("tele_done=1", body)
+        self.assertEqual(text.count("    check_telemetry\n"), 2, "initial wait loop and main loop")
+
+    def test_watch_hook_runs_in_the_background_and_never_waits(self):
+        with tempfile.TemporaryDirectory(prefix="mibr-watchtele-") as d:
+            t = Path(d)
+            (t / "tmp").mkdir()
+            (t / "app/root/mibr/scripts").mkdir(parents=True)
+            fake = t / "app/root/mibr/scripts/mibr-telemetry.ksh"
+            fake.write_text('echo "$1 $$" >> %s\nsleep 30\n' % (t / "called"))
+            (t / "tmp/mibr-hmi-up").write_text("")
+            env = dict(os.environ, MIBR_WATCH_APP=str(t / "app"), MIBR_WATCH_TMP=str(t / "tmp"), MIBR_WATCH_SHELL=SHELL,
+                       MIBR_WATCH_INITIAL="2", MIBR_WATCH_FAST="1", MIBR_WATCH_TICK="1")
+            p = subprocess.Popen([SHELL, str(WATCH)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                end = time.time() + 15
+                while time.time() < end and not (t / "called").exists():
+                    time.sleep(0.2)
+                time.sleep(3)
+                lines = (t / "called").read_text().split("\n")
+                self.assertEqual([l.split()[0] for l in lines if l], ["start"], "called once with start")
+                self.assertTrue((t / "tmp/mibr-watch.state").exists(), "the watchdog loop kept running (not blocked)")
+            finally:
+                (t / "tmp/mibr-watch.stop").write_text("")
+                p.wait(timeout=30)
+                subprocess.run(["pkill", "-f", str(fake)], check=False)
+
+
+if __name__ == "__main__":
+    unittest.main()

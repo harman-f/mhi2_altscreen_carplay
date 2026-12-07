@@ -35,8 +35,34 @@ altscreen-u2/config/mibr-safe-wide.conf config/cockpit/safe-wide.conf file
 # task M1: boot counter carried verbatim (same single-line format)
 mibr-kit/boot-count state/boot/boot-count file
 
+# optional wireless module menu switch (no legacy file ever existed; the row only gives the broker path its M1 location)
+altscreen-u2/config/mibr-wireless.conf config/features/wireless.conf file
+# options of the wireless menu pages (same: location only)
+altscreen-u2/config/mibr-wireless-usb.conf config/features/wireless-usb.conf file
+altscreen-u2/config/mibr-wireless-auto.conf config/features/wireless-auto.conf file
+altscreen-u2/config/mibr-wireless-keys.conf config/features/wireless-keys.conf file
+altscreen-u2/config/mibr-wireless-padmode.conf config/features/wireless-padmode.conf file
+altscreen-u2/config/mibr-wireless-speed.conf config/features/wireless-speed.conf file
+altscreen-u2/config/mibr-wireless-internet.conf config/features/wireless-internet.conf file
+altscreen-u2/config/mibr-wireless-debug.conf config/features/wireless-debug.conf file
+altscreen-u2/config/mibr-wireless-follow.conf config/features/wireless-follow.conf file
+altscreen-u2/config/mibr-wireless-fps.conf config/features/wireless-fps.conf file
+altscreen-u2/config/mibr-wireless-altscreen.conf config/features/wireless-altscreen.conf file
+altscreen-u2/config/mibr-wireless-zoom.conf config/features/wireless-zoom.conf file
+altscreen-u2/config/mibr-carplay-calls-cockpit.conf config/features/carplay-calls-cockpit.conf file
+altscreen-u2/config/mibr-carplay-cover-cockpit.conf config/features/carplay-cover-cockpit.conf file
+# vehicle data to the phone (no legacy file ever existed; the row only gives the broker path its M1 location, the modes live in config/vehicle/)
+altscreen-u2/config/mibr-vehicle-data.conf config/features/vehicle-data.conf file
+
 # plan: broker:sd_log (BLOCKED_INPUT reader; location only)
 altscreen-u2/config/mibr-sd-log.conf config/features/sd-log.conf file
+# r17: telemetry switch (new, never existed at the legacy name; the row only fixes the legacy location the storage tools expect)
+altscreen-u2/config/mibr-telemetry.conf config/features/telemetry.conf file
+# r17: Netzwerk page switches (new as well; legacy rows only for the storage tools)
+altscreen-u2/config/mibr-telemetry-ssh.conf config/features/telemetry-ssh.conf file
+altscreen-u2/config/mibr-telemetry-uplink.conf config/features/telemetry-uplink.conf file
+# beta4: Google Earth switch (new; legacy row only for the storage tools). On also keeps state/google_earth_enabled, written by the broker
+altscreen-u2/config/mibr-google-earth.conf config/features/google-earth.conf file
 # new durable switch (CarPlay UpMix): no earlier file exists on units; the row only gives the switch a legacy path name
 altscreen-u2/config/mibr-audio-upmix.conf config/features/audio-upmix.conf file
 # plan: KEEP_AT_LEGACY cpvc-r5.profile; planned name kept
@@ -89,6 +115,7 @@ mibr-carplay111-bit26.force-on config/features/mibr-carplay111-bit26.force-on pr
 # not_migrated: mibr-isotx2-gate-backup | boot-restore backup directory, stays at its legacy path
 # not_migrated: mibr-isotx2-gate-backup/startup.sh.stock | exact stock preimage for boot restore, stays at its legacy path
 # not_migrated: mibr-pr93-visual-rollback.ksh | test-only script, not state
+# not_migrated: mibr/addons/wireless/bin/mibr-wireless.ksh | control script of the optional wireless module, installed by the package, not state
 # not_migrated: mibr-kit/disabled | kill switch, carried by the dedicated kill-switch step (E4), never copied as data
 # not_migrated: mibr-rgi | RGI payload directory, reinstalled by the package into bin/; its rgi.on switch is mapped separately
 # not_migrated: mibr/config/cockpit/view-profiles.conf | shared view profile, created at its final path by the broker; no legacy source to copy

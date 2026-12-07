@@ -27,6 +27,17 @@ not a supported installation package.
   switch (any other text) is never probed. The SD file `/fs/sda0/mibr-notschalter-reset` removes either kind at the
   next boot (renamed to `.done`). Any failure of the guard itself means "load MIBR".
 - Software CarPlay reconnect: **removed in r15i** (script `mibr-carplay-reconnect.ksh`, broker verb `CARPLAY_RECONNECT`, expert flag `config/features/carplay-reconnect.expert`). Car test r14b 2026-11-17: `start_stack::none` on `/ramdisk/pps/device/usb_ctrl1` dropped the USB media hub and the usblauncher stayed dead until a unit reboot. Zoom/safe-area changes apply at the next CarPlay connect (unplug/replug). The verb now answers `INVALID_REQUEST`.
+- `mibr-telemetry.ksh start|stop|status|apply` (r17) runs the optional in-car telemetry service `mibmqtt` from the SD card
+  (`/fs/sda0/mib-telemetry/{bin/mibmqtt,telemetry.json,logs/run.log}`; nothing large on the unit flash) when the durable
+  switch `config/features/telemetry.conf` (menu row "Telemetrie (MQTT)", broker `TELEMETRY_GET/SET`, default off) is on.
+  `mibr-watch.ksh` calls `start` once in the background after `/tmp/mibr-hmi-up`; the broker verb `TELEMETRY_APPLY` runs
+  `apply` after the menu toggled the switch. The detached worker supervises `mibmqtt` (restart after 10/30/60/120 s,
+  `MIBR_TELEMETRY=FAILED` after 10 crashes in 30 min, `/tmp/mibr-telemetry.stop` ends it). The SD card stays writable while
+  the service runs (tailnet state); other SD users (cockpit supervisor `mount -ur`) can flip it read-only, see the r17 report.
+  The menu page "Netzwerk" also holds the durable switches `config/features/telemetry-ssh.conf` ("SSH über Tailnet",
+  `TELEMETRY_SSH_GET/SET`, default off) and `config/features/telemetry-uplink.conf` ("Telemetrie-Verbindung",
+  `TELEMETRY_UPLINK_GET/SET`: `lte_first` (default), `wlan_first`, `lte_only`, `wlan_only`, `system`). `mibmqtt` reads both
+  read-only and follows changes while it runs; they affect only the telemetry service's own connection.
 - `mibr-view.ksh` maintains the cockpit-view position and configured resync
   target, and optionally applies the existing `viewarea.selected` TEMP setting
   for the three map views. KEY40 long press records the view after the selected

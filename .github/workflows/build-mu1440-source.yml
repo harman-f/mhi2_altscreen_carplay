@@ -119,6 +119,8 @@ jobs:
             modules/broker/runtime/mibr-control/mibr-watch.ksh \
             modules/broker/runtime/mibr-control/mibr-v3-boot.ksh \
             modules/broker/runtime/mibr-control/parity_drive_supervisor_r53.sh \
+            modules/wireless/runtime/mibr-wireless.ksh \
+            modules/wireless/runtime/mibr-wireless-btstack.ksh \
             deployment/mu1440-parity-drive-v1/session-logging.sh
 
       - name: Build and test MIBR/3 host controller

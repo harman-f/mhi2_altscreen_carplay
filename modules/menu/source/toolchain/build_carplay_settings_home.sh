@@ -82,6 +82,9 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrViewState.java" \
  "$SRC/java/de/mibr/hmi/MibrVstatusAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrVstatusSource.java" \
+ "$SRC/java/de/mibr/hmi/MibrComfortState.java" \
+ "$SRC/java/de/mibr/hmi/MibrComfortAdapter.java" \
+ "$SRC/java/de/mibr/hmi/MibrComfortSource.java" \
  "$SRC/java/de/mibr/hmi/MibrPlatformDefaults.java" \
  "$SRC/java/de/mibr/hmi/MibrSafeArea.java" \
  "$SRC/java/de/mibr/hmi/MibrDurableSwitch.java" \
@@ -89,6 +92,10 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrRgiManeuvers.java" \
  "$SRC/java/de/mibr/hmi/MibrRgiGuidance.java" \
  "$SRC/java/de/mibr/hmi/MibrRgiDemo.java" \
+ "$SRC/java/de/mibr/hmi/MibrCallRam.java" \
+ "$SRC/java/de/mibr/hmi/MibrCockpitCalls.java" \
+ "$SRC/java/de/mibr/hmi/MibrNowPlayingRam.java" \
+ "$SRC/java/de/mibr/hmi/MibrCockpitNowPlaying.java" \
  "$SRC/java/de/mibr/hmi/MibrRgiCockpit.java" \
  "$SRC/java/de/mibr/hmi/MibrHomeCio.java" \
  "$SRC/java/de/mibr/hmi/MibrVisualizationService.java" \

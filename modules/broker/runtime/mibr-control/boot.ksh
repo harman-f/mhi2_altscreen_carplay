@@ -24,6 +24,11 @@ else
     /bin/ksh $A/scripts/parity_drive_supervisor.sh >/tmp/mibr-parity-drive-boot.log 2>&1 &
 fi
 
+# WIRELESS (optional native module, present only when the package carried it; off by default): "boot" makes the applied
+# state (marker, policy, jar list) follow the menu switch, then starts the runtime in the background when it is on.
+# Runs before the lsd.sh block reads the marker. Never blocks or fails the HMI boot.
+[ -r $MIBR_ROOT/addons/wireless/bin/mibr-wireless.ksh ] && /bin/ksh $MIBR_ROOT/addons/wireless/bin/mibr-wireless.ksh boot >/tmp/mibr-wireless-boot.log 2>&1 || true
+
 # V3 BROKER (menu broker + key daemon)
 [ -x $MIBR_ROOT/scripts/mibr-v3-boot.ksh ] && /bin/ksh $MIBR_ROOT/scripts/mibr-v3-boot.ksh >/tmp/mibr-v3-boot.log 2>&1
 echo MIBR_KIT_BOOT=DONE

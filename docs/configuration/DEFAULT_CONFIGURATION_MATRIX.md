@@ -70,6 +70,7 @@ The compiled fallback values below are **shared source defaults**, not a claim t
 | --- | --- | --- | --- |
 | `carplay_nav` | `on\|off` | `off` | `mibr-carplay-nav.conf` |
 | `sd_log` | `on\|off` | `off` | `mibr-sd-log.conf` |
+| `vehicle_data` | `on\|off` | `on` | `vehicle-data.conf` (the broker also writes `vehicle/vdata.mode` and `vehicle/vstatus.mode`: `send` or `off`; the installer writes `send` when they are absent) |
 | `nav_line` | `dist\|street\|off` | `dist` | `mibr-nav-line.conf` |
 | `nav_night` | `auto\|light\|dark` | `auto` | `mibr-nav-night.conf` |
 | `nav_source` | `auto\|stock\|phone` | `auto` | `mibr-nav-source.conf` |

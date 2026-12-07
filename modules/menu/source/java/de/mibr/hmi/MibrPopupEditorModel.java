@@ -29,8 +29,25 @@ public final class MibrPopupEditorModel {
         EXPERT_MODE = SAFE_END,
         /** Kalibrierbild: RAM checkbox like the demo route. */
         CALIB_IMAGE = SAFE_END + 1,
+        /** Wireless CarPlay (optional module): checkbox, broker WIRELESS_*, values on/off; applies after a restart. */
+        WIRELESS = SAFE_END + 2,
+        /** Wireless page options (broker switches; applied when the module starts): checkboxes USB/auto/keys/internet, dropdowns pad mode/speed/debug. */
+        WL_USB = SAFE_END + 3, WL_AUTO = SAFE_END + 4, WL_KEYS = SAFE_END + 5, WL_PADMODE = SAFE_END + 6,
+        WL_SPEED = SAFE_END + 7, WL_INTERNET = SAFE_END + 8, WL_DEBUG = SAFE_END + 9,
+        /** CarPlay page: wireless options (follow, fps, AltScreen, zoom) and the cockpit adapters (calls, title/cover). */
+        WL_FOLLOW = SAFE_END + 10, WL_FPS = SAFE_END + 11, WL_ALTSCREEN = SAFE_END + 12, WL_ZOOM = SAFE_END + 13,
+        CP_CALLS = SAFE_END + 14, CP_COVER = SAFE_END + 15,
+        /** r17: Erweitert checkbox "Telemetrie (MQTT)" (broker TELEMETRY_*, values on/off). */
+        TELEMETRY = SAFE_END + 16,
+        /** r17 Netzwerk page: SSH over the tailnet (checkbox) and the telemetry uplink (dropdown). */
+        TELEMETRY_SSH = SAFE_END + 17, TELEMETRY_UPLINK = SAFE_END + 18,
+        
+        /** Vehicle data to the iPhone (broker VEHICLE_DATA_*, values on/off; also writes vdata.mode and vstatus.mode). */
+        VEHICLE_DATA = SAFE_END + 19,
+        /** beta4: Google Earth (satellite map) checkbox under Erweitert; broker GOOGLE_EARTH_*, takes effect after a full restart. */
+        GOOGLE_EARTH = SAFE_END + 20,
         /** CarPlay UpMix: off, normal, intense (broker AUDIO_UPMIX). */
-        AUDIO_UPMIX = SAFE_END + 2, VIRTUAL_END = SAFE_END + 3;
+        AUDIO_UPMIX = SAFE_END + 21, VIRTUAL_END = SAFE_END + 22;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -47,6 +64,25 @@ public final class MibrPopupEditorModel {
         if(index==NAV_LANES)return MibrDurableSwitch.NAV_LANES;
         if(index==NAV_NIGHT)return MibrDurableSwitch.NAV_NIGHT;
         if(index==EXPERT_MODE)return MibrDurableSwitch.EXPERT_MODE;
+        if(index==WIRELESS)return MibrDurableSwitch.WIRELESS;
+        if(index==WL_USB)return MibrDurableSwitch.WIRELESS_USB;
+        if(index==WL_AUTO)return MibrDurableSwitch.WIRELESS_AUTO;
+        if(index==WL_KEYS)return MibrDurableSwitch.WIRELESS_KEYS;
+        if(index==WL_PADMODE)return MibrDurableSwitch.WIRELESS_PADMODE;
+        if(index==WL_SPEED)return MibrDurableSwitch.WIRELESS_SPEED;
+        if(index==WL_INTERNET)return MibrDurableSwitch.WIRELESS_INTERNET;
+        if(index==WL_DEBUG)return MibrDurableSwitch.WIRELESS_DEBUG;
+        if(index==WL_FOLLOW)return MibrDurableSwitch.WIRELESS_FOLLOW;
+        if(index==WL_FPS)return MibrDurableSwitch.WIRELESS_FPS;
+        if(index==WL_ALTSCREEN)return MibrDurableSwitch.WIRELESS_ALTSCREEN;
+        if(index==WL_ZOOM)return MibrDurableSwitch.WIRELESS_ZOOM;
+        if(index==CP_CALLS)return MibrDurableSwitch.CARPLAY_CALLS;
+        if(index==CP_COVER)return MibrDurableSwitch.CARPLAY_COVER_COCKPIT;
+        if(index==TELEMETRY)return MibrDurableSwitch.TELEMETRY;
+        if(index==TELEMETRY_SSH)return MibrDurableSwitch.TELEMETRY_SSH;
+        if(index==TELEMETRY_UPLINK)return MibrDurableSwitch.TELEMETRY_UPLINK;
+        if(index==VEHICLE_DATA)return MibrDurableSwitch.VEHICLE_DATA;
+        if(index==GOOGLE_EARTH)return MibrDurableSwitch.GOOGLE_EARTH;
         if(index==AUDIO_UPMIX)return MibrDurableSwitch.AUDIO_UPMIX;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
@@ -60,7 +96,9 @@ public final class MibrPopupEditorModel {
     }
     /** Durable rows that are checkboxes; the other durable rows are dropdowns. */
     static boolean durableCheck(int index) {
-        return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES;
+        return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS||
+            index==WL_USB||index==WL_AUTO||index==WL_KEYS||index==WL_INTERNET||index==WL_FOLLOW||index==WL_ALTSCREEN||
+            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH;
     }
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }

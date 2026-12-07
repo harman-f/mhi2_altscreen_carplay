@@ -93,9 +93,12 @@ https://github.com/luka-dev/mib2q-carplay-rgi
 Luka's prior work around CarPlay, route-guidance information and cluster integration has materially
 influenced the direction of this project.
 
-No single root `LICENSE` file was found during the current review. The project is therefore treated
-here as **public prior art**, not as a source from which code may be copied into this GPL repository
-without a file-by-file license review.
+Apart from the file subset below, the project is treated as **public prior art**: no further code is
+copied into this repository without a file-by-file license review. The subset that is vendored
+(`modules/navigation/source/third_party/luka-rgd`, see "Route Guidance TLV parser" below) is
+GPL-3.0 upstream code and is distributed under that license, which is compatible with this repository's
+GPL-3.0-or-later license. The wireless/AirPlay approach of the optional wireless module follows this project;
+its daemon, hook and pairing parts are built from an unpublished SDK and are not part of this repository.
 
 ### Lanye — MHI2Q CarPlay / MMI Mirror
 
@@ -228,6 +231,18 @@ The source subset under `modules/navigation/source/third_party/luka-rgd` comes f
 `df73e061a29c4d996550716987f42a9243daa09a`. Its GPL-3.0 license and exact file
 provenance are included in that directory. Firmware libraries required for local
 linking are external inputs and are not redistributed by this source publication.
+
+## Cover art image libraries
+
+`modules/navigation/source/third_party/stb` contains unmodified `stb_image.h` (v2.34) and `stb_image_write.h` (v1.19) from
+[nothings/stb](https://github.com/nothings/stb) by Sean Barrett, dual-licensed MIT or public domain. Provenance and hashes are in
+that directory's `UPSTREAM.md`.
+
+## Wireless CarPlay payload
+
+The optional wireless module expects a payload (daemon, hook, patched OEM program copies) that is not part of this repository.
+Apple SDK material, MFi data, FDK-AAC and OEM firmware are not redistributed here. Credits and licenses of the projects it builds
+on are tabulated in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).
 
 ## CarPlay UpMix hook (modules/audio)
 

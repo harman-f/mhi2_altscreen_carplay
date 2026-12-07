@@ -429,6 +429,7 @@ final class MibrV3Session {
                     MibrSafeArea.drop(sw);
                 }
                 // r15 live edit: a slider moved on while this SET was in flight -> send the newest wish now.
+                if(saved&&sw==MibrDurableSwitch.TELEMETRY)telemetryApply();
                 if(saved&&sw.values==null){
                     String next=MibrSafeArea.due(sw);
                     if(next!=null){safeSend(sw,key,next);changed();return;}
@@ -784,6 +785,29 @@ final class MibrV3Session {
             }});}
         });
     }
+    private boolean wirelessBusy;
+    /** Wireless page: the broker runs one fixed verb of mibr-wireless.ksh (collect-logs, disconnect, forget); the row shows the outcome. */
+    void wirelessCtl(final String verb){
+        if(!attached||wirelessBusy)return;
+        wirelessBusy=true;
+        final String row=MibrWirelessMenu.idForVerb(verb);
+        MibrWirelessMenu.message(row,MibrI18n.pick("läuft…","running…"));changed();
+        final int version=epoch;
+        issue(id(),"WIRELESS_CTL",new String[]{"verb"},new String[]{verb},new MibrV3Client.Listener(){
+            public void onReply(final MibrV3Protocol.Frame f,final String error){relay(version,new Runnable(){public void run(){
+                wirelessBusy=false;
+                boolean ok=error==null&&f!=null&&f.ok();
+                MibrWirelessMenu.message(row,ok?MibrI18n.pick("erledigt","done"):MibrI18n.pick("fehlgeschlagen","failed"));
+                changed();
+            }});}
+        });
+    }
+    /** r17: after the telemetry switch was stored the broker starts or stops the SD service (fire and forget, the row shows only the stored value). */
+    private void telemetryApply(){
+        issue(id(),"TELEMETRY_APPLY",new String[0],new String[0],new MibrV3Client.Listener(){
+            public void onReply(final MibrV3Protocol.Frame f,final String error){}
+        });
+    }
     private boolean guardResetting;
     /** Diagnose page: the broker runs boot-guard.ksh reset; the row shows the outcome, the status line re-reads the files. */
     void bootGuardReset(){
@@ -839,7 +863,7 @@ final class MibrV3Session {
             finalWriter=new Thread(new Runnable(){public void run(){writeFinal(c,base,list);}},"MibrFinalWriter");
             finalWriter.setDaemon(true);finalWriter.start();
         }
-        attached=false;epoch++;menuLoading=false;guardResetting=false;MibrBootGuardStatus.message(null);MibrMenuLayout.message(null);resetWireQueue();busy=false;loaded=false;writable=false;scalingAvailable=false;scalingRefreshInFlight=false;scalingSetInFlight=false;scalingRefreshPending=false;MibrScalingState.reset();
+        attached=false;epoch++;menuLoading=false;wirelessBusy=false;guardResetting=false;MibrBootGuardStatus.message(null);MibrWirelessMenu.resetMessages();MibrMenuLayout.message(null);resetWireQueue();busy=false;loaded=false;writable=false;scalingAvailable=false;scalingRefreshInFlight=false;scalingSetInFlight=false;scalingRefreshPending=false;MibrScalingState.reset();
         for(int i=0;i<dirty.length;i++){dirty[i]=false;attempts[i]=0;}
     }
 

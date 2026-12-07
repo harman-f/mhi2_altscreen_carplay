@@ -95,6 +95,8 @@ public final class MibrCarPlayMenuModel {
     /** Read-only text: never a setting or dropdown target. */
     public boolean noteRow(int row){MibrMenuLayout.Node n=node(row);return n!=null&&n.kind==MibrMenuLayout.NOTE;}
     public boolean loadRow(int row){MibrMenuLayout.Node n=node(row);return n!=null&&n.kind==MibrMenuLayout.LOAD;}
+    /** Action row with its own function (wireless page): its catalog ID, else null. */
+    public String actionId(int row){MibrMenuLayout.Node n=node(row);return n!=null&&n.kind==MibrMenuLayout.ACTION?n.id:null;}
     /** Rows of the current list page (0 outside a list). */
     public int rowCount(){return listed()?nodes.length:0;}
     /** r15i: keys whose row is a collapsed stock Item header with an expandable OEM slider row: the four safe-area
@@ -223,7 +225,7 @@ public final class MibrCarPlayMenuModel {
                 MibrMenuLayout.recoveryNote(),MibrMenuLayout.recoveryNote()));
         for(int i=0;i<page.children.size();i++){
             MibrMenuLayout.Node n=(MibrMenuLayout.Node)page.children.elementAt(i);
-            if(expert||!n.expert){
+            if((expert||!n.expert)&&MibrMenuFunctions.available(n.id)){
                 out.addElement(n);
                 // r15g: like the stock sound Item/SubItem pair: the edge row is collapsed; tapping it expands its OEM
                 // slider row directly below (one at a time). Only while the native slider source resolved.
@@ -256,6 +258,7 @@ public final class MibrCarPlayMenuModel {
                 for (int j = 0; j < nodes.length; j++) {
                     rows[j] = nodes[j].title();
                     if (nodes[j].kind == MibrMenuLayout.LOAD) rows[j] += ": " + MibrMenuLayout.status();
+                    else rows[j] += MibrWirelessMenu.suffix(nodes[j].id);
                 }
             }
         } else if (screen == DETAIL && selected >= 0) {

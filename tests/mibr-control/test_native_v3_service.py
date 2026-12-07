@@ -26,6 +26,22 @@ class ServiceTest(unittest.TestCase):
              "MIBR_V3_HOST_SCALING_STATUS_PATH":str(base/"scaling.status"),
              "MIBR_V3_HOST_CARPLAY_NAV_PATH":str(base/"persistent"/"mibr-carplay-nav.conf"),
              "MIBR_V3_HOST_SD_LOG_PATH":str(base/"persistent"/"mibr-sd-log.conf"),
+             "MIBR_V3_HOST_WIRELESS_PATH":str(base/"persistent"/"wireless.conf"),
+             "MIBR_V3_HOST_WIRELESS_USB_PATH":str(base/"persistent"/"wireless-usb.conf"),
+             "MIBR_V3_HOST_WIRELESS_AUTO_PATH":str(base/"persistent"/"wireless-auto.conf"),
+             "MIBR_V3_HOST_WIRELESS_KEYS_PATH":str(base/"persistent"/"wireless-keys.conf"),
+             "MIBR_V3_HOST_WIRELESS_PADMODE_PATH":str(base/"persistent"/"wireless-padmode.conf"),
+             "MIBR_V3_HOST_WIRELESS_SPEED_PATH":str(base/"persistent"/"wireless-speed.conf"),
+             "MIBR_V3_HOST_WIRELESS_INTERNET_PATH":str(base/"persistent"/"wireless-internet.conf"),
+             "MIBR_V3_HOST_WIRELESS_DEBUG_PATH":str(base/"persistent"/"wireless-debug.conf"),
+             "MIBR_V3_HOST_WIRELESS_FOLLOW_PATH":str(base/"persistent"/"wireless-follow.conf"),
+             "MIBR_V3_HOST_WIRELESS_FPS_PATH":str(base/"persistent"/"wireless-fps.conf"),
+             "MIBR_V3_HOST_WIRELESS_ALTSCREEN_PATH":str(base/"persistent"/"wireless-altscreen.conf"),
+             "MIBR_V3_HOST_WIRELESS_ZOOM_PATH":str(base/"persistent"/"wireless-zoom.conf"),
+             "MIBR_V3_HOST_CARPLAY_CALLS_PATH":str(base/"persistent"/"carplay-calls-cockpit.conf"),
+             "MIBR_V3_HOST_CARPLAY_COVER_PATH":str(base/"persistent"/"carplay-cover-cockpit.conf"),
+             "MIBR_V3_HOST_VEHICLE_DATA_PATH":str(base/"persistent"/"vehicle-data.conf"),
+             "MIBR_V3_HOST_GOOGLE_EARTH_PATH":str(base/"persistent"/"google-earth.conf"),
              "MIBR_V3_HOST_AUDIO_UPMIX_PATH":str(base/"persistent"/"mibr-audio-upmix.conf")}
         self.env=env
         self.start_service()
@@ -163,6 +179,121 @@ class ServiceTest(unittest.TestCase):
                          ("on","VERIFIED","1"))
         off=self.req("sdl_set2","SD_LOG_SET",{"value":"off","expected_revision":"1","request_id":"sdl_set2"})
         self.assertEqual((off["fields"]["value"],off["fields"]["revision"]),("off","2"))
+    def test_wireless_switch_reads_the_module_file_and_sets_with_cas(self):
+        # the file mibr-wireless.ksh writes (modules/wireless/runtime) is exactly the broker format
+        self.assertEqual(self.req("wl_cap","CAPABILITIES")["fields"]["wireless"],"1")
+        got=self.req("wl_get0","WIRELESS_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),("off","DEFAULT","0"))
+        path=Path(self.env["MIBR_V3_HOST_WIRELESS_PATH"])
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text("MIBR_WIRELESS/1\nrevision=3\nvalue=on\n")
+        path.chmod(0o644)
+        got=self.req("wl_get1","WIRELESS_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),("on","VERIFIED","3"))
+        off=self.req("wl_set1","WIRELESS_SET",{"value":"off","expected_revision":"3","request_id":"wl_set1"})
+        self.assertIsNone(off["error"],off)
+        self.assertEqual(path.read_text(),"MIBR_WIRELESS/1\nrevision=4\nvalue=off\n")
+        self.assertEqual(self.req("wl_stale","WIRELESS_SET",{"value":"on","expected_revision":"3",
+                         "request_id":"wl_stale"})["error"],"STALE_REVISION")
+    def test_wireless_option_switches_defaults_files_and_cas(self):
+        """The five options of the wireless menu page: broker format files that mibr-wireless.ksh reads."""
+        caps=self.req("wo_cap","CAPABILITIES")["fields"]
+        for name,default in (("alt111","on"),("touch","off"),("keys","off"),("hotspot","on"),("internet","off")):
+            self.assertEqual(caps["wireless_"+name],"1")
+            op="WIRELESS_%s_"%name.upper()
+            got=self.req("wo_g_"+name,op+"GET")
+            self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),(default,"DEFAULT","0"),name)
+            other="off" if default=="on" else "on"
+            put=self.req("wo_s_"+name,op+"SET",{"value":other,"expected_revision":"0","request_id":"wo_s_"+name})
+            self.assertIsNone(put["error"],put)
+            path=Path(self.env["MIBR_V3_HOST_WIRELESS_%s_PATH"%name.upper()])
+            self.assertEqual(path.read_text(),"MIBR_WIRELESS_%s/1\nrevision=1\nvalue=%s\n"%(name.upper(),other))
+            self.assertEqual(self.req("wo_x_"+name,op+"SET",{"value":"maybe","expected_revision":"1","request_id":"wo_x_"+name})["error"],"INVALID_REQUEST")
+    def test_wireless_ctl_runs_only_the_fixed_verbs_of_the_control_script(self):
+        t=Path(self.temp.name)
+        log=t/"wctl.log";sdmount=t/"sdmount";sdmount.mkdir()
+        script=t/"wctl.ksh"
+        script.write_text("#!/bin/sh"+chr(10)+'echo "$@" >> '+str(log)+chr(10)+'case "$1" in collect-logs) echo COLLECT=OK;; forget) exit 3;; *) echo "$1=SENT";; esac'+chr(10))
+        self.p.terminate();self.p.wait(timeout=5);self.p.stdout.close();self.p.stderr.close()
+        self.env.update({"MIBR_VIEW_SHELL":shutil.which("bash") or "/bin/sh","MIBR_WIRELESS_SCRIPT":str(script),
+                         "MIBR_WIRELESS_LOG_DIR":str(sdmount/"logs"),"MIBR_WIRELESS_SD_MOUNT":str(sdmount)})
+        self.start_service()
+        ready=self.p.stdout.readline().strip()
+        self.assertTrue(ready.startswith("MIBR_V3_HOST_SERVICE_PORT="),ready)
+        self.port=int(ready.split("=")[1])
+        for bad in ({},{"verb":"on"},{"verb":"collect-logs","x":"1"},{"verb":"collect-logs;id"},{"verb":"set"}):
+            self.assertEqual(self.req("wc_bad","WIRELESS_CTL",bad)["error"],"INVALID_REQUEST",bad)
+        self.assertEqual(self.req("wc_auth","WIRELESS_CTL",{"verb":"disconnect"},secret="b"*64)["error"],"AUTH_REQUIRED")
+        self.assertEqual(self.req("wc_1","WIRELESS_CTL",{"verb":"collect-logs"})["fields"]["result"],"ok")
+        self.assertEqual(self.req("wc_2","WIRELESS_CTL",{"verb":"disconnect"})["fields"]["result"],"ok")
+        self.assertEqual(self.req("wc_3","WIRELESS_CTL",{"verb":"forget"})["error"],"WIRELESS_FAILED")
+        self.assertEqual(log.read_text().splitlines(),["collect-logs %s %s"%(sdmount/"logs",sdmount),"disconnect","forget"])
+    def test_telemetry_switch_cas_persistence_and_apply_verb(self):
+        """r17: telemetry_enabled is a normal broker switch (default off); TELEMETRY_APPLY only execs mibr-telemetry.ksh apply."""
+        env=self.env
+        t=Path(self.temp.name)
+        env["MIBR_V3_HOST_TELEMETRY_PATH"]=str(t/"persistent"/"telemetry.conf")
+        stub=t/"tele-stub.sh"
+        stub.write_text("#!/bin/sh"+chr(10)+'echo "$*" >> '+str(t/"tele-calls")+chr(10)+'echo MIBR_TELEMETRY_APPLY=START'+chr(10))
+        stub.chmod(0o755)
+        env.update({"MIBR_VIEW_SHELL":shutil.which("bash") or "/bin/sh","MIBR_TELEMETRY_SCRIPT":str(stub)})
+        self.restart_service()
+        self.assertEqual(self.req("tel_cap","CAPABILITIES")["fields"]["telemetry_enabled"],"1")
+        got=self.req("tel_get0","TELEMETRY_GET")
+        self.assertIsNone(got["error"],got)
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"],
+                          got["fields"]["writer"]),("off","DEFAULT","0","ENABLED"))
+        saved=self.req("tel_set1","TELEMETRY_SET",{"value":"on","expected_revision":"0","request_id":"tel_set1"})
+        self.assertIsNone(saved["error"],saved)
+        self.assertEqual((saved["fields"]["value"],saved["fields"]["revision"]),("on","1"))
+        self.assertEqual(Path(env["MIBR_V3_HOST_TELEMETRY_PATH"]).read_text(),"MIBR_TELEMETRY/1"+chr(10)+"revision=1"+chr(10)+"value=on"+chr(10))
+        self.assertEqual(self.req("tel_bad","TELEMETRY_SET",{"value":"yes","expected_revision":"1",
+                         "request_id":"tel_bad"})["error"],"INVALID_REQUEST")
+        self.assertEqual(self.req("tel_stale","TELEMETRY_SET",{"value":"off","expected_revision":"0",
+                         "request_id":"tel_stale"})["error"],"STALE_REVISION")
+        # TELEMETRY_SET alone never runs the script; the apply verb takes no wire arguments and needs the secret
+        self.assertFalse((t/"tele-calls").exists())
+        self.assertEqual(self.req("tel_a1","TELEMETRY_APPLY",{"x":"1"})["error"],"INVALID_REQUEST")
+        self.assertEqual(self.req("tel_a2","TELEMETRY_APPLY",secret="b"*64)["error"],"AUTH_REQUIRED")
+        self.assertFalse((t/"tele-calls").exists())
+        ok=self.req("tel_a3","TELEMETRY_APPLY")
+        self.assertEqual((ok["error"],ok["fields"]["result"]),(None,"ok"))
+        self.assertEqual((t/"tele-calls").read_text().strip(),"apply")
+        self.restart_service()
+        got=self.req("tel_get1","TELEMETRY_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),("on","VERIFIED","1"))
+        # a script that fails or prints nothing recognizable is TELEMETRY_FAILED
+        stub.write_text("#!/bin/sh"+chr(10)+"exit 3"+chr(10))
+        self.assertEqual(self.req("tel_a4","TELEMETRY_APPLY")["error"],"TELEMETRY_FAILED")
+    def test_vehicle_data_switch_mirrors_the_mode_files(self):
+        # default on; every SET also writes the plain mode files the native hook and the Java readers use
+        base=Path(self.env["MIBR_V3_HOST_VEHICLE_DATA_PATH"]).parent.parent
+        vdata,vstatus=base/"vehicle"/"vdata.mode",base/"vehicle"/"vstatus.mode"
+        self.assertEqual(self.req("vd_cap","CAPABILITIES")["fields"]["vehicle_data"],"1")
+        got=self.req("vd_get0","VEHICLE_DATA_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),("on","DEFAULT","0"))
+        self.assertFalse(vdata.exists())
+        off=self.req("vd_set1","VEHICLE_DATA_SET",{"value":"off","expected_revision":"0","request_id":"vd_set1"})
+        self.assertIsNone(off["error"],off)
+        self.assertEqual(Path(self.env["MIBR_V3_HOST_VEHICLE_DATA_PATH"]).read_text(),"MIBR_VEHICLE_DATA/1\nrevision=1\nvalue=off\n")
+        self.assertEqual((vdata.read_text(),vstatus.read_text()),("off\n","off\n"))
+        on=self.req("vd_set2","VEHICLE_DATA_SET",{"value":"on","expected_revision":"1","request_id":"vd_set2"})
+        self.assertIsNone(on["error"],on)
+        self.assertEqual((vdata.read_text(),vstatus.read_text()),("send\n","send\n"))
+        self.assertEqual(self.req("vd_bad","VEHICLE_DATA_SET",{"value":"shadow","expected_revision":"2",
+                         "request_id":"vd_bad"})["error"],"INVALID_REQUEST")
+        self.assertEqual(vdata.read_text(),"send\n")
+    def test_google_earth_switch_mirrors_the_presence_file(self):
+        base=Path(self.env["MIBR_V3_HOST_GOOGLE_EARTH_PATH"]).parent.parent
+        flag=base/"state"/"google_earth_enabled"
+        got=self.req("ge_get0","GOOGLE_EARTH_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"]),("off","DEFAULT"))
+        on=self.req("ge_set1","GOOGLE_EARTH_SET",{"value":"on","expected_revision":"0","request_id":"ge_set1"})
+        self.assertIsNone(on["error"],on)
+        self.assertTrue(flag.exists())
+        off=self.req("ge_set2","GOOGLE_EARTH_SET",{"value":"off","expected_revision":"1","request_id":"ge_set2"})
+        self.assertIsNone(off["error"],off)
+        self.assertFalse(flag.exists())
     def test_audio_upmix_switch_cas_persistence(self):
         # the audio hook in dio_manager reads this exact file format (value=<level> line) read only
         self.assertEqual(self.req("aud_cap","CAPABILITIES")["fields"]["audio_upmix"],"1")
@@ -452,6 +583,31 @@ class ServiceTest(unittest.TestCase):
         with self.assertRaises(api.FrameError):api.request("c0","CARPLAY_RECONNECT",None)  # client refuses it too
         got=api.parse(self.wire(b"MIBR/3 c1 CARPLAY_RECONNECT auth="+b"a"*64+b"\n"),is_response=True)
         self.assertEqual(got["error"],"INVALID_REQUEST")
+    def test_bootguard_reset_runs_the_guard_script_and_nothing_else(self):
+        """BOOTGUARD_RESET execs boot-guard.ksh reset (no arguments from the wire) against a temp /mnt/app copy."""
+        t=Path(self.temp.name)
+        app=t/"gapp";boot=app/"root/mibr/state/boot";boot.mkdir(parents=True)
+        (app/"root/mibr/version").mkdir()
+        (boot/"disabled").write_text("manual"+chr(10));(boot/"boot-count").write_text("4"+chr(10))
+        tools=t/"gtools";tools.mkdir()
+        for name,body in (("mount","exit 0"),("sync","exit 0")):
+            (tools/name).write_text("#!/bin/sh"+chr(10)+body+chr(10));(tools/name).chmod(0o755)
+        self.p.terminate();self.p.wait(timeout=5);self.p.stdout.close();self.p.stderr.close()
+        self.env.update({"MIBR_VIEW_SHELL":shutil.which("bash") or "/bin/sh",
+                         "MIBR_GUARD_SCRIPT":str(APP/"modules/broker/runtime/mibr-control/boot-guard.ksh"),
+                         "MIBR_GUARD_APP":str(app),"MIBR_APP_RW_LOCK":str(t/"glease"),
+                         "PATH":str(tools)+os.pathsep+self.env.get("PATH","")})
+        self.start_service()
+        ready=self.p.stdout.readline().strip()
+        self.assertTrue(ready.startswith("MIBR_V3_HOST_SERVICE_PORT="),ready)
+        self.port=int(ready.split("=")[1])
+        self.assertEqual(self.req("g1","BOOTGUARD_RESET",{"x":"1"})["error"],"INVALID_REQUEST")
+        self.assertEqual(self.req("g2","BOOTGUARD_RESET",secret="b"*64)["error"],"AUTH_REQUIRED")
+        self.assertTrue((boot/"disabled").exists())
+        got=self.req("g3","BOOTGUARD_RESET")
+        self.assertEqual((got["error"],got["fields"]["result"]),(None,"ok"))
+        self.assertFalse((boot/"disabled").exists())
+        self.assertEqual((boot/"boot-count").read_text().strip(),"0")
     def test_carplay_pause_through_the_menu_key(self):
         self.durable_service()
         pause=Path(self.temp.name)/"temp"/"mibr-parity-drive.pause"

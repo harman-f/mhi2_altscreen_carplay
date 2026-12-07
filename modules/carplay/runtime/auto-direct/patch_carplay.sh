@@ -29,42 +29,50 @@ H=$(hash256 /mnt/app/eso/lib/libairplay.so)
 CURRENT=$(hash256 "$TARGET")
 HOOK_SHA=$(hash256 "$HOOK_SRC") || { log "ERROR cannot hash source hook"; exit 17; }
 
-# Keep the canonical stock backup on internal storage so recovery does not
-# depend on the SD card remaining present.
-mount -uw /mnt/app 2>/dev/null || { log "ERROR cannot mount /mnt/app rw"; exit 18; }
-mkdir -p "$CARPLAY_BACKDIR" || {
-  mount -ur /mnt/app 2>/dev/null || true
-  log "ERROR cannot create $CARPLAY_BACKDIR"
-  exit 19
-}
-
+# The canonical stock backup lives on the backup SD, never on unit flash (owner rule). An earlier flash copy or an
+# SD copy is reused as is (backup_locate); a new one needs the installer's backup pointer and a writable SD, else
+# nothing is patched (fail closed).
+backup_locate || true
 if [ ! -r "$BACKUP" ]; then
   [ "$CURRENT" = "$EXPECTED_SMARTPHONE" ] || {
-    mount -ur /mnt/app 2>/dev/null || true
     log "ERROR refusing first patch: smartphone_integrator hash $CURRENT is not canonical stock"
     exit 3
   }
-  cp "$TARGET" "$BACKUP" || {
-    mount -ur /mnt/app 2>/dev/null || true
+  sd_backup_resolve carplay111 || {
+    log "ERROR no backup SD location ($SD_BK_POINTER missing or malformed); refusing to keep the stock backup on unit flash"
+    exit 19
+  }
+  sd_backup_writable || {
+    sd_backup_release
+    log "ERROR backup SD $SD_BK_ROOT is not writable; refusing to patch without a stock backup"
+    exit 18
+  }
+  mkdir -p "$SD_BK_DIR" || { sd_backup_release; log "ERROR cannot create $SD_BK_DIR"; exit 19; }
+  cp "$TARGET" "$SD_BK_DIR/$BACKUP_NAME.new.$$" &&
+  mv "$SD_BK_DIR/$BACKUP_NAME.new.$$" "$SD_BK_DIR/$BACKUP_NAME" || {
+    rm -f "$SD_BK_DIR/$BACKUP_NAME.new.$$" 2>/dev/null || true
+    sd_backup_release
+    log "ERROR cannot write the stock backup to $SD_BK_DIR"
     exit 4
   }
-  chmod 644 "$BACKUP" 2>/dev/null || true
+  BACKUP=$SD_BK_DIR/$BACKUP_NAME
+  BACKUP_SHA=$BACKUP.sha256
   echo "$EXPECTED_SMARTPHONE  $BACKUP" > "$BACKUP_SHA" 2>/dev/null || true
+  sync
+  sd_backup_release
+  log "stock backup written to $BACKUP"
 fi
 
 B=$(hash256 "$BACKUP")
 [ "$B" = "$EXPECTED_SMARTPHONE" ] || {
-  mount -ur /mnt/app 2>/dev/null || true
   log "ERROR stock backup hash mismatch: $B"
   exit 5
 }
 if grep -Fq 'libaltscreen111.so' "$BACKUP" 2>/dev/null ||
    grep -Fq 'libmibr_carplay111.so' "$BACKUP" 2>/dev/null; then
-  mount -ur /mnt/app 2>/dev/null || true
   log "ERROR stock backup is already patched"
   exit 6
 fi
-mount -ur /mnt/app 2>/dev/null || true
 
 # smartphone_integrator has a tight environment-array budget. Keep this at
 # exactly ten entries. The persistent LD_PRELOAD target is internal /mnt/app,

@@ -236,7 +236,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 4,
+"catalog": 7,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -265,6 +265,10 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "hint": {
 "de": "Hinweis: Text ohne Funktion, freier Text",
 "en": "Note: text without a function, free text"
+},
+"status": {
+"de": "Status: Zeile mit einem Wert aus dem Code, nur Anzeige",
+"en": "Status: line with a value computed by the code, display only"
 }
 },
 "functions": [
@@ -339,12 +343,22 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "id": "audio.upmix",
 "parent": "root",
 "kind": "list",
-"since": 4,
+"since": 7,
 "de": "CarPlay UpMix",
 "en": "CarPlay UpMix",
 "values": "Aus, Normal, Intensiv",
 "desc_de": "Wandelt CarPlay-Stereo auf die Surround-Lautsprecher um. Gilt ab der nächsten Wiedergabe (Pause und Play). Setzt den installierten UpMix-Hook voraus, sonst ohne Wirkung.",
 "desc_en": "Upmixes CarPlay stereo to the surround speakers. Applies from the next playback (pause and play). Needs the installed UpMix hook, otherwise it has no effect."
+},
+{
+"id": "vehicle_data",
+"parent": "root",
+"kind": "toggle",
+"since": 6,
+"de": "Fahrzeugdaten ans iPhone",
+"en": "Vehicle data to iPhone",
+"desc_de": "Sendet Geschwindigkeit, Position und Fahrzeugstatus an das iPhone (Karten, Wetter, Reichweite). Aus: das iPhone bekommt keine Fahrzeugdaten.",
+"desc_en": "Sends speed, position and vehicle status to the iPhone (maps, weather, range). Off: the iPhone gets no vehicle data."
 },
 {
 "id": "nav_hints",
@@ -518,15 +532,6 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Shows a test pattern in the cockpit instead of the iPhone picture (grid with pixel numbers to read the safe area off, black, white, contrast or motion). CarPlay stays connected. Ends when you leave the menu."
 },
 {
-"id": "safe_voll",
-"parent": "views",
-"kind": "page",
-"de": "Safe Area Voll",
-"en": "Safe area full",
-"desc_de": "Bereich, in dem CarPlay bei Voll seine Anzeigen platziert. Die Karte bleibt vollflächig.",
-"desc_en": "Area where CarPlay places its overlays at Full. The map stays full size."
-},
-{
 "id": "safe_voll.x",
 "parent": "safe_voll",
 "kind": "number",
@@ -578,15 +583,6 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "kind": "hint",
 "de": "Wirkt nach Neuverbinden",
 "en": "Applies after reconnect"
-},
-{
-"id": "safe_wide",
-"parent": "views",
-"kind": "page",
-"de": "Safe Area Wide",
-"en": "Safe area wide",
-"desc_de": "Bereich, in dem CarPlay bei Wide seine Anzeigen platziert. Die Karte bleibt vollflächig.",
-"desc_en": "Area where CarPlay places its overlays at Wide. The map stays full size."
 },
 {
 "id": "safe_wide.x",
@@ -642,15 +638,6 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "Applies after reconnect"
 },
 {
-"id": "safe_center",
-"parent": "views",
-"kind": "page",
-"de": "Safe Area Center",
-"en": "Safe area center",
-"desc_de": "Bereich, in dem CarPlay bei Center seine Anzeigen platziert. Die Karte bleibt vollflächig.",
-"desc_en": "Area where CarPlay places its overlays at Center. The map stays full size."
-},
-{
 "id": "safe_center.x",
 "parent": "safe_center",
 "kind": "number",
@@ -702,6 +689,351 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "kind": "hint",
 "de": "Wirkt nach Neuverbinden",
 "en": "Applies after reconnect"
+},
+{
+"id": "carplay_cp",
+"parent": "root",
+"kind": "page",
+"since": 6,
+"de": "CarPlay",
+"en": "CarPlay",
+"desc_de": "Eine Seite für alles rund um CarPlay: Wireless, Bildrate, Cockpit-Anzeige, Zoom, Skalierung, Anrufe und Titel.",
+"desc_en": "One page for everything around CarPlay: wireless, frame rate, cockpit display, zoom, scaling, calls and track."
+},
+{
+"id": "cp.wireless",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Wireless CarPlay",
+"en": "Wireless CarPlay",
+"desc_de": "Schaltet das optionale Wireless-CarPlay-Modul ein oder aus (dieselbe Einstellung wie auf der Seite Wireless CarPlay). Wirksam nach Neustart der Unit. Standard: aus.",
+"desc_en": "Switches the optional wireless CarPlay module on or off (the same setting as on the Wireless CarPlay page). Applies after the unit restarts. Default: off."
+},
+{
+"id": "cp.follow",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Hotspot folgt WLAN-Kanal",
+"en": "Hotspot follows Wi-Fi channel",
+"desc_de": "Der Fahrzeug-Hotspot wechselt auf den Kanal des WLANs, mit dem die Unit verbunden ist (ein Funkmodul, ein gemeinsamer Kanal). Wirksam beim nächsten Start des Moduls. Standard: ein.",
+"desc_en": "The car hotspot moves to the channel of the Wi-Fi the unit is connected to (one radio, one common channel). Applies at the next module start. Default: on."
+},
+{
+"id": "cp.fps",
+"parent": "carplay_cp",
+"kind": "list",
+"since": 6,
+"de": "Stream-FPS",
+"en": "Stream FPS",
+"desc_de": "Höchste Bildrate, die die Wireless-Verbindung dem iPhone für Hauptdisplay und Alt-Screen anbietet. 60 ist experimentell. Wirksam nach Neustart der Unit oder beim nächsten Start des Moduls (dann bei der nächsten Verbindung). Standard: 30.",
+"desc_en": "Highest frame rate the wireless connection offers the iPhone for the main display and the Alt-Screen. 60 is experimental. Applies after the unit restarts or at the next module start (then on the next connection). Default: 30."
+},
+{
+"id": "cp.altscreen",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Alt-Screen",
+"en": "Alt-Screen",
+"desc_de": "CarPlay-Karte im Virtual Cockpit auch bei Wireless-Verbindung. Wirksam nach Neustart der Unit oder beim nächsten Start des Moduls (dann bei der nächsten Verbindung). Standard: aus.",
+"desc_en": "CarPlay card in the Virtual Cockpit also for wireless connections. Applies after the unit restarts or at the next module start (then on the next connection). Default: off."
+},
+{
+"id": "cp.zoom",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Zoom",
+"en": "Zoom",
+"desc_de": "Drehrad-Zoom in der Cockpit-Ansicht bei Wireless (nur mit Alt-Screen). Wirksam nach Neustart der Unit oder beim nächsten Start des Moduls. Standard: aus.",
+"desc_en": "Rotary zoom in the cockpit view for wireless (only with Alt-Screen). Applies after the unit restarts or at the next module start. Default: off."
+},
+{
+"id": "cp.calls",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Anrufe im Cockpit",
+"en": "Calls in cockpit",
+"desc_de": "CarPlay-Anrufe erscheinen im Telefon-Reiter des Cockpits. Standard: ein.",
+"desc_en": "CarPlay calls appear in the cockpit phone tab. Default: on."
+},
+{
+"id": "cp.cover",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Titel und Cover im Cockpit",
+"en": "Title and cover in cockpit",
+"desc_de": "Titel, Interpret und Cover von CarPlay im Medien-Reiter des Cockpits. Standard: ein.",
+"desc_en": "CarPlay title, artist and cover in the cockpit media tab. Default: on."
+},
+{
+"id": "cp.forget",
+"parent": "carplay_cp",
+"kind": "action",
+"since": 6,
+"de": "iPhone-Kopplung löschen",
+"en": "Forget paired iPhone",
+"desc_de": "Löscht die gemerkte Wireless-Kopplung des iPhones (zweimal tippen).",
+"desc_en": "Deletes the remembered wireless pairing of the iPhone (tap twice)."
+},
+{
+"id": "safe_voll",
+"parent": "carplay_cp",
+"kind": "page",
+"de": "Safe Area Voll",
+"en": "Safe area full",
+"desc_de": "Bereich, in dem CarPlay bei Voll seine Anzeigen platziert. Die Karte bleibt vollflächig.",
+"desc_en": "Area where CarPlay places its overlays at Full. The map stays full size."
+},
+{
+"id": "safe_wide",
+"parent": "carplay_cp",
+"kind": "page",
+"de": "Safe Area Wide",
+"en": "Safe area wide",
+"desc_de": "Bereich, in dem CarPlay bei Wide seine Anzeigen platziert. Die Karte bleibt vollflächig.",
+"desc_en": "Area where CarPlay places its overlays at Wide. The map stays full size."
+},
+{
+"id": "safe_center",
+"parent": "carplay_cp",
+"kind": "page",
+"de": "Safe Area Center",
+"en": "Safe area center",
+"desc_de": "Bereich, in dem CarPlay bei Center seine Anzeigen platziert. Die Karte bleibt vollflächig.",
+"desc_en": "Area where CarPlay places its overlays at Center. The map stays full size."
+},
+{
+"id": "wireless_cp",
+"parent": "root",
+"kind": "page",
+"since": 6,
+"de": "Wireless CarPlay (Beta)",
+"en": "Wireless CarPlay (Beta)",
+"desc_de": "Eigene Seite des optionalen Wireless-CarPlay-Moduls (nativ). Nur sichtbar, wenn das Modul installiert ist.",
+"desc_en": "Own page of the optional native wireless CarPlay module. Only visible when the module is installed."
+},
+{
+"id": "wireless_status",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Status",
+"en": "Status",
+"desc_de": "Zustand der Wireless-Verbindung: Phase, iPhone, Kanal, letzter Fehler.",
+"desc_en": "State of the wireless connection: phase, iPhone, channel, last error."
+},
+{
+"id": "wireless.status",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "Status",
+"en": "Status",
+"desc_de": "Gesamtzustand des Moduls: Aus, Neustart nötig, Bereit, Verbunden oder Fehler.",
+"desc_en": "Overall state of the module: off, restart needed, ready, connected or error."
+},
+{
+"id": "wireless.phase",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "Phase",
+"en": "Phase",
+"desc_de": "Verbindungsphase: Bluetooth, iAP2, WLAN oder Sitzung.",
+"desc_en": "Connection phase: Bluetooth, iAP2, WLAN or session."
+},
+{
+"id": "wireless.phone",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "iPhone",
+"en": "iPhone",
+"desc_de": "Name des verbundenen iPhones.",
+"desc_en": "Name of the connected iPhone."
+},
+{
+"id": "wireless.channel",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "Kanal",
+"en": "Channel",
+"desc_de": "WLAN-Kanal der Wireless-Verbindung.",
+"desc_en": "WLAN channel of the wireless connection."
+},
+{
+"id": "wireless.error",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "Letzter Fehler",
+"en": "Last error",
+"desc_de": "Letzter vom Modul gemeldeter Fehler.",
+"desc_en": "Last error reported by the module."
+},
+{
+"id": "wireless_conn",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Verbindung",
+"en": "Connection",
+"desc_de": "Wireless und USB ein- oder ausschalten, automatisch verbinden, trennen, iPhone vergessen.",
+"desc_en": "Switch wireless and USB on or off, connect automatically, disconnect, forget the iPhone."
+},
+{
+"id": "wireless",
+"parent": "wireless_conn",
+"kind": "toggle",
+"since": 6,
+"de": "Wireless CarPlay",
+"en": "Wireless CarPlay",
+"desc_de": "Schaltet das optionale Wireless-CarPlay-Modul ein oder aus. Wirksam nach Neustart der Unit. Standard: aus.",
+"desc_en": "Switches the optional wireless CarPlay module on or off. Applies after the unit restarts. Default: off."
+},
+{
+"id": "wireless.hint",
+"parent": "wireless_conn",
+"kind": "hint",
+"since": 6,
+"de": "Wirkt nach Neustart",
+"en": "Applies after restart"
+},
+{
+"id": "wireless.usb",
+"parent": "wireless_conn",
+"kind": "toggle",
+"since": 6,
+"de": "USB CarPlay",
+"en": "USB CarPlay",
+"desc_de": "Erlaubt CarPlay weiterhin über USB, solange Wireless aktiv ist.",
+"desc_en": "Keeps CarPlay over USB available while wireless is active."
+},
+{
+"id": "wireless.auto",
+"parent": "wireless_conn",
+"kind": "toggle",
+"since": 6,
+"de": "Automatisch verbinden",
+"en": "Connect automatically",
+"desc_de": "Das gemerkte iPhone verbindet sich selbst, sobald es in Reichweite ist.",
+"desc_en": "The remembered iPhone connects by itself when in range."
+},
+{
+"id": "wireless.disconnect",
+"parent": "wireless_conn",
+"kind": "action",
+"since": 6,
+"de": "Verbindung trennen",
+"en": "Disconnect",
+"desc_de": "Trennt die laufende Wireless-Verbindung. Nur sichtbar, solange verbunden.",
+"desc_en": "Ends the running wireless connection. Only visible while connected."
+},
+{
+"id": "wireless.forget",
+"parent": "wireless_conn",
+"kind": "action",
+"since": 6,
+"de": "Gemerktes iPhone vergessen",
+"en": "Forget remembered iPhone",
+"desc_de": "Vergisst das gemerkte iPhone und seine Kopplung (zweimal tippen).",
+"desc_en": "Forgets the remembered iPhone and its pairing (tap twice)."
+},
+{
+"id": "wireless_ctl",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Bedienung",
+"en": "Operation",
+"desc_de": "Konsolentasten, Touchpad-Modus und Cursor-Geschwindigkeit.",
+"desc_en": "Console keys, touchpad mode and cursor speed."
+},
+{
+"id": "wireless.keys",
+"parent": "wireless_ctl",
+"kind": "toggle",
+"since": 6,
+"de": "Konsolentasten öffnen CarPlay",
+"en": "Console keys open CarPlay",
+"desc_de": "Die Konsolentasten öffnen CarPlay.",
+"desc_en": "The console keys open CarPlay."
+},
+{
+"id": "wireless.padmode",
+"parent": "wireless_ctl",
+"kind": "list",
+"since": 6,
+"de": "Touchpad-Modus",
+"en": "Touchpad mode",
+"desc_de": "Touchpad steuert einen freien Cursor oder wirkt als Richtungstasten (D-Pad).",
+"desc_en": "The touchpad drives a free cursor or acts as direction keys (D-pad)."
+},
+{
+"id": "wireless.speed",
+"parent": "wireless_ctl",
+"kind": "list",
+"since": 6,
+"de": "Cursor-Geschwindigkeit",
+"en": "Cursor speed",
+"desc_de": "Geschwindigkeit des Cursors im Cursor-Modus.",
+"desc_en": "Speed of the cursor in cursor mode."
+},
+{
+"id": "wireless_net",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Netzwerk",
+"en": "Network",
+"desc_de": "Netzwerkoptionen des Car-WLANs.",
+"desc_en": "Network options of the car WLAN."
+},
+{
+"id": "wireless.internet",
+"parent": "wireless_net",
+"kind": "toggle",
+"since": 6,
+"de": "Car-WLAN-Internet",
+"en": "Car WLAN internet",
+"desc_de": "Aus (Standard): Geräte im Car-WLAN erreichen nur die Unit.",
+"desc_en": "Off (default): devices on the car WLAN reach only the unit."
+},
+{
+"id": "wireless_diag",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Diagnose",
+"en": "Diagnostics",
+"desc_de": "Logs sichern und Debug-Stufe wählen.",
+"desc_en": "Save logs and choose the debug level."
+},
+{
+"id": "wireless.logs",
+"parent": "wireless_diag",
+"kind": "action",
+"since": 6,
+"de": "Logs auf SD sammeln",
+"en": "Collect logs to SD",
+"desc_de": "Kopiert die Wireless-Logs auf die SD-Karte.",
+"desc_en": "Copies the wireless logs to the SD card."
+},
+{
+"id": "wireless.debug",
+"parent": "wireless_diag",
+"kind": "list",
+"since": 6,
+"de": "Debug-Stufe",
+"en": "Debug level",
+"desc_de": "Ausführlichkeit der Wireless-Logs.",
+"desc_en": "Verbosity of the wireless logs."
 },
 {
 "id": "advanced",
@@ -792,8 +1124,18 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Shows entries marked expert only. Until restart lasts until the unit starts again, permanent stays stored."
 },
 {
-"id": "telemetry",
+"id": "network",
 "parent": "advanced",
+"kind": "page",
+"since": 6,
+"de": "Netzwerk",
+"en": "Network",
+"desc_de": "Netzwerk- und Internet-Einstellungen der MIBR-Dienste (Telemetrie, später Uplink-Wahl). Werksdienste bleiben unverändert.",
+"desc_en": "Network and internet settings for MIBR services (telemetry, later uplink choice). Stock services stay unchanged."
+},
+{
+"id": "telemetry",
+"parent": "network",
 "kind": "toggle",
 "since": 3,
 "de": "Telemetrie (MQTT)",
@@ -802,8 +1144,39 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Starts the telemetry service from the SD card (vehicle data over MQTT). Nothing happens without the service on the SD card."
 },
 {
-"id": "scaling",
+"id": "google.earth",
 "parent": "advanced",
+"kind": "toggle",
+"since": 6,
+"de": "Google Earth (Satellitenkarte)",
+"en": "Google Earth (satellite map)",
+"desc_de": "Schaltet die Satellitenkarte ein oder aus. Nur wirksam mit installiertem Zusatzmodul, die Zeile erscheint nur dann. Wirkt nach vollständigem Neustart.",
+"desc_en": "Turns the satellite map on or off. Only effective with the optional module installed; the row only appears then. Takes effect after a full restart."
+},
+{
+"id": "telemetry.ssh",
+"parent": "network",
+"kind": "toggle",
+"since": 6,
+"de": "SSH über Tailnet",
+"en": "SSH via tailnet",
+"desc_de": "Der Telemetrie-Dienst leitet SSH über das Tailnet zur Unit weiter (nur aus dem eigenen Tailnet erreichbar). Wirkt beim nächsten Start des Dienstes, eine Änderung startet ihn neu.",
+"desc_en": "The telemetry service forwards SSH to the unit over the tailnet (reachable only from your own tailnet). Takes effect when the service starts; a change restarts it."
+},
+{
+"id": "telemetry.uplink",
+"parent": "network",
+"kind": "list",
+"since": 6,
+"de": "Telemetrie-Verbindung",
+"en": "Telemetry connection",
+"values": "LTE zuerst, WLAN zuerst, Nur LTE, Nur WLAN, Systemstandard",
+"desc_de": "Verbindung nur des Telemetrie-Dienstes. LTE zuerst: wechselt nach wiederholten Fehlern auf WLAN und kehrt zurück, sobald LTE wieder stabil ist. Andere Dienste der Unit bleiben unverändert.",
+"desc_en": "Connection of the telemetry service only. LTE first: switches to WLAN after repeated failures and returns once LTE is stable again. Other unit services stay unchanged."
+},
+{
+"id": "scaling",
+"parent": "carplay_cp",
 "kind": "page",
 "de": "Skalierung",
 "en": "Scaling",
@@ -1603,9 +1976,9 @@ function renderPreview(host){
   var kids=(cur.c||[]).filter(function(k){return pvExpert||!k.x});
   if(kindOf(cur)==="fixedpage")kids=[];
   kids.forEach(function(k){
-    var kind=kindOf(k),r=el("div","pr"+(kind==="hint"?" h":"")+(pvFocus===k.id?" f":""));
+    var kind=kindOf(k),r=el("div","pr"+(kind==="hint"||kind==="status"?" h":"")+(pvFocus===k.id?" f":""));
     r.appendChild(el("div","lbl",titleOf(k)||"–"));
-    if(kind==="hint"){/* plain text */}
+    if(kind==="hint"||kind==="status"){/* plain text */}
     else if(kind==="toggle"){var on=pvChecked[k.id]!==false;r.appendChild(el("div","cbx"+(on?" on":"")))}
     else if(kind==="list"||kind==="number"){var v=sampleVal(k);if(v)r.appendChild(el("div","val",v));r.appendChild(el("div","tri"))}
     else if(kind==="page"||kind==="fixedpage"){r.appendChild(el("div","pgc"))}
