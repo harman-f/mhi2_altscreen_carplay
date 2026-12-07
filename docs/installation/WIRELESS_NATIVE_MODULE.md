@@ -123,6 +123,33 @@ The patched btstack is selected by the launcher wrapper `bin/mibr-wireless-btsta
 the stock btstack hash equals `btstack.stock.sha256` and the patched copy hash equals `btstack.patched.sha256`; in every
 other case it execs the stock program unchanged.
 
+## Hotspot follows the client channel (option `follow`)
+
+The MU1440 WLAN chip (Marvell) has one radio and runs `uap0` (car hotspot, CarPlay) and `mlan0` (client into a home WLAN or a
+foreign hotspot) at the same time, which only works on **one common channel**. Stock configures `uap0` for channel 11, keeps
+its BSS stopped while the client is active, and the daemon still sends the iPhone `CP_CHANNEL` from `ap.env`.
+
+Option `follow on|off` (default **on**, `mibr-wireless.ksh set follow on|off`, policy key `wifi_follow_client`, switch file
+`wireless-follow.conf`). With it on, at start (after `wireless-autoconf`, before the owner chain) and then every 20 s from the
+`pf-watch` job:
+
+- `ifconfig mlan0` shows `status: active` and `chan C` (1 to 14): if `uaputl -i uap0 sys_config` reports another `Primary channel`
+  or `BSS status = stopped`, the runtime runs `bss_stop` (when started), `sys_cfg_channel C`, `bss_start`, and writes `CP_CHANNEL=C`
+  into `ap.env` (all other lines unchanged, 0600, content never logged) so the iPhone is sent the channel the hotspot uses. If the
+  channel for the phone changed while the chain runs, the chain is restarted (`wireless-dio-ctl stop`, then `start`).
+- Client not active: the BSS is started (if stopped) on the configured `ap.env` channel, so wireless CarPlay works without a home WLAN.
+- Option off: no `uaputl` write call at all.
+- `CP_MANUAL=1` in `ap.env` switches the feature off (manual override wins).
+- The uAP state (channel, BSS) before the first change is kept in `/tmp/mibr-wireless-uap.saved` and put back by `stop`/`off`.
+
+Limits: while a session is connected (`state=connected` in the status file) nothing is changed and the chain is never
+restarted, so a client that switches channel during a ride is followed only after the session ended. A client above channel 14
+(5 GHz) leaves `uap0` untouched and logs a note (not verified whether `uaputl` accepts a 5 GHz primary channel on this chip, so
+no attempt is made); the hotspot then does not start in parallel. Not verified on a car: the restart path and the watcher.
+`wireless-autoconf` rewrites `ap.env` at every start, hence the channel is set again after each run; a clean solution would be an
+override honoured by the helper itself (for example `CP_CHANNEL_OVERRIDE`), which is a payload change, not part of this repository.
+No menu row, broker verb or HTML configurator entry exists for this option yet (like `rearm`: SSH/`set` only).
+
 ## Firewall (packet filter)
 
 The stock ruleset blocks WLAN-to-WLAN traffic (`block in quick on $wlan_if ... to ($wlan_if)`), which would stop the phone on

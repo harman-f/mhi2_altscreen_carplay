@@ -31,7 +31,7 @@ SIW = RT / "mibr-wireless-si.ksh"
 SHA = shutil.which("sha256sum")
 OPTS = {"usb": ("on", ("on", "off")), "auto": ("on", ("on", "off")), "keys": ("on", ("on", "off")),
         "padmode": ("cursor", ("cursor", "dpad")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
-        "internet": ("off", ("on", "off")), "rearm": ("on", ("on", "off")), "debug": ("off", ("off", "normal", "intense"))}
+        "internet": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "debug": ("off", ("off", "normal", "intense"))}
 
 
 def px(path):
@@ -146,6 +146,8 @@ class Base(unittest.TestCase):
                  "ch=11; [ -f %s/autoconf.badch ] && ch=99" % tmp,
                  "{ echo \"CP_SSID='Car WLAN'\"; echo CP_PASSPHRASE=auto-pass-9; echo CP_CHANNEL=$ch",
                  "  echo CP_IP_ADDRESS=10.173.189.1; echo CP_BT_MAC=11:22:33:44:55:66; echo CP_MODEL=FromHelper; } > \"$2\"",
+                 r"""[ -f %s/autoconf.raw ] && printf '%%s\n' 'CP_RAW=x\y\tz' >> "$2" """ % tmp,
+                 '[ -f %s/autoconf.manual ] && echo "export CP_MANUAL=1" >> "$2"' % tmp,
                  'echo "auto-pass-9 must not be logged" >&2',
                  "exit 0", ""]
         put(self.addon / "bin/wireless-autoconf", NL.join(lines), 0o755)
@@ -1433,6 +1435,210 @@ class TestSiMode(SiBase):
         self.run_ctl("stop")
         time.sleep(0.3)
         self.assertIsNone(victim.poll())
+
+
+FAKE_UAPUTL = """#!/bin/sh
+d="$FAKE_UAP"
+echo "$*" >> "$d/calls"
+[ "$1" = -i ] && shift 2
+case "$1" in
+sys_config) echo "BSS status = $(cat $d/bss)"; echo "Primary channel = $(cat $d/chan)"; exit 0 ;;
+sys_cfg_channel) [ "$(cat $d/bss)" = stopped ] || { echo busy; exit 1; }; echo "$2" > "$d/chan"; exit 0 ;;
+bss_start) echo started > "$d/bss"; exit 0 ;;
+bss_stop) echo stopped > "$d/bss"; exit 0 ;;
+esac
+echo "Querying custom IE successful"
+exit 0
+"""
+FAKE_IFCONFIG = """#!/bin/sh
+cat "$FAKE_UAP/ifconfig.$1" 2>/dev/null
+exit 0
+"""
+CLIENT_ON = "mlan0: flags=8843<UP>\n\tstatus: active\n\tssid Home\n\tbssid 6c:63:f8:16:2a:ce chan %d\n"
+CLIENT_OFF = "mlan0: flags=8843<UP>\n\tstatus: no carrier\n"
+
+
+class TestUapFollow(Base):
+    """Option "follow": uap0 follows the channel of the mlan0 client. Fake uaputl (state in files) and ifconfig."""
+    def setUp(self):
+        super().setUp()
+        self.make_payload()
+        self.fu = self.tmp / "fakeuap"
+        self.fu.mkdir()
+        self.uap(bss="stopped", chan=11)
+        self.client(None)
+        put(self.stubs / "uaputl", FAKE_UAPUTL, 0o755)
+        put(self.stubs / "ifconfig", FAKE_IFCONFIG, 0o755)
+        self.env.update(WCP_UAPUTL=px(self.stubs / "uaputl"), WCP_IFCONFIG=px(self.stubs / "ifconfig"),
+                        FAKE_UAP=px(self.fu), WCP_PFW_INTERVAL="1")
+        self.addCleanup(self.kill_watcher)
+
+    def kill_watcher(self):
+        f = self.t / "mibr-wireless-pfwatch.pid"
+        try:
+            pid = int(f.read_text().split()[0])
+        except (OSError, ValueError, IndexError):
+            return
+        subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+
+    def uap(self, bss=None, chan=None):
+        if bss:
+            put(self.fu / "bss", bss + NL)
+        if chan:
+            put(self.fu / "chan", "%d" % chan + NL)
+
+    def client(self, chan):
+        put(self.fu / "ifconfig.mlan0", CLIENT_OFF if chan is None else CLIENT_ON % chan)
+
+    def uap_state(self):
+        return ((self.fu / "bss").read_text().strip(), (self.fu / "chan").read_text().strip())
+
+    def writes(self):
+        f = self.fu / "calls"
+        calls = f.read_text().splitlines() if f.exists() else []
+        return [c.replace("-i uap0 ", "") for c in calls if "sys_config" not in c]
+
+    def ap_env(self):
+        return (self.persist / "ap.env").read_text()
+
+    def log(self):
+        f = self.t / "mibr-wireless.log"
+        return f.read_text() if f.exists() else ""
+
+    def start_now(self):
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)
+        self.assertEqual(self.run_ctl("reconcile").returncode, 0)
+        r = self.run_ctl("start")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def wait_for(self, cond, secs=20):
+        end = time.time() + secs
+        while time.time() < end:
+            if cond():
+                return True
+            time.sleep(0.2)
+        return cond()
+
+    def test_active_client_moves_a_stopped_bss_to_its_channel_and_tells_the_phone(self):
+        self.client(6)
+        self.start_now()
+        self.assertEqual(self.writes(), ["sys_cfg_channel 6", "bss_start"])
+        self.assertEqual(self.uap_state(), ("started", "6"))
+        self.assertIn("CP_CHANNEL=6" + NL, self.ap_env())
+        self.assertNotIn("CP_CHANNEL=11", self.ap_env())
+        self.assertIn("CP_PASSPHRASE=auto-pass-9" + NL, self.ap_env())
+        self.assertNotIn("auto-pass-9", self.log())
+        self.assertIn("uap-follow=changed", self.run_ctl("status").stdout)
+        self.assertEqual(self.policy()["wifi_follow_client"], "1")
+
+    def test_a_running_bss_on_another_channel_is_stopped_moved_and_started(self):
+        self.uap(bss="started", chan=11)
+        self.client(6)
+        self.start_now()
+        self.assertEqual(self.writes(), ["bss_stop", "sys_cfg_channel 6", "bss_start"])
+        self.assertEqual(self.uap_state(), ("started", "6"))
+
+    def test_a_correct_uap_is_not_touched(self):
+        self.uap(bss="started", chan=6)
+        self.client(6)
+        self.start_now()
+        self.assertEqual(self.writes(), [])
+        self.assertIn("CP_CHANNEL=6" + NL, self.ap_env())
+
+    def test_without_a_client_the_bss_is_started_on_the_configured_channel(self):
+        self.start_now()
+        self.assertEqual(self.writes(), ["bss_start"])
+        self.assertEqual(self.uap_state(), ("started", "11"))
+        self.assertIn("CP_CHANNEL=11" + NL, self.ap_env())
+
+    def test_without_a_client_a_wrong_channel_is_set_to_the_configured_one(self):
+        self.uap(bss="started", chan=6)
+        self.start_now()
+        self.assertEqual(self.writes(), ["bss_stop", "sys_cfg_channel 11", "bss_start"])
+
+    def test_option_off_changes_nothing(self):
+        self.client(6)
+        self.assertEqual(self.run_ctl("set", "follow", "off").returncode, 0)
+        self.start_now()
+        self.assertEqual(self.writes(), [])
+        self.assertEqual(self.uap_state(), ("stopped", "11"))
+        self.assertIn("CP_CHANNEL=11" + NL, self.ap_env())
+        self.assertEqual(self.policy()["wifi_follow_client"], "0")
+        self.assertIn("uap-follow=untouched", self.run_ctl("status").stdout)
+
+    def test_stop_puts_the_previous_uap_state_back(self):
+        self.client(6)
+        self.start_now()
+        self.assertEqual(self.uap_state(), ("started", "6"))
+        self.run_ctl("stop")
+        self.assertEqual(self.uap_state(), ("stopped", "11"))
+        self.assertFalse((self.t / "mibr-wireless-uap.saved").exists())
+        self.assertIn("uap-follow=untouched", self.run_ctl("status").stdout)
+
+    def test_off_restores_a_started_bss_on_its_old_channel(self):
+        self.uap(bss="started", chan=11)
+        self.client(6)
+        self.start_now()
+        self.assertEqual(self.run_ctl("off").returncode, 0)
+        self.assertEqual(self.uap_state(), ("started", "11"))
+
+    def test_stop_without_a_change_makes_no_uaputl_call(self):
+        self.run_ctl("stop")
+        self.assertEqual(self.writes(), [])
+
+    def test_a_5ghz_client_leaves_the_uap_alone_and_says_so(self):
+        self.client(36)
+        self.start_now()
+        self.assertEqual(self.writes(), [])
+        self.assertIn("5 GHz", self.log())
+        self.assertIn("CP_CHANNEL=11" + NL, self.ap_env())
+
+    def test_cp_manual_disables_the_feature(self):
+        put(self.tmp / "autoconf.manual", "1" + NL)
+        self.client(6)
+        self.start_now()
+        self.assertEqual(self.writes(), [])
+        self.assertIn("CP_CHANNEL=11" + NL, self.ap_env())
+
+    def test_ap_env_lines_survive_unchanged_and_private(self):
+        put(self.tmp / "autoconf.raw", "1" + NL)
+        self.client(6)
+        self.start_now()
+        env = self.ap_env()
+        self.assertIn("CP_RAW=x\\y\\tz" + NL, env)
+        self.assertIn("CP_SSID='Car WLAN'" + NL, env)
+        if os.name == "posix":
+            self.assertEqual((self.persist / "ap.env").stat().st_mode & 0o777, 0o600)
+
+    def test_a_pending_wifi_marker_defers_the_change(self):
+        self.client(6)
+        holder = subprocess.Popen([BASH, "-c", "sleep 60 & echo $!; wait"], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(holder.kill)
+        pid = int(holder.stdout.readline())
+        put(self.t / "carplay_wifi_control.pending", "uaputl pending, daemon pid=%d; recover HU before clearing" % pid + NL)
+        self.start_now()
+        self.assertEqual(self.writes(), [])
+        self.assertIn("wifi control marker present", self.log())
+
+    def test_the_watcher_follows_a_client_that_appears_later_and_restarts_the_chain(self):
+        self.start_now()
+        self.assertEqual(self.uap_state(), ("started", "11"))
+        n = len(self.dio_calls())
+        self.client(6)
+        self.assertTrue(self.wait_for(lambda: self.uap_state() == ("started", "6") and "CP_CHANNEL=6" in self.ap_env()), self.log())
+        self.assertTrue(self.wait_for(lambda: len(self.dio_calls()) >= n + 2), self.dio_calls())
+        self.assertEqual(self.dio_calls()[n][:4], "stop")
+        self.assertEqual(self.dio_calls()[n + 1][:5], "start")
+
+    def test_the_watcher_changes_nothing_while_a_session_is_connected(self):
+        self.start_now()
+        n = len(self.dio_calls())
+        put(self.t / "mibr-wireless.status", "state=connected" + NL)
+        self.client(6)
+        time.sleep(3.5)
+        self.assertEqual(self.uap_state(), ("started", "11"))
+        self.assertEqual(len(self.dio_calls()), n)
+        self.assertIn("CP_CHANNEL=11", self.ap_env())
 
 
 class TestScriptHygiene(unittest.TestCase):

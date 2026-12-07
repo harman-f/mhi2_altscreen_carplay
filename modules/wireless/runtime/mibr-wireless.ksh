@@ -37,10 +37,12 @@
 #   usb on|off (default on)       auto on|off (default on)      keys on|off (default on)
 #   padmode cursor|dpad (cursor)  speed veryslow|slow|normal|fast (normal)
 #   internet on|off (default off) debug off|normal|intense (off)
+#   follow on|off (default on): the car hotspot (uap0) follows the channel of the WLAN client (mlan0), see "uAP follows the
+#   client channel" below; policy key wifi_follow_client
 #   rearm on|off (default on): which patched smartphone_integrator the SI mode uses, with (on) or without (off) the stock USB
 #   re-arm behaviour; policy key si_usb_rearm, read by mibr-wireless-si.ksh (effective with the next SI start)
 # They are rendered into $PERSIST/policy.conf (keys of the CarPlay settings model: last_used, wireless_carplay,
-# usb_carplay, auto_connect, console_keys, touchpad_mode, cursor_speed, wifi_internet, debug_level) every time the
+# usb_carplay, auto_connect, console_keys, touchpad_mode, cursor_speed, wifi_internet, wifi_follow_client, debug_level) every time the
 # module is switched on or started. last_used is owned by the daemon and survives a re-render.
 #
 # PERSISTENT STATE: $PERSIST = /mnt/persist/mibr/wireless (small files only; backups and logs never go to internal flash):
@@ -92,6 +94,8 @@ RGI_ENABLE=${WCP_RGI_ENABLE:-$FEAT/rgi.on}
 PFCTL=${WCP_PFCTL:-/mnt/app/armle/sbin/pfctl}
 WIFI_MARKER=${WCP_WIFI_MARKER:-$T/carplay_wifi_control.pending}
 UAPUTL=${WCP_UAPUTL:-/mnt/app/armle/sbin/uaputl}
+IFCONFIG=${WCP_IFCONFIG:-ifconfig}
+UAPSAVED=${WCP_UAP_SAVED:-$T/mibr-wireless-uap.saved}
 AWKBIN=${WCP_AWK:-/mnt/app/armle/usr/bin/awk}
 PF_AWK=${WCP_PF_AWK:-$BIN/mibr-wireless-pf.awk}
 PF_ETC=${WCP_PF_ETC:-/etc}
@@ -128,6 +132,7 @@ opt_def(){
         padmode) OPT_FILE=wireless-padmode.conf; OPT_MAGIC=MIBR_WIRELESS_PADMODE/1; OPT_ALLOWED="cursor dpad"; OPT_DEFAULT=cursor ;;
         speed) OPT_FILE=wireless-speed.conf; OPT_MAGIC=MIBR_WIRELESS_SPEED/1; OPT_ALLOWED="veryslow slow normal fast"; OPT_DEFAULT=normal ;;
         internet) OPT_FILE=wireless-internet.conf; OPT_MAGIC=MIBR_WIRELESS_INTERNET/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
+        follow) OPT_FILE=wireless-follow.conf; OPT_MAGIC=MIBR_WIRELESS_FOLLOW/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         rearm) OPT_FILE=wireless-rearm.conf; OPT_MAGIC=MIBR_WIRELESS_REARM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         debug) OPT_FILE=wireless-debug.conf; OPT_MAGIC=MIBR_WIRELESS_DEBUG/1; OPT_ALLOWED="off normal intense"; OPT_DEFAULT=off ;;
         *) return 1 ;;
@@ -360,6 +365,7 @@ render_policy(){
       echo "touchpad_mode=$(opt_get padmode)"
       echo "cursor_speed=$_si"
       echo "wifi_internet=$(b01 "$(opt_get internet)")"
+      echo "wifi_follow_client=$(b01 "$(opt_get follow)")"
       echo "si_usb_rearm=$(b01 "$(opt_get rearm)")"
       echo "debug_level=$_di"; } > "$POLICY.tmp.$$" 2>/dev/null && mv -f "$POLICY.tmp.$$" "$POLICY" 2>/dev/null \
         || { rm -f "$POLICY.tmp.$$" 2>/dev/null; return 1; }
@@ -421,8 +427,9 @@ pf_apply(){
 }
 # pf_watch_*: background watcher (subcommand pf-watch). Detached like wireless-dio-ctl; one instance (pid file + kill -0).
 pf_watch_running(){ alive "$PFWPID"; }
+pf_tools_ok(){ [ -x "$PFCTL" ] && [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ]; }
 pf_watch_start(){
-    [ -x "$PFCTL" ] && [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ] || return 0
+    pf_tools_ok || { [ "$(opt_get follow)" = on ] && [ -x "$UAPUTL" ]; } || return 0
     if pf_watch_running; then return 0; fi
     rm -f "$PFWPID" 2>/dev/null
     ( trap '' HUP; LD_PRELOAD= exec "$SHELLX" "$SELF" pf-watch </dev/null >/dev/null 2>&1 ) &
@@ -445,6 +452,8 @@ pf_watch_loop(){
         _sp=$!; wait "$_sp"; _sp=
         marker_on "$M_A" || break
         [ "$(pid_of "$PFWPID")" = "$_me" ] || break
+        follow_tick
+        pf_tools_ok || continue
         if pf_rules_live; then
             [ "$_last" = live ] || { note "pf-watch: rules live"; _last=live; }
             continue
@@ -522,6 +531,167 @@ rgi_sink_stop(){
     return 0
 }
 
+# ---- uAP follows the client channel (option "follow", policy key wifi_follow_client) ----
+# The MU1440 WLAN chip has ONE radio: the car hotspot (uap0) and the client link (mlan0, home WLAN or a foreign hotspot) must use
+# the same channel. Stock keeps the uAP BSS stopped while the client is active and the phone is told CP_CHANNEL (ap.env)
+# regardless. With the option on (default) the runtime reads the client channel C (ifconfig mlan0: "status: active", "chan C")
+# and, when uap0 runs on another channel or its BSS is stopped, does bss_stop, sys_cfg_channel C, bss_start (uaputl) and sets
+# CP_CHANNEL=C in ap.env after the wireless-autoconf run, so the iPhone is sent the channel the hotspot really uses. Without an
+# active client the BSS is started on the configured (ap.env) channel. A client above channel 14 (5 GHz) or an unreadable state
+# leaves the uAP untouched (note only). CP_MANUAL=1 in ap.env disables the whole feature. The uAP state before the first change
+# (channel, BSS) is kept in $UAPSAVED (RAM) and put back by stop/off. At start the change is applied before the daemon runs; the
+# pf-watch job repeats it every PFW_INT seconds, and when the channel for the phone changes it rewrites ap.env and restarts the
+# chain, but never while a session is connected (status state=connected). The ap.env content is never logged.
+# client_info: CL_ACTIVE (0|1) and CL_CHAN (digits, only when active).
+client_info(){
+    CL_ACTIVE=0; CL_CHAN=
+    _ci=$("$IFCONFIG" mlan0 2>/dev/null) || return 1
+    while IFS= read -r _cl; do
+        case "$_cl" in
+            *"status: active"*) CL_ACTIVE=1 ;;
+            *" chan "*) _ct=${_cl##* chan }; CL_CHAN=${_ct%%[!0-9]*} ;;
+        esac
+    done <<EOF
+$_ci
+EOF
+    [ "$CL_ACTIVE" = 1 ] || CL_CHAN=
+    return 0
+}
+# uap_info: UAP_STATE (started|stopped) and UAP_CHAN from "uaputl -i uap0 sys_config"; 1 when unreadable.
+uap_info(){
+    UAP_STATE=; UAP_CHAN=
+    _ui=$("$UAPUTL" -i uap0 sys_config 2>/dev/null) || return 1
+    while IFS= read -r _ul; do
+        case "$_ul" in
+            *"BSS status = "*) _ut=${_ul##*BSS status = }; UAP_STATE=${_ut%%[!a-z]*} ;;
+            *"Primary channel = "*) _ut=${_ul##*Primary channel = }; UAP_CHAN=${_ut%%[!0-9]*} ;;
+        esac
+    done <<EOF
+$_ui
+EOF
+    case "$UAP_STATE" in started|stopped) return 0 ;; esac
+    return 1
+}
+uap_run(){ "$UAPUTL" -i uap0 "$@" >/dev/null 2>&1 || { note "follow: uaputl $1 failed"; return 1; }; }
+# rawout LINE: the line unchanged (a ksh echo may interpret backslashes; ap.env holds the passphrase).
+case "$(echo '\\')" in '\\') RAWOUT=echo ;; *) RAWOUT=print ;; esac
+rawout(){ if [ "$RAWOUT" = echo ]; then echo "$1"; else print -r -- "$1"; fi; }
+# apenv_scan: AE_CHAN (CP_CHANNEL digits) and AE_MANUAL (1 when CP_MANUAL=1). Nothing else is kept from the file.
+apenv_scan(){
+    AE_CHAN=; AE_MANUAL=0
+    [ -r "$APENV" ] || return 1
+    while IFS= read -r _al || [ -n "$_al" ]; do
+        _ak=${_al#export }
+        case "$_ak" in
+            CP_MANUAL=1|"CP_MANUAL='1'"|'CP_MANUAL="1"') AE_MANUAL=1 ;;
+            CP_CHANNEL=*) _av=${_ak#CP_CHANNEL=}
+                case "$_av" in [\'\"]*) _av=${_av#?} ;; esac
+                AE_CHAN=${_av%%[!0-9]*} ;;
+        esac
+    done < "$APENV"
+    return 0
+}
+# apenv_set_chan N: CP_CHANNEL=N in ap.env, every other line byte-for-byte unchanged (mode 0600). Needs $PERSIST writable.
+apenv_set_chan(){
+    [ -r "$APENV" ] || return 1
+    ( umask 077
+      _done=0
+      while IFS= read -r _al || [ -n "$_al" ]; do
+          case "$_al" in
+              CP_CHANNEL=*) echo "CP_CHANNEL=$1"; _done=1 ;;
+              "export CP_CHANNEL="*) echo "export CP_CHANNEL=$1"; _done=1 ;;
+              *) rawout "$_al" ;;
+          esac
+      done < "$APENV"
+      [ "$_done" = 1 ] || echo "CP_CHANNEL=$1" ) > "$APENV.tmp.$$" 2>/dev/null && mv -f "$APENV.tmp.$$" "$APENV" 2>/dev/null \
+        || { rm -f "$APENV.tmp.$$" 2>/dev/null; return 1; }
+    return 0
+}
+FOLLOW_LAST=
+fnote(){ [ "$FOLLOW_LAST" = "$1" ] || { FOLLOW_LAST=$1; note "follow: $1"; }; }
+# follow_apply: FOLLOW_WANT = the channel the phone must be sent (empty: leave CP_CHANNEL alone). Changes only uap0.
+follow_apply(){
+    FOLLOW_WANT=
+    [ "$(opt_get follow)" = on ] || return 1
+    [ -x "$UAPUTL" ] || { fnote "uaputl missing, nothing done"; return 1; }
+    [ -e "$WIFI_MARKER" ] && { fnote "wifi control marker present, skipped"; return 1; }
+    apenv_scan
+    [ "$AE_MANUAL" = 1 ] && { fnote "CP_MANUAL=1 in ap.env, left alone"; return 1; }
+    client_info || { fnote "mlan0 not readable, nothing done"; return 1; }
+    _want=$AE_CHAN
+    if [ "$CL_ACTIVE" = 1 ]; then
+        case "$CL_CHAN" in
+            ""|*[!0-9]*) fnote "client active but channel unreadable, uAP untouched"; return 1 ;;
+        esac
+        if [ "$CL_CHAN" -lt 1 ] || [ "$CL_CHAN" -gt 14 ]; then
+            fnote "client on channel $CL_CHAN (5 GHz): hotspot cannot run in parallel, uAP untouched"; return 1
+        fi
+        _want=$CL_CHAN
+    fi
+    uap_info || { fnote "uap0 state not readable, nothing done"; return 1; }
+    if [ "$UAP_STATE" = started ] && { [ -z "$_want" ] || [ "$UAP_CHAN" = "$_want" ]; }; then
+        FOLLOW_WANT=$_want; fnote "uap0 already on channel ${UAP_CHAN:-?}, BSS started"; return 0
+    fi
+    if [ ! -f "$UAPSAVED" ]; then
+        { echo "chan=$UAP_CHAN"; echo "bss=$UAP_STATE"; } > "$UAPSAVED" 2>/dev/null || note "follow: could not save the uAP state"
+    fi
+    if [ "$UAP_STATE" = started ]; then uap_run bss_stop || return 1; fi
+    if [ -n "$_want" ] && [ "$UAP_CHAN" != "$_want" ]; then uap_run sys_cfg_channel "$_want" || return 1; fi
+    uap_run bss_start || return 1
+    note "follow: uap0 chan ${UAP_CHAN:-?} bss $UAP_STATE -> chan ${_want:-unchanged} bss started (client ${CL_CHAN:-inactive})"
+    FOLLOW_LAST=
+    FOLLOW_WANT=$_want
+    return 0
+}
+# follow_env: after follow_apply, CP_CHANNEL in ap.env = FOLLOW_WANT. FOLLOW_ENVCHG=1 when it changed. $PERSIST must be writable.
+follow_env(){
+    FOLLOW_ENVCHG=0
+    [ -n "$FOLLOW_WANT" ] && [ "$FOLLOW_WANT" != "$AE_CHAN" ] || return 0
+    if apenv_set_chan "$FOLLOW_WANT"; then FOLLOW_ENVCHG=1; note "follow: CP_CHANNEL ${AE_CHAN:-unset} -> $FOLLOW_WANT"
+    else note "follow: ap.env could not be updated"; fi
+    return 0
+}
+# follow_tick: one pf-watch step. Never while a session is connected.
+follow_tick(){
+    [ "$(opt_get follow)" = on ] && [ -x "$UAPUTL" ] || return 0
+    _fs=
+    if [ -r "$STATUSF" ]; then
+        while IFS= read -r _fl || [ -n "$_fl" ]; do case "$_fl" in state=*) _fs=${_fl#state=} ;; esac; done < "$STATUSF"
+    fi
+    [ "$_fs" = connected ] && return 0
+    follow_apply || return 0
+    getlock || return 0
+    if wr_begin "$PERSIST_MNT" "$PERSIST_MNT"; then follow_env; else FOLLOW_ENVCHG=0; note "follow: persist not writable"; fi
+    wr_end
+    if [ "$FOLLOW_ENVCHG" = 1 ] && dio_running; then
+        note "follow: restarting the chain for the new channel"
+        si_decide
+        dio_stop
+        dio_start || note "follow: chain restart failed"
+    fi
+    rm -f "$LOCK" 2>/dev/null
+    return 0
+}
+# follow_restore: the uAP state saved before the first change is put back (stop/off). No-op without a saved state.
+follow_restore(){
+    [ -f "$UAPSAVED" ] || return 0
+    _sc=; _sb=
+    while IFS= read -r _fl || [ -n "$_fl" ]; do
+        case "$_fl" in chan=*) _sc=${_fl#chan=} ;; bss=*) _sb=${_fl#bss=} ;; esac
+    done < "$UAPSAVED"
+    rm -f "$UAPSAVED" 2>/dev/null
+    FOLLOW_LAST=
+    [ -x "$UAPUTL" ] || return 0
+    case "$_sc" in *[!0-9]*) _sc= ;; esac
+    uap_info || { note "follow: uap0 state not readable, restore skipped"; return 0; }
+    if [ "$UAP_STATE" = "$_sb" ] && { [ -z "$_sc" ] || [ "$UAP_CHAN" = "$_sc" ]; }; then return 0; fi
+    if [ "$UAP_STATE" = started ]; then uap_run bss_stop; fi
+    if [ -n "$_sc" ] && [ "$UAP_CHAN" != "$_sc" ]; then uap_run sys_cfg_channel "$_sc"; fi
+    if [ "$_sb" = started ]; then uap_run bss_start; fi
+    note "follow: uap0 restored (chan ${_sc:-unchanged} bss ${_sb:-unchanged})"
+    return 0
+}
+
 # ---- hotspot parameters and daemon identity: the payload helper wireless-autoconf ----
 # ap_autoconf: the ONE place that invokes the helper. It reads the OEM ConnectionManager / persistence state, verifies it,
 # and writes APENV (mode 0600): the complete daemon environment, read by the payload's owner chain (CP_SSID, CP_PASSPHRASE,
@@ -595,6 +765,7 @@ start_runtime(){
     # the persistent directory (0700, root) exists since render_policy; the helper writes ap.env into it
     wr_begin "$PERSIST_MNT" "$PERSIST_MNT" || { wr_end; write_status error "" PERSIST_NOT_WRITABLE; rm -f "$LOCK"; return 1; }
     wireless_ap_env; _ar=$?
+    if [ "$_ar" -eq 0 ]; then follow_apply && follow_env; fi
     wr_end
     if [ "$_ar" -ne 0 ]; then
         note "hotspot parameters: $AP_ERR (nothing started)"
@@ -622,6 +793,7 @@ start_runtime(){
 stop_runtime(){
     rgi_sink_stop
     dio_stop
+    follow_restore
     pf_restore
     wifi_marker_recover
     rm -f "$LOCK" 2>/dev/null
@@ -702,7 +874,7 @@ do_status(){
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on"; else echo "wireless=off"; fi
     echo "backend=$BACKEND capabilities=$BACKEND_CAPS"
-    for _o in usb auto keys padmode speed internet rearm debug; do echo "option.$_o=$(opt_get $_o)"; done
+    for _o in usb auto keys padmode speed internet follow rearm debug; do echo "option.$_o=$(opt_get $_o)"; done
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
     else
@@ -720,6 +892,7 @@ do_status(){
     if si_decide; then echo "si=armed variant=$SI_WHY"; else echo "si=stock reason=$SI_WHY"; fi
     if rgi_running; then echo "rgi-sink=running pid=$(pid_of "$RGIPID")"; else echo "rgi-sink=stopped"; fi
     if [ -x "$PFCTL" ] && pf_rules_live; then echo "pf=allowances"; else echo "pf=stock"; fi
+    if [ -f "$UAPSAVED" ]; then echo "uap-follow=changed"; else echo "uap-follow=untouched"; fi
     if pf_watch_running; then echo "pf-watch=running pid=$(pid_of "$PFWPID")"; else echo "pf-watch=stopped"; fi
     if [ -x "$BTSTACK_PATCHED" ]; then echo "btstack-patched=present"; else echo "btstack-patched=missing"; fi
     if payload_present; then echo "payload=present"; else echo "payload=absent"; fi

@@ -17,14 +17,15 @@ until it exists. The broker passes only `collect-logs`, `disconnect` and `forget
 | --- | --- |
 | `/mnt/app/root/mibr/config/features/wireless.conf` | menu switch (`MIBR_WIRELESS/1`, broker durable switch, default off) |
 | `/mnt/app/root/mibr/config/features/mibr-wireless.enabled` | applied marker (`1` = on) |
-| `/mnt/app/root/mibr/config/features/wireless-{usb,auto,keys,padmode,speed,internet,debug}.conf` | option switches (same format) |
-| `/mnt/persist/mibr/wireless/policy.conf` | rendered policy: `last_used`, `wireless_carplay`, `usb_carplay`, `auto_connect`, `console_keys`, `touchpad_mode`, `cursor_speed`, `wifi_internet`, `debug_level` |
+| `/mnt/app/root/mibr/config/features/wireless-{usb,auto,keys,padmode,speed,internet,follow,debug}.conf` | option switches (same format) |
+| `/mnt/persist/mibr/wireless/policy.conf` | rendered policy: `last_used`, `wireless_carplay`, `usb_carplay`, `auto_connect`, `console_keys`, `touchpad_mode`, `cursor_speed`, `wifi_internet`, `wifi_follow_client`, `debug_level` |
 | `/mnt/persist/mibr/wireless/identity.bin` | accessory pairing identity, owned by the daemon; never copied into logs |
 | `/mnt/persist/mibr/wireless/peers/peer-<hex40>` | one file per paired iPhone, hook-owned (multiple supported, priority `last_used`); never copied into logs |
 | `/mnt/persist/mibr/wireless/ap.env` | hotspot parameters and daemon environment written by `wireless-autoconf` (0600); never logged or copied |
 | `/mnt/app/root/mibr/addons/wireless/config/hmi-jars.list` | HMI jars the lsd.sh block adds to the boot class path (absent until the hook exists) |
 | `/etc/pf.conf`, `pf.ecm0.conf`, `pf.mlan0.conf`, `pf.ppp0.conf` | read-only source on the MU1440 (flash via `/mnt/system/etc`), never written. The transformed live profile (five inbound `uap0` allowances, `bin/mibr-wireless-pf.awk`) is only loaded with `pfctl -f` and re-applied by the `pf-watch` background job after a reboot or profile switch; disable loads the stock profile |
 | `/ramdisk/mibr-wireless-pf/` (`WCP_PF_DIR`) | work directory of the transform (RAM, 0700) |
+| `/tmp/mibr-wireless-uap.saved` | uAP channel and BSS state before the first `follow` change (restored by stop/off), RAM |
 | `/tmp/mibr-wireless-pfwatch.pid` | pid file of the `pf-watch` job |
 | `/tmp/mibr-wireless.status` | status for the menu (below) |
 | `/tmp/mibr-wireless-dio.pid`, `/tmp/mibr-wireless-dio.log` | pid file and log of the payload's owner chain (`wireless-dio-ctl`), RAM |
@@ -32,7 +33,7 @@ until it exists. The broker passes only `collect-logs`, `disconnect` and `forget
 | `/tmp/mibr-wireless-rgi.pid` | pid of the `mibr-rgi --sink` helper this module started (only that one is ever stopped), RAM |
 
 Options and defaults: `usb on`, `auto on`, `keys on`, `padmode cursor|dpad` (cursor), `speed veryslow|slow|normal|fast`
-(normal), `internet off`, `rearm on|off` (on; policy key `si_usb_rearm`, selects the patched SI with or without the USB re-arm
+(normal), `internet off`, `follow on|off` (on; policy key `wifi_follow_client`, uAP follows the client channel, see below), `rearm on|off` (on; policy key `si_usb_rearm`, selects the patched SI with or without the USB re-arm
 behaviour), `debug off|normal|intense` (off). They mirror the CarPlay settings model; the script renders them
 into `policy.conf` when the module is switched on or started, `last_used` is carried over unchanged.
 
@@ -40,6 +41,17 @@ Pairing directories: the CarPlay receiver hook opens its pairing store in `/mnt/
 directory and `peers/` to be directories owned by the effective uid with no group/other bits (0700). Otherwise it fails with
 EACCES (`status=13`) and every CarPlay connection is refused (seen on the unit with a 0755 `peers/`). `render_policy` therefore
 creates both with `mkdir -p` and then sets them to 0700 on every start and policy render, also when they already exist.
+
+## uAP follows the client channel (`follow`)
+
+One radio: `uap0` (hotspot) and `mlan0` (client) need the same channel. With `follow on` (default) the runtime reads the client
+channel from `ifconfig mlan0` (`status: active`, `chan C`) and `uaputl -i uap0 sys_config` (`BSS status`, `Primary channel`); when
+they differ it runs `bss_stop`, `sys_cfg_channel C`, `bss_start` and sets `CP_CHANNEL=C` in `ap.env` after the `wireless-autoconf`
+run (the helper is a private payload, so there is no override variable yet; a payload-side `CP_CHANNEL_OVERRIDE` would be
+cleaner). At start before the daemon, afterwards every `pf-watch` tick (20 s); a changed phone channel restarts the chain, never
+while `state=connected`. No client: BSS started on the configured channel. Option off: no `uaputl` write. `CP_MANUAL=1`: feature
+off. 5 GHz client (channel above 14): uAP untouched, note in the log. `stop`/`off` restore the saved uAP state. Details:
+`docs/installation/WIRELESS_NATIVE_MODULE.md`.
 
 ## Status file
 
