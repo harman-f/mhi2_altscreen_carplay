@@ -260,6 +260,23 @@ static int g_alt_thread_started;
 static aes_ctr_storage_t g_alt_aes;
 static int g_alt_aes_valid;
 
+/*
+ * Wireless CarPlay paired source (variant c, impl/bridge/ALT_WIRELESS_DESIGN.md). The wireless receiver (libcarplay_hook) owns the
+ * pairing key and the ChaCha20-Poly1305 primitive; it exports four mibr_wl_alt_* functions and this library only holds an opaque
+ * handle. Used ONLY when no legacy master AES key was captured (wireless has none) and every export is present. The wired path
+ * never reaches it: without the exports (or with a wired hook, abi == -1) nothing below is taken.
+ */
+typedef int (*fn_wl_abi_t)(void);
+typedef int (*fn_wl_open_t)(void *session, uint64_t connection_id, void **handle);
+typedef int (*fn_wl_frame_t)(void *handle, const uint8_t hdr[128], uint8_t *body, uint32_t *len);
+typedef void (*fn_wl_close_t)(void *handle);
+static fn_wl_abi_t g_wl_abi;
+static fn_wl_open_t g_wl_open;
+static fn_wl_frame_t g_wl_frame;
+static fn_wl_close_t g_wl_close;
+static void *g_alt_paired;
+typedef char gen2_screen_header_is_128[(sizeof(AirPlayScreenHeaderCompat)==K_SCREEN_HDR_SIZE)?1:-1];
+
 static int g_tee_listen = -1;
 static int g_tee_client = -1;
 static uint64_t g_tee_consumer_generation;
@@ -2469,6 +2486,55 @@ static int start_capture_server(void)
     return 0;
 }
 
+/* Resolve the hook exports (RTLD_DEFAULT: the hook precedes this library in LD_PRELOAD, so RTLD_NEXT would not see it).
+ * Returns 1 only if all four are present. Pointers pre-set by a host test are kept. */
+static int gen2_wl_resolve(void)
+{
+    if(!g_wl_abi)g_wl_abi=(fn_wl_abi_t)dlsym(RTLD_DEFAULT,"mibr_wl_alt_abi");
+    if(!g_wl_open)g_wl_open=(fn_wl_open_t)dlsym(RTLD_DEFAULT,"mibr_wl_alt_stream_open");
+    if(!g_wl_frame)g_wl_frame=(fn_wl_frame_t)dlsym(RTLD_DEFAULT,"mibr_wl_alt_frame_open");
+    if(!g_wl_close)g_wl_close=(fn_wl_close_t)dlsym(RTLD_DEFAULT,"mibr_wl_alt_stream_close");
+    return g_wl_abi && g_wl_open && g_wl_frame && g_wl_close;
+}
+
+/* Marker the hook looks up (dlsym) before it accepts a type-111 stream. Present whenever this library is loaded; the value says
+ * whether GEN2 is active. */
+int mibr_alt111_wireless_ready(void);
+int mibr_alt111_wireless_ready(void)
+{
+    return g_enabled ? 1 : 0;
+}
+
+/*
+ * L4 advert gate. In wireless owner mode the cluster display / altScreen capability may only be advertised when the hook can
+ * actually receive the stream: all exports present and abi()==1 (CP_WIRELESS_ALT=1 and this marker visible). Anything else keeps
+ * the stock /info and stock enabledFeatures. Wired: no hook exports or abi()==-1 and no wireless owner mode -> always allowed
+ * (unchanged behaviour).
+ */
+static int gen2_wl_advert_allowed(void)
+{
+    const char *mode=getenv("CARPLAY_DIO_OWNER_MODE");
+    int exports=gen2_wl_resolve();
+    int abi=g_wl_abi ? g_wl_abi() : -2;
+    int wireless=(mode && !strcmp(mode,"wireless")) || abi==0 || abi==1;
+    int allowed=!wireless || (exports && abi==1);
+    static int last=-1;
+    if(allowed!=last){
+        last=allowed;
+        if(wireless)logf_u2("WL111 advert gate: %s (owner_wireless=%d exports=%d abi=%d)",
+                            allowed?"open":"closed, stock /info and enabledFeatures",
+                            (mode && !strcmp(mode,"wireless"))?1:0,exports,abi);
+    }
+    return allowed;
+}
+
+static void gen2_wl_paired_close_locked(void)
+{
+    void *p=g_alt_paired;
+    g_alt_paired=NULL;
+    if(p && g_wl_close)g_wl_close(p);
+}
+
 /*
  * Stop and join the previous stream-111 worker before its global AES/session
  * state can be reused. The worker owns the accepted client fd; stop only
@@ -2507,14 +2573,31 @@ static void stop_alt_receiver(void)
         g_aes_ctr_final(&g_alt_aes);
         g_alt_aes_valid = 0;
     }
+    gen2_wl_paired_close_locked();
     pthread_mutex_unlock(&g_lock);
     gen2_video_end_current();
+}
+
+/* First bytes of a wireless-111 header as received (the header carries no secrets). */
+static void wl_log_header(const char *what, unsigned index, const AirPlayScreenHeaderCompat *h)
+{
+    const uint8_t *b = (const uint8_t *)h;
+    logf_u2("%s #%u op=%u bodySize=%u hdr[0..47]=%02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x%02x%02x%02x%02x %02x%02x%02x%02x%02x%02x%02x%02x %02x%02x%02x%02x%02x%02x%02x%02x %02x%02x%02x%02x%02x%02x%02x%02x %02x%02x%02x%02x%02x%02x%02x%02x",
+            what, index, (unsigned)h->opcode, (unsigned)h->bodySize,
+            b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15],
+            b[16], b[17], b[18], b[19], b[20], b[21], b[22], b[23], b[24], b[25], b[26], b[27], b[28], b[29], b[30], b[31],
+            b[32], b[33], b[34], b[35], b[36], b[37], b[38], b[39], b[40], b[41], b[42], b[43], b[44], b[45], b[46], b[47]);
 }
 
 static void *alt_receiver_thread(void *arg)
 {
     int listen_fd = (int)(intptr_t)arg;
     int c;
+    void *paired;
+    unsigned wl_packets = 0;
+    unsigned long long wl_frames_ok = 0, wl_op_count[8];
+    memset(wl_op_count, 0, sizeof(wl_op_count));
+    pthread_mutex_lock(&g_lock); paired = g_alt_paired; pthread_mutex_unlock(&g_lock);
     logf_u2("waiting for iPhone AltScreen connection on 0.0.0.0:%d", g_alt_port);
     c = accept(listen_fd, NULL, NULL);
     if (c < 0) { logf_u2("AltScreen accept failed: %s", strerror(errno)); return NULL; }
@@ -2526,12 +2609,22 @@ static void *alt_receiver_thread(void *arg)
         uint8_t *body = NULL;
         int rr = read_exact(c, &h, sizeof(h));
         if (rr <= 0) break;
-        if (h.bodySize > MAX_SCREEN_BODY) { logf_u2("reject bodySize=%u", h.bodySize); break; }
+        if (h.bodySize > MAX_SCREEN_BODY) {
+            logf_u2("reject bodySize=%u", h.bodySize);
+            if (paired) wl_log_header("WL111 rejected header", wl_packets, &h);
+            break;
+        }
         if (h.bodySize) {
             body = malloc(h.bodySize);
             if (!body) break;
             rr = read_exact(c, body, h.bodySize);
             if (rr <= 0) { free(body); break; }
+        }
+        if (paired) {
+            /* Diagnostics for the first unit session (RAM log, never key material): header layout / opcode hypotheses. */
+            ++wl_packets;
+            ++wl_op_count[h.opcode < 7 ? h.opcode : 7];
+            if (wl_packets <= 8) wl_log_header("WL111 packet", wl_packets, &h);
         }
         switch (h.opcode) {
             case K_SCREEN_VIDEO_CONFIG:
@@ -2563,7 +2656,28 @@ static void *alt_receiver_thread(void *arg)
                 break;
             case K_SCREEN_VIDEO_FRAME:
                 if (body && h.bodySize) {
-                    if (!g_alt_aes_valid || g_aes_ctr_update(&g_alt_aes, body, h.bodySize, body) != K_NO_ERR) {
+                    if (paired) {
+                        /* Hook-owned AEAD: header (128 bytes) is the AAD, tag = last 16 bytes of the body, nonce counter in the
+                         * hook. On success the length is the plaintext length; h.bodySize follows it (video core, timing and
+                         * calibration paths compute on the plaintext). */
+                        uint8_t wl_hdr[K_SCREEN_HDR_SIZE];
+                        uint32_t plain = h.bodySize;
+                        int drc;
+                        memcpy(wl_hdr, &h, sizeof(wl_hdr));
+                        drc = g_wl_frame(paired, wl_hdr, body, &plain);
+                        if (drc != 0) {
+                            logf_u2("WL111 decrypt FAILED rc=%d after %llu ok frames, packet#%u wire_body=%u body[0..7]=%02x%02x%02x%02x%02x%02x%02x%02x",
+                                    drc, wl_frames_ok, wl_packets, (unsigned)h.bodySize,
+                                    body[0], h.bodySize > 1 ? body[1] : 0, h.bodySize > 2 ? body[2] : 0, h.bodySize > 3 ? body[3] : 0,
+                                    h.bodySize > 4 ? body[4] : 0, h.bodySize > 5 ? body[5] : 0, h.bodySize > 6 ? body[6] : 0,
+                                    h.bodySize > 7 ? body[7] : 0);
+                            free(body); goto done;
+                        }
+                        h.bodySize = plain;
+                        ++wl_frames_ok;
+                        if (wl_frames_ok <= 3 || !(wl_frames_ok & 1023u))
+                            logf_u2("WL111 frame decrypted #%llu plain=%u", wl_frames_ok, (unsigned)plain);
+                    } else if (!g_alt_aes_valid || g_aes_ctr_update(&g_alt_aes, body, h.bodySize, body) != K_NO_ERR) {
                         logf_u2("AES-CTR decrypt failed"); free(body); goto done;
                     }
                     if (!g_video_config_seen) {
@@ -2611,6 +2725,10 @@ static void *alt_receiver_thread(void *arg)
         free(body);
     }
 done:
+    if (paired)
+        logf_u2("WL111 summary packets=%u frames_decrypted=%llu opcodes[0..6,other]=%llu/%llu/%llu/%llu/%llu/%llu/%llu/%llu",
+                wl_packets, wl_frames_ok, wl_op_count[0], wl_op_count[1], wl_op_count[2], wl_op_count[3],
+                wl_op_count[4], wl_op_count[5], wl_op_count[6], wl_op_count[7]);
     logf_u2("AltScreen stream 111 disconnected");
     source_timing_finish();
     clear_video_observer();
@@ -2623,15 +2741,17 @@ done:
         g_alt_listen = -1;
     }
     if (g_alt_aes_valid) { g_aes_ctr_final(&g_alt_aes); g_alt_aes_valid=0; }
+    gen2_wl_paired_close_locked();
     pthread_mutex_unlock(&g_lock);
     gen2_video_end_current();
     return NULL;
 }
 
-static int start_alt_receiver(uint64_t connection_id)
+static int start_alt_receiver(AirPlayReceiverSessionRef session, uint64_t connection_id)
 {
     uint8_t key[16], iv[16];
     int actual = 0;
+    int use_paired = 0;
     int allow_ephemeral = env_i("ALTSCREEN111_ALLOW_EPHEMERAL", 0);
 
     /* Complete previous worker teardown before reusing global session state. */
@@ -2645,28 +2765,46 @@ static int start_alt_receiver(uint64_t connection_id)
 
     pthread_mutex_lock(&g_lock);
     if (!g_master_valid) {
-        pthread_mutex_unlock(&g_lock);
-        gen2_video_end_current();
-        logf_u2("no captured session AES key; cannot start stream111");
-        return -1;
+        /* No legacy master key: the wireless (paired) source. Only when the hook exports are present and enabled (abi == 1). */
+        if (gen2_wl_resolve() && g_wl_abi() == 1) {
+            void *handle = NULL;
+            int wrc = g_wl_open(session, connection_id, &handle);
+            if (wrc != 0 || !handle) {
+                pthread_mutex_unlock(&g_lock);
+                gen2_video_end_current();
+                logf_u2("WL111 hook key claim failed rc=%d cid=%llu; cannot start stream111", wrc, (unsigned long long)connection_id);
+                return -1;
+            }
+            g_alt_paired = handle;
+            use_paired = 1;
+            logf_u2("WL111 paired source: key claimed from hook (handle only), cid=%llu", (unsigned long long)connection_id);
+        } else {
+            pthread_mutex_unlock(&g_lock);
+            gen2_video_end_current();
+            logf_u2("no captured session AES key; cannot start stream111");
+            return -1;
+        }
     }
 
-    g_derive_screen(g_master_key, 16, connection_id, key, iv);
-    memset(&g_alt_aes, 0, sizeof(g_alt_aes));
-    if (g_aes_ctr_init(&g_alt_aes, key, iv) != K_NO_ERR) {
+    if (!use_paired) {
+        g_derive_screen(g_master_key, 16, connection_id, key, iv);
+        memset(&g_alt_aes, 0, sizeof(g_alt_aes));
+        if (g_aes_ctr_init(&g_alt_aes, key, iv) != K_NO_ERR) {
+            memset(key,0,sizeof(key)); memset(iv,0,sizeof(iv));
+            pthread_mutex_unlock(&g_lock);
+            gen2_video_end_current();
+            return -1;
+        }
         memset(key,0,sizeof(key)); memset(iv,0,sizeof(iv));
-        pthread_mutex_unlock(&g_lock);
-        gen2_video_end_current();
-        return -1;
+        g_alt_aes_valid = 1;
     }
-    memset(key,0,sizeof(key)); memset(iv,0,sizeof(iv));
-    g_alt_aes_valid = 1;
 
     /* iPhone-facing listener: reachable from CarPlay link, not loopback. */
     g_alt_listen = bind_listener_stream111(g_alt_port, &actual, allow_ephemeral);
     if (g_alt_listen < 0) {
-        g_aes_ctr_final(&g_alt_aes);
+        if (g_alt_aes_valid) g_aes_ctr_final(&g_alt_aes);
         g_alt_aes_valid=0;
+        gen2_wl_paired_close_locked();
         pthread_mutex_unlock(&g_lock);
         gen2_video_end_current();
         logf_u2("cannot bind iPhone stream111 listener on port %d: %s", g_alt_port, strerror(errno));
@@ -2676,8 +2814,9 @@ static int start_alt_receiver(uint64_t connection_id)
     if (pthread_create(&g_alt_thread, NULL, alt_receiver_thread, (void *)(intptr_t)g_alt_listen) != 0) {
         close(g_alt_listen);
         g_alt_listen=-1;
-        g_aes_ctr_final(&g_alt_aes);
+        if (g_alt_aes_valid) g_aes_ctr_final(&g_alt_aes);
         g_alt_aes_valid=0;
+        gen2_wl_paired_close_locked();
         pthread_mutex_unlock(&g_lock);
         gen2_video_end_current();
         return -1;
@@ -2685,9 +2824,9 @@ static int start_alt_receiver(uint64_t connection_id)
     g_alt_thread_started = 1;
     pthread_mutex_unlock(&g_lock);
     publish_state("listening");
-    logf_u2("stream111 receiver ready: conn=%llu dataPort=%d transport=%s",
+    logf_u2("stream111 receiver ready: conn=%llu dataPort=%d transport=%s source=%s",
             (unsigned long long)connection_id,g_alt_port,
-            g_alt_listener_ipv6?"IPv6-dualstack":"IPv4");
+            g_alt_listener_ipv6?"IPv6-dualstack":"IPv4",use_paired?"wireless-paired":"wired-aes");
     return g_alt_port;
 }
 
@@ -3503,6 +3642,8 @@ static CFDictionaryRef gen2_serverinfo_scoped(AirPlayReceiverSessionRef session,
     }
     base=g_real_serverinfo(session,properties,mac,outErr);
     if(!g_enabled||!master_enabled()||!base)return base;
+    /* Wireless: never advertise a cluster the hook cannot receive (see gen2_wl_advert_allowed). */
+    if(!gen2_wl_advert_allowed())return base;
 
     info=dict_clone(base);
     if(!info)return base;
@@ -5747,9 +5888,18 @@ static int install_arm_hook(void *target, void *replacement, void **trampoline, 
     return install_arm_hook_expected(target,replacement,trampoline,name,0xe92d4ff0u,0xed2d8b02u);
 }
 
+/* L5: when GEN2 is disabled (constructor returned before the stock delegates were recorded) the exported entry points must
+ * still pass straight through. RTLD_NEXT only: RTLD_DEFAULT could resolve to this very export or the hook's seam. */
+static void *gen2_lazy_next(const char *name)
+{
+    void *p=dlsym(RTLD_NEXT,name);
+    logf_u2("lazy stock delegate %s=%p (GEN2 disabled pass-through)",name,p);
+    return p;
+}
 static OSStatus call_stock_setup(AirPlayReceiverSessionRef s, CFDictionaryRef request, CFDictionaryRef *outResponse)
 {
     fn_setup_t fn = g_setup_trampoline ? g_setup_trampoline : g_real_setup;
+    if(!fn && !g_enabled)fn=(fn_setup_t)gen2_lazy_next("AirPlayReceiverSessionSetup");
     if(!fn){
         logf_u2("FATAL no stock SessionSetup delegate");
         return -1;
@@ -5760,6 +5910,7 @@ static OSStatus call_stock_setup(AirPlayReceiverSessionRef s, CFDictionaryRef re
 static OSStatus call_stock_start(AirPlayReceiverSessionRef s, void *info)
 {
     fn_start_t fn = g_start_trampoline ? g_start_trampoline : g_real_start;
+    if(!fn && !g_enabled)fn=(fn_start_t)gen2_lazy_next("AirPlayReceiverSessionStart");
     if(!fn){
         logf_u2("FATAL no stock SessionStart delegate");
         return -1;
@@ -5770,6 +5921,7 @@ static OSStatus call_stock_start(AirPlayReceiverSessionRef s, void *info)
 static void call_stock_teardown(AirPlayReceiverSessionRef s, CFDictionaryRef request, OSStatus reason, Boolean *outDone)
 {
     fn_teardown_t fn = g_teardown_trampoline ? g_teardown_trampoline : g_real_teardown;
+    if(!fn && !g_enabled)fn=(fn_teardown_t)gen2_lazy_next("AirPlayReceiverSessionTearDown");
     if(!fn){
         logf_u2("FATAL no stock SessionTearDown delegate");
         if(outDone)*outDone=1;
@@ -5785,6 +5937,7 @@ static OSStatus call_stock_session_control(AirPlayReceiverSessionRef session, ui
 {
     fn_session_control_t fn=g_session_control_trampoline?
         g_session_control_trampoline:g_real_session_control;
+    if(!fn && !g_enabled)fn=(fn_session_control_t)gen2_lazy_next("AirPlayReceiverSessionControl");
     if(!fn){
         logf_u2("FATAL no stock SessionControl delegate");
         return -1;
@@ -5885,6 +6038,7 @@ static OSStatus call_stock_platform_control(AirPlayReceiverSessionRef session, u
 {
     fn_platform_control_t fn=g_platform_control_trampoline?
         g_platform_control_trampoline:g_real_platform_control;
+    if(!fn && !g_enabled)fn=(fn_platform_control_t)gen2_lazy_next("AirPlayReceiverSessionPlatformControl");
     if(!fn){
         logf_u2("FATAL no stock PlatformControl delegate");
         return -1;
@@ -6029,7 +6183,7 @@ static OSStatus mibr_session_setup(AirPlayReceiverSessionRef s, CFDictionaryRef 
         if(fk)p_CFRelease(fk);
         if(proposal){
             control_attempted=1;
-            control_advert_ready=gen2_ensure_advert_preflight(s);
+            control_advert_ready=gen2_wl_advert_allowed() ? gen2_ensure_advert_preflight(s) : 0;
             if(stockResp && control_advert_ready)
                 control_advert_ready=set_reference_enabled_features((CFMutableDictionaryRef)stockResp);
             if(!control_advert_ready)
@@ -6067,7 +6221,7 @@ static OSStatus mibr_session_setup(AirPlayReceiverSessionRef s, CFDictionaryRef 
         logf_u2("stream111 SETUP fail-soft: missing streamConnectionID");
         publish_state("setup_failed");
     }else{
-        port=start_alt_receiver(cid);
+        port=start_alt_receiver(s,cid);
         if(port>0 && stockResp){
             if(gen2_control_projection_on(s)){
                 if(append_alt_setup_response((CFMutableDictionaryRef)stockResp,altDesc,port)){

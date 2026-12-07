@@ -47,7 +47,8 @@
 #   docs/installation/WIRELESS_ALTSCREEN_STAGES.md). SSH only (no menu row yet)
 #   fps 30|60 (default 30): the frame-rate ceiling (maxFPS) the WIRELESS session advertises to the phone for the main display
 #   and the cockpit AltScreen. The shell writes CP_WIRELESS_FPS=<n> into $HOOK_ENV (RAM, 0600, only while the runtime runs);
-#   the wireless hook applies it to every display of the /info answer (hook/wireless/advertisement.c). Effective with the
+#   the wireless hook applies it to every display of the /info answer (hook/wireless/advertisement.c). With altscreen on the same
+#   file carries CP_WIRELESS_ALT=1 (experimental wireless cockpit stream; absent = off, the default). Effective with the
 #   next phone connection; "set fps" while the runtime runs rewrites the file at once. Not part of policy.conf.
 #   zoom on|off (default off): stage 3. Only with altscreen on: arms the alt library's rotary-zoom opt-in marker
 #   ($ZOOM_MARK, RAM) while the runtime runs and removes it again on stop; policy key wireless_zoom. The marker is global to
@@ -566,8 +567,11 @@ zoom_disarm(){
 fps_arm(){
     _fv=$(opt_get fps)
     if [ -e "$HOOK_ENV" ] && [ ! -e "$FPSFLAG" ]; then note "fps: $HOOK_ENV exists (not ours)"; return 0; fi
-    if ( umask 077; { echo "# written by mibr-wireless.ksh (option fps); removed when the runtime stops"; echo "CP_WIRELESS_FPS=$_fv"; } > "$HOOK_ENV.tmp.$$" ) 2>/dev/null         && mv -f "$HOOK_ENV.tmp.$$" "$HOOK_ENV" 2>/dev/null; then
-        echo 1 > "$FPSFLAG" 2>/dev/null; note "fps: $_fv written"
+    # altscreen on additionally writes CP_WIRELESS_ALT=1: the wireless hook (bridge build) accepts stream type 111 and exports its
+    # key/crypto service to the alt library ONLY with that explicit value (default off, wired CarPlay never sees it).
+    _alt=""; [ "$(opt_get altscreen)" = on ] && _alt=1
+    if ( umask 077; { echo "# written by mibr-wireless.ksh (options fps, altscreen); removed when the runtime stops"; echo "CP_WIRELESS_FPS=$_fv"; [ -n "$_alt" ] && echo "CP_WIRELESS_ALT=1"; : ; } > "$HOOK_ENV.tmp.$$" ) 2>/dev/null         && mv -f "$HOOK_ENV.tmp.$$" "$HOOK_ENV" 2>/dev/null; then
+        echo 1 > "$FPSFLAG" 2>/dev/null; note "fps: $_fv written${_alt:+, CP_WIRELESS_ALT=1}"
     else rm -f "$HOOK_ENV.tmp.$$" 2>/dev/null; note "fps: could not write $HOOK_ENV"; fi
     return 0
 }
@@ -986,8 +990,9 @@ do_setopt(){
     wr_begin /mnt/app "$FEAT" || { say "SET=FEATURE_DIR_NOT_WRITABLE"; return 1; }
     sw_write "$2"; _r=$?
     wr_end
-    # a running runtime (it owns $HOOK_ENV) takes the new frame rate at once; otherwise start renders it
-    if [ "$_r" -eq 0 ] && [ "$1" = fps ] && [ -e "$FPSFLAG" ]; then fps_arm; fi
+    # a running runtime (it owns $HOOK_ENV) takes the new frame rate / the altscreen request (CP_WIRELESS_ALT) at once; otherwise
+    # start renders it
+    if [ "$_r" -eq 0 ] && { [ "$1" = fps ] || [ "$1" = altscreen ]; } && [ -e "$FPSFLAG" ]; then fps_arm; fi
     [ "$_r" -eq 0 ] && { say "SET=OK $1=$2"; return 0; }
     say "SET=FAILED"; return 1
 }

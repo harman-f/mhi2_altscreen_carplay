@@ -1388,6 +1388,49 @@ class TestSiMode(SiBase):
         self.run_ctl("stop")
         self.assertFalse(env.exists(), "stop removes the file this script created")
 
+    def test_altscreen_on_adds_cp_wireless_alt_to_the_hook_file_only_while_running(self):
+        env = self.tmp / "hook.env"
+        self.env["WCP_HOOK_ENV"] = px(env)
+        # default (altscreen off): the hook file never carries CP_WIRELESS_ALT (experimental stream stays off)
+        self.start()
+        self.assertNotIn("CP_WIRELESS_ALT", env.read_text())
+        # a running runtime takes the request at once, and withdraws it again
+        self.assertEqual(self.run_ctl("set", "altscreen", "on").returncode, 0)
+        lines = env.read_text().splitlines()
+        self.assertIn("CP_WIRELESS_ALT=1", lines)
+        self.assertIn("CP_WIRELESS_FPS=30", lines)
+        self.assertEqual([l for l in lines if l.startswith("CP_WIRELESS_ALT")], ["CP_WIRELESS_ALT=1"])
+        self.run_ctl("set", "altscreen", "off")
+        self.assertNotIn("CP_WIRELESS_ALT", env.read_text())
+        self.assertIn("CP_WIRELESS_FPS=30", env.read_text())
+        # an fps change keeps the request
+        self.run_ctl("set", "altscreen", "on")
+        self.run_ctl("set", "fps", "60")
+        self.assertIn("CP_WIRELESS_ALT=1", env.read_text())
+        self.assertIn("CP_WIRELESS_FPS=60", env.read_text())
+        self.run_ctl("stop")
+        self.assertFalse(env.exists(), "stop removes the file this script created")
+
+    def test_altscreen_on_before_start_is_rendered_at_start_and_never_without_the_request(self):
+        env = self.tmp / "hook.env"
+        self.env["WCP_HOOK_ENV"] = px(env)
+        self.run_ctl("set", "altscreen", "on")
+        self.assertFalse(env.exists(), "set alone never creates the hook file")
+        self.start()
+        self.assertIn("CP_WIRELESS_ALT=1", env.read_text().splitlines())
+        self.run_ctl("stop")
+        self.assertFalse(env.exists())
+
+    def test_altscreen_never_touches_a_hook_file_of_somebody_else(self):
+        env = self.tmp / "hook.env"
+        self.env["WCP_HOOK_ENV"] = px(env)
+        put(env, "CP_MDNS_MANAGED=1" + NL)
+        self.run_ctl("set", "altscreen", "on")
+        self.start()
+        self.run_ctl("set", "altscreen", "off")
+        self.run_ctl("stop")
+        self.assertEqual(env.read_text(), "CP_MDNS_MANAGED=1" + NL)
+
     def test_fps_hook_file_of_somebody_else_is_never_touched(self):
         env = self.tmp / "hook.env"
         self.env["WCP_HOOK_ENV"] = px(env)

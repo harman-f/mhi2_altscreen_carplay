@@ -47,6 +47,18 @@ Abort criteria: phone session fails to start, `altscreen111.log` shows SETUP err
 entry points; the wireless pairing key must reach the library's key capture; both want `displays`/`suggestUI`.
 Fallback if this fails: hook-side alt stream (LuKa ALTSCREEN bit, output to the MIBR tee), see the session report.
 
+### Stage 2b bridge (experimental, needs the alt111 hook build AND the matching library)
+Design: `impl/bridge/ALT_WIRELESS_DESIGN.md` (variant c). With `altscreen on` the runtime also writes `CP_WIRELESS_ALT=1` into
+`/tmp/mibr-wireless.env` (default off; wired CarPlay never sees it). The wireless hook (built with `-DCARPLAY_WIRELESS_ALT=1
+-DMIBR_WIRELESS_ALT_BRIDGE=1`, `HOOK_ALTSCREEN=0`) then accepts stream type 111 only if `CP_WIRELESS_ALT=1` AND the library's
+marker `mibr_alt111_wireless_ready` is loaded, and exports a key/crypto service (`mibr_wl_alt_abi/_stream_open/_frame_open/
+_stream_close`, the pairing key never leaves the hook). The library uses it only when no legacy master key exists and all four
+exports are present (paired source in its own receive thread); the cluster advert (displays, displayPanels, extendedFeatures,
+`enabledFeatures`) is withheld unless the hook reports abi 1 (`gen2_wl_advert_allowed`), and the hook strips it again from
+`/info` when alt is not available (stage 0). Cable behaviour is unchanged (no exports, abi -1 or master key captured).
+Diagnostics (RAM only, no key material): `/tmp/altscreen111.log` lines `WL111 ...` (first 8 packet headers, decrypt result,
+frame counters, opcode summary) and `/tmp/mibr-wireless-dio.log` lines `alt stream_open|frame ok|frame FAILED|alt probe|stream_close`.
+
 ## Stage 3 - convenience functions on the wireless session
 Works only when stage 2b works. Per function:
 - ViewAreas / display scaling / safe areas: read the shared MIBR config (`config/carplay/*`, `config/cockpit/*`); no switch.
