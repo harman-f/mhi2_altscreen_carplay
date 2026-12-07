@@ -236,7 +236,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 3,
+"catalog": 4,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -781,8 +781,18 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Shows entries marked expert only. Until restart lasts until the unit starts again, permanent stays stored."
 },
 {
-"id": "telemetry",
+"id": "network",
 "parent": "advanced",
+"kind": "page",
+"since": 4,
+"de": "Netzwerk",
+"en": "Network",
+"desc_de": "Netzwerk- und Internet-Einstellungen der MIBR-Dienste (Telemetrie, später Uplink-Wahl). Werksdienste bleiben unverändert.",
+"desc_en": "Network and internet settings for MIBR services (telemetry, later uplink choice). Stock services stay unchanged."
+},
+{
+"id": "telemetry",
+"parent": "network",
 "kind": "toggle",
 "since": 3,
 "de": "Telemetrie (MQTT)",

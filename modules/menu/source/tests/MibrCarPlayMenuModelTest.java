@@ -92,7 +92,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
             check(expected[i].equals(view.rows[i]), "main row " + i + " " + expected[i]);
         check(menu.keyForRow(0) == index("viewarea.selected") && menu.keyForRow(5) == index("navigation.maneuver"),
               "root rows map to settings");
-        check(menu.keyForRow(7) == -1 && menu.groupForRow(7) == 0 && menu.keyForRow(8) == -1 && menu.groupForRow(8) == 1 && menu.keyForRow(9) == -1 && menu.groupForRow(9) == 5 && menu.keyForRow(10) == -1 && menu.groupForRow(10) == 8,
+        check(menu.keyForRow(7) == -1 && menu.groupForRow(7) == 0 && menu.keyForRow(8) == -1 && menu.groupForRow(8) == 1 && menu.keyForRow(9) == -1 && menu.groupForRow(9) == 5 && menu.keyForRow(10) == -1 && menu.groupForRow(10) == 9,
               "Ansichten, Erweitert and Version links are never keys");
         for (int row = 0; row < 6; row++)
             count += visitSetting(menu, view, visited, row, MibrCarPlayMenuModel.CATEGORIES);
@@ -140,8 +140,8 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "Ansichten back to the main list");
         menu.select(9);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Erweitert".equals(view.title), "Erweitert");
-        String[] advanced = {"CarPlay im Cockpit", "Bildrate", "Quellversion", "Motorart", "Menüsprache", "Logs auf SD-Karte", "Menü laden: aus Datei", "Expertenmodus", "Telemetrie (MQTT)", "Skalierung", "Diagnose"};
-        check(view.rows.length == 11, "Erweitert: 3 settings + engine type + language + SD log + menu load + expert mode + Telemetrie + Skalierung + Diagnose");
+        String[] advanced = {"CarPlay im Cockpit", "Bildrate", "Quellversion", "Motorart", "Menüsprache", "Logs auf SD-Karte", "Menü laden: aus Datei", "Expertenmodus", "Netzwerk", "Skalierung", "Diagnose"};
+        check(view.rows.length == 11, "Erweitert: 3 settings + engine type + language + SD log + menu load + expert mode + Netzwerk + Skalierung + Diagnose");
         for (int i = 0; i < advanced.length; i++) check(advanced[i].equals(view.rows[i]), "Erweitert row " + i);
         check(menu.loadRow(6) && !menu.loadRow(5) && menu.keyForRow(6) == -1, "menu load is an action row");
         check(menu.keyForRow(3) == MibrPopupEditorModel.ENGINE && menu.groupForRow(3) == -1, "engine row is a value row (virtual key), never a link");
@@ -194,13 +194,18 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Erweitert".equals(view.title),
               "language row is never a separate navigation page");
         check(menu.keyForRow(7) == MibrPopupEditorModel.EXPERT_MODE, "expert mode is a value row");
-        check(menu.keyForRow(8) == MibrPopupEditorModel.TELEMETRY && menu.groupForRow(8) == -1 &&
+        check(menu.keyForRow(8) == -1 && menu.groupForRow(8) == 6, "Netzwerk link is a page, not a registry key");
+        menu.select(8);
+        check(view.screen == MibrCarPlayMenuModel.ITEMS && "Netzwerk".equals(view.title) && view.rows.length == 1 &&
+              "Telemetrie (MQTT)".equals(view.rows[0]), "Netzwerk page holds the telemetry switch");
+        check(menu.keyForRow(0) == MibrPopupEditorModel.TELEMETRY && menu.groupForRow(0) == -1 &&
               editor.directToggle(MibrPopupEditorModel.TELEMETRY) && editor.liveViewGated(MibrPopupEditorModel.TELEMETRY) &&
               MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY) == MibrDurableSwitch.TELEMETRY &&
               "off".equals(MibrDurableSwitch.TELEMETRY.defaultValue()) &&
               "on".equals(editor.options(MibrPopupEditorModel.TELEMETRY)[1]),
               "Telemetrie (MQTT) is a durable direct toggle, default off, gated until the broker answers");
-        check(menu.keyForRow(9) == -1 && menu.groupForRow(9) == 6,
+        menu.back();check("Erweitert".equals(view.title), "Netzwerk back to Erweitert");
+        check(menu.keyForRow(9) == -1 && menu.groupForRow(9) == 7,
               "Skalierung link is a page, not a registry key");
         menu.select(9);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Skalierung".equals(view.title) && view.rows.length == 5, "Skalierung has four controls and one read-only notice (r14c: no apply row)");
@@ -218,7 +223,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         catch(RuntimeException noVerb){refused=true;}
         check(refused, "r15i: the client no longer knows the removed CARPLAY_RECONNECT verb");
         menu.back();check("Erweitert".equals(view.title), "Scaling back to Erweitert");
-        check(menu.keyForRow(10) == -1 && menu.groupForRow(10) == 7, "Diagnose link follows Skalierung");
+        check(menu.keyForRow(10) == -1 && menu.groupForRow(10) == 8, "Diagnose link follows Skalierung");
         menu.select(10);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Diagnose".equals(view.title) && view.rows.length == 7,
               "Diagnose seven vehicle-data rows");
@@ -249,7 +254,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         MibrCarPlayMenuModel.Snapshot fpsDetail = menu.snapshot();
         menu.back(); menu.back();
         menu.restore(diag);
-        check(menu.screen() == MibrCarPlayMenuModel.ITEMS && menu.group() == 7, "restore Diagnose");
+        check(menu.screen() == MibrCarPlayMenuModel.ITEMS && menu.group() == 8, "restore Diagnose");
         menu.back();
         check(menu.group() == 5, "restored Diagnose backs to Erweitert");
         menu.restore(fpsDetail);
