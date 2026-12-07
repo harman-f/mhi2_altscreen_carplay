@@ -375,7 +375,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 6,
+"catalog": 7,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -1376,6 +1376,16 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "Version",
 "desc_de": "Installierte Versionen. Kann nicht entfernt werden.",
 "desc_en": "Installed versions. Cannot be removed."
+},
+{
+"id": "vehicle.values",
+"parent": "root",
+"kind": "fixedpage",
+"since": 7,
+"de": "Fahrzeugwerte",
+"en": "Vehicle values",
+"desc_de": "Live-Messwerte aus dem Fahrzeug als Text mit Zahlen: Drehzahl, Geschwindigkeit, Gang, Gaspedal, Ladedruck, Leistung, Drehmoment, Beschleunigung, Öl- und Kühlmitteltemperatur, mit Min/Max seit dem Öffnen. Nicht verfügbare Werte zeigen „–“. Einzige Aktion: „Min/Max zurücksetzen“.",
+"desc_en": "Live measured values from the vehicle as text with numbers: engine speed, speed, gear, accelerator, boost pressure, power, torque, acceleration, oil and coolant temperature, with min/max since opening. Unavailable values show “–”. Only action: “Reset min/max”."
 }
 ]
 }</script>
@@ -1439,7 +1449,7 @@ de:{
  noDrop:"Dorthin geht das nicht.",fixedNoKids:"Eine feste Seite nimmt keine Einträge auf.",lockedStay:"Feste Einträge können nicht entfernt werden.",
  warnRemove:"„{0}“ ist wichtig. Wirklich entfernen?",warnExpert:"„{0}“ ist wichtig. Wirklich nur für Experten?",yes:"Trotzdem",cancel:"Abbrechen",
  deleted:"Gelöscht. Neue Ebenen und Hinweise werden nicht gesammelt.",removed:"In den Sammler gelegt.",
- pvExpert:"Expertenmodus",pvBack:"Zurück",pvEmpty:"(leer)",pvFixed:"Inhalt kommt aus dem Code",pvAction:"Aktion, nur Vorschau",
+ pvExpert:"Expertenmodus",pvBack:"Zurück",pvEmpty:"(leer)",pvFixed:"Inhalt kommt aus dem Code",pvAction:"Aktion, nur Vorschau",pvVehRows:"Drehzahl|Geschwindigkeit|Gang|Gaspedal|Ladedruck (absolut)|Leistung|Motorleistung max. (Fahrzeugdaten)|Drehmoment|Längsbeschleunigung|Querbeschleunigung|Öltemperatur|Kühlmitteltemperatur",pvVehStatus:"Quelle: DSI  ·  keine Daten",pvVehReset:"Min/Max zurücksetzen",
  pvHelp:"Anklicken wie auf der Unit. Der Wert bei „Expertenmodus“ schaltet den Schalter mit.",
  pvPath:"Vorschau",
  tabFileHead:"Datei {0}",bytes:"{0} von {1} Bytes",crcLine:"Prüfsumme {0}",
@@ -1517,7 +1527,7 @@ en:{
  noDrop:"Cannot go there.",fixedNoKids:"A fixed page takes no entries.",lockedStay:"Locked entries cannot be removed.",
  warnRemove:"“{0}” is important. Really remove?",warnExpert:"“{0}” is important. Really make it expert only?",yes:"Do it anyway",cancel:"Cancel",
  deleted:"Deleted. New levels and notes are not collected.",removed:"Moved to the collector.",
- pvExpert:"Expert mode",pvBack:"Back",pvEmpty:"(empty)",pvFixed:"Content comes from code",pvAction:"Action, preview only",
+ pvExpert:"Expert mode",pvBack:"Back",pvEmpty:"(empty)",pvFixed:"Content comes from code",pvAction:"Action, preview only",pvVehRows:"Engine speed|Speed|Gear|Accelerator|Boost (absolute)|Power|Engine power max. (vehicle data)|Torque|Longitudinal acceleration|Lateral acceleration|Oil temperature|Coolant temperature",pvVehStatus:"Source: DSI  ·  no data",pvVehReset:"Reset min/max",
  pvHelp:"Click through like on the unit. The value at “Expert mode” drives the switch too.",
  pvPath:"Preview",
  tabFileHead:"File {0}",bytes:"{0} of {1} bytes",crcLine:"Checksum {0}",
@@ -1602,6 +1612,8 @@ var S=null;      // {brand,name,rootDe,rootEn,tree:{id:"root",c:[]},unused:{id:"
 function mk(id){var n={id:id,de:"",en:"",x:false,note:""};var d=C[id];if(kindOf(n)==="page")n.c=[];return n}
 function kindOf(n){if(n.id==="root"||n.id==="@unused")return"page";var d=C[n.id];if(d)return d.kind;if(/^page\.\d+$/.test(n.id))return"page";return"hint"}
 function isPageK(n){return kindOf(n)==="page"}
+/* Vorschau: nur "vehicle.values" ist als feste Seite antippbar / preview: only "vehicle.values" can be opened as a fixed page */
+function pvOpenable(n){return isPageK(n)||(n.id==="vehicle.values"&&kindOf(n)==="fixedpage")}
 function isNewN(n){return!C[n.id]}
 function stdTitle(n,l){if(n.id==="root")return ROOTSTD[l];if(n.id==="@unused")return t("sammler");var d=C[n.id];return d?d[l]:""}
 function titleOf(n,l){l=l||lang;var c=l==="de"?n.de:n.en;return c?c:stdTitle(n,l)}
@@ -2116,7 +2128,7 @@ function sampleVal(n){
 function pvResolve(){
   var cur=S.tree,path=[];
   for(var i=0;i<pvPath.length;i++){
-    var nx=(cur.c||[]).filter(function(k){return k.id===pvPath[i]&&isPageK(k)&&(pvExpert||!k.x)})[0];
+    var nx=(cur.c||[]).filter(function(k){return k.id===pvPath[i]&&pvOpenable(k)&&(pvExpert||!k.x)})[0];
     if(!nx)break;path.push(nx.id);cur=nx;
   }
   pvPath=path;return cur;
@@ -2161,14 +2173,20 @@ function renderPreview(host){
       if(kind==="toggle")pvChecked[k.id]=pvChecked[k.id]===false;
       else if(/^safe_(voll|wide|center)\.reset$/.test(k.id)){var rv=k.id.split(".")[0].slice(5);"xywh".split("").forEach(function(c){delete pvNum["safe_"+rv+"."+c]});pvNum["safe_"+rv+".x"]=SAFE_STD[rv][0];pvNum["safe_"+rv+".y"]=SAFE_STD[rv][1];pvNum["safe_"+rv+".w"]=SAFE_STD[rv][2];pvNum["safe_"+rv+".h"]=SAFE_STD[rv][3]}
       else if(kind==="list"||kind==="number"){var d=C[k.id];if(d&&d.values){var n=d.values.split(", ").length;pvVal[k.id]=((pvVal[k.id]||0)+1)%n;if(k.id==="expert.mode")pvExpert=pvVal[k.id]!==0}}
-      else if(kind==="page"){pvPath.push(k.id);pvFocus=null;pvOpen=null;pvScroll=0}
+      else if(kind==="page"||pvOpenable(k)){pvPath.push(k.id);pvFocus=null;pvOpen=null;pvScroll=0}
       else if(kind==="fixedpage"){pvToast=t("pvFixed");pvToastT=setTimeout(function(){pvToast="";var q=document.querySelector(".pvtoast");if(q)q.remove()},1800)}
       else if(kind==="action"){pvToast=t("pvAction");pvToastT=setTimeout(function(){pvToast="";var q=document.querySelector(".pvtoast");if(q)q.remove()},1800)}
       renderPreviewOnly();
     });
     list.appendChild(r);
   });
-  if(kindOf(cur)==="fixedpage"){var hr=el("div","pr h");hr.appendChild(el("div","lbl",t("pvFixed")));list.appendChild(hr)}
+  if(kindOf(cur)==="fixedpage"){var hr=el("div","pr h");hr.appendChild(el("div","lbl",t("pvFixed")));list.appendChild(hr)
+    if(cur.id==="vehicle.values"){/* nur Vorschau: nur Beschriftungen mit „–“, keine erfundenen Messwerte / preview only: labels with a dash, no invented values */
+      t("pvVehRows").split("|").forEach(function(lbl){var vr=el("div","pr h");vr.appendChild(el("div","lbl",lbl+": –"));list.appendChild(vr)});
+      var sr=el("div","pr h");sr.appendChild(el("div","lbl",t("pvVehStatus")));list.appendChild(sr);
+      var vr2=el("div","pr");vr2.appendChild(el("div","lbl",t("pvVehReset")));
+      vr2.addEventListener("click",function(){pvToast=t("pvAction");pvToastT=setTimeout(function(){pvToast="";var q=document.querySelector(".pvtoast");if(q)q.remove()},1800);renderPreviewOnly()});
+      list.appendChild(vr2)}}
   var ec=el("div","endc");ec.appendChild(el("i"));list.appendChild(ec);
   pv.appendChild(list);
   if(pvToast)pv.appendChild(el("div","pvtoast",pvToast));
