@@ -25,6 +25,7 @@ until it exists. The broker passes only `collect-logs`, `disconnect` and `forget
 | `/mnt/app/root/mibr/addons/wireless/config/hmi-jars.list` | HMI jars the lsd.sh block adds to the boot class path (absent until the hook exists) |
 | `/etc/pf.conf`, `pf.ecm0.conf`, `pf.mlan0.conf`, `pf.ppp0.conf` | read-only source on the MU1440 (flash via `/mnt/system/etc`), never written. The transformed live profile (five inbound `uap0` allowances, `bin/mibr-wireless-pf.awk`) is only loaded with `pfctl -f` and re-applied by the `pf-watch` background job after a reboot or profile switch; disable loads the stock profile |
 | `/ramdisk/mibr-wireless-pf/` (`WCP_PF_DIR`) | work directory of the transform (RAM, 0700) |
+| `/tmp/mibr-wireless.env` (`WCP_HOOK_ENV`) | `CP_WIRELESS_FPS=30\|60` for the wireless hook (option `fps`), RAM, 0600; created only while the runtime runs and only when absent (a file of somebody else is never touched), removed on stop; the hook re-reads it every 2 s |
 | `/tmp/mibr-wireless-uap.saved` | uAP channel and BSS state before the first `follow` change (restored by stop/off), RAM |
 | `/tmp/mibr-wireless-pfwatch.pid` | pid file of the `pf-watch` job |
 | `/tmp/mibr-wireless.status` | status for the menu (below) |
@@ -33,7 +34,7 @@ until it exists. The broker passes only `collect-logs`, `disconnect` and `forget
 | `/tmp/mibr-wireless-rgi.pid` | pid of the `mibr-rgi --sink` helper this module started (only that one is ever stopped), RAM |
 
 Options and defaults: `usb on`, `auto on`, `keys on`, `padmode cursor|dpad` (cursor), `speed veryslow|slow|normal|fast`
-(normal), `internet off`, `follow on|off` (on; policy key `wifi_follow_client`, uAP follows the client channel, see below), `rearm on|off` (on; policy key `si_usb_rearm`, selects the patched SI with or without the USB re-arm
+(normal), `internet off`, `follow on|off` (on; policy key `wifi_follow_client`, uAP follows the client channel, see below), `fps 30|60` (30; frame-rate ceiling advertised to the phone for every display of the wireless `/info`, hook file above, not part of `policy.conf`), `rearm on|off` (on; policy key `si_usb_rearm`, selects the patched SI with or without the USB re-arm
 behaviour), `debug off|normal|intense` (off). They mirror the CarPlay settings model; the script renders them
 into `policy.conf` when the module is switched on or started, `last_used` is carried over unchanged.
 

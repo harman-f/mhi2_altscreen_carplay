@@ -15,6 +15,9 @@ connection** (a running session keeps what it has).
 | `altscreen on\|off` | off | `wireless_altscreen` | Stage 2b: the wireless `dio_manager` gets `LD_PRELOAD=<hook>:/mnt/app/eso/lib/libmibr_carplay111.so` plus the seven `ALTSCREEN111_*` values (port 6031, tee 19820, 1010x376@30, no auto show, `maps:/car/instrumentcluster`). Needs a package whose `si/libsi_adapter.so` contains the stage-2b code (beta3d or newer); an older adapter ignores the key. |
 | `zoom on\|off` | off | `wireless_zoom` | Stage 3: only with `altscreen on`; creates `/tmp/mibr-alt111-zoom-v1.enabled` while the runtime runs, removes it on stop (only if this script created it). |
 
+The option `fps 30|60` (default 30) and the parity findings (including the open type-111 SETUP question of the MU1440 hook build) are in
+`docs/installation/WIRELESS_PARITY_AUDIT.md`. The CarPlay menu page exposes altscreen, zoom, fps and follow.
+
 Safety built into stage 2b (host-tested, `si_childenv_alt`): wired children are never touched; the policy must say exactly
 `wireless_altscreen=1` (absent, `0`, garbage, NUL bytes, oversized file = off); the library must be readable, otherwise
 the spawn continues without it (`refused` in the log); the injection list is not modified on any error. Ports and state
