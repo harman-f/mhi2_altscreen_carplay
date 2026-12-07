@@ -51,7 +51,7 @@
 #   ViewAreas, display scaling and the KEY40/44 view daemon need no switch: they read the shared MIBR config and state files.
 # They are rendered into $PERSIST/policy.conf (keys of the CarPlay settings model: last_used, wireless_carplay,
 # usb_carplay, auto_connect, console_keys, touchpad_mode, cursor_speed, wifi_internet, wifi_follow_client, debug_level) every time the
-# module is switched on or started. last_used is owned by the daemon and survives a re-render.
+# module is switched on or started. last_used and known= are owned by the daemon and survive a re-render (forget clears both).
 #
 # PERSISTENT STATE: $PERSIST = /mnt/persist/mibr/wireless (small files only; backups and logs never go to internal flash):
 # policy.conf (menu policy, rendered here; last_used=bt:<MAC> belongs to the daemon), identity.bin (accessory pairing
@@ -353,6 +353,13 @@ policy_get(){
     done < "$POLICY"
     echo "$_pv"
 }
+# policy_known: every known=<key> value of the policy file, one per line (the daemon appends the phones it connected).
+policy_known(){
+    [ -r "$POLICY" ] || return 0
+    while IFS= read -r _pl || [ -n "$_pl" ]; do
+        case "$_pl" in known=*) echo "${_pl#*=}" ;; esac
+    done < "$POLICY"
+}
 b01(){ if [ "$1" = on ]; then echo 1; else echo 0; fi; }
 # render_policy: policy.conf from the option files and the menu switch. last_used is carried over unchanged (the
 # daemon owns it); anything but plain token characters in it is dropped. Needs $PERSIST writable (caller: wr_begin).
@@ -360,6 +367,7 @@ render_policy(){
     _last=$(policy_get last_used)
     case "$_last" in *[!A-Za-z0-9_.:-]*) _last= ;; esac
     [ ${#_last} -le 64 ] || _last=
+    _known=$(policy_known)   # filtered per line below; the daemon owns known= like last_used
     sw_read
     _sp=$(opt_get speed); case "$_sp" in veryslow) _si=0 ;; slow) _si=1 ;; fast) _si=3 ;; *) _si=2 ;; esac
     _dg=$(opt_get debug); case "$_dg" in normal) _di=1 ;; intense) _di=2 ;; *) _di=0 ;; esac
@@ -370,6 +378,10 @@ render_policy(){
     chmod 700 "$PERSIST" "$PEERDIR" 2>/dev/null || note "policy: chmod 0700 of the pairing directories failed"
     { echo "# rendered by mibr-wireless.ksh from the menu options; last_used belongs to the daemon"
       echo "last_used=$_last"
+      printf '%s\n' "$_known" | while IFS= read -r _kn; do
+          case "$_kn" in ''|*[!A-Za-z0-9_.:-]*) continue ;; esac
+          [ ${#_kn} -le 64 ] && echo "known=$_kn"
+      done
       echo "wireless_carplay=$(b01 "$SW_VAL")"
       echo "usb_carplay=$(b01 "$(opt_get usb)")"
       echo "auto_connect=$(b01 "$(opt_get auto)")"
@@ -978,7 +990,7 @@ do_forget(){
     fi
     if [ -r "$POLICY" ]; then
         { while IFS= read -r _pl || [ -n "$_pl" ]; do
-              case "$_pl" in last_used=*) echo "last_used=" ;; *) echo "$_pl" ;; esac
+              case "$_pl" in last_used=*) echo "last_used=" ;; known=*) ;; *) echo "$_pl" ;; esac
           done < "$POLICY"; } > "$POLICY.tmp.$$" 2>/dev/null && mv -f "$POLICY.tmp.$$" "$POLICY" 2>/dev/null || _fr=1
     fi
     wr_end
