@@ -1,6 +1,6 @@
 {
 "schema": "mibr-menu-catalog/1",
-"catalog": 3,
+"catalog": 2,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -103,7 +103,7 @@
 "id": "vehicle_data",
 "parent": "root",
 "kind": "toggle",
-"since": 3,
+"since": 2,
 "de": "Fahrzeugdaten ans iPhone",
 "en": "Vehicle data to iPhone",
 "desc_de": "Sendet Geschwindigkeit, Position und Fahrzeugstatus an das iPhone (Karten, Wetter, Reichweite). Aus: das iPhone bekommt keine Fahrzeugdaten.",

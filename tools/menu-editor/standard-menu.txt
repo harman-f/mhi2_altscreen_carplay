@@ -1,5 +1,5 @@
 MIBR_MENU/1
-catalog=3
+catalog=2
 brand=skoda
 name=Standard
 viewarea.selected	root	-		
@@ -66,4 +66,4 @@ scaling.main.physicalSize	scaling	-
 scaling.hint	scaling	-		
 diagnostics	advanced	-		
 version	root	-		
-crc32=0f32916d
+crc32=eadda144
