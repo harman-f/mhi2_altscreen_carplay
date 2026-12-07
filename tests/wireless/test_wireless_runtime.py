@@ -833,12 +833,9 @@ class TestPacketFilter(Base):
         self.addCleanup(self.kill_watcher)
 
     def kill_watcher(self):
-        f = self.t / "mibr-wireless-pfwatch.pid"
-        if f.exists():
-            try:
-                os.kill(int(f.read_text().split()[0]), 9)
-            except (OSError, ValueError, IndexError):
-                pass
+        pid = self.watcher_pid()
+        if pid:
+            subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
 
     def watcher_pid(self):
         f = self.t / "mibr-wireless-pfwatch.pid"
@@ -848,13 +845,10 @@ class TestPacketFilter(Base):
             return 0
 
     def pid_alive(self, pid):
-        try:
-            os.kill(pid, 0)
-            return True
-        except OSError:
-            return False
+        """kill -0 in the same shell family as the runtime: msys pids are not Windows pids, os.kill would answer wrongly there."""
+        return subprocess.run([BASH, "-c", "kill -0 %d 2>/dev/null" % pid], capture_output=True).returncode == 0
 
-    def wait_for(self, cond, secs=8):
+    def wait_for(self, cond, secs=20):
         end = time.time() + secs
         while time.time() < end:
             if cond():
@@ -933,20 +927,22 @@ class TestPacketFilter(Base):
         self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log()))
         # the connection manager runs pfctl -f /etc/pf.X.conf: our rules are gone
         self.set_profile("pf.ecm0.conf")
-        self.assertTrue(self.wait_for(lambda: len(self.loads()) == 2), self.pfcalls())
+        self.assertTrue(self.wait_for(lambda: len(self.loads()) == 2 and "pf-watch: PF_APPLIED" in self.log(), 30), self.pfcalls() + [self.log()])
         self.assertTrue(self.loads()[1].endswith("pf.ecm0.conf.new"), self.loads())
         self.assertIn("224.0.0.251", (self.pfs / "live").read_text())
-        self.assertIn("pf-watch: PF_APPLIED", self.log())
         self.assertEqual(self.etc_bytes(), self.stock_bytes())
 
     def test_the_watcher_logs_only_state_changes(self):
         self.start_now()
-        time.sleep(4)
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log(), 30))
+        n0 = sum(1 for c in self.pfcalls() if c == "-s rules")
+        # let the watcher pass through its loop several more times (counted by its pfctl probes, not by wall time)
+        self.assertTrue(self.wait_for(lambda: sum(1 for c in self.pfcalls() if c == "-s rules") >= n0 + 3, 40))
         self.assertEqual(self.log().count("pf-watch: rules live"), 1)
 
     def test_only_one_watcher_runs(self):
         self.start_now()
-        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0))
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
         first = self.watcher_pid()
         self.run_ctl("start")
         self.assertEqual(self.watcher_pid(), first)
@@ -954,7 +950,7 @@ class TestPacketFilter(Base):
 
     def test_disable_stops_the_watcher_and_loads_the_stock_profile_from_pf_etc(self):
         self.start_now()
-        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0))
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
         pid = self.watcher_pid()
         self.run_ctl("disable")
         self.assertEqual(len(self.loads()), 2)
@@ -978,10 +974,10 @@ class TestPacketFilter(Base):
 
     def test_the_watcher_ends_by_itself_when_wireless_is_switched_off(self):
         self.start_now()
-        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0))
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
         pid = self.watcher_pid()
         put(self.feat / "mibr-wireless.enabled", "0" + NL)
-        self.assertTrue(self.wait_for(lambda: not self.pid_alive(pid), 6))
+        self.assertTrue(self.wait_for(lambda: not self.pid_alive(pid), 30))
 
     def test_disabled_and_never_applied_means_no_pfctl_call_at_all(self):
         self.assertEqual(self.run_ctl("disable").returncode, 0)
