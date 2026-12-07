@@ -35,6 +35,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrDraftChoiceModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrPopupEditorModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrVdataDiag.java" \
+  "$MODULE/java/de/mibr/hmi/MibrFuelPopupGate.java" \
   "$MODULE/java/de/mibr/hmi/MibrCarPlayMenuModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Protocol.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Client.java" \
@@ -54,7 +55,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/tests/MibrDurableRevisionTest.java" \
   "$MODULE/tests/MibrDropdownFrameTest.java" \
   "$MODULE/tests/MibrMenuRestoredNoticeTest.java"   "$MODULE/tests/MibrSafeSliderTest.java"   "$MODULE/tests/MibrSafeRevisionTest.java" \
-  "$MODULE/tests/MibrWirelessMenuTest.java" "$MODULE/tests/MibrGoogleEarthRowTest.java" "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java"
+  "$MODULE/tests/MibrWirelessMenuTest.java" "$MODULE/tests/MibrGoogleEarthRowTest.java" "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java" "$MODULE/tests/MibrFuelPopupGateTest.java"
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrViewStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrComfortStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrCanonicalElementMenuTest
@@ -74,3 +75,4 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAdvancedOptionsTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrWirelessMenuTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrGoogleEarthRowTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrFuelPopupGateTest
