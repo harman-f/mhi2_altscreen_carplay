@@ -35,6 +35,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrDraftChoiceModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrPopupEditorModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrVdataDiag.java" \
+  "$MODULE/java/de/mibr/hmi/MibrVehicleValues.java" "$MODULE/tests/MibrVehicleValuesTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrCarPlayMenuModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Protocol.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Client.java" \
@@ -57,6 +58,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/tests/MibrWirelessMenuTest.java" "$MODULE/tests/MibrGoogleEarthRowTest.java" "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java"
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrViewStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrComfortStateTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrVehicleValuesTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrCanonicalElementMenuTest
 "$JAVA" -Dmibr.menu.standard="$(cd "$MODULE/../../.." && pwd)/tools/menu-editor/standard-menu.txt" \
   -cp "$OUT/classes" de.mibr.hmi.MibrCarPlayMenuModelTest
