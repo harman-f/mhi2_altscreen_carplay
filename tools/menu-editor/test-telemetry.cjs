@@ -39,9 +39,12 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const T=()=>clone(w.MIBR_telemetry.get()),D=()=>clone(w.MIBR_telemetry.defaults()),P=()=>clone(w.MIBR_project.capture());
 const SD="/net/mmx/fs/sda0/mibr-telemetry";
 const DEFAULT_ON=["fuel_level","range","odometer","speed","outside_temperature","consumption_long_term","ignition","locked","position"];
+/* doors/tailgate: event-driven on the unit (canlisten), the interval is only the refresh */
+const DOORS=["door_driver","door_codriver","door_rear_left","door_rear_right","tailgate"];
 const FAST=["engine_speed","boost_pressure","lateral_acceleration","longitudinal_acceleration"];
 function expectedSignals(){
-  return catalogFile.signals.map(s=>({key:s.key,enabled:DEFAULT_ON.includes(s.key),interval_s:DEFAULT_ON.includes(s.key)?30:FAST.includes(s.key)?5:60}));
+  return catalogFile.signals.map(s=>DOORS.includes(s.key)?{key:s.key,enabled:true,interval_s:300}:
+    {key:s.key,enabled:DEFAULT_ON.includes(s.key),interval_s:DEFAULT_ON.includes(s.key)?30:FAST.includes(s.key)?5:60});
 }
 function fillValid(){
   set("#tl-broker","100.64.0.10:1883","input");

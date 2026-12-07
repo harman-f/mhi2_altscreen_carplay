@@ -53,6 +53,14 @@ Catalog defaults: enabled with 30 s are `fuel_level`, `range`, `odometer`, `spee
 
 `mibr-project/1` gets an optional top-level `telemetry` object: the non-secret settings above (`vehicle_id`, `vehicle_name`, `tailnet_hostname` (`""` = default), `control_url`, `broker`, `mqtt_user`, `topic_prefix`, `discovery_prefix`, `mock`, `interval_s`, `signals`) plus `version: 0`. Project files without it load with the defaults; unknown signal keys are ignored. Schema and version of the project stay `mibr-project/1` / `1`.
 
+## Switches in options.conf
+
+Three unit switches live with the other system options (tab "View-Konfigurator", card "Systemoptionen") and are exported to `mibr-config/options.conf`, not to `telemetry.json`. The telemetry service reads them at start and they override the matching `telemetry.json` values:
+
+- `telemetry_enabled=on|off`: start the service from the SD card.
+- `telemetry_ssh=on|off`: SSH forwarding over the tailnet (`ssh_forward.enabled`).
+- `telemetry_uplink=lte_first|wlan_first|lte_only|wlan_only|system` (`uplink.mode`): which connection the telemetry service itself uses. `lte_first` (default) prefers LTE and falls back to the WLAN client after repeated failed health checks, returning once LTE has been stable for a while; `*_only` has no fallback; `system` follows the default route. Other unit services are not affected.
+
 ## Later
 
 Non-secret fields may become remotely configurable over MQTT. Credentials stay on the SD card.
