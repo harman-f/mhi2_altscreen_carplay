@@ -10,6 +10,9 @@
 HIDDEN void __aeabi_memcpy(void *d, const void *s, size_t n) { memcpy(d, s, n); }
 HIDDEN void __aeabi_memcpy4(void *d, const void *s, size_t n) { memcpy(d, s, n); }
 HIDDEN void __aeabi_memcpy8(void *d, const void *s, size_t n) { memcpy(d, s, n); }
+HIDDEN void __aeabi_memmove(void *d, const void *s, size_t n) { memmove(d, s, n); }
+HIDDEN void __aeabi_memmove4(void *d, const void *s, size_t n) { memmove(d, s, n); }
+HIDDEN void __aeabi_memmove8(void *d, const void *s, size_t n) { memmove(d, s, n); }
 HIDDEN void __aeabi_memclr(void *d, size_t n) { memset(d, 0, n); }
 HIDDEN void __aeabi_memclr4(void *d, size_t n) { memset(d, 0, n); }
 HIDDEN void __aeabi_memclr8(void *d, size_t n) { memset(d, 0, n); }
