@@ -1195,6 +1195,16 @@ class TestPacketFilter(Base):
         self.assertIn('anchor "mibr_uplink"', (self.pfs / "live").read_text())
         self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
 
+    def test_remove_for_the_uninstaller_takes_the_lte_opening_out_too(self):
+        self.use_dns_profile()
+        self.start_now()
+        r = self.run_ctl("remove")
+        self.assertIn("WIRELESS=REMOVED", r.stdout)
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertEqual(self.anchor_rules(), [])
+        time.sleep(1)
+        self.assertFalse(self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid()))
+
     def test_switching_wireless_off_keeps_the_lte_opening(self):
         self.use_dns_profile()
         self.start_now()
