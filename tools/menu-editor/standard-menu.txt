@@ -100,8 +100,9 @@ network	advanced	-
 telemetry	network	-		
 telemetry.ssh	network	-		
 telemetry.uplink	network	-		
+auxheater.plan	network	-		
 google.earth	advanced	-		
 diagnostics	advanced	-		
 version	root	-		
 vehicle.values	root	-		
-crc32=df83ffb1
+crc32=e8235b8e

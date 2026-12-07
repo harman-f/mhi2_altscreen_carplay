@@ -186,11 +186,15 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==32u);
+    assert(MIBR_SWITCH_COUNT==33u);
     assert(!strcmp(mibr_switch_defs[31].capability,"google_earth_enabled")&&!strcmp(mibr_switch_defs[31].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[31].path,"/mnt/app/root/mibr/config/features/google-earth.conf"));
     assert(mibr_switch_for_op("GOOGLE_EARTH_SET",&set)==&mibr_switch_defs[31]&&set==1);
     assert(mibr_switch_for_op("GOOGLE_EARTH_GET",&set)==&mibr_switch_defs[31]&&set==0);
+    assert(!strcmp(mibr_switch_defs[32].capability,"auxheater_plan")&&!strcmp(mibr_switch_defs[32].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/auxheater-plan.conf"));
+    assert(mibr_switch_for_op("AUXHEATER_PLAN_SET",&set)==&mibr_switch_defs[32]&&set==1);
+    assert(mibr_switch_valid(&mibr_switch_defs[32],"on")&&!mibr_switch_valid(&mibr_switch_defs[32],"lte_first"));
     assert(!strcmp(mibr_switch_defs[28].capability,"telemetry_ssh")&&!strcmp(mibr_switch_defs[28].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[28].path,"/mnt/app/root/mibr/config/features/telemetry-ssh.conf"));
     assert(mibr_switch_for_op("TELEMETRY_SSH_SET",&set)==&mibr_switch_defs[28]&&set==1);

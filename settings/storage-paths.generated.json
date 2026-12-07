@@ -80,6 +80,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.auxheater_plan": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-auxheater-plan.conf",
+      "target": "/mnt/app/root/mibr/config/features/auxheater-plan.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "menu.language": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target": "/mnt/app/root/mibr/config/menu/language.conf",

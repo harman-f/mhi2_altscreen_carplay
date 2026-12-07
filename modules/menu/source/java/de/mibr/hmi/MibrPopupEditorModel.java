@@ -46,7 +46,9 @@ public final class MibrPopupEditorModel {
         VEHICLE_DATA = SAFE_END + 19,
         /** beta4: Google Earth (satellite map) checkbox under Erweitert; broker GOOGLE_EARTH_*, takes effect after a full restart. */
         GOOGLE_EARTH = SAFE_END + 20,
-        VIRTUAL_END = SAFE_END + 21;
+        /** beta5 Netzwerk page: plan the aux heater from Home Assistant (checkbox, broker AUXHEATER_PLAN_*). */
+        AUXHEATER_PLAN = SAFE_END + 21,
+        VIRTUAL_END = SAFE_END + 22;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -82,6 +84,7 @@ public final class MibrPopupEditorModel {
         if(index==TELEMETRY_UPLINK)return MibrDurableSwitch.TELEMETRY_UPLINK;
         if(index==VEHICLE_DATA)return MibrDurableSwitch.VEHICLE_DATA;
         if(index==GOOGLE_EARTH)return MibrDurableSwitch.GOOGLE_EARTH;
+        if(index==AUXHEATER_PLAN)return MibrDurableSwitch.AUXHEATER_PLAN;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;
@@ -96,7 +99,7 @@ public final class MibrPopupEditorModel {
     static boolean durableCheck(int index) {
         return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS||
             index==WL_USB||index==WL_AUTO||index==WL_KEYS||index==WL_INTERNET||index==WL_FOLLOW||index==WL_ALTSCREEN||
-            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH;
+            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH||index==AUXHEATER_PLAN;
     }
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }

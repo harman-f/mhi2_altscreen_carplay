@@ -1164,6 +1164,16 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Connection of the telemetry service only. LTE first: switches to WLAN after repeated failures and returns once LTE is stable again. Other unit services stay unchanged."
 },
 {
+"id": "auxheater.plan",
+"parent": "network",
+"kind": "toggle",
+"since": 7,
+"de": "Standheizung aus HA planen",
+"en": "Plan aux heater from HA",
+"desc_de": "Schreibt die Abfahrtszeit aus Home Assistant in Timer 1 der Werks-Standheizung und aktiviert ihn. Nur aktiv, wenn die Telemetrie läuft. Die Heizung selbst wird nie direkt ein- oder ausgeschaltet.",
+"desc_en": "Writes the departure time from Home Assistant into timer 1 of the factory aux heater and activates it. Only active while telemetry is running. The heater itself is never switched on or off directly."
+},
+{
 "id": "scaling",
 "parent": "carplay_cp",
 "kind": "page",

@@ -38,6 +38,8 @@ not a supported installation package.
   `TELEMETRY_SSH_GET/SET`, default off) and `config/features/telemetry-uplink.conf` ("Telemetrie-Verbindung",
   `TELEMETRY_UPLINK_GET/SET`: `lte_first` (default), `wlan_first`, `lte_only`, `wlan_only`, `system`). `mibmqtt` reads both
   read-only and follows changes while it runs; they affect only the telemetry service's own connection.
+  The third switch `config/features/auxheater-plan.conf` ("Standheizung aus HA planen", `AUXHEATER_PLAN_GET/SET`, default off)
+  lets the menu Java write the Home Assistant departure time into timer 1 of the factory aux heater (only while telemetry runs).
 - `mibr-view.ksh` maintains the cockpit-view position and configured resync
   target, and optionally applies the existing `viewarea.selected` TEMP setting
   for the three map views. KEY40 long press records the view after the selected
