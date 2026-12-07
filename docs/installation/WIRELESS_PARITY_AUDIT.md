@@ -70,7 +70,7 @@ Implemented:
 
 - `mibr-wireless.ksh set fps 30|60` (default 30), switch file `wireless-fps.conf` (`MIBR_WIRELESS_FPS/1`), shown by `status` as `option.fps=`.
 - While the runtime runs it writes `CP_WIRELESS_FPS=<n>` into `/tmp/mibr-wireless.env` (RAM, 0600, only if that file did not exist; removed again on stop). `set fps` while running rewrites it at once.
-- Hook patch (`bridge/luka-src/hook/wireless/advertisement.c`, original kept as `advertisement.c.orig-20261207`): `apply_display_fps()` sets `maxFPS` on every dictionary of `displays` in the wireless `/info`, last step of `cp_advertisement_info`. `private-build/src/mibr_env.c` (original `.orig-20261207`) gets `CP_WIRELESS_FPS` in the whitelist. **Not compiled here** (no QNX toolchain on this host); needs a hook rebuild, then a new payload.
+- Hook patch (`hook/wireless/advertisement.c` in the unpublished payload build tree): `apply_display_fps()` sets `maxFPS` on every dictionary of `displays` in the wireless `/info`, last step of `cp_advertisement_info`. `private-build/src/mibr_env.c` (original `.orig-20261207`) gets `CP_WIRELESS_FPS` in the whitelist. **Not compiled here** (no QNX toolchain on this host); needs a hook rebuild, then a new payload.
 - Not in `policy.conf` (that function belongs to another change set); the hook has no policy reader, the env file is the channel it already has.
 
 Risks (hypotheses): 60 fps may exceed the Tegra decoder (the hook's `decoder_optimize` module is tuned for 30) and the 2.4 GHz hotspot budget (comment in `altscreen_hook.c:495-497`: 20-32 Mbit/s usable). Therefore the menu labels 60 as experimental and the default is 30.

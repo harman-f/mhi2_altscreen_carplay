@@ -1,13 +1,25 @@
-# Wireless CarPlay (Beta) - native module
+# Wireless CarPlay (in progress) - native module
 
 This describes the optional wireless CarPlay module for the MU1440 as it exists in the source tree. The menu, the control
-contract and the shell runtime are host-tested; the binary payload (below) is delivered by a separate private build and is
-not part of this repository. The module is **not tested on a vehicle** and never enabled by an install. Without the payload
-it stays stock and reports why in its status file.
+contract and the shell runtime are host-tested; the binary payload (see "Build and unpublished parts") is not part of this
+repository. The module is never enabled by an install. Without the payload it stays stock and reports why in its status file.
+
+## Status
+
+Proof of concept; it has run in the Škoda MU1440 reference vehicle (a development build with the unpublished payload).
+
+- **Working in the vehicle:** picture and touch, audio, Siri, phone calls (AirPlay telephony), route-guidance arrows in the cockpit.
+- **In progress, not yet accepted in the vehicle:** cover art and title in the cockpit media tab, call details in the cockpit,
+  Alt-Screen video over wireless (experimental, default off), automatic reconnect after a restart.
+- **Not tested on a vehicle:** the CarPlay menu page in this exact form, hotspot channel follow after a channel change, the
+  firewall watcher after a profile switch, the SEAT profiles (the module is only offered for the Škoda MU1440 P4526 profile).
+
+Evidence in this repository is host-only (shell, C and Java tests); see the labels in [WIRELESS_PARITY_AUDIT.md](WIRELESS_PARITY_AUDIT.md).
 
 ## Menu
 
-When the module is installed, the root menu shows **Wireless CarPlay (Beta)** with five pages:
+When the module is installed, the root menu shows **Wireless CarPlay (Beta)** with five pages. The separate **CarPlay** page
+collects the CarPlay options (wireless switch, hotspot follow, frame rate, Alt-Screen, zoom, cockpit calls and cover, forget, scaling, safe areas):
 
 - **Status** - overall state, connection phase (Bluetooth, iAP2, WLAN, session), connected iPhone, channel, last error.
 - **Verbindung** - Wireless CarPlay on/off (default off), USB CarPlay on/off, connect automatically,
@@ -191,3 +203,21 @@ verifying payload only the pid in the module's own pid file is signalled. The pa
 `enable|on`, `disable|off`, `boot`, `status` (includes `dio=running|stopped`), `selftest`, `forget [peer-<hex40>]`,
 `reset-identity`, `set <opt> <value>`, `collect-logs <dir> [<mount>]`, `start`, `start-bg`, `stop`, `reconcile`,
 `disconnect` (needs the runtime; not supported yet).
+
+## Build and unpublished parts
+
+The payload listed under "Payload layout" is **not built from this repository**, and this repository contains neither its sources nor its binaries.
+
+- **Pairing / Apple SDK part.** The accessory pairing (including the MFi authentication path) is built from an SDK that is not
+  published, in the same way as in [luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi). No SDK
+  source, certificate, key or derived binary is part of this repository, and none will be accepted as a contribution.
+- **Daemon, hook, patched system programs.** The iAP2/WLAN session daemon, the AirPlay hook, the autoconf helper, the owner chain
+  and the patched copies of the OEM programs are built privately against the unit's own libraries and delivered as the payload
+  with a `MANIFEST.sha256`. Their design follows the public work credited in [ACKNOWLEDGEMENTS.md](../../ACKNOWLEDGEMENTS.md).
+  The AAC plugin, when present, is likewise not distributed here.
+- **What is published.** The shell runtime, wrappers and transforms (`modules/wireless/`), the menu and settings, the installer
+  integration, the route-guidance and cover helpers (`modules/navigation/source/`, including the vendored third-party parts listed
+  in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)) and the host tests. Everything is GPL-3.0-or-later unless a file says otherwise.
+- **Consequence.** Nobody can build a working wireless payload from this repository alone. A clone gives the menu and the
+  control contract; the module stays stock until a verified payload is placed under `addons/wireless/`.
+- **Not distributed in any case:** Apple SDK material, FDK-AAC, MFi certificates or keys, OEM firmware files.

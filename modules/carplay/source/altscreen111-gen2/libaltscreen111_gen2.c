@@ -261,7 +261,7 @@ static aes_ctr_storage_t g_alt_aes;
 static int g_alt_aes_valid;
 
 /*
- * Wireless CarPlay paired source (variant c, impl/bridge/ALT_WIRELESS_DESIGN.md). The wireless receiver (libcarplay_hook) owns the
+ * Wireless CarPlay paired source (variant c). The wireless receiver (libcarplay_hook) owns the
  * pairing key and the ChaCha20-Poly1305 primitive; it exports four mibr_wl_alt_* functions and this library only holds an opaque
  * handle. Used ONLY when no legacy master AES key was captured (wireless has none) and every export is present. The wired path
  * never reaches it: without the exports (or with a wired hook, abi == -1) nothing below is taken.

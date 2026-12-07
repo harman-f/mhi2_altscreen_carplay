@@ -45,10 +45,10 @@ Abort criteria: phone session fails to start, `altscreen111.log` shows SETUP err
 `ksh $W set altscreen off; ksh $W start` and reconnect the phone (`off` is read at the next spawn); hard way back:
 `ksh $W off`. Open risks (untested): the library patches `libairplay` prologues while the wireless hook interposes the same
 entry points; the wireless pairing key must reach the library's key capture; both want `displays`/`suggestUI`.
-Fallback if this fails: hook-side alt stream (LuKa ALTSCREEN bit, output to the MIBR tee), see the session report.
+Fallback if this fails: hook-side alt stream (LuKa ALTSCREEN bit, output to the MIBR tee). Not part of this repository.
 
 ### Stage 2b bridge (experimental, needs the alt111 hook build AND the matching library)
-Design: `impl/bridge/ALT_WIRELESS_DESIGN.md` (variant c). With `altscreen on` the runtime also writes `CP_WIRELESS_ALT=1` into
+Design: variant c (paired source in the alt library, receiver in the unpublished payload). With `altscreen on` the runtime also writes `CP_WIRELESS_ALT=1` into
 `/tmp/mibr-wireless.env` (default off; wired CarPlay never sees it). The wireless hook (built with `-DCARPLAY_WIRELESS_ALT=1
 -DMIBR_WIRELESS_ALT_BRIDGE=1`, `HOOK_ALTSCREEN=0`) then accepts stream type 111 only if `CP_WIRELESS_ALT=1` AND the library's
 marker `mibr_alt111_wireless_ready` is loaded, and exports a key/crypto service (`mibr_wl_alt_abi/_stream_open/_frame_open/

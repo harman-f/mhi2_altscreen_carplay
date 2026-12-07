@@ -1,4 +1,4 @@
-/* Wireless CarPlay paired source of the GEN2 stream-111 receiver (variant c, impl/bridge/ALT_WIRELESS_DESIGN.md).
+/* Wireless CarPlay paired source of the GEN2 stream-111 receiver (variant c).
  *
  * The real receiver thread (alt_receiver_thread / start_alt_receiver / stop_alt_receiver / gen2_wl_advert_allowed) runs against
  * a loopback socket. The hook's four mibr_wl_alt_* exports are mocked (dummy AEAD: tag = checksum over nonce, 128-byte header

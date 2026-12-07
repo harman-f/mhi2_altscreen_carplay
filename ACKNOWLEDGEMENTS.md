@@ -20,6 +20,31 @@ Several project decisions became much easier once those pieces were available pu
 - reconstructing IBM J9/JXE Java in a reproducible way;
 - building project-owned QNX/ARM components with a public toolchain.
 
+## Wireless CarPlay (in progress)
+
+The native wireless CarPlay module for the MU1440 builds on public work of others. Special thanks to **Luka (`luka-dev`)**:
+the wireless/AirPlay approach (iAP2 session daemon, hook structure, route guidance over the wireless link) follows
+[luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi); the build environment is
+[luka-dev/qnx65-armv7-toolchain](https://github.com/luka-dev/qnx65-armv7-toolchain) and Java/JXE reconstruction uses
+[luka-dev/jxe2jar](https://github.com/luka-dev/jxe2jar). As in that project, the pairing part is built from an SDK that is not
+published; this repository therefore contains no sources or binaries for it (see
+[the module description](docs/installation/WIRELESS_NATIVE_MODULE.md)).
+
+| Component | Author / project | License | Where it is used |
+| --- | --- | --- | --- |
+| Route-guidance TLV parser (`rgd_tlv.c/.h`, three framework headers), verbatim at commit `df73e061a29c4d996550716987f42a9243daa09a` | luka-dev, [mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi) | GPL-3.0 (upstream `LICENSE` is included beside the files) | Vendored in `modules/navigation/source/third_party/luka-rgd`; compiled into the route-guidance helper |
+| Wireless/AirPlay architecture, RGI wire layout, iAP2 session design | luka-dev, mib2q-carplay-rgi | GPL-3.0 | Design reference; the daemon and hook of the unpublished payload are built from it and are **not** in this repository |
+| QNX 6.5 ARMv7 toolchain | luka-dev, [qnx65-armv7-toolchain](https://github.com/luka-dev/qnx65-armv7-toolchain) | Mixed (several third-party components); not vendored | External build dependency |
+| JXE to JAR reconstruction | luka-dev, [jxe2jar](https://github.com/luka-dev/jxe2jar) | See upstream; not vendored | External tool for local builds |
+| iAP2 link layer and control session machine reference | f-io, LIVI (`iap2-link`, `iap2-csm`) | GPL-3.0-or-later | Reference of the unpublished payload build; no source from it is in this repository |
+| `stb_image.h` v2.34, `stb_image_write.h` v1.19 | Sean Barrett, [nothings/stb](https://github.com/nothings/stb) | MIT or public domain (Unlicense), see end of each file | Vendored unmodified in `modules/navigation/source/third_party/stb`; cover decoding and encoding |
+| `mlb-evo` / `mhi2q-evo` | EVO community projects | Check the upstream repository | Design reference only; not included here |
+
+Apple SDK material (AccessorySDK/AirPlay, MFi), FDK-AAC and OEM firmware are **not** part of this repository and are not redistributed.
+GPL-3.0 code taken from luka-dev is distributed here under its own GPL-3.0 terms; each file keeps its upstream notice. The upstream
+files carry no "or later" grant, so binaries that link them are distributed under GPL-3.0 (compatible with this project's
+GPL-3.0-or-later license).
+
 ## OneB1t
 
 Thanks to **OneB1t** and contributors to:
