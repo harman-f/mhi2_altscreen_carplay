@@ -256,7 +256,7 @@ class NativeRowsCallbacks(unittest.TestCase):
         sources.append(str(harness))
         for name in ("MibrControlProtocol", "MibrControlClient", "MibrControlSession", "MibrOwnedSsmRows", "MibrOemPageEntry", "MibrElementDetailRows", "MibrNativeDropdownEditor",
                      "MibrElementSpec", "MibrElementEngine", "MibrElementTree", "MibrCanonicalElementMenu", "MibrPopupEditorModel",
-                     "MibrDraftChoiceModel", "MibrScalingState", "MibrCarPlayMenuModel", "MibrVdataDiag", "MibrEngineState", "MibrViewState", "MibrMenuDefinition", "MibrI18n",
+                     "MibrDraftChoiceModel", "MibrScalingState", "MibrCarPlayMenuModel", "MibrVehicleValues", "MibrVdataDiag", "MibrEngineState", "MibrViewState", "MibrMenuDefinition", "MibrI18n",
                      "MibrDurableSwitch", "MibrViewProfile", "MibrPlatformDefaults", "MibrSafeArea", "MibrVersionInfo",
                      "MibrMenuCatalog", "MibrMenuFunctions", "MibrMenuLayout", "MibrDropdownFrame", "MibrExpert",
                      "MibrV3Protocol", "MibrV3Client", "MibrV3Session", "MibrWirelessMenu", "MibrWirelessStatus", "MibrBootGuardStatus",

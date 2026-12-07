@@ -1,5 +1,5 @@
 MIBR_MENU/1
-catalog=6
+catalog=7
 brand=skoda
 name=Standard
 viewarea.selected	root	-		
@@ -103,4 +103,5 @@ telemetry.uplink	network	-
 google.earth	advanced	-		
 diagnostics	advanced	-		
 version	root	-		
-crc32=65e42710
+vehicle.values	root	-		
+crc32=df83ffb1

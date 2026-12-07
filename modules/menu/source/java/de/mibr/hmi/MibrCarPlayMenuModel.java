@@ -79,6 +79,8 @@ public final class MibrCarPlayMenuModel {
         return listed()&&row>=0&&row<nodes.length?nodes[row]:null;
     }
     public boolean onDiagnostics(){return screen==ITEMS&&page.kind==MibrMenuLayout.DIAGNOSTICS;}
+    /** The fixed page "Fahrzeugwerte": rows are live DSI values; the last row is the Min/Max reset action. */
+    public boolean onVehicle(){return screen==ITEMS&&page.kind==MibrMenuLayout.VEHICLE;}
     public boolean onVersion(){return screen==ITEMS&&page.kind==MibrMenuLayout.VERSION;}
     /** True when this page has the row of that key. */
     public boolean pageHas(int key){
@@ -249,6 +251,12 @@ public final class MibrCarPlayMenuModel {
                 String[] live = MibrVdataDiag.read();
                 for (int j = 0; j < rows.length && j < live.length; j++) rows[j] = live[j];
                 detail = MibrI18n.pick("Fahrzeugdaten zum iPhone: nur Anzeige, nichts wird hier geändert.", "Vehicle data to iPhone: display only, nothing is changed here.");
+            } else if (page.kind == MibrMenuLayout.VEHICLE) {
+                String[] values = MibrVehicleValues.shared().rows(System.currentTimeMillis());
+                rows = new String[values.length + 1];
+                System.arraycopy(values, 0, rows, 0, values.length);
+                rows[values.length] = MibrVehicleValues.actionLabel();
+                detail = MibrI18n.pick("Messwerte aus dem Fahrzeug: nur Anzeige.", "Measured vehicle values: display only.");
             } else if (page.kind == MibrMenuLayout.VERSION) {
                 rows = MibrVersionInfo.rows();
             } else if (nodes.length == 0) {
