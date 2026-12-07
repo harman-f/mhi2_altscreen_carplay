@@ -11,8 +11,9 @@ MIBR_ROOT=${MIBR_ROOT:-/mnt/app/root/mibr}
 D=$MIBR_ROOT/bin
 CFG=/dev/shmem/mibr-rgi-iap2.cfg
 cp /etc/mm/iap2.cfg "$CFG" || exit 1
-# Single kill switch (E4): only state/boot/disabled, never the legacy mibr-kit/disabled.
-if [ -r "$MIBR_ROOT/state/boot/disabled" ] || [ -f /dev/shmem/mibr-rgi-rejected ] || grep -q '^\[ident\]' "$CFG"; then
+# Single kill switch (E4): only state/boot/disabled, never the legacy mibr-kit/disabled; a probe boot
+# (/tmp/mibr-boot-probe, see boot-guard.ksh) runs normally.
+if { [ -r "$MIBR_ROOT/state/boot/disabled" ] && [ ! -e /tmp/mibr-boot-probe ]; } || [ -f /dev/shmem/mibr-rgi-rejected ] || grep -q '^\[ident\]' "$CFG"; then
   exec /mnt/app/armle/usr/sbin/mm-ipod "$@"
 fi
 "$D/mibr-rgi" </dev/null >/dev/null 2>&1 &

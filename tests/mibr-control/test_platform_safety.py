@@ -56,7 +56,9 @@ class BootGuard(Sandbox):
         self.mibr = self.app / "root/mibr"
         (self.mibr / "state/boot").mkdir(parents=True)
         (self.mibr / "version").mkdir(parents=True)  # a migrated / installed structure
-        self.env.update(MIBR_GUARD_APP=str(self.app), MIBR_APP_RW_LOCK=str(self.root / "lease"))
+        self.probe_mark = self.root / "mibr-boot-probe"
+        self.env.update(MIBR_GUARD_APP=str(self.app), MIBR_APP_RW_LOCK=str(self.root / "lease"),
+                        MIBR_GUARD_PROBE_MARK=str(self.probe_mark), MIBR_GUARD_SD=str(self.root / "sd"))
         self.disabled = self.mibr / "state/boot/disabled"
         self.count = self.mibr / "state/boot/boot-count"
         self.legacy = self.app / "root/mibr-kit"
@@ -65,7 +67,7 @@ class BootGuard(Sandbox):
         return subprocess.run([SHELL, str(GUARD), verb], env=self.env, capture_output=True, text=True)
 
     def test_loads_until_limit_then_disables_itself(self):
-        for expected in ("1", "2", "3", "4"):
+        for expected in ("1", "2", "3", "4", "5", "6"):
             self.assertEqual(self.run_guard("check").returncode, 0)
             self.assertEqual(self.count.read_text().strip(), expected)
         result = self.run_guard("check")
@@ -73,19 +75,19 @@ class BootGuard(Sandbox):
         self.assertIn("AUTO_DISABLED", result.stdout)
         self.assertTrue(self.disabled.exists())
         self.assertEqual(self.run_guard("check").returncode, 1)
-        # Deleting the switch gives four fresh boots.
+        # Deleting the switch gives fresh boots.
         self.disabled.unlink()
         self.assertEqual(self.run_guard("check").returncode, 0)
         self.assertEqual(self.count.read_text().strip(), "1")
 
     def test_counter_and_auto_disable_use_only_the_new_paths(self):
-        for _ in range(4):
+        for _ in range(6):
             self.run_guard("check")
-        self.assertEqual(self.count.read_text().strip(), "4")
+        self.assertEqual(self.count.read_text().strip(), "6")
         result = self.run_guard("check")
         self.assertIn("AUTO_DISABLED", result.stdout)
         self.assertEqual(self.count.read_text().strip(), "0")
-        self.assertTrue(self.disabled.read_text().startswith("auto: 4 boots"))
+        self.assertTrue(self.disabled.read_text().startswith("auto: 6 boots"))
         self.assertFalse(self.legacy.exists(), "nothing may be created at the legacy root")
 
     def test_legacy_kill_switch_is_not_read(self):
@@ -148,6 +150,118 @@ class BootGuard(Sandbox):
         before = len(self.mounts())
         self.assertEqual(self.run_guard("clear").returncode, 0)
         self.assertEqual(len(self.mounts()), before, "nothing to clear must not remount")
+
+    def trip(self):
+        self.disabled.write_text("auto: 6 boots without a confirmed HMI start\n")
+
+    def test_auto_switch_probes_every_third_boot(self):
+        self.trip()
+        out = [self.run_guard("check") for _ in range(6)]
+        self.assertEqual([r.returncode for r in out], [1, 1, 0, 1, 1, 0])
+        self.assertIn("MIBR_BOOT_GUARD=PROBE", out[2].stdout)
+        self.assertTrue(self.disabled.exists(), "a probe alone must not remove the switch")
+        self.assertTrue(self.probe_mark.exists(), "the probe boot is marked in RAM for boot.ksh")
+        self.run_guard("check")
+        self.assertFalse(self.probe_mark.exists(), "the next normal boot drops the marker")
+
+    def test_manual_switch_is_never_probed(self):
+        self.disabled.write_text("manual\n")
+        self.assertEqual([self.run_guard("check").returncode for _ in range(5)], [1] * 5)
+
+    def test_clear_after_probe_heals_auto_switch(self):
+        self.trip()
+        self.run_guard("check"); self.run_guard("check")
+        self.assertEqual(self.run_guard("check").returncode, 0)
+        result = self.run_guard("clear")
+        self.assertIn("MIBR_BOOT_GUARD=HEALED", result.stdout)
+        self.assertFalse(self.disabled.exists())
+        self.assertTrue((self.mibr / "state/boot/last-trip").read_text().startswith("auto: 6 boots"))
+        self.assertEqual(self.run_guard("check").returncode, 0)
+
+    def test_clear_leaves_manual_switch(self):
+        self.disabled.write_text("manual\n")
+        self.run_guard("clear")
+        self.assertTrue(self.disabled.exists())
+
+    def test_reset_removes_switch_trip_and_counters_in_one_window(self):
+        probe = self.mibr / "state/boot/probe-count"
+        last = self.mibr / "state/boot/last-trip"
+        self.disabled.write_text("manual\n")
+        last.write_text("auto: 6 boots without a confirmed HMI start\n")
+        probe.write_text("2\n")
+        self.count.write_text("5\n")
+        result = self.run_guard("reset")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("MIBR_BOOT_GUARD=RESET", result.stdout)
+        for gone in (self.disabled, last, probe):
+            self.assertFalse(gone.exists())
+        self.assertEqual(self.count.read_text().strip(), "0")
+        self.assertEqual(self.mounts(), [f"-uw {self.app}", f"-ur {self.app}"])
+        self.assertFalse((self.root / "lease").exists(), "the lease must be released")
+        self.assertEqual(self.run_guard("check").returncode, 0)
+
+    def test_reset_without_any_state_still_succeeds(self):
+        self.assertEqual(self.run_guard("reset").returncode, 0)
+        self.assertEqual(self.count.read_text().strip(), "0")
+
+    def test_reset_reports_failure_when_remount_fails(self):
+        self.disabled.write_text("manual\n")
+        self.env["MOUNT_FAIL"] = "1"
+        result = self.run_guard("reset")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("MIBR_BOOT_GUARD=RESET_FAILED", result.stdout)
+        self.assertTrue(self.disabled.exists())
+        self.assertFalse((self.root / "lease").exists())
+
+    def test_reset_is_busy_while_another_holder_has_the_lease(self):
+        sleeper = subprocess.Popen(["sleep", "30"])
+        self.addCleanup(sleeper.kill)
+        (self.root / "lease").write_text(str(sleeper.pid) + "\n")
+        self.disabled.write_text("manual\n")
+        result = self.run_guard("reset")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("RESET_BUSY", result.stdout)
+        self.assertTrue(self.disabled.exists())
+
+    def test_sd_reset_file_removes_any_switch(self):
+        sd = self.root / "sd-reset"
+        self.env["MIBR_GUARD_SD_RESET"] = str(sd)
+        self.disabled.write_text("manual\n")
+        sd.write_text("")
+        result = self.run_guard("check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("MIBR_BOOT_GUARD=SD_RESET", result.stdout)
+        self.assertFalse(self.disabled.exists())
+        self.assertFalse(sd.exists())
+        self.assertTrue((self.root / "sd-reset.done").exists())
+        sd_mounts = [m for m in self.mounts() if m.endswith(str(self.root / "sd"))]
+        self.assertEqual([m.split()[0] for m in sd_mounts], ["-uw", "-ur"], "SD remounted rw and restored ro")
+
+    def test_sd_reset_only_when_marker_is_consumed(self):
+        sd = self.root / "sd-reset"
+        self.env["MIBR_GUARD_SD_RESET"] = str(sd)
+        self.disabled.write_text("manual\n")
+        sd.write_text("")
+        # A read-only SD: renaming the marker fails, everything else moves normally.
+        real_mv = shutil.which("mv")
+        self.script(self.tools / "mv", f'#!/bin/sh\ncase "$1" in *sd-reset) exit 1 ;; esac\nexec {real_mv} "$@"\n')
+        result = self.run_guard("check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("SD_RESET_NOT_CONSUMED", result.stdout)
+        self.assertTrue(self.disabled.exists())
+
+    def test_public_lsd_block_lets_the_probe_through(self):
+        block = (ROOT / "installer/config/lsd-block.txt").read_text()
+        block = block.replace("/mnt/app/root/mibr/scripts", str(self.mibr / "scripts"))
+        block = block.replace("/mnt/app/root/mibr/state", str(self.mibr / "state"))
+        (self.mibr / "scripts").mkdir(parents=True, exist_ok=True)
+        shutil.copy(GUARD, self.mibr / "scripts/boot-guard.ksh")
+        self.script(self.mibr / "scripts/boot.ksh", "#!/bin/sh\nexit 0\n")
+        probe = "BOOTCLASSPATH=base; VMOPTIONS=; BASE_DIR=x\n" + block.replace("/bin/ksh ", SHELL + " ") + '\necho "CP=$BOOTCLASSPATH"\n'
+        run = lambda: subprocess.run([SHELL, "-c", probe], env=self.env, capture_output=True, text=True).stdout
+        self.assertIn("MIBR-CarPlay.jar", run())
+        self.trip()
+        self.assertEqual(["CP=base\n" in run() for _ in range(3)], [True, True, False])
 
     def test_guard_failure_never_blocks_mibr(self):
         self.env["MOUNT_FAIL"] = "1"
@@ -256,6 +370,17 @@ class Watchdog(Sandbox):
         (self.tmp / "mibr-v3-service.pid").write_text(f"{self.sleeper.pid}\n")
         self.script(self.app / "root/mibr/scripts/boot-guard.ksh", '#!/bin/sh\necho "$1" >> "$RESTARTS"\n')
         (self.tmp / "mibr-hmi-up").touch()
+        self.start()
+        end = time.time() + 10
+        while time.time() < end and not (self.root / "restarts").exists():
+            time.sleep(0.2)
+        self.assertEqual((self.root / "restarts").read_text().split(), ["clear"])
+
+    def test_clears_boot_guard_during_initial_wait(self):
+        (self.tmp / "mibr-v3-service.pid").write_text(f"{self.sleeper.pid}\n")
+        self.script(self.app / "root/mibr/scripts/boot-guard.ksh", '#!/bin/sh\necho "$1" >> "$RESTARTS"\n')
+        (self.tmp / "mibr-hmi-up").touch()
+        self.env.update(MIBR_WATCH_INITIAL="60", MIBR_WATCH_FAST="1")
         self.start()
         end = time.time() + 10
         while time.time() < end and not (self.root / "restarts").exists():

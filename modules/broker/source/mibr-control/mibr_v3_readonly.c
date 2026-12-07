@@ -426,6 +426,18 @@ int mibr_v3_handle(struct mibr_v3_reader *r,enum mibr_v3_role role,
         }
         response_start(&w,req.rid,"OK");
         field(&w,"result",result);
+    }else if(!strcmp(req.op,"BOOTGUARD_RESET")){
+        /* Kill switch reset: the broker only runs boot-guard.ksh reset (lease + one mount window live there). */
+        char res[96];
+        if(role==MIBR_V3_INPUT){error_frame(out,cap,req.rid,"FORBIDDEN");return -1;}
+        if(req.count){error_frame(out,cap,req.rid,"INVALID_REQUEST");return -1;}
+        if(!r||!r->view_op){error_frame(out,cap,req.rid,"POLICY_BLOCKED");return -1;}
+        res[0]=0;
+        if(r->view_op(r->view_context,"guard",NULL,NULL,res,sizeof(res))||!strstr(res,"MIBR_BOOT_GUARD=RESET\n")){
+            error_frame(out,cap,req.rid,"BOOTGUARD_FAILED");return -1;
+        }
+        response_start(&w,req.rid,"OK");
+        field(&w,"result","ok");
     }else if(!strcmp(req.op,"MENU_LANGUAGE_GET")||!strcmp(req.op,"MENU_LANGUAGE_SET")){
         struct mibr_menu_language fresh;
         int set=!strcmp(req.op,"MENU_LANGUAGE_SET");
