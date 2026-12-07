@@ -27,6 +27,7 @@ The adapter targets the MU1440 OEM Java API and is not a portable MHI2 widget im
 - IBM J9 SDK whose `javac` emits the target's class-file major version 46.
 - The exact MU1440 `lsd.jar`, held locally and supplied as `LSD_JAR`.
 - Local source views extracted or decompiled from that same target's CIO `Activator` and `WidgetFactoryImpl`, supplied as `OEM_ACTIVATOR_SOURCE` and `OEM_WIDGET_FACTORY_SOURCE`.
+- Optional, Skoda profile only: a local decompiled `PoiTargetFuelWarning.java` (`de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/`), supplied as `OEM_FUEL_WARNING_SOURCE`. It wires the fuel-popup gate (`MibrFuelPopupGate`, which hides the stock gas-station offer while CarPlay navigates and the CarPlay-Navigation receiver is on). If unset, the build prints `FUEL_POPUP_GATE=NOT_WIRED` and the stock popup always shows. SEAT profiles have no such section.
 - Python 3 and Bash on the host.
 
 The J9 SDK and OEM classpath/source inputs are external prerequisites and are not redistributed here. The resulting JAR contains target-derived classes and should remain in the local build area.

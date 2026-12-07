@@ -2544,6 +2544,7 @@
     "/tmp/mibr-engine.boot",
     "/tmp/mibr-engine.lock",
     "/tmp/mibr-expert-mode-readonly.conf",
+    "/tmp/mibr-fuel-gate.log",
     "/tmp/mibr-google-earth-readonly.conf",
     "/tmp/mibr-hmi-activation.status",
     "/tmp/mibr-hmi-diag.log",

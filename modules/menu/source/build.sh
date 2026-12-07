@@ -14,7 +14,7 @@ REGISTRY_JSON="${REGISTRY_JSON:-$REPO/settings/registry.json}"
 for executable in "$J9_HOME/bin/javac" "$J9_HOME/bin/jar"; do
   test -x "$executable" || { echo "J9_EXECUTABLE_MISSING=$executable" >&2; exit 21; }
 done
-for input in "$LSD_JAR" "$OEM_ACTIVATOR_SOURCE" "$OEM_WIDGET_FACTORY_SOURCE" "$REGISTRY_JSON"; do
+for input in "$LSD_JAR" "$OEM_ACTIVATOR_SOURCE" "$OEM_WIDGET_FACTORY_SOURCE" "$REGISTRY_JSON" ${OEM_FUEL_WARNING_SOURCE:+"$OEM_FUEL_WARNING_SOURCE"}; do
   test -s "$input" || { echo "BUILD_INPUT_MISSING=$input" >&2; exit 22; }
 done
 # The API lsd.jar is a build input pinned per firmware profile (profile.json hmi.api_jar_sha256).
@@ -31,8 +31,18 @@ python3 "$MODULE/generate_catalog.py" --registry "$REGISTRY_JSON" --menu "$MODUL
 python3 "$MODULE/prepare_oem_sources.py" \
   --activator "$OEM_ACTIVATOR_SOURCE" \
   --widget-factory "$OEM_WIDGET_FACTORY_SOURCE" \
+  ${OEM_FUEL_WARNING_SOURCE:+--fuel-warning "$OEM_FUEL_WARNING_SOURCE"} \
   --out-dir "$OUT/oem-source" \
   --profile "$PROFILE"
+FUEL_CLASS=de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/PoiTargetFuelWarning
+EXTRA_SOURCES=()
+EXTRA_CLASSES=()
+if [ -n "${OEM_FUEL_WARNING_SOURCE:-}" ]; then
+  EXTRA_SOURCES+=("$OUT/oem-source/$FUEL_CLASS.java")
+  EXTRA_CLASSES+=("$FUEL_CLASS.class")
+else
+  echo "FUEL_POPUP_GATE=NOT_WIRED (OEM_FUEL_WARNING_SOURCE not set; the stock fuel popup always shows)"
+fi
 mkdir -p "$OUT/classes"
 # The committed MibrSettingsCatalog/MibrMenuDefinition are the production menu snapshot and are
 # compiled from java/. The generator output in $OUT/catalog is a check only: compiling both gives
@@ -49,13 +59,15 @@ mapfile -t SOURCES < <(find "$MODULE/java/de/mibr/hmi" "$MODULE/java/mib/mu1440/
   "${SOURCES[@]}" \
   "$OUT/profile/de/mibr/hmi/MibrProfileBinding.java" \
   "$OUT/oem-source/de/vw/mib/cio/internal/Activator.java" \
-  "$OUT/oem-source/generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java"
+  "$OUT/oem-source/generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java" \
+  ${EXTRA_SOURCES[@]+"${EXTRA_SOURCES[@]}"}
 (
   cd "$OUT/classes"
   "$J9_HOME/bin/jar" cf "$OUT/MIBR-HMI-CarPlay-Settings-Home.jar" \
     de/mibr/hmi mib/mu1440/vehiclespeed \
     generated/de/vw/mib/global/view/internal \
-    de/vw/mib/cio/internal/Activator.class
+    de/vw/mib/cio/internal/Activator.class \
+    ${EXTRA_CLASSES[@]+"${EXTRA_CLASSES[@]}"}
 )
 python3 "$MODULE/verify_class_major.py" "$OUT/MIBR-HMI-CarPlay-Settings-Home.jar" --major 46
 if command -v sha256sum >/dev/null 2>&1; then
