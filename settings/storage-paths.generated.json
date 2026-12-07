@@ -32,6 +32,54 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.wireless": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_usb": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-usb.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-usb.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_auto": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-auto.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-auto.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_keys": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-keys.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-keys.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_padmode": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-padmode.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-padmode.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_speed": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-speed.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-speed.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_internet": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-internet.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-internet.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_debug": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-debug.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-debug.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "menu.language": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target": "/mnt/app/root/mibr/config/menu/language.conf",
@@ -116,6 +164,18 @@
       "format": "keyvalue",
       "writer": "broker"
     },
+    "broker.vehicle_data": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-vehicle-data.conf",
+      "target": "/mnt/app/root/mibr/config/features/vehicle-data.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.google_earth": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-google-earth.conf",
+      "target": "/mnt/app/root/mibr/config/features/google-earth.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "broker.sd_log": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-sd-log.conf",
       "target": "/mnt/app/root/mibr/config/features/sd-log.conf",
@@ -144,13 +204,13 @@
       "current": "/mnt/app/root/altscreen-u2/config/vdata.mode",
       "target": "/mnt/app/root/mibr/config/vehicle/vdata.mode",
       "format": "keyvalue",
-      "writer": "none-in-source"
+      "writer": "broker"
     },
     "vehicle.status_mode": {
       "current": "/mnt/app/root/altscreen-u2/config/vstatus.mode",
       "target": "/mnt/app/root/mibr/config/vehicle/vstatus.mode",
       "format": "keyvalue",
-      "writer": "none-in-source"
+      "writer": "broker"
     },
     "features.keyframe_policy": {
       "current": "/mnt/app/root/mibr-alt111-keyframe-policy.enabled",
@@ -397,6 +457,60 @@
       "target": "/mnt/app/root/mibr/state/cockpit",
       "format": "keyvalue",
       "writer": "mibr-view"
+    },
+    "broker.wireless_follow": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-follow.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-follow.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_fps": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-fps.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-fps.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_altscreen": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-altscreen.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-altscreen.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_zoom": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-zoom.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-zoom.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.carplay_calls_cockpit": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-carplay-calls-cockpit.conf",
+      "target": "/mnt/app/root/mibr/config/features/carplay-calls-cockpit.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.carplay_cover_cockpit": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-carplay-cover-cockpit.conf",
+      "target": "/mnt/app/root/mibr/config/features/carplay-cover-cockpit.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.telemetry_enabled": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-telemetry.conf",
+      "target": "/mnt/app/root/mibr/config/features/telemetry.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.telemetry_ssh": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-ssh.conf",
+      "target": "/mnt/app/root/mibr/config/features/telemetry-ssh.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.telemetry_uplink": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-uplink.conf",
+      "target": "/mnt/app/root/mibr/config/features/telemetry-uplink.conf",
+      "format": "cas",
+      "writer": "broker"
     }
   }
 }

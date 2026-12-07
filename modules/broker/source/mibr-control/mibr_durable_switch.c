@@ -41,6 +41,52 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      "MIBR_V3_HOST_SAFE_CENTER_PATH","/tmp/mibr-safe-center-readonly.conf"},
     {"MIBR_EXPERT_MODE/1","on|off","off",MIBR_CONFIG_DIR "/features/expert-mode.conf","EXPERT_MODE_GET","EXPERT_MODE_SET","expert_mode",
      "MIBR_V3_HOST_EXPERT_MODE_PATH","/tmp/mibr-expert-mode-readonly.conf"},
+    /* optional wireless CarPlay module: the choice of the user; the module reads this file at boot (mibr-wireless.ksh) */
+    {"MIBR_WIRELESS/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless.conf","WIRELESS_GET","WIRELESS_SET","wireless",
+     "MIBR_V3_HOST_WIRELESS_PATH","/tmp/mibr-wireless-readonly.conf"},
+    /* options of the wireless menu page; mibr-wireless.ksh renders them into the native receiver policy (modules/wireless/runtime) */
+    {"MIBR_WIRELESS_USB/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-usb.conf","WIRELESS_USB_GET","WIRELESS_USB_SET","wireless_usb",
+     "MIBR_V3_HOST_WIRELESS_USB_PATH","/tmp/mibr-wireless-usb-readonly.conf"},
+    {"MIBR_WIRELESS_AUTO/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-auto.conf","WIRELESS_AUTO_GET","WIRELESS_AUTO_SET","wireless_auto",
+     "MIBR_V3_HOST_WIRELESS_AUTO_PATH","/tmp/mibr-wireless-auto-readonly.conf"},
+    {"MIBR_WIRELESS_KEYS/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-keys.conf","WIRELESS_KEYS_GET","WIRELESS_KEYS_SET","wireless_keys",
+     "MIBR_V3_HOST_WIRELESS_KEYS_PATH","/tmp/mibr-wireless-keys-readonly.conf"},
+    {"MIBR_WIRELESS_PADMODE/1","cursor|dpad","cursor",MIBR_CONFIG_DIR "/features/wireless-padmode.conf","WIRELESS_PADMODE_GET","WIRELESS_PADMODE_SET","wireless_padmode",
+     "MIBR_V3_HOST_WIRELESS_PADMODE_PATH","/tmp/mibr-wireless-padmode-readonly.conf"},
+    {"MIBR_WIRELESS_SPEED/1","veryslow|slow|normal|fast","normal",MIBR_CONFIG_DIR "/features/wireless-speed.conf","WIRELESS_SPEED_GET","WIRELESS_SPEED_SET","wireless_speed",
+     "MIBR_V3_HOST_WIRELESS_SPEED_PATH","/tmp/mibr-wireless-speed-readonly.conf"},
+    {"MIBR_WIRELESS_INTERNET/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-internet.conf","WIRELESS_INTERNET_GET","WIRELESS_INTERNET_SET","wireless_internet",
+     "MIBR_V3_HOST_WIRELESS_INTERNET_PATH","/tmp/mibr-wireless-internet-readonly.conf"},
+    {"MIBR_WIRELESS_DEBUG/1","off|normal|intense","off",MIBR_CONFIG_DIR "/features/wireless-debug.conf","WIRELESS_DEBUG_GET","WIRELESS_DEBUG_SET","wireless_debug",
+     "MIBR_V3_HOST_WIRELESS_DEBUG_PATH","/tmp/mibr-wireless-debug-readonly.conf"},
+    /* wireless options of the CarPlay page and the two cockpit adapters (calls, title/cover) */
+    {"MIBR_WIRELESS_FOLLOW/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-follow.conf","WIRELESS_FOLLOW_GET","WIRELESS_FOLLOW_SET","wireless_follow",
+     "MIBR_V3_HOST_WIRELESS_FOLLOW_PATH","/tmp/mibr-wireless-follow-readonly.conf"},
+    {"MIBR_WIRELESS_FPS/1","30|60","30",MIBR_CONFIG_DIR "/features/wireless-fps.conf","WIRELESS_FPS_GET","WIRELESS_FPS_SET","wireless_fps",
+     "MIBR_V3_HOST_WIRELESS_FPS_PATH","/tmp/mibr-wireless-fps-readonly.conf"},
+    {"MIBR_WIRELESS_ALTSCREEN/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-altscreen.conf","WIRELESS_ALTSCREEN_GET","WIRELESS_ALTSCREEN_SET","wireless_altscreen",
+     "MIBR_V3_HOST_WIRELESS_ALTSCREEN_PATH","/tmp/mibr-wireless-altscreen-readonly.conf"},
+    {"MIBR_WIRELESS_ZOOM/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-zoom.conf","WIRELESS_ZOOM_GET","WIRELESS_ZOOM_SET","wireless_zoom",
+     "MIBR_V3_HOST_WIRELESS_ZOOM_PATH","/tmp/mibr-wireless-zoom-readonly.conf"},
+    {"MIBR_CARPLAY_CALLS/1","on|off","on",MIBR_CONFIG_DIR "/features/carplay-calls-cockpit.conf","CARPLAY_CALLS_GET","CARPLAY_CALLS_SET","carplay_calls_cockpit",
+     "MIBR_V3_HOST_CARPLAY_CALLS_PATH","/tmp/mibr-carplay-calls-readonly.conf"},
+    {"MIBR_CARPLAY_COVER/1","on|off","on",MIBR_CONFIG_DIR "/features/carplay-cover-cockpit.conf","CARPLAY_COVER_GET","CARPLAY_COVER_SET","carplay_cover_cockpit",
+     "MIBR_V3_HOST_CARPLAY_COVER_PATH","/tmp/mibr-carplay-cover-readonly.conf"},
+    /* r17: in-car telemetry service (mibmqtt on the SD card). Off by default; mibr-telemetry.ksh reads this file. */
+    {"MIBR_TELEMETRY/1","on|off","off",MIBR_CONFIG_DIR "/features/telemetry.conf","TELEMETRY_GET","TELEMETRY_SET","telemetry_enabled",
+     "MIBR_V3_HOST_TELEMETRY_PATH","/tmp/mibr-telemetry-readonly.conf"},
+    /* r17 Netzwerk page: SSH over the tailnet and the uplink of the telemetry service; mibmqtt reads both files at start. */
+    {"MIBR_TELEMETRY_SSH/1","on|off","off",MIBR_CONFIG_DIR "/features/telemetry-ssh.conf","TELEMETRY_SSH_GET","TELEMETRY_SSH_SET","telemetry_ssh",
+     "MIBR_V3_HOST_TELEMETRY_SSH_PATH","/tmp/mibr-telemetry-ssh-readonly.conf"},
+    {"MIBR_TELEMETRY_UPLINK/1","lte_first|wlan_first|lte_only|wlan_only|system","lte_first",MIBR_CONFIG_DIR "/features/telemetry-uplink.conf","TELEMETRY_UPLINK_GET","TELEMETRY_UPLINK_SET","telemetry_uplink",
+     "MIBR_V3_HOST_TELEMETRY_UPLINK_PATH","/tmp/mibr-telemetry-uplink-readonly.conf"},
+    /* vehicle data to the iPhone: on = vdata.mode and vstatus.mode say "send"; legacy_set mirrors the value into both files */
+    {"MIBR_VEHICLE_DATA/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-data.conf","VEHICLE_DATA_GET","VEHICLE_DATA_SET","vehicle_data",
+     "MIBR_V3_HOST_VEHICLE_DATA_PATH","/tmp/mibr-vehicle-data-readonly.conf"},
+    /* optional Google Earth module (beta4): on = the plain file <root>/state/google_earth_enabled exists (the gate JAR and the module read only
+     * that file); legacy_set mirrors the value into it (create on, remove off). Default off. Takes effect after a full restart. */
+    {"MIBR_GOOGLE_EARTH/1","on|off","off",MIBR_CONFIG_DIR "/features/google-earth.conf","GOOGLE_EARTH_GET","GOOGLE_EARTH_SET","google_earth_enabled",
+     "MIBR_V3_HOST_GOOGLE_EARTH_PATH","/tmp/mibr-google-earth-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */
@@ -195,6 +241,55 @@ static int sync_dir(const char *path){
 static int same(const struct mibr_switch *a,const struct mibr_switch *b){
     return a->stored==b->stored&&a->revision==b->revision&&!strcmp(a->value,b->value);
 }
+/* The vehicle-data hook and the Java sources read plain mode files ("send" or "off", first line) that no longer have
+ * another writer. The switch file lives in <config>/features/, the mode files in <config>/vehicle/; both are written
+ * through a stage file and renamed, inside the caller's read-write window. */
+static int write_mode_file(const char *dir,const char *name,const char *text){
+    char final[PATH_CAP],stage[PATH_CAP];
+    if(snprintf(final,sizeof(final),"%s/%s",dir,name)>=(int)sizeof(final)||
+       snprintf(stage,sizeof(stage),"%s.stage.%ld",final,(long)getpid())>=(int)sizeof(stage))return -1;
+    if(create_file(stage,text,strlen(text))||rename(stage,final)){(void)unlink(stage);return -1;}
+    return 0;
+}
+static int mirror_vehicle_data(const char *path,const char *value){
+    char dir[PATH_CAP],*slash;const char *text=strcmp(value,"on")?"off\n":"send\n";
+    if(strlen(path)>=sizeof(dir)-16)return -1;
+    strcpy(dir,path);
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../features */
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../config   */
+    strcat(dir,"/vehicle");
+    if(mkdir(dir,0755)&&errno!=EEXIST)return -1;
+    if(write_mode_file(dir,"vdata.mode",text)||write_mode_file(dir,"vstatus.mode",text))return -1;
+    return sync_dir(strcat(dir,"/vdata.mode"));
+}
+/* Google Earth: the switch file lives in <config>/features/, the presence file in <root>/state/ (root = parent of config). "on" creates it,
+ * "off" removes it (a missing file is already off). Same read-write window as the switch file. */
+static int mirror_google_earth(const char *path,const char *value){
+    char dir[PATH_CAP],final[PATH_CAP],*slash;
+    if(strlen(path)>=sizeof(dir)-32)return -1;
+    strcpy(dir,path);
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../features */
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../config   */
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../mibr     */
+    strcat(dir,"/state");
+    if(mkdir(dir,0755)&&errno!=EEXIST)return -1;
+    if(!strcmp(value,"on")){
+        if(write_mode_file(dir,"google_earth_enabled","on\n"))return -1;
+    }else{
+        if(snprintf(final,sizeof(final),"%s/google_earth_enabled",dir)>=(int)sizeof(final))return -1;
+        if(unlink(final)&&errno!=ENOENT)return -1;
+    }
+    return sync_dir(strcat(dir,"/google_earth_enabled"));
+}
+/* every mirrored switch in one place: 0 when there is nothing to mirror or the mirror succeeded */
+static int mirror_switch(const struct mibr_switch_def *def,const char *path,const char *value){
+    if(!strcmp(def->capability,"vehicle_data"))return mirror_vehicle_data(path,value);
+    if(!strcmp(def->capability,"google_earth_enabled"))return mirror_google_earth(path,value);
+    return 0;
+}
+static int is_mirrored(const struct mibr_switch_def *def){
+    return !strcmp(def->capability,"vehicle_data")||!strcmp(def->capability,"google_earth_enabled");
+}
 static int legacy_set(const struct mibr_switch_def *def,const char *path,const struct mibr_switch *observed,
  const char *value,uint64_t revision,const struct mibr_switch_guard *guard,
  char *error,size_t cap){
@@ -206,7 +301,18 @@ static int legacy_set(const struct mibr_switch_def *def,const char *path,const s
     if(legacy_load(def,path,&now,err,sizeof(err)))return failure(error,cap,err);
     if(revision!=observed->revision||!same(&now,observed))
         return failure(error,cap,"STALE_REVISION");
-    if(!strcmp(now.value,value))return 1;
+    if(!strcmp(now.value,value)){
+        /* unchanged value: the switch file stays, but the mode files are brought in line (an upgrade can leave them
+         * saying "off" while the switch reads its default "on", or one of the two files out of step) */
+        if(is_mirrored(def)){
+            if(guard->enter_rw(guard->context))return failure(error,cap,"STORAGE_UNAVAILABLE");
+            rc=mirror_switch(def,path,value);
+            ro=guard->restore_ro(guard->context);
+            if(ro)return failure(error,cap,"RO_RESTORE_FAILED");
+            if(rc)return failure(error,cap,"STORAGE_UNAVAILABLE");
+        }
+        return 1;
+    }
     if(revision==UINT64_MAX)return failure(error,cap,"REVISION_EXHAUSTED");
     next=now;next.revision++;next.stored=1;
     strcpy(next.value,value);n=canonical(def,&next,buf,sizeof(buf));
@@ -216,6 +322,8 @@ static int legacy_set(const struct mibr_switch_def *def,const char *path,const s
     if(guard->enter_rw(guard->context))return failure(error,cap,"STORAGE_UNAVAILABLE");
     if(legacy_load(def,path,&now,err,sizeof(err))||!same(&now,observed))
         goto done;
+    /* mode files first: a failure leaves the switch file untouched, a retry writes both again */
+    if(mirror_switch(def,path,value))goto done;
     if(create_file(stage,buf,(size_t)n)||rename(stage,path))goto done;
     renamed=1;
     if(sync_dir(path)||legacy_load(def,path,&confirm,err,sizeof(err))||

@@ -19,6 +19,24 @@ final class MibrMenuFunctions {
         {"menu.language",new Integer(MibrPopupEditorModel.MENU_LANGUAGE)},
         {"carplay_nav",new Integer(MibrPopupEditorModel.CARPLAY_NAV)},
         {"sd_log",new Integer(MibrPopupEditorModel.SD_LOG)},
+        {"wireless",new Integer(MibrPopupEditorModel.WIRELESS)},
+        {"wireless.usb",new Integer(MibrPopupEditorModel.WL_USB)},
+        {"wireless.auto",new Integer(MibrPopupEditorModel.WL_AUTO)},
+        {"wireless.keys",new Integer(MibrPopupEditorModel.WL_KEYS)},
+        {"wireless.padmode",new Integer(MibrPopupEditorModel.WL_PADMODE)},
+        {"wireless.speed",new Integer(MibrPopupEditorModel.WL_SPEED)},
+        {"wireless.internet",new Integer(MibrPopupEditorModel.WL_INTERNET)},
+        {"wireless.debug",new Integer(MibrPopupEditorModel.WL_DEBUG)},
+        /* CarPlay page: "cp.wireless" mirrors the master switch row (same durable switch), the others are new rows */
+        {"cp.wireless",new Integer(MibrPopupEditorModel.WIRELESS)},
+        {"cp.follow",new Integer(MibrPopupEditorModel.WL_FOLLOW)},
+        {"cp.fps",new Integer(MibrPopupEditorModel.WL_FPS)},
+        {"cp.altscreen",new Integer(MibrPopupEditorModel.WL_ALTSCREEN)},
+        {"cp.zoom",new Integer(MibrPopupEditorModel.WL_ZOOM)},
+        {"cp.calls",new Integer(MibrPopupEditorModel.CP_CALLS)},
+        {"cp.cover",new Integer(MibrPopupEditorModel.CP_COVER)},
+        {"vehicle_data",new Integer(MibrPopupEditorModel.VEHICLE_DATA)},
+        {"google.earth",new Integer(MibrPopupEditorModel.GOOGLE_EARTH)},
         {"nav_source",new Integer(MibrPopupEditorModel.NAV_SOURCE)},
         {"nav_display",new Integer(MibrPopupEditorModel.NAV_DISPLAY)},
         {"nav_line",new Integer(MibrPopupEditorModel.NAV_TEXT)},
@@ -28,10 +46,21 @@ final class MibrMenuFunctions {
         {"nav_night",new Integer(MibrPopupEditorModel.NAV_NIGHT)},
         {"nav_demo",new Integer(MibrPopupEditorModel.NAV_DEMO)},
         {"expert.mode",new Integer(MibrPopupEditorModel.EXPERT_MODE)},
+        {"telemetry",new Integer(MibrPopupEditorModel.TELEMETRY)},
+        {"telemetry.ssh",new Integer(MibrPopupEditorModel.TELEMETRY_SSH)},
+        {"telemetry.uplink",new Integer(MibrPopupEditorModel.TELEMETRY_UPLINK)},
         {"calib.image",new Integer(MibrPopupEditorModel.CALIB_IMAGE)},
     };
+    /** The optional Google Earth module: its gate JAR in the HMI jar directory; without it the row does not exist (the path is only reassigned by host tests). */
+    static String googleEarthGate="/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar";
     private static final String[] SAFE={"safe_voll.","safe_wide.","safe_center."};
     private static final String[] SAFE_FIELDS={"x","y","w","h","reset"};
+
+    /** Entries of an optional module exist only while the module is installed and, below its first row, switched on. */
+    static boolean available(String id){
+        if("google.earth".equals(id))return new java.io.File(googleEarthGate).exists();
+        return MibrWirelessMenu.available(id);
+    }
 
     /** The row, or -1 for an ID without a function in this build. */
     static int key(String id){

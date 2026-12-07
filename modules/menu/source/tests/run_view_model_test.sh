@@ -15,6 +15,7 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVAC" -encoding UTF-8 -d "$OUT/classes" \
   "$MODULE/java/de/mibr/hmi/MibrI18n.java" \
   "$MODULE/java/de/mibr/hmi/MibrEngineState.java" \
+  "$MODULE/java/de/mibr/hmi/MibrWirelessStatus.java"   "$MODULE/java/de/mibr/hmi/MibrWirelessMenu.java" \
   "$MODULE/java/de/mibr/hmi/MibrBootGuardStatus.java" \
   "$MODULE/java/de/mibr/hmi/MibrElementSpec.java" \
   "$MODULE/java/de/mibr/hmi/MibrElementTree.java" \
@@ -39,6 +40,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrV3Client.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Session.java" \
   "$MODULE/java/de/mibr/hmi/MibrViewState.java" \
+  "$MODULE/java/de/mibr/hmi/MibrComfortState.java" "$MODULE/tests/MibrComfortStateTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrDropdownFrame.java" \
   "$OUT/generated/MibrSettingsCatalog.java" \
   "$OUT/generated/MibrMenuDefinition.java" \
@@ -52,8 +54,9 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/tests/MibrDurableRevisionTest.java" \
   "$MODULE/tests/MibrDropdownFrameTest.java" \
   "$MODULE/tests/MibrMenuRestoredNoticeTest.java"   "$MODULE/tests/MibrSafeSliderTest.java"   "$MODULE/tests/MibrSafeRevisionTest.java" \
-  "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java"
+  "$MODULE/tests/MibrWirelessMenuTest.java" "$MODULE/tests/MibrGoogleEarthRowTest.java" "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java"
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrViewStateTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrComfortStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrCanonicalElementMenuTest
 "$JAVA" -Dmibr.menu.standard="$(cd "$MODULE/../../.." && pwd)/tools/menu-editor/standard-menu.txt" \
   -cp "$OUT/classes" de.mibr.hmi.MibrCarPlayMenuModelTest
@@ -69,3 +72,5 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -Dmibr.menu.standard="$REPO/tools/menu-editor/standard-menu.txt" -cp "$OUT/classes" de.mibr.hmi.MibrZoomSliderTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrScalingBindingTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAdvancedOptionsTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrWirelessMenuTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrGoogleEarthRowTest

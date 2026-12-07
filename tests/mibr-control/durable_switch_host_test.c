@@ -82,7 +82,16 @@ static void one(const struct mibr_switch_def *def){
     struct mibr_switch_guard guard={granted,restored,NULL};
     FILE *f;char raw[96];size_t n;
     assert(mkdtemp(dir)!=NULL);
-    assert(snprintf(path,sizeof(path),"%s/switch.conf",dir)>0);
+    /* mirrored switches write a side file relative to the config tree (<root>/config/features/x.conf -> <root>/state or <root>/vehicle):
+     * give them a private tree instead of letting the mirror escape into /tmp or / */
+    int nested=!strcmp(def->capability,"google_earth_enabled")||!strcmp(def->capability,"vehicle_data");
+    if(nested){
+        char sub[560];
+        assert(snprintf(sub,sizeof(sub),"%s/root",dir)>0&&!mkdir(sub,0755));
+        assert(snprintf(sub,sizeof(sub),"%s/root/config",dir)>0&&!mkdir(sub,0755));
+        assert(snprintf(sub,sizeof(sub),"%s/root/config/features",dir)>0&&!mkdir(sub,0755));
+        assert(snprintf(path,sizeof(path),"%s/root/config/features/switch.conf",dir)>0);
+    }else assert(snprintf(path,sizeof(path),"%s/switch.conf",dir)>0);
     /* a = a value other than the default, b = the default */
     char a[20]="10,58,100,100";const char *b=def->default_value;
     if(def->values){
@@ -113,12 +122,61 @@ static void one(const struct mibr_switch_def *def){
     /* a foreign or damaged file is not taken as a value */
     f=fopen(path,"w");assert(f);snprintf(damaged,sizeof(damaged),"%s\nrevision=2\nvalue=onnnnnnnnn\n",def->magic);fputs(damaged,f);fclose(f);
     assert(mibr_switch_load(def,path,&state,error,sizeof(error))!=0);
-    assert(!unlink(path));assert(!rmdir(dir));
+    assert(!unlink(path));
+    if(nested){char rm[600];snprintf(rm,sizeof(rm),"rm -rf '%s'",dir);assert(!system(rm));}
+    else assert(!rmdir(dir));
+}
+/* vehicle data: an unchanged SET still brings both mode files in line (upgrade with mode files "off" and no switch file) */
+static void vehicle_mirror(void){
+    char dir[]="/tmp/mibr-vdata-host-XXXXXX",feat[300],veh[300],path[320],vd[340],vs[340],raw[64],error[80];
+    const struct mibr_switch_def *def=mibr_switch_for_op("VEHICLE_DATA_SET",NULL);
+    struct mibr_switch state,after;struct mibr_switch_guard guard={granted,restored,NULL};FILE *f;
+    assert(def&&mkdtemp(dir)!=NULL);
+    snprintf(feat,sizeof(feat),"%s/features",dir);snprintf(veh,sizeof(veh),"%s/vehicle",dir);
+    snprintf(path,sizeof(path),"%s/vehicle-data.conf",feat);
+    snprintf(vd,sizeof(vd),"%s/vdata.mode",veh);snprintf(vs,sizeof(vs),"%s/vstatus.mode",veh);
+    assert(!mkdir(feat,0755)&&!mkdir(veh,0755));
+    f=fopen(vd,"w");assert(f);fputs("off\n",f);fclose(f);
+    f=fopen(vs,"w");assert(f);fputs("off\n",f);fclose(f);
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&!state.stored&&!strcmp(state.value,"on"));
+    /* SET on = the default: reported unchanged (1), files reconciled, no switch file created */
+    assert(mibr_switch_set(def,path,&state,"on",state.revision,&guard,error,sizeof(error))==1);
+    read_all(vd,raw,sizeof(raw));assert(!strcmp(raw,"send\n"));
+    read_all(vs,raw,sizeof(raw));assert(!strcmp(raw,"send\n"));
+    assert(access(path,F_OK)!=0);
+    /* stored off + one file out of step: SET off (unchanged) writes both off again */
+    assert(!mibr_switch_set(def,path,&state,"off",0,&guard,error,sizeof(error)));
+    assert(!mibr_switch_load(def,path,&after,error,sizeof(error))&&after.stored&&!strcmp(after.value,"off"));
+    f=fopen(vs,"w");assert(f);fputs("send\n",f);fclose(f);
+    assert(mibr_switch_set(def,path,&after,"off",after.revision,&guard,error,sizeof(error))==1);
+    read_all(vd,raw,sizeof(raw));assert(!strcmp(raw,"off\n"));
+    read_all(vs,raw,sizeof(raw));assert(!strcmp(raw,"off\n"));
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&state.revision==after.revision);
+    assert(!unlink(path)&&!unlink(vd)&&!unlink(vs)&&!rmdir(feat)&&!rmdir(veh)&&!rmdir(dir));
+}
+/* google earth: on = state/google_earth_enabled exists, off = absent */
+static void google_earth_mirror(void){
+    char dir[]="/tmp/mibr-ge-host-XXXXXX",cfg[300],feat[340],st[300],path[400],flag[340],error[80];
+    const struct mibr_switch_def *def=mibr_switch_for_op("GOOGLE_EARTH_SET",NULL);
+    struct mibr_switch state;struct mibr_switch_guard guard={granted,restored,NULL};
+    assert(def&&mkdtemp(dir)!=NULL);
+    snprintf(cfg,sizeof(cfg),"%s/config",dir);snprintf(feat,sizeof(feat),"%s/features",cfg);snprintf(st,sizeof(st),"%s/state",dir);
+    snprintf(path,sizeof(path),"%s/google-earth.conf",feat);snprintf(flag,sizeof(flag),"%s/google_earth_enabled",st);
+    assert(!mkdir(cfg,0755)&&!mkdir(feat,0755));
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&!strcmp(state.value,"off"));
+    assert(!mibr_switch_set(def,path,&state,"on",state.revision,&guard,error,sizeof(error)));
+    assert(access(flag,F_OK)==0);
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error)));
+    assert(!mibr_switch_set(def,path,&state,"off",state.revision,&guard,error,sizeof(error)));
+    assert(access(flag,F_OK)!=0);
+    unlink(path);rmdir(feat);rmdir(cfg);rmdir(st);rmdir(dir);
 }
 int main(void){
     unsigned i;
     int set=-1;
     mibr_switch_platform_path=NULL;
+    vehicle_mirror();
+    google_earth_mirror();
     for(i=0;i<MIBR_SWITCH_COUNT;i++)one(&mibr_switch_defs[i]);
     /* the file names and verbs the supervisor, the menu and earlier installs rely on */
     assert(!strcmp(mibr_switch_defs[0].magic,"MIBR_CARPLAY_NAV/1"));
@@ -128,6 +186,24 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
+    assert(MIBR_SWITCH_COUNT==32u);
+    assert(!strcmp(mibr_switch_defs[31].capability,"google_earth_enabled")&&!strcmp(mibr_switch_defs[31].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[31].path,"/mnt/app/root/mibr/config/features/google-earth.conf"));
+    assert(mibr_switch_for_op("GOOGLE_EARTH_SET",&set)==&mibr_switch_defs[31]&&set==1);
+    assert(mibr_switch_for_op("GOOGLE_EARTH_GET",&set)==&mibr_switch_defs[31]&&set==0);
+    assert(!strcmp(mibr_switch_defs[28].capability,"telemetry_ssh")&&!strcmp(mibr_switch_defs[28].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[28].path,"/mnt/app/root/mibr/config/features/telemetry-ssh.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_SSH_SET",&set)==&mibr_switch_defs[28]&&set==1);
+    assert(!strcmp(mibr_switch_defs[29].capability,"telemetry_uplink")&&!strcmp(mibr_switch_defs[29].default_value,"lte_first"));
+    assert(!strcmp(mibr_switch_defs[29].path,"/mnt/app/root/mibr/config/features/telemetry-uplink.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_UPLINK_GET",&set)==&mibr_switch_defs[29]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[29],"wlan_first")&&mibr_switch_valid(&mibr_switch_defs[29],"system"));
+    assert(!mibr_switch_valid(&mibr_switch_defs[29],"lte")&&!mibr_switch_valid(&mibr_switch_defs[29],"on"));
+    assert(!strcmp(mibr_switch_defs[27].magic,"MIBR_TELEMETRY/1")&&!strcmp(mibr_switch_defs[27].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[27].path,"/mnt/app/root/mibr/config/features/telemetry.conf"));
+    assert(!strcmp(mibr_switch_defs[27].capability,"telemetry_enabled"));
+    assert(mibr_switch_for_op("TELEMETRY_SET",&set)==&mibr_switch_defs[27]&&set==1);
+    assert(mibr_switch_for_op("TELEMETRY_GET",&set)==&mibr_switch_defs[27]&&set==0);
     assert(!strcmp(mibr_switch_defs[2].default_value,"dist"));
     assert(mibr_switch_valid(&mibr_switch_defs[2],"street")&&!mibr_switch_valid(&mibr_switch_defs[2],"both"));
     assert(!mibr_switch_valid(&mibr_switch_defs[0],"street"));

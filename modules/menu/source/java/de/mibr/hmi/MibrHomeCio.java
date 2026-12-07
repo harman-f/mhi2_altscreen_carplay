@@ -85,8 +85,14 @@ public final class MibrHomeCio {
         // Vehicle-data speed source (default off; reads vdata.mode). Must never affect HMI startup.
         try { MibrVdataBridge.start(); } catch (Throwable ignored) { }
         try { MibrVstatusSource.start(); } catch (Throwable ignored) { }
+        // r17 telemetry: read-only door-lock/window status snapshot (attached only while the telemetry switch is on).
+        try { MibrComfortSource.start(); } catch (Throwable ignored) { }
         // R2 CarPlay-Navigation: phone route guidance as the stock cockpit arrows (switch default off).
         try { MibrRgiCockpit.start(); } catch (Throwable ignored) { }
+        // CarPlay calls in the cockpit phone tab from the RAM call file (switch default on, inert without the file).
+        try { MibrCockpitCalls.start(); } catch (Throwable ignored) { }
+        // CarPlay title, artist and cover in the cockpit media tab from the RAM now-playing file (switch default on, inert without the file).
+        try { MibrCockpitNowPlaying.start(); } catch (Throwable ignored) { }
         MibrServiceHealth.markHmiUp();
     }
 

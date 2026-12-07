@@ -353,6 +353,16 @@ plan_variants(){
       fi
     elif [ "$_cur" = "$_s" ]; then
       _in=$_real; _cls=stock
+    elif _lbl=$(known_state "$KNOWN" "$_t" "$_cur") && [ "${_lbl#keep-}" != "$_lbl" ]; then
+      # a known state labelled keep-* is equivalent to the package state (e.g. an engine choice of the kit or of
+      # mibr-engine on iap2.cfg): left as it is. The receipt records the bytes that are really there.
+      _act=skip; _cls=package; _p=$_cur
+      if [ ! -f "$OWN/$(own_name "$_t").owned" ] || [ "$(getkey "$OWN/$(own_name "$_t").owned" patched_sha256)" != "$_cur" ]; then
+        if _in=$(stock_source "$_t" "$_s"); then _cls=adopt
+        elif [ ! -f "$OWN/$(own_name "$_t").owned" ]; then _in=; warn "$_t is in a kept state ($_lbl) and no verified stock copy exists: --uninstall cannot restore it"
+        else _in=; warn "$_t is in a kept state ($_lbl) and no verified stock copy exists: the ownership receipt keeps its old patched hash"
+        fi
+      fi
     elif _lbl=$(known_state "$KNOWN" "$_t" "$_cur") || { [ -f "$OWN/$(own_name "$_t").owned" ] && [ "$(getkey "$OWN/$(own_name "$_t").owned" patched_sha256)" = "$_cur" ] && _lbl=owned; }; then
       if _in=$(stock_source "$_t" "$_s"); then _cls=previous:$_lbl
       else block "$_t is in a previous state ($_lbl) but no verified stock bytes are available"; continue
@@ -379,6 +389,17 @@ plan_variants(){
     echo "$_n $_act $_t $_s $_p $_mode $_in $_cls $_out $_tf" >> "$W/var.plan"
     say "  variant $_t: $_cls -> $_act"
   done < "$VAR"
+}
+
+# An OEM variant this installer applied earlier must stay part of the package; dropping it silently would leave
+# the unit pointing at files the new install removes (e.g. the wireless btstack wrapper).
+plan_variant_continuity(){
+  for _rf in "$OWN"/*.owned; do
+    [ -f "$_rf" ] || continue
+    [ "$(getkey "$_rf" kind)" = variant ] || continue
+    _vt=$(getkey "$_rf" target)
+    grep -qF " $_vt " "$W/var.plan" || block "OEM variant $_vt was applied by an earlier install but this package does not ship it: --uninstall first, then install this package"
+  done
 }
 
 legacy_kit_evidence(){
@@ -472,6 +493,7 @@ plan_apply(){
   say "[4] plan"
   plan_payload
   plan_variants
+  plan_variant_continuity
   plan_lsd
   plan_migration
   plan_space
@@ -754,10 +776,47 @@ step_variants(){
   done < "$W/var.plan"
 }
 
+# vehicle data to the phone is ON by default: a missing mode file becomes "send"; an existing file (any value, e.g. the
+# user switched it off in the menu) is never touched. Rows go into $W/def.rows in the defaults receipt format.
+vdata_defaults(){
+  _vdoff=0
+  for _d in vdata:vdata.mode vstatus:vstatus.mode; do
+    _f=$NEW/config/vehicle/${_d#*:}
+    if [ -e "$_f" ]; then
+      echo "present vehicle/${_d#*:}" >> "$W/def.rows"
+      _vl=; read -r _vl < "$_f" 2>/dev/null
+      case $_vl in send*) ;; *) _vdoff=$((_vdoff + 1)) ;; esac
+      continue
+    fi
+    echo send > "$W/def.val"
+    put "$W/def.val" "$_f" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create default vehicle/${_d#*:}"
+    echo "created $LNEW/config/vehicle/${_d#*:} $(sha_of "$_f")" >> "$W/def.rows"; VD_NEW=1
+  done
+  # both mode files already say "off" (the user switched it off before the switch file existed): the switch file gets
+  # the same value in the format of the broker (mibr_durable_switch.c), else the menu would show the default "on".
+  # One file saying "send" is left alone: the switch reads its default and the next SET writes both files.
+  _vc=$NEW/config/features/vehicle-data.conf
+  if [ "$_vdoff" = 2 ] && [ ! -e "$_vc" ]; then
+    { echo "MIBR_VEHICLE_DATA/1"; echo "revision=1"; echo "value=off"; } > "$W/def.val"
+    mkdir -p "$NEW/config/features" || die 30 "cannot create features dir"
+    put "$W/def.val" "$_vc" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create vehicle-data.conf"
+    echo "created $LNEW/config/features/vehicle-data.conf $(sha_of "$_vc")" >> "$W/def.rows"; VD_NEW=1
+  fi
+}
+
 step_defaults(){
   say "[8] defaults"
   DR=$NEW/version/install-defaults.receipt
-  if [ -f "$DR" ]; then ok "not a first install (defaults receipt present): defaults untouched"; return 0; fi
+  if [ -f "$DR" ]; then
+    # not a first install: only the vehicle-data default may still be missing (an older MIBR install had no writer for it)
+    cp "$DR" "$W/def.rows" || die 30 "cannot read the defaults receipt"
+    VD_NEW=0
+    [ "$LEGACY_PRESENT" = 1 ] || vdata_defaults
+    if [ "$VD_NEW" = 1 ]; then
+      put "$W/def.rows" "$DR" "$(sha_of "$W/def.rows")" 644 || die 30 "cannot update defaults receipt"
+    fi
+    ok "not a first install (defaults receipt present): defaults untouched"; return 0
+  fi
   mkdir -p "$NEW/version" || die 30 "cannot create version dir"
   : > "$W/def.rows"
   if [ "$LEGACY_PRESENT" = 1 ]; then
@@ -771,6 +830,7 @@ step_defaults(){
       put "$W/def.val" "$_f" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create default ${_d#*:}"
       echo "created $LNEW/config/features/${_d#*:} $(sha_of "$_f")" >> "$W/def.rows"
     done
+    vdata_defaults
     echo "not-written=autodirect-value (target path undecided); single-writer-gate only via --authorize-single-writer" >> "$W/def.rows"
   fi
   put "$W/def.rows" "$DR" "$(sha_of "$W/def.rows")" 644 || die 30 "cannot write defaults receipt"
@@ -1034,6 +1094,11 @@ un_plan(){
 un_apply(){
   mnt_rw "$NEW" || die 12 "cannot remount $APP read-write"
   [ ! -s "$W/un.var" ] || mnt_rw "$SYSTEM/x" || die 12 "cannot remount $SYSTEM read-write"
+  # 0. optional wireless module: stop its runtime and reset its flags/markers while its control script still exists
+  if [ -f "$NEW/addons/wireless/bin/mibr-wireless.ksh" ]; then
+    say "  wireless module: stopping runtime, clearing flags"
+    "$SH_BIN" "$NEW/addons/wireless/bin/mibr-wireless.ksh" off >> "${LOG:-/dev/null}" 2>&1 || warn "wireless module: 'off' reported a failure (flags may remain under /mnt/persist)"
+  fi
   # 1. hook first: the unit stops loading MIBR before anything it needs disappears
   if [ "$UN_LSD" = remove ]; then
     lsd_scan "$W/lsd.un"
@@ -1079,11 +1144,13 @@ un_apply(){
     fi
     rm -f "$_f"
   done
+  rm -f "$NEW/config/features/wireless.conf" "$NEW/config/features/mibr-wireless.enabled"
+  rm -f "$NEW/config/features/vehicle-data.conf"
   rm -f "$NEW/version/install-defaults.receipt" "$NEW/version/install-created.receipt" "$NEW/version/components.manifest" "$NEW/version/installed-version.properties"
   rm -f "$OWN"/*.owned
   rm -f "$PREVMF"
   prune "$OWN"
-  prune "$NEW/bin"; prune "$NEW/scripts"; prune "$NEW/config"
+  prune "$NEW/bin"; prune "$NEW/scripts"; prune "$NEW/config"; prune "$NEW/addons"
   if [ "$PURGE" = 1 ]; then
     rm -rf "$NEW" || die 30 "cannot purge $NEW"
     say "  purged $LNEW (backup and logs removed)"

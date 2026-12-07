@@ -44,6 +44,38 @@
       "writer": "broker"
     },
     {
+      "id": "vehicle_data",
+      "magic": "MIBR_VEHICLE_DATA/1",
+      "format": "cas",
+      "basename": "vehicle-data.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "VEHICLE_DATA_GET",
+      "set_op": "VEHICLE_DATA_SET",
+      "storage_group": "broker.vehicle_data",
+      "writer": "broker"
+    },
+    {
+      "id": "google_earth_enabled",
+      "magic": "MIBR_GOOGLE_EARTH/1",
+      "format": "cas",
+      "basename": "google-earth.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "GOOGLE_EARTH_GET",
+      "set_op": "GOOGLE_EARTH_SET",
+      "storage_group": "broker.google_earth",
+      "writer": "broker"
+    },
+    {
       "id": "nav_line",
       "magic": "MIBR_NAV_LINE/1",
       "format": "cas",
@@ -209,6 +241,284 @@
       "get_op": "EXPERT_MODE_GET",
       "set_op": "EXPERT_MODE_SET",
       "storage_group": "broker.expert_mode",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless",
+      "magic": "MIBR_WIRELESS/1",
+      "format": "cas",
+      "basename": "wireless.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_GET",
+      "set_op": "WIRELESS_SET",
+      "storage_group": "broker.wireless",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_usb",
+      "magic": "MIBR_WIRELESS_USB/1",
+      "format": "cas",
+      "basename": "wireless-usb.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_USB_GET",
+      "set_op": "WIRELESS_USB_SET",
+      "storage_group": "broker.wireless_usb",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_auto",
+      "magic": "MIBR_WIRELESS_AUTO/1",
+      "format": "cas",
+      "basename": "wireless-auto.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_AUTO_GET",
+      "set_op": "WIRELESS_AUTO_SET",
+      "storage_group": "broker.wireless_auto",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_keys",
+      "magic": "MIBR_WIRELESS_KEYS/1",
+      "format": "cas",
+      "basename": "wireless-keys.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_KEYS_GET",
+      "set_op": "WIRELESS_KEYS_SET",
+      "storage_group": "broker.wireless_keys",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_padmode",
+      "magic": "MIBR_WIRELESS_PADMODE/1",
+      "format": "cas",
+      "basename": "wireless-padmode.conf",
+      "type": "enum",
+      "allowed": [
+        "cursor",
+        "dpad"
+      ],
+      "default": "cursor",
+      "get_op": "WIRELESS_PADMODE_GET",
+      "set_op": "WIRELESS_PADMODE_SET",
+      "storage_group": "broker.wireless_padmode",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_speed",
+      "magic": "MIBR_WIRELESS_SPEED/1",
+      "format": "cas",
+      "basename": "wireless-speed.conf",
+      "type": "enum",
+      "allowed": [
+        "veryslow",
+        "slow",
+        "normal",
+        "fast"
+      ],
+      "default": "normal",
+      "get_op": "WIRELESS_SPEED_GET",
+      "set_op": "WIRELESS_SPEED_SET",
+      "storage_group": "broker.wireless_speed",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_internet",
+      "magic": "MIBR_WIRELESS_INTERNET/1",
+      "format": "cas",
+      "basename": "wireless-internet.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_INTERNET_GET",
+      "set_op": "WIRELESS_INTERNET_SET",
+      "storage_group": "broker.wireless_internet",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_debug",
+      "magic": "MIBR_WIRELESS_DEBUG/1",
+      "format": "cas",
+      "basename": "wireless-debug.conf",
+      "type": "enum",
+      "allowed": [
+        "off",
+        "normal",
+        "intense"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_DEBUG_GET",
+      "set_op": "WIRELESS_DEBUG_SET",
+      "storage_group": "broker.wireless_debug",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_follow",
+      "magic": "MIBR_WIRELESS_FOLLOW/1",
+      "format": "cas",
+      "basename": "wireless-follow.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_FOLLOW_GET",
+      "set_op": "WIRELESS_FOLLOW_SET",
+      "storage_group": "broker.wireless_follow",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_fps",
+      "magic": "MIBR_WIRELESS_FPS/1",
+      "format": "cas",
+      "basename": "wireless-fps.conf",
+      "type": "enum",
+      "allowed": [
+        "30",
+        "60"
+      ],
+      "default": "30",
+      "get_op": "WIRELESS_FPS_GET",
+      "set_op": "WIRELESS_FPS_SET",
+      "storage_group": "broker.wireless_fps",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_altscreen",
+      "magic": "MIBR_WIRELESS_ALTSCREEN/1",
+      "format": "cas",
+      "basename": "wireless-altscreen.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_ALTSCREEN_GET",
+      "set_op": "WIRELESS_ALTSCREEN_SET",
+      "storage_group": "broker.wireless_altscreen",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_zoom",
+      "magic": "MIBR_WIRELESS_ZOOM/1",
+      "format": "cas",
+      "basename": "wireless-zoom.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_ZOOM_GET",
+      "set_op": "WIRELESS_ZOOM_SET",
+      "storage_group": "broker.wireless_zoom",
+      "writer": "broker"
+    },
+    {
+      "id": "carplay_calls_cockpit",
+      "magic": "MIBR_CARPLAY_CALLS/1",
+      "format": "cas",
+      "basename": "carplay-calls-cockpit.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "CARPLAY_CALLS_GET",
+      "set_op": "CARPLAY_CALLS_SET",
+      "storage_group": "broker.carplay_calls_cockpit",
+      "writer": "broker"
+    },
+    {
+      "id": "carplay_cover_cockpit",
+      "magic": "MIBR_CARPLAY_COVER/1",
+      "format": "cas",
+      "basename": "carplay-cover-cockpit.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "CARPLAY_COVER_GET",
+      "set_op": "CARPLAY_COVER_SET",
+      "storage_group": "broker.carplay_cover_cockpit",
+      "writer": "broker"
+    },
+    {
+      "id": "telemetry_enabled",
+      "magic": "MIBR_TELEMETRY/1",
+      "format": "cas",
+      "basename": "telemetry.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "TELEMETRY_GET",
+      "set_op": "TELEMETRY_SET",
+      "storage_group": "broker.telemetry_enabled",
+      "writer": "broker"
+    },
+    {
+      "id": "telemetry_ssh",
+      "magic": "MIBR_TELEMETRY_SSH/1",
+      "format": "cas",
+      "basename": "telemetry-ssh.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "TELEMETRY_SSH_GET",
+      "set_op": "TELEMETRY_SSH_SET",
+      "storage_group": "broker.telemetry_ssh",
+      "writer": "broker"
+    },
+    {
+      "id": "telemetry_uplink",
+      "magic": "MIBR_TELEMETRY_UPLINK/1",
+      "format": "cas",
+      "basename": "telemetry-uplink.conf",
+      "type": "enum",
+      "allowed": [
+        "lte_first",
+        "wlan_first",
+        "lte_only",
+        "wlan_only",
+        "system"
+      ],
+      "default": "lte_first",
+      "get_op": "TELEMETRY_UPLINK_GET",
+      "set_op": "TELEMETRY_UPLINK_SET",
+      "storage_group": "broker.telemetry_uplink",
       "writer": "broker"
     }
   ],
@@ -1166,6 +1476,102 @@
       }
     },
     {
+      "id": "broker.wireless",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_usb",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-usb.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-usb.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_auto",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-auto.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-auto.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_keys",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-keys.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-keys.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_padmode",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-padmode.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-padmode.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_speed",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-speed.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-speed.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_internet",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-internet.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-internet.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_debug",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-debug.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-debug.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
       "id": "menu.language",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target_path": "/mnt/app/root/mibr/config/menu/language.conf",
@@ -1334,6 +1740,30 @@
       }
     },
     {
+      "id": "broker.vehicle_data",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-vehicle-data.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/vehicle-data.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (also mirrors vehicle/vdata.mode and vehicle/vstatus.mode)"
+      }
+    },
+    {
+      "id": "broker.google_earth",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-google-earth.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/google-earth.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (also mirrors the presence file state/google_earth_enabled)"
+      }
+    },
+    {
       "id": "broker.sd_log",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-sd-log.conf",
       "target_path": "/mnt/app/root/mibr/config/features/sd-log.conf",
@@ -1386,11 +1816,11 @@
       "current_path": "/mnt/app/root/altscreen-u2/config/vdata.mode",
       "target_path": "/mnt/app/root/mibr/config/vehicle/vdata.mode",
       "format": "keyvalue",
-      "writer": "none-in-source",
+      "writer": "broker",
       "evidence": {
-        "writer": "none-in-source",
+        "writer": "source",
         "format": "inferred",
-        "ref": "tools/release/storage_destination_plan.py row altscreen-u2/config/vdata.mode"
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c mirror_vehicle_data (VEHICLE_DATA_SET); installer writes send when absent"
       }
     },
     {
@@ -1398,11 +1828,11 @@
       "current_path": "/mnt/app/root/altscreen-u2/config/vstatus.mode",
       "target_path": "/mnt/app/root/mibr/config/vehicle/vstatus.mode",
       "format": "keyvalue",
-      "writer": "none-in-source",
+      "writer": "broker",
       "evidence": {
-        "writer": "none-in-source",
+        "writer": "source",
         "format": "inferred",
-        "ref": "tools/release/storage_destination_plan.py row altscreen-u2/config/vstatus.mode"
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c mirror_vehicle_data (VEHICLE_DATA_SET); installer writes send when absent"
       }
     },
     {
@@ -1917,6 +2347,114 @@
         "format": "inferred",
         "ref": "tools/release/storage_destination_plan.py row mibr-view"
       }
+    },
+    {
+      "id": "broker.wireless_follow",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-follow.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-follow.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_fps",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-fps.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-fps.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_altscreen",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-altscreen.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-altscreen.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_zoom",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-zoom.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-zoom.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.carplay_calls_cockpit",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-carplay-calls-cockpit.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/carplay-calls-cockpit.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read by the cockpit adapter in modules/menu/source/java/de/mibr/hmi)"
+      }
+    },
+    {
+      "id": "broker.carplay_cover_cockpit",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-carplay-cover-cockpit.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/carplay-cover-cockpit.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read by the cockpit adapter in modules/menu/source/java/de/mibr/hmi)"
+      }
+    },
+    {
+      "id": "broker.telemetry_enabled",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-telemetry.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/telemetry.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
+      "id": "broker.telemetry_ssh",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-ssh.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/telemetry-ssh.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
+      "id": "broker.telemetry_uplink",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-uplink.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/telemetry-uplink.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
     }
   ],
   "oem_paths": [
@@ -1975,7 +2513,10 @@
     "/tmp/mibr-app-rw.lock",
     "/tmp/mibr-boot-probe",
     "/tmp/mibr-calib.enabled",
+    "/tmp/mibr-calls-hmi.log",
     "/tmp/mibr-carplay-autodirect",
+    "/tmp/mibr-carplay-calls-readonly.conf",
+    "/tmp/mibr-carplay-cover-readonly.conf",
     "/tmp/mibr-carplay-nav-readonly.conf",
     "/tmp/mibr-carplay111-env",
     "/tmp/mibr-carplay111-map",
@@ -2003,6 +2544,7 @@
     "/tmp/mibr-engine.boot",
     "/tmp/mibr-engine.lock",
     "/tmp/mibr-expert-mode-readonly.conf",
+    "/tmp/mibr-google-earth-readonly.conf",
     "/tmp/mibr-hmi-activation.status",
     "/tmp/mibr-hmi-diag.log",
     "/tmp/mibr-hmi-up",
@@ -2023,6 +2565,7 @@
     "/tmp/mibr-nav-night-readonly.conf",
     "/tmp/mibr-nav-side-readonly.conf",
     "/tmp/mibr-nav-source-readonly.conf",
+    "/tmp/mibr-nowplaying-hmi.log",
     "/tmp/mibr-parity-drive-boot.log",
     "/tmp/mibr-parity-drive-launch.log",
     "/tmp/mibr-parity-drive-profile-applied",
@@ -2059,6 +2602,7 @@
     "/tmp/mibr-v3-parity-integration-%ld.req",
     "/tmp/mibr-v3-service.log",
     "/tmp/mibr-v3-service.pid",
+    "/tmp/mibr-vehicle-data-readonly.conf",
     "/tmp/mibr-vdata-source.status",
     "/tmp/mibr-vdata-speed.ring",
     "/tmp/mibr-vdata-status.vss",
@@ -2071,12 +2615,41 @@
     "/tmp/mibr-vstatus-source.status",
     "/tmp/mibr-vstatus.status",
     "/tmp/mibr-watch.state",
-    "/tmp/mibr-watch.stop"
+    "/tmp/mibr-watch.stop",
+    "/tmp/mibr-wireless-altscreen-readonly.conf",
+    "/tmp/mibr-wireless-auto-readonly.conf",
+    "/tmp/mibr-wireless-boot.log",
+    "/tmp/mibr-wireless-debug-readonly.conf",
+    "/tmp/mibr-wireless-follow-readonly.conf",
+    "/tmp/mibr-wireless-fps-readonly.conf",
+    "/tmp/mibr-wireless-internet-readonly.conf",
+    "/tmp/mibr-wireless-keys-readonly.conf",
+    "/tmp/mibr-wireless-padmode-readonly.conf",
+    "/tmp/mibr-wireless-readonly.conf",
+    "/tmp/mibr-wireless-speed-readonly.conf",
+    "/tmp/mibr-wireless-usb-readonly.conf",
+    "/tmp/mibr-wireless-zoom-readonly.conf",
+    "/tmp/mibr-wireless.env",
+    "/tmp/mibr-wireless.status",
+    "/tmp/mibr-telemetry-readonly.conf",
+    "/tmp/mibr-telemetry-ssh-readonly.conf",
+    "/tmp/mibr-telemetry-uplink-readonly.conf",
+    "/tmp/mibr-telemetry.child",
+    "/tmp/mibr-telemetry.lock",
+    "/tmp/mibr-telemetry.log",
+    "/tmp/mibr-telemetry.pid",
+    "/tmp/mibr-telemetry.state",
+    "/tmp/mibr-telemetry.status",
+    "/tmp/mibr-telemetry.stop",
+    "/tmp/mibr-comfort-source.status",
+    "/tmp/mibr-vdata-comfort.vss",
+    "/tmp/mibr-vdata-comfort.vss.tmp"
   ],
   "deployed_paths": [
     "/mnt/app/root/lib-target",
     "/mnt/app/root/mibr-gen2-reports",
     "/mnt/app/root/mibr-gen2-stage",
+    "/mnt/app/root/mibr/addons/wireless",
     "/mnt/app/root/mibr/bin",
     "/mnt/app/root/mibr/logs",
     "/mnt/app/root/mibr/scripts"

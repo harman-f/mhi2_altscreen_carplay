@@ -23,6 +23,17 @@ On the **Škoda MU1440/AID10 reference vehicle**, live auxiliary CarPlay maps fr
 
 [Detailed feature/evidence matrix](docs/status/FEATURE_STATUS.md) · [Reference photos and video](docs/media/mu1440-stream111-poc-2026-09-29/README.md) · [Current source coverage](docs/status/PUBLISHED_SOURCE_COVERAGE.md)
 
+## Wireless CarPlay (in progress)
+
+**Status: proof of concept, running in the reference vehicle (Škoda MU1440).** Wireless CarPlay works there with picture and touch, audio, Siri, phone calls and route-guidance (RGI) arrows in the Virtual Cockpit. **Still in progress:** cover art and track title in the cockpit, call details in the cockpit, Alt-Screen video over wireless (experimental, off by default) and automatic reconnect. It is optional, **off by default**, and an install never switches it on. This is a development state, not a qualified release feature.
+
+The new **CarPlay** page of the OEM-style menu (and of the menu configurator) collects the CarPlay options in one place: wireless on/off, hotspot channel follow, frame-rate ceiling (30/60), Alt-Screen, rotary zoom, cockpit calls and cover, forgetting the remembered iPhone, scaling and the three safe-area layouts.
+
+> [!NOTE]
+> **Unpublished part.** As in [luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi), the pairing part is built from an SDK that is not published. For that reason this repository ships **neither sources nor binaries** for it: the wireless daemon, the AirPlay hook, the patched system programs and everything that depends on the SDK are built privately and are not part of the source tree. Without that payload the module stays stock and reports why in its status file. What is published here is the shell runtime, menu, settings, installer integration and host tests.
+
+[Wireless module: status, payload and build](docs/installation/WIRELESS_NATIVE_MODULE.md) · [Parity audit](docs/installation/WIRELESS_PARITY_AUDIT.md) · [Credits and licenses](ACKNOWLEDGEMENTS.md)
+
 ## Firmware profiles: source availability is not vehicle support
 
 | Firmware profile | Current status |

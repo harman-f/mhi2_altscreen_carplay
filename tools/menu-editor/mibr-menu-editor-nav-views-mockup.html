@@ -375,7 +375,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 3,
+"catalog": 6,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -404,6 +404,10 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "hint": {
 "de": "Hinweis: Text ohne Funktion, freier Text",
 "en": "Note: text without a function, free text"
+},
+"status": {
+"de": "Status: Zeile mit einem Wert aus dem Code, nur Anzeige",
+"en": "Status: line with a value computed by the code, display only"
 }
 },
 "functions": [
@@ -473,6 +477,16 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "warn": true,
 "desc_de": "Holt die Abbiegedaten vom iPhone. Aus: keine Pfeile aus der iPhone-Route im Cockpit.",
 "desc_en": "Fetches turn data from the iPhone. Off: no arrows from the iPhone route in the cockpit."
+},
+{
+"id": "vehicle_data",
+"parent": "root",
+"kind": "toggle",
+"since": 6,
+"de": "Fahrzeugdaten ans iPhone",
+"en": "Vehicle data to iPhone",
+"desc_de": "Sendet Geschwindigkeit, Position und Fahrzeugstatus an das iPhone (Karten, Wetter, Reichweite). Aus: das iPhone bekommt keine Fahrzeugdaten.",
+"desc_en": "Sends speed, position and vehicle status to the iPhone (maps, weather, range). Off: the iPhone gets no vehicle data."
 },
 {
 "id": "nav_hints",
@@ -646,15 +660,6 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Shows a test pattern in the cockpit instead of the iPhone picture (grid with pixel numbers to read the safe area off, black, white, contrast or motion). CarPlay stays connected. Ends when you leave the menu."
 },
 {
-"id": "safe_voll",
-"parent": "views",
-"kind": "page",
-"de": "Safe Area Voll",
-"en": "Safe area full",
-"desc_de": "Bereich, in dem CarPlay bei Voll seine Anzeigen platziert. Die Karte bleibt vollflächig.",
-"desc_en": "Area where CarPlay places its overlays at Full. The map stays full size."
-},
-{
 "id": "safe_voll.x",
 "parent": "safe_voll",
 "kind": "number",
@@ -706,15 +711,6 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "kind": "hint",
 "de": "Wirkt nach Neuverbinden",
 "en": "Applies after reconnect"
-},
-{
-"id": "safe_wide",
-"parent": "views",
-"kind": "page",
-"de": "Safe Area Wide",
-"en": "Safe area wide",
-"desc_de": "Bereich, in dem CarPlay bei Wide seine Anzeigen platziert. Die Karte bleibt vollflächig.",
-"desc_en": "Area where CarPlay places its overlays at Wide. The map stays full size."
 },
 {
 "id": "safe_wide.x",
@@ -770,15 +766,6 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "Applies after reconnect"
 },
 {
-"id": "safe_center",
-"parent": "views",
-"kind": "page",
-"de": "Safe Area Center",
-"en": "Safe area center",
-"desc_de": "Bereich, in dem CarPlay bei Center seine Anzeigen platziert. Die Karte bleibt vollflächig.",
-"desc_en": "Area where CarPlay places its overlays at Center. The map stays full size."
-},
-{
 "id": "safe_center.x",
 "parent": "safe_center",
 "kind": "number",
@@ -830,6 +817,351 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "kind": "hint",
 "de": "Wirkt nach Neuverbinden",
 "en": "Applies after reconnect"
+},
+{
+"id": "carplay_cp",
+"parent": "root",
+"kind": "page",
+"since": 6,
+"de": "CarPlay",
+"en": "CarPlay",
+"desc_de": "Eine Seite für alles rund um CarPlay: Wireless, Bildrate, Cockpit-Anzeige, Zoom, Skalierung, Anrufe und Titel.",
+"desc_en": "One page for everything around CarPlay: wireless, frame rate, cockpit display, zoom, scaling, calls and track."
+},
+{
+"id": "cp.wireless",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Wireless CarPlay",
+"en": "Wireless CarPlay",
+"desc_de": "Schaltet das optionale Wireless-CarPlay-Modul ein oder aus (dieselbe Einstellung wie auf der Seite Wireless CarPlay). Wirksam nach Neustart der Unit. Standard: aus.",
+"desc_en": "Switches the optional wireless CarPlay module on or off (the same setting as on the Wireless CarPlay page). Applies after the unit restarts. Default: off."
+},
+{
+"id": "cp.follow",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Hotspot folgt WLAN-Kanal",
+"en": "Hotspot follows Wi-Fi channel",
+"desc_de": "Der Fahrzeug-Hotspot wechselt auf den Kanal des WLANs, mit dem die Unit verbunden ist (ein Funkmodul, ein gemeinsamer Kanal). Wirksam beim nächsten Start des Moduls. Standard: ein.",
+"desc_en": "The car hotspot moves to the channel of the Wi-Fi the unit is connected to (one radio, one common channel). Applies at the next module start. Default: on."
+},
+{
+"id": "cp.fps",
+"parent": "carplay_cp",
+"kind": "list",
+"since": 6,
+"de": "Stream-FPS",
+"en": "Stream FPS",
+"desc_de": "Höchste Bildrate, die die Wireless-Verbindung dem iPhone für Hauptdisplay und Alt-Screen anbietet. 60 ist experimentell. Wirksam nach Neustart der Unit oder beim nächsten Start des Moduls (dann bei der nächsten Verbindung). Standard: 30.",
+"desc_en": "Highest frame rate the wireless connection offers the iPhone for the main display and the Alt-Screen. 60 is experimental. Applies after the unit restarts or at the next module start (then on the next connection). Default: 30."
+},
+{
+"id": "cp.altscreen",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Alt-Screen",
+"en": "Alt-Screen",
+"desc_de": "CarPlay-Karte im Virtual Cockpit auch bei Wireless-Verbindung. Wirksam nach Neustart der Unit oder beim nächsten Start des Moduls (dann bei der nächsten Verbindung). Standard: aus.",
+"desc_en": "CarPlay card in the Virtual Cockpit also for wireless connections. Applies after the unit restarts or at the next module start (then on the next connection). Default: off."
+},
+{
+"id": "cp.zoom",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Zoom",
+"en": "Zoom",
+"desc_de": "Drehrad-Zoom in der Cockpit-Ansicht bei Wireless (nur mit Alt-Screen). Wirksam nach Neustart der Unit oder beim nächsten Start des Moduls. Standard: aus.",
+"desc_en": "Rotary zoom in the cockpit view for wireless (only with Alt-Screen). Applies after the unit restarts or at the next module start. Default: off."
+},
+{
+"id": "cp.calls",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Anrufe im Cockpit",
+"en": "Calls in cockpit",
+"desc_de": "CarPlay-Anrufe erscheinen im Telefon-Reiter des Cockpits. Standard: ein.",
+"desc_en": "CarPlay calls appear in the cockpit phone tab. Default: on."
+},
+{
+"id": "cp.cover",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 6,
+"de": "Titel und Cover im Cockpit",
+"en": "Title and cover in cockpit",
+"desc_de": "Titel, Interpret und Cover von CarPlay im Medien-Reiter des Cockpits. Standard: ein.",
+"desc_en": "CarPlay title, artist and cover in the cockpit media tab. Default: on."
+},
+{
+"id": "cp.forget",
+"parent": "carplay_cp",
+"kind": "action",
+"since": 6,
+"de": "iPhone-Kopplung löschen",
+"en": "Forget paired iPhone",
+"desc_de": "Löscht die gemerkte Wireless-Kopplung des iPhones (zweimal tippen).",
+"desc_en": "Deletes the remembered wireless pairing of the iPhone (tap twice)."
+},
+{
+"id": "safe_voll",
+"parent": "carplay_cp",
+"kind": "page",
+"de": "Safe Area Voll",
+"en": "Safe area full",
+"desc_de": "Bereich, in dem CarPlay bei Voll seine Anzeigen platziert. Die Karte bleibt vollflächig.",
+"desc_en": "Area where CarPlay places its overlays at Full. The map stays full size."
+},
+{
+"id": "safe_wide",
+"parent": "carplay_cp",
+"kind": "page",
+"de": "Safe Area Wide",
+"en": "Safe area wide",
+"desc_de": "Bereich, in dem CarPlay bei Wide seine Anzeigen platziert. Die Karte bleibt vollflächig.",
+"desc_en": "Area where CarPlay places its overlays at Wide. The map stays full size."
+},
+{
+"id": "safe_center",
+"parent": "carplay_cp",
+"kind": "page",
+"de": "Safe Area Center",
+"en": "Safe area center",
+"desc_de": "Bereich, in dem CarPlay bei Center seine Anzeigen platziert. Die Karte bleibt vollflächig.",
+"desc_en": "Area where CarPlay places its overlays at Center. The map stays full size."
+},
+{
+"id": "wireless_cp",
+"parent": "root",
+"kind": "page",
+"since": 6,
+"de": "Wireless CarPlay (Beta)",
+"en": "Wireless CarPlay (Beta)",
+"desc_de": "Eigene Seite des optionalen Wireless-CarPlay-Moduls (nativ). Nur sichtbar, wenn das Modul installiert ist.",
+"desc_en": "Own page of the optional native wireless CarPlay module. Only visible when the module is installed."
+},
+{
+"id": "wireless_status",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Status",
+"en": "Status",
+"desc_de": "Zustand der Wireless-Verbindung: Phase, iPhone, Kanal, letzter Fehler.",
+"desc_en": "State of the wireless connection: phase, iPhone, channel, last error."
+},
+{
+"id": "wireless.status",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "Status",
+"en": "Status",
+"desc_de": "Gesamtzustand des Moduls: Aus, Neustart nötig, Bereit, Verbunden oder Fehler.",
+"desc_en": "Overall state of the module: off, restart needed, ready, connected or error."
+},
+{
+"id": "wireless.phase",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "Phase",
+"en": "Phase",
+"desc_de": "Verbindungsphase: Bluetooth, iAP2, WLAN oder Sitzung.",
+"desc_en": "Connection phase: Bluetooth, iAP2, WLAN or session."
+},
+{
+"id": "wireless.phone",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "iPhone",
+"en": "iPhone",
+"desc_de": "Name des verbundenen iPhones.",
+"desc_en": "Name of the connected iPhone."
+},
+{
+"id": "wireless.channel",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "Kanal",
+"en": "Channel",
+"desc_de": "WLAN-Kanal der Wireless-Verbindung.",
+"desc_en": "WLAN channel of the wireless connection."
+},
+{
+"id": "wireless.error",
+"parent": "wireless_status",
+"kind": "status",
+"since": 6,
+"de": "Letzter Fehler",
+"en": "Last error",
+"desc_de": "Letzter vom Modul gemeldeter Fehler.",
+"desc_en": "Last error reported by the module."
+},
+{
+"id": "wireless_conn",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Verbindung",
+"en": "Connection",
+"desc_de": "Wireless und USB ein- oder ausschalten, automatisch verbinden, trennen, iPhone vergessen.",
+"desc_en": "Switch wireless and USB on or off, connect automatically, disconnect, forget the iPhone."
+},
+{
+"id": "wireless",
+"parent": "wireless_conn",
+"kind": "toggle",
+"since": 6,
+"de": "Wireless CarPlay",
+"en": "Wireless CarPlay",
+"desc_de": "Schaltet das optionale Wireless-CarPlay-Modul ein oder aus. Wirksam nach Neustart der Unit. Standard: aus.",
+"desc_en": "Switches the optional wireless CarPlay module on or off. Applies after the unit restarts. Default: off."
+},
+{
+"id": "wireless.hint",
+"parent": "wireless_conn",
+"kind": "hint",
+"since": 6,
+"de": "Wirkt nach Neustart",
+"en": "Applies after restart"
+},
+{
+"id": "wireless.usb",
+"parent": "wireless_conn",
+"kind": "toggle",
+"since": 6,
+"de": "USB CarPlay",
+"en": "USB CarPlay",
+"desc_de": "Erlaubt CarPlay weiterhin über USB, solange Wireless aktiv ist.",
+"desc_en": "Keeps CarPlay over USB available while wireless is active."
+},
+{
+"id": "wireless.auto",
+"parent": "wireless_conn",
+"kind": "toggle",
+"since": 6,
+"de": "Automatisch verbinden",
+"en": "Connect automatically",
+"desc_de": "Das gemerkte iPhone verbindet sich selbst, sobald es in Reichweite ist.",
+"desc_en": "The remembered iPhone connects by itself when in range."
+},
+{
+"id": "wireless.disconnect",
+"parent": "wireless_conn",
+"kind": "action",
+"since": 6,
+"de": "Verbindung trennen",
+"en": "Disconnect",
+"desc_de": "Trennt die laufende Wireless-Verbindung. Nur sichtbar, solange verbunden.",
+"desc_en": "Ends the running wireless connection. Only visible while connected."
+},
+{
+"id": "wireless.forget",
+"parent": "wireless_conn",
+"kind": "action",
+"since": 6,
+"de": "Gemerktes iPhone vergessen",
+"en": "Forget remembered iPhone",
+"desc_de": "Vergisst das gemerkte iPhone und seine Kopplung (zweimal tippen).",
+"desc_en": "Forgets the remembered iPhone and its pairing (tap twice)."
+},
+{
+"id": "wireless_ctl",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Bedienung",
+"en": "Operation",
+"desc_de": "Konsolentasten, Touchpad-Modus und Cursor-Geschwindigkeit.",
+"desc_en": "Console keys, touchpad mode and cursor speed."
+},
+{
+"id": "wireless.keys",
+"parent": "wireless_ctl",
+"kind": "toggle",
+"since": 6,
+"de": "Konsolentasten öffnen CarPlay",
+"en": "Console keys open CarPlay",
+"desc_de": "Die Konsolentasten öffnen CarPlay.",
+"desc_en": "The console keys open CarPlay."
+},
+{
+"id": "wireless.padmode",
+"parent": "wireless_ctl",
+"kind": "list",
+"since": 6,
+"de": "Touchpad-Modus",
+"en": "Touchpad mode",
+"desc_de": "Touchpad steuert einen freien Cursor oder wirkt als Richtungstasten (D-Pad).",
+"desc_en": "The touchpad drives a free cursor or acts as direction keys (D-pad)."
+},
+{
+"id": "wireless.speed",
+"parent": "wireless_ctl",
+"kind": "list",
+"since": 6,
+"de": "Cursor-Geschwindigkeit",
+"en": "Cursor speed",
+"desc_de": "Geschwindigkeit des Cursors im Cursor-Modus.",
+"desc_en": "Speed of the cursor in cursor mode."
+},
+{
+"id": "wireless_net",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Netzwerk",
+"en": "Network",
+"desc_de": "Netzwerkoptionen des Car-WLANs.",
+"desc_en": "Network options of the car WLAN."
+},
+{
+"id": "wireless.internet",
+"parent": "wireless_net",
+"kind": "toggle",
+"since": 6,
+"de": "Car-WLAN-Internet",
+"en": "Car WLAN internet",
+"desc_de": "Aus (Standard): Geräte im Car-WLAN erreichen nur die Unit.",
+"desc_en": "Off (default): devices on the car WLAN reach only the unit."
+},
+{
+"id": "wireless_diag",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 6,
+"de": "Diagnose",
+"en": "Diagnostics",
+"desc_de": "Logs sichern und Debug-Stufe wählen.",
+"desc_en": "Save logs and choose the debug level."
+},
+{
+"id": "wireless.logs",
+"parent": "wireless_diag",
+"kind": "action",
+"since": 6,
+"de": "Logs auf SD sammeln",
+"en": "Collect logs to SD",
+"desc_de": "Kopiert die Wireless-Logs auf die SD-Karte.",
+"desc_en": "Copies the wireless logs to the SD card."
+},
+{
+"id": "wireless.debug",
+"parent": "wireless_diag",
+"kind": "list",
+"since": 6,
+"de": "Debug-Stufe",
+"en": "Debug level",
+"desc_de": "Ausführlichkeit der Wireless-Logs.",
+"desc_en": "Verbosity of the wireless logs."
 },
 {
 "id": "advanced",
@@ -920,8 +1252,18 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Shows entries marked expert only. Until restart lasts until the unit starts again, permanent stays stored."
 },
 {
-"id": "telemetry",
+"id": "network",
 "parent": "advanced",
+"kind": "page",
+"since": 6,
+"de": "Netzwerk",
+"en": "Network",
+"desc_de": "Netzwerk- und Internet-Einstellungen der MIBR-Dienste (Telemetrie, später Uplink-Wahl). Werksdienste bleiben unverändert.",
+"desc_en": "Network and internet settings for MIBR services (telemetry, later uplink choice). Stock services stay unchanged."
+},
+{
+"id": "telemetry",
+"parent": "network",
 "kind": "toggle",
 "since": 3,
 "de": "Telemetrie (MQTT)",
@@ -930,8 +1272,39 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Starts the telemetry service from the SD card (vehicle data over MQTT). Nothing happens without the service on the SD card."
 },
 {
-"id": "scaling",
+"id": "google.earth",
 "parent": "advanced",
+"kind": "toggle",
+"since": 6,
+"de": "Google Earth (Satellitenkarte)",
+"en": "Google Earth (satellite map)",
+"desc_de": "Schaltet die Satellitenkarte ein oder aus. Nur wirksam mit installiertem Zusatzmodul, die Zeile erscheint nur dann. Wirkt nach vollständigem Neustart.",
+"desc_en": "Turns the satellite map on or off. Only effective with the optional module installed; the row only appears then. Takes effect after a full restart."
+},
+{
+"id": "telemetry.ssh",
+"parent": "network",
+"kind": "toggle",
+"since": 6,
+"de": "SSH über Tailnet",
+"en": "SSH via tailnet",
+"desc_de": "Der Telemetrie-Dienst leitet SSH über das Tailnet zur Unit weiter (nur aus dem eigenen Tailnet erreichbar). Wirkt beim nächsten Start des Dienstes, eine Änderung startet ihn neu.",
+"desc_en": "The telemetry service forwards SSH to the unit over the tailnet (reachable only from your own tailnet). Takes effect when the service starts; a change restarts it."
+},
+{
+"id": "telemetry.uplink",
+"parent": "network",
+"kind": "list",
+"since": 6,
+"de": "Telemetrie-Verbindung",
+"en": "Telemetry connection",
+"values": "LTE zuerst, WLAN zuerst, Nur LTE, Nur WLAN, Systemstandard",
+"desc_de": "Verbindung nur des Telemetrie-Dienstes. LTE zuerst: wechselt nach wiederholten Fehlern auf WLAN und kehrt zurück, sobald LTE wieder stabil ist. Andere Dienste der Unit bleiben unverändert.",
+"desc_en": "Connection of the telemetry service only. LTE first: switches to WLAN after repeated failures and returns once LTE is stable again. Other unit services stay unchanged."
+},
+{
+"id": "scaling",
+"parent": "carplay_cp",
 "kind": "page",
 "de": "Skalierung",
 "en": "Scaling",
@@ -1066,7 +1439,7 @@ de:{
  noDrop:"Dorthin geht das nicht.",fixedNoKids:"Eine feste Seite nimmt keine Einträge auf.",lockedStay:"Feste Einträge können nicht entfernt werden.",
  warnRemove:"„{0}“ ist wichtig. Wirklich entfernen?",warnExpert:"„{0}“ ist wichtig. Wirklich nur für Experten?",yes:"Trotzdem",cancel:"Abbrechen",
  deleted:"Gelöscht. Neue Ebenen und Hinweise werden nicht gesammelt.",removed:"In den Sammler gelegt.",
- pvExpert:"Expertenmodus",pvBack:"Zurück",pvEmpty:"(leer)",pvFixed:"Inhalt kommt aus dem Code",pvDiagSvc:"Dienste: …",pvDiagKill:"Notschalter: aus (Fehlstarts 0/6)",pvDiagReset:"Notschalter zurücksetzen",pvAction:"Aktion, nur Vorschau",
+ pvExpert:"Expertenmodus",pvBack:"Zurück",pvEmpty:"(leer)",pvFixed:"Inhalt kommt aus dem Code",pvAction:"Aktion, nur Vorschau",
  pvHelp:"Anklicken wie auf der Unit. Der Wert bei „Expertenmodus“ schaltet den Schalter mit.",
  pvPath:"Vorschau",
  tabFileHead:"Datei {0}",bytes:"{0} von {1} Bytes",crcLine:"Prüfsumme {0}",
@@ -1144,7 +1517,7 @@ en:{
  noDrop:"Cannot go there.",fixedNoKids:"A fixed page takes no entries.",lockedStay:"Locked entries cannot be removed.",
  warnRemove:"“{0}” is important. Really remove?",warnExpert:"“{0}” is important. Really make it expert only?",yes:"Do it anyway",cancel:"Cancel",
  deleted:"Deleted. New levels and notes are not collected.",removed:"Moved to the collector.",
- pvExpert:"Expert mode",pvBack:"Back",pvEmpty:"(empty)",pvFixed:"Content comes from code",pvDiagSvc:"Services: …",pvDiagKill:"Kill switch: off (failed starts 0/6)",pvDiagReset:"Reset kill switch",pvAction:"Action, preview only",
+ pvExpert:"Expert mode",pvBack:"Back",pvEmpty:"(empty)",pvFixed:"Content comes from code",pvAction:"Action, preview only",
  pvHelp:"Click through like on the unit. The value at “Expert mode” drives the switch too.",
  pvPath:"Preview",
  tabFileHead:"File {0}",bytes:"{0} of {1} bytes",crcLine:"Checksum {0}",
@@ -1229,8 +1602,6 @@ var S=null;      // {brand,name,rootDe,rootEn,tree:{id:"root",c:[]},unused:{id:"
 function mk(id){var n={id:id,de:"",en:"",x:false,note:""};var d=C[id];if(kindOf(n)==="page")n.c=[];return n}
 function kindOf(n){if(n.id==="root"||n.id==="@unused")return"page";var d=C[n.id];if(d)return d.kind;if(/^page\.\d+$/.test(n.id))return"page";return"hint"}
 function isPageK(n){return kindOf(n)==="page"}
-/* Vorschau: nur "diagnostics" ist als feste Seite antippbar / preview: only "diagnostics" can be opened as a fixed page */
-function pvOpenable(n){return isPageK(n)||(n.id==="diagnostics"&&kindOf(n)==="fixedpage")}
 function isNewN(n){return!C[n.id]}
 function stdTitle(n,l){if(n.id==="root")return ROOTSTD[l];if(n.id==="@unused")return t("sammler");var d=C[n.id];return d?d[l]:""}
 function titleOf(n,l){l=l||lang;var c=l==="de"?n.de:n.en;return c?c:stdTitle(n,l)}
@@ -1745,7 +2116,7 @@ function sampleVal(n){
 function pvResolve(){
   var cur=S.tree,path=[];
   for(var i=0;i<pvPath.length;i++){
-    var nx=(cur.c||[]).filter(function(k){return k.id===pvPath[i]&&pvOpenable(k)&&(pvExpert||!k.x)})[0];
+    var nx=(cur.c||[]).filter(function(k){return k.id===pvPath[i]&&isPageK(k)&&(pvExpert||!k.x)})[0];
     if(!nx)break;path.push(nx.id);cur=nx;
   }
   pvPath=path;return cur;
@@ -1777,9 +2148,9 @@ function renderPreview(host){
   kids.forEach(function(k){
     var sp=sliderSpec(k);
     if(sp){if(sp.type!=="px")hasZoom=true;list.appendChild(sliderRow(k,sp,list));if(pvOpen===k.id)list.appendChild(sliderSub(k,sp));return}
-    var kind=kindOf(k),r=el("div","pr"+(kind==="hint"?" h":"")+(pvFocus===k.id?" f":""));
+    var kind=kindOf(k),r=el("div","pr"+(kind==="hint"||kind==="status"?" h":"")+(pvFocus===k.id?" f":""));
     r.appendChild(el("div","lbl",titleOf(k)||"–"));
-    if(kind==="hint"){/* plain text */}
+    if(kind==="hint"||kind==="status"){/* plain text */}
     else if(kind==="toggle"){var on=pvChecked[k.id]!==false;r.appendChild(el("div","cbx"+(on?" on":"")))}
     else if(kind==="list"||kind==="number"){var v=sampleVal(k);if(v)r.appendChild(el("div","val",v));r.appendChild(el("div","tri"))}
     else if(kind==="page"||kind==="fixedpage"){r.appendChild(el("div","pgc"))}
@@ -1790,19 +2161,14 @@ function renderPreview(host){
       if(kind==="toggle")pvChecked[k.id]=pvChecked[k.id]===false;
       else if(/^safe_(voll|wide|center)\.reset$/.test(k.id)){var rv=k.id.split(".")[0].slice(5);"xywh".split("").forEach(function(c){delete pvNum["safe_"+rv+"."+c]});pvNum["safe_"+rv+".x"]=SAFE_STD[rv][0];pvNum["safe_"+rv+".y"]=SAFE_STD[rv][1];pvNum["safe_"+rv+".w"]=SAFE_STD[rv][2];pvNum["safe_"+rv+".h"]=SAFE_STD[rv][3]}
       else if(kind==="list"||kind==="number"){var d=C[k.id];if(d&&d.values){var n=d.values.split(", ").length;pvVal[k.id]=((pvVal[k.id]||0)+1)%n;if(k.id==="expert.mode")pvExpert=pvVal[k.id]!==0}}
-      else if(kind==="page"||pvOpenable(k)){pvPath.push(k.id);pvFocus=null;pvOpen=null;pvScroll=0}
+      else if(kind==="page"){pvPath.push(k.id);pvFocus=null;pvOpen=null;pvScroll=0}
       else if(kind==="fixedpage"){pvToast=t("pvFixed");pvToastT=setTimeout(function(){pvToast="";var q=document.querySelector(".pvtoast");if(q)q.remove()},1800)}
       else if(kind==="action"){pvToast=t("pvAction");pvToastT=setTimeout(function(){pvToast="";var q=document.querySelector(".pvtoast");if(q)q.remove()},1800)}
       renderPreviewOnly();
     });
     list.appendChild(r);
   });
-  if(kindOf(cur)==="fixedpage"){var hr=el("div","pr h");hr.appendChild(el("div","lbl",t("pvFixed")));list.appendChild(hr);
-    if(cur.id==="diagnostics"){/* nur Vorschau / preview only */
-      ["pvDiagSvc","pvDiagKill"].forEach(function(key){var dr=el("div","pr h");dr.appendChild(el("div","lbl",t(key)));list.appendChild(dr)});
-      var ar=el("div","pr");ar.appendChild(el("div","lbl",t("pvDiagReset")));
-      ar.addEventListener("click",function(){pvToast=t("pvAction");pvToastT=setTimeout(function(){pvToast="";var q=document.querySelector(".pvtoast");if(q)q.remove()},1800);renderPreviewOnly()});
-      list.appendChild(ar)}}
+  if(kindOf(cur)==="fixedpage"){var hr=el("div","pr h");hr.appendChild(el("div","lbl",t("pvFixed")));list.appendChild(hr)}
   var ec=el("div","endc");ec.appendChild(el("i"));list.appendChild(ec);
   pv.appendChild(list);
   if(pvToast)pv.appendChild(el("div","pvtoast",pvToast));
@@ -3032,7 +3398,9 @@ connect();
 <div class="navv-row"><label for="sys-options-language">Menüsprache</label><select id="sys-options-language" data-sys="options.language"><option value="AUTO">Automatisch</option><option value="de">Deutsch</option><option value="en">English</option></select></div>
 <div class="navv-row"><label for="sys-options-expertMode">Expertenmodus</label><input type="checkbox" id="sys-options-expertMode" data-sys="options.expertMode"></div>
 <div class="navv-row"><label for="sys-options-sdLog">Protokoll auf SD-Karte (sd_log)</label><input type="checkbox" id="sys-options-sdLog" data-sys="options.sdLog"></div>
-<div class="navv-row"><label for="sys-options-telemetry">Telemetrie (MQTT) (telemetry_enabled)</label><input type="checkbox" id="sys-options-telemetry" data-sys="options.telemetry"></div></div>
+<div class="navv-row"><label for="sys-options-telemetry">Telemetrie (MQTT) (telemetry_enabled)</label><input type="checkbox" id="sys-options-telemetry" data-sys="options.telemetry"></div>
+<div class="navv-row"><label for="sys-options-googleEarth">Google Earth (Satellitenkarte) (google_earth_enabled)</label><input type="checkbox" id="sys-options-googleEarth" data-sys="options.googleEarth"></div>
+<p class="navv-note">Google Earth: nur wirksam mit installiertem Zusatzmodul, wirkt nach vollständigem Neustart.</p></div>
 <div class="navv-card"><h3>Skalierung</h3><p class="navv-note">Zoom und physische Größe je Display (scaling.*). Wirkt nach dem Neuverbinden.</p>
 <div class="navv-row"><label for="sys-scaling-mainZoom">Hauptdisplay: Zoom</label><select id="sys-scaling-mainZoom" data-sys="options.scaling.mainZoom"><option value="AUTO">Automatisch</option><option value="70">70 %</option><option value="85">85 %</option><option value="100">100 %</option><option value="125">125 %</option><option value="150">150 %</option></select></div>
 <div class="navv-row"><label for="sys-scaling-clusterZoom">Kombiinstrument: Zoom</label><select id="sys-scaling-clusterZoom" data-sys="options.scaling.clusterZoom"><option value="AUTO">Automatisch</option><option value="70">70 %</option><option value="85">85 %</option><option value="100">100 %</option><option value="125">125 %</option><option value="150">150 %</option></select></div>
@@ -3354,7 +3722,7 @@ render();
 (function(){
   "use strict";
   var nav=document.getElementById("navv-layer"), originals=new WeakMap();
-  var dictionary={"Safe Area der aktiven Ansicht bearbeiten":"Edit safe area for active view","Guidance-Mapping (experimentell)":"Guidance mapping (experimental)","Quelle und Interpretation von Navigationsdaten. Diese Optionen sind nicht gleichbedeutend mit dem Ein-/Ausblenden nativer Cockpit-Elemente und derzeit nicht unabhängig am Fahrzeug bestätigt.":"Navigation data source and interpretation. These do not equal toggles for native cockpit elements, and independent vehicle support remains unverified.","Profilverwaltung · Vererbung, Kopieren und Zurücksetzen":"Profile management · defaults, copy and reset","Individuelles Profil":"Individual profile","Globale Standardwerte verwenden":"Use global defaults","Einstellungen kopieren":"Copy settings","Profil zurücksetzen":"Reset profile","Kopieren und Zurücksetzen betreffen die Navi- und CarPlay-Einstellungen. Safe Area und Bildgeometrie bleiben unverändert.":"Copy and reset affect navigation and CarPlay settings only. Safe area and image geometry are preserved.","Globale Werte aktiv – die Einstellungen unten sind gesperrt. Unter Profilverwaltung kannst du auf individuell umstellen.":"Global defaults active – controls below are locked. Switch to an individual profile under profile management.","Individuelle Einstellungen für Center · Änderungen wirken direkt auf die Vorschau.":"Individual settings for Center · changes update the preview immediately.","Individuelle Einstellungen für Wide · Änderungen wirken direkt auf die Vorschau.":"Individual settings for Wide · changes update the preview immediately.","Individuelle Einstellungen für Voll · Änderungen wirken direkt auf die Vorschau.":"Individual settings for Full · changes update the preview immediately.","Vorschau-Hintergrund (nur Editor)":"Preview background (editor only)","Kalibrier-Grid":"Calibration grid","Neutral":"Neutral","Schematische Karte":"Schematic map","Live-Vorschau:":"Live preview:","Profilmodus":"Profile mode","Großansicht":"Full-screen preview","Großer Pfeil (Voll: nicht vorhanden)":"Large arrow (not available in Full)","Distanz rechts (nicht vorhanden)":"Right-hand distance (not available)","Lane-Symbole rechts (nicht vorhanden)":"Right-hand lane indicators (not available)","Großer Pfeil (rechte Seitenkarte)":"Large arrow (right side panel)","Distanz rechts":"Right-hand distance","Lane-Symbole rechts":"Right-hand lane indicators","Voll: großflächige Karte ohne rechte Tube. Die Tube-Einstellung ist in dieser Vorschau nicht anwendbar; keine BAP-Simulation.":"Full: large map without right-hand dial. Right-hand arrow settings do not apply here; BAP behavior is not simulated.","Wide: schräge Seitenmodule mit Navigationspfeil und Lane-Symbolen rechts. Nur Mock-up, keine Fahrzeug-BAP-Simulation.":"Wide: sloped side modules with right-hand navigation arrow and lane symbols. Mock-up only; no vehicle BAP simulation.","Center: zwei Rundinstrumente mit Kartenfläche. Getrennte SVG-Ebenen, keine BAP-Simulation.":"Center: two circular gauges with map area. Separate SVG layers; no BAP simulation.","View-Konfigurator":"View configurator","Profil kopieren nach":"Copy profile to","Kopieren":"Copy","View zurücksetzen":"Reset view","Bildbereich / Safe Area":"Display area / safe area","Gemeinsame Vorgaben (alle Views)":"Shared defaults (all views)","Fahrzeugbefunde und technische Hinweise":"Vehicle observations and technical notes","View-Profile importieren / exportieren":"Import / export view profiles","View-Profil-Dateien":"View profile files","JSON-Vorschau":"JSON preview","View-Profile sind experimentell und ändern das Fahrzeug nicht direkt.":"View profiles are experimental and do not directly change the vehicle.","Center, Wide und Voll werden als vollständige Cockpit-Profile konfiguriert: CarPlay, native Navigation und Safe Area gehören zusammen. Die Profile sind noch nicht auf dem Fahrzeug installierbar.":"Center, Wide and Full are complete cockpit profiles: CarPlay, native navigation and safe area in one place. They cannot yet be installed in the vehicle.","Navigation erbt globale Werte; die Safe Area bleibt pro View individuell.":"Navigation inherits global values; safe area remains specific to each view.","Eigenständiges Navigationsprofil für diese Ansicht.":"Independent navigation profile for this view.","View-Konfiguration mibr.nav-view-profiles/3 mit Safe Areas, Bildgeometrie und Übergang. Die Menüdatei MIBR_MENU/1 wird ausschließlich im Menü-Editor verwaltet. Kein Fahrzeug-Loader für View-Profile.":"View configuration mibr.nav-view-profiles/3 includes safe areas, image geometry and transition. The MIBR_MENU/1 menu file belongs exclusively to the menu editor. No vehicle loader for view profiles.","View-spezifische Navigation":"View-specific navigation","Die bestehende Menübaum-Bearbeitung bleibt im Original-Editor vollständig erhalten. Hier werden zusätzliche, noch nicht installierbare Navigationsprofile prototypisch konfiguriert.":"The original menu-tree editor remains fully functional. Additional navigation profiles are configured here as an experimental mock-up; they cannot yet be installed.","Cockpit-Views":"Cockpit views","Gemeinsame Werte":"Shared settings","Fahrzeugbefunde":"Vehicle observations","Import / Export":"Import / export","Aktive Cockpit-Ansicht":"Active cockpit view","Voll":"Full","Profilmodus":"Profile mode","Individuell":"Custom","Globale Werte erben":"Inherit shared values","Live-Vorschau:":"Live preview:","Schematische Darstellung. Die echte AID10-/BAP-Wirkung wird nicht simuliert.":"Schematic preview. Actual AID10/BAP behavior is not simulated.","CarPlay-Inhalte":"CarPlay content","Kartenbild":"Map surface","Karte":"Map","App-Standard":"App default","Aus (experimentell)":"Off (experimental)","Zusätzliche Manöverkarte":"Additional maneuver card","Aus":"Off","Links":"Left","Rechts":"Right","Oben":"Top","Ankunftszeit":"Arrival time","Native Cockpit-Elemente":"Native cockpit elements","Text oben":"Top text","Entfernung + Straße":"Distance + street","Straße":"Street","Manövertext (experimentell)":"Maneuver text (experimental)","Kleiner Pfeil oben":"Small top arrow","Manöverpfeil":"Maneuver arrow","Großer Pfeil (rechte Tube)":"Large arrow (right dial)","Ein":"On","Guidance-Mapping":"Guidance mapping","Echte Fahrspuren":"Real lane guidance","Abbiegepfeil statt Fahrspuren":"Maneuver arrow instead of lanes","Quelle":"Source","Automatisch":"Automatic","Original":"Stock","Seitenstraßen im Pfeil":"Side streets in arrow","Untere Zeitangabe":"Lower time label","Restfahrzeit":"Remaining travel time","Bestehende globale Schalter als Vorgaben":"Existing shared switches as defaults","Die hier konfigurierten Werte ändern keine Fahrzeugdateien.":"The values configured here do not modify vehicle files.","nav_side (Seitenstraßen)":"nav_side (side streets)","Reale Testzustände am MU1440 / AID10":"Observed MU1440 / AID10 states","Menüwert":"Menu value","Kleiner Pfeil":"Small arrow","Tube rechts":"Right dial","Quelle: die drei Fahrzeugaufnahmen vom 10.11.2026. Die Pfeilform kann sich durch die Navigationsroute selbst ändern. Die Tabelle belegt nicht unabhängig schaltbare BAP-Kanäle.":"Source: three vehicle photos from November 10, 2026. The arrow shapes may change with the active route. The table does not prove independent BAP channels.","Im bisherigen Code: Manöver via MANEUVER_DESCRIPTOR, Text via updateBapTurnToInfo, obere Symbole über updateBapLaneGuidance. Der bisherige Schalter nav_side steuert Seitenstraßen, nicht Tube ein/aus.":"Existing code: maneuvers via MANEUVER_DESCRIPTOR, text via updateBapTurnToInfo, top symbols via updateBapLaneGuidance. The old nav_side switch controls side streets, not the right-dial visibility.","Versionierte Navigations-Profile":"Versioned navigation profiles","Eigenständiger experimenteller Vertrag mibr.nav-view-profiles/1. Alte Menüs weiter über MIBR_MENU/1 im originalen Editor importieren und exportieren. Kein Fahrzeug-Loader.":"Separate experimental contract mibr.nav-view-profiles/1. Continue using the original editor for MIBR_MENU/1 menus. No vehicle loader is available.","JSON exportieren":"Export JSON",".conf exportieren":"Export .conf","JSON/.conf importieren":"Import JSON/.conf","Zurücksetzen":"Reset","Keine Datei importiert.":"No file imported.","JSON-Vorschau":"JSON preview","Erbt die globalen Legacy-Werte. Zum Bearbeiten auf individuell umstellen.":"Inherits shared legacy values. Switch to custom to edit.","Eigenständiges Profil für diese Cockpit-Ansicht.":"Independent profile for this cockpit view.","Keine offensichtlichen Konflikte im Mock-up. Kein Fahrzeugsignal.":"No obvious conflicts in the mock-up. No vehicle connection.","Tube-Aus nicht am AID10 nachgewiesen.":"Disabling the right dial is not yet verified on AID10.","Synthetischer Pfeil kollidiert möglicherweise mit echter Lane Guidance.":"The synthetic arrow may conflict with real lane guidance.","Lane-Symbol bei deaktivierter Lane Guidance.":"Lane symbol shown with lane guidance disabled.","Bildgeometrie":"Image geometry","Global (erben)":"Global (inherit)","Wirkt beim View-Wechsel, falls der Live-Wechsel (P8) am Fahrzeug bestätigt ist; sonst beim nächsten Verbinden.":"Applied on view change if the live switch (P8) is confirmed on the vehicle; otherwise on next connect.","Übergang":"Transition","Steuert den Wechsel zwischen den Cockpit-Ansichten. Kein Fahrzeug-Loader vorhanden.":"Controls switching between cockpit views. No vehicle loader is available.","Übergang aktiv":"Transition enabled","Übergangsmodus":"Transition mode","Zyklus (cycle)":"Cycle","Pause (ms, 100–3000)":"Gap (ms, 100–3000)","Mindestabstand (ms, 500–60000)":"Minimum interval (ms, 500–60000)","System (Einheit)":"System (unit)","Systemoptionen":"System options","Projektweite Einstellungen der Einheit, gespeichert in der Projektdatei (options, keys). Sie werden beim SD-Export in /mibr-config/keys.conf und options.conf mitgeschrieben; Fahrzeugseite folgt.":"Unit-wide settings, stored in the project file (options, keys). The SD export writes them to /mibr-config/keys.conf and options.conf; vehicle side follows.","CarPlay-Navigation (carplay_nav)":"CarPlay navigation (carplay_nav)","Menüsprache":"Menu language","Deutsch":"German","Expertenmodus":"Expert mode","CarPlay-/Navi-Einstellungen":"CarPlay/navigation settings","Global (im Auto-Menü einstellbar)":"Global (set in the car menu)","Pro Ansicht (aus dieser Konfiguration)":"Per view (from this configuration)","Global: wie bisher, eine Einstellung für alle Ansichten, im Auto-Menü änderbar. Pro Ansicht: die Werte je Ansicht kommen aus den Dateien dieses Editors; das Auto-Menü ändert sie nicht. Die Werte je Ansicht bleiben in beiden Modi im Projekt gespeichert. Fahrzeugseite folgt.":"Global: as before, one setting for all views, changeable in the car menu. Per view: the per-view values come from this editor's files; the car menu does not change them. Per-view values stay saved in the project in both modes. Vehicle side follows.","Protokoll auf SD-Karte (sd_log)":"Log to SD card (sd_log)","Telemetrie (MQTT) (telemetry_enabled)":"Telemetry (MQTT) (telemetry_enabled)","Skalierung":"Scaling","Zoom und physische Größe je Display (scaling.*). Wirkt nach dem Neuverbinden.":"Zoom and physical size per display (scaling.*). Takes effect after reconnecting.","Hauptdisplay: Zoom":"Main display: zoom","Kombiinstrument: Zoom":"Cluster: zoom","Hauptdisplay: physische Größe":"Main display: physical size","Kombiinstrument: physische Größe":"Cluster: physical size","Tasten":"Keys","Lenkrad- und Head-Unit-Tasten (Keyboard/Key). Lange Druckfunktionen bieten nur Tasten an, die einen langen Druck auswerten. Fahrzeugseite folgt.":"Steering-wheel and head-unit keys (keyboard/key). Long-press functions offer only keys that evaluate a long press. Vehicle support pending.","View weiterschalten (key.view_step)":"Step view (key.view_step)","View-Zähler neu synchronisieren, lang (key.view_resync_long)":"Resync view counter, long press (key.view_resync_long)","CarPlay/Nativ umschalten, lang (key.carplay_switch_long)":"Switch CarPlay/native, long press (key.carplay_switch_long)","MIBR-Menü schließen (key.menu)":"Close MIBR menu (key.menu)","Kartenzoom: Lenkrad-Rad (zoom.wheel_source)":"Map zoom: wheel (zoom.wheel_source)","Kartenzoom automatisch per Lenkrad (zoom.wheel_auto)":"Automatic map zoom by wheel (zoom.wheel_auto)","System zurücksetzen":"Reset system settings","Tempolimit":"Speed limit","App-Einstellung":"App setting","Immer zeigen":"Always show","Ausblenden":"Hide","Kompass":"Compass","Karte Tag/Nacht":"Map day/night","Hell":"Light","Dunkel":"Dark","Tempolimit, Kompass und Karte Tag/Nacht je View: Fahrzeugseite folgt.":"Speed limit, compass and map day/night per view: vehicle support pending.","Anzeige (nav_display)":"Display (nav_display)","Seite":"Side","Nur oben":"Top only","Seite und oben":"Side and top","Textzeile (nav_line)":"Text line (nav_line)","Anzeige und Textzeile je View: Fahrzeugseite folgt.":"Display and text line per view: vehicle support pending."};
+  var dictionary={"Safe Area der aktiven Ansicht bearbeiten":"Edit safe area for active view","Guidance-Mapping (experimentell)":"Guidance mapping (experimental)","Quelle und Interpretation von Navigationsdaten. Diese Optionen sind nicht gleichbedeutend mit dem Ein-/Ausblenden nativer Cockpit-Elemente und derzeit nicht unabhängig am Fahrzeug bestätigt.":"Navigation data source and interpretation. These do not equal toggles for native cockpit elements, and independent vehicle support remains unverified.","Profilverwaltung · Vererbung, Kopieren und Zurücksetzen":"Profile management · defaults, copy and reset","Individuelles Profil":"Individual profile","Globale Standardwerte verwenden":"Use global defaults","Einstellungen kopieren":"Copy settings","Profil zurücksetzen":"Reset profile","Kopieren und Zurücksetzen betreffen die Navi- und CarPlay-Einstellungen. Safe Area und Bildgeometrie bleiben unverändert.":"Copy and reset affect navigation and CarPlay settings only. Safe area and image geometry are preserved.","Globale Werte aktiv – die Einstellungen unten sind gesperrt. Unter Profilverwaltung kannst du auf individuell umstellen.":"Global defaults active – controls below are locked. Switch to an individual profile under profile management.","Individuelle Einstellungen für Center · Änderungen wirken direkt auf die Vorschau.":"Individual settings for Center · changes update the preview immediately.","Individuelle Einstellungen für Wide · Änderungen wirken direkt auf die Vorschau.":"Individual settings for Wide · changes update the preview immediately.","Individuelle Einstellungen für Voll · Änderungen wirken direkt auf die Vorschau.":"Individual settings for Full · changes update the preview immediately.","Vorschau-Hintergrund (nur Editor)":"Preview background (editor only)","Kalibrier-Grid":"Calibration grid","Neutral":"Neutral","Schematische Karte":"Schematic map","Live-Vorschau:":"Live preview:","Profilmodus":"Profile mode","Großansicht":"Full-screen preview","Großer Pfeil (Voll: nicht vorhanden)":"Large arrow (not available in Full)","Distanz rechts (nicht vorhanden)":"Right-hand distance (not available)","Lane-Symbole rechts (nicht vorhanden)":"Right-hand lane indicators (not available)","Großer Pfeil (rechte Seitenkarte)":"Large arrow (right side panel)","Distanz rechts":"Right-hand distance","Lane-Symbole rechts":"Right-hand lane indicators","Voll: großflächige Karte ohne rechte Tube. Die Tube-Einstellung ist in dieser Vorschau nicht anwendbar; keine BAP-Simulation.":"Full: large map without right-hand dial. Right-hand arrow settings do not apply here; BAP behavior is not simulated.","Wide: schräge Seitenmodule mit Navigationspfeil und Lane-Symbolen rechts. Nur Mock-up, keine Fahrzeug-BAP-Simulation.":"Wide: sloped side modules with right-hand navigation arrow and lane symbols. Mock-up only; no vehicle BAP simulation.","Center: zwei Rundinstrumente mit Kartenfläche. Getrennte SVG-Ebenen, keine BAP-Simulation.":"Center: two circular gauges with map area. Separate SVG layers; no BAP simulation.","View-Konfigurator":"View configurator","Profil kopieren nach":"Copy profile to","Kopieren":"Copy","View zurücksetzen":"Reset view","Bildbereich / Safe Area":"Display area / safe area","Gemeinsame Vorgaben (alle Views)":"Shared defaults (all views)","Fahrzeugbefunde und technische Hinweise":"Vehicle observations and technical notes","View-Profile importieren / exportieren":"Import / export view profiles","View-Profil-Dateien":"View profile files","JSON-Vorschau":"JSON preview","View-Profile sind experimentell und ändern das Fahrzeug nicht direkt.":"View profiles are experimental and do not directly change the vehicle.","Center, Wide und Voll werden als vollständige Cockpit-Profile konfiguriert: CarPlay, native Navigation und Safe Area gehören zusammen. Die Profile sind noch nicht auf dem Fahrzeug installierbar.":"Center, Wide and Full are complete cockpit profiles: CarPlay, native navigation and safe area in one place. They cannot yet be installed in the vehicle.","Navigation erbt globale Werte; die Safe Area bleibt pro View individuell.":"Navigation inherits global values; safe area remains specific to each view.","Eigenständiges Navigationsprofil für diese Ansicht.":"Independent navigation profile for this view.","View-Konfiguration mibr.nav-view-profiles/3 mit Safe Areas, Bildgeometrie und Übergang. Die Menüdatei MIBR_MENU/1 wird ausschließlich im Menü-Editor verwaltet. Kein Fahrzeug-Loader für View-Profile.":"View configuration mibr.nav-view-profiles/3 includes safe areas, image geometry and transition. The MIBR_MENU/1 menu file belongs exclusively to the menu editor. No vehicle loader for view profiles.","View-spezifische Navigation":"View-specific navigation","Die bestehende Menübaum-Bearbeitung bleibt im Original-Editor vollständig erhalten. Hier werden zusätzliche, noch nicht installierbare Navigationsprofile prototypisch konfiguriert.":"The original menu-tree editor remains fully functional. Additional navigation profiles are configured here as an experimental mock-up; they cannot yet be installed.","Cockpit-Views":"Cockpit views","Gemeinsame Werte":"Shared settings","Fahrzeugbefunde":"Vehicle observations","Import / Export":"Import / export","Aktive Cockpit-Ansicht":"Active cockpit view","Voll":"Full","Profilmodus":"Profile mode","Individuell":"Custom","Globale Werte erben":"Inherit shared values","Live-Vorschau:":"Live preview:","Schematische Darstellung. Die echte AID10-/BAP-Wirkung wird nicht simuliert.":"Schematic preview. Actual AID10/BAP behavior is not simulated.","CarPlay-Inhalte":"CarPlay content","Kartenbild":"Map surface","Karte":"Map","App-Standard":"App default","Aus (experimentell)":"Off (experimental)","Zusätzliche Manöverkarte":"Additional maneuver card","Aus":"Off","Links":"Left","Rechts":"Right","Oben":"Top","Ankunftszeit":"Arrival time","Native Cockpit-Elemente":"Native cockpit elements","Text oben":"Top text","Entfernung + Straße":"Distance + street","Straße":"Street","Manövertext (experimentell)":"Maneuver text (experimental)","Kleiner Pfeil oben":"Small top arrow","Manöverpfeil":"Maneuver arrow","Großer Pfeil (rechte Tube)":"Large arrow (right dial)","Ein":"On","Guidance-Mapping":"Guidance mapping","Echte Fahrspuren":"Real lane guidance","Abbiegepfeil statt Fahrspuren":"Maneuver arrow instead of lanes","Quelle":"Source","Automatisch":"Automatic","Original":"Stock","Seitenstraßen im Pfeil":"Side streets in arrow","Untere Zeitangabe":"Lower time label","Restfahrzeit":"Remaining travel time","Bestehende globale Schalter als Vorgaben":"Existing shared switches as defaults","Die hier konfigurierten Werte ändern keine Fahrzeugdateien.":"The values configured here do not modify vehicle files.","nav_side (Seitenstraßen)":"nav_side (side streets)","Reale Testzustände am MU1440 / AID10":"Observed MU1440 / AID10 states","Menüwert":"Menu value","Kleiner Pfeil":"Small arrow","Tube rechts":"Right dial","Quelle: die drei Fahrzeugaufnahmen vom 10.11.2026. Die Pfeilform kann sich durch die Navigationsroute selbst ändern. Die Tabelle belegt nicht unabhängig schaltbare BAP-Kanäle.":"Source: three vehicle photos from November 10, 2026. The arrow shapes may change with the active route. The table does not prove independent BAP channels.","Im bisherigen Code: Manöver via MANEUVER_DESCRIPTOR, Text via updateBapTurnToInfo, obere Symbole über updateBapLaneGuidance. Der bisherige Schalter nav_side steuert Seitenstraßen, nicht Tube ein/aus.":"Existing code: maneuvers via MANEUVER_DESCRIPTOR, text via updateBapTurnToInfo, top symbols via updateBapLaneGuidance. The old nav_side switch controls side streets, not the right-dial visibility.","Versionierte Navigations-Profile":"Versioned navigation profiles","Eigenständiger experimenteller Vertrag mibr.nav-view-profiles/1. Alte Menüs weiter über MIBR_MENU/1 im originalen Editor importieren und exportieren. Kein Fahrzeug-Loader.":"Separate experimental contract mibr.nav-view-profiles/1. Continue using the original editor for MIBR_MENU/1 menus. No vehicle loader is available.","JSON exportieren":"Export JSON",".conf exportieren":"Export .conf","JSON/.conf importieren":"Import JSON/.conf","Zurücksetzen":"Reset","Keine Datei importiert.":"No file imported.","JSON-Vorschau":"JSON preview","Erbt die globalen Legacy-Werte. Zum Bearbeiten auf individuell umstellen.":"Inherits shared legacy values. Switch to custom to edit.","Eigenständiges Profil für diese Cockpit-Ansicht.":"Independent profile for this cockpit view.","Keine offensichtlichen Konflikte im Mock-up. Kein Fahrzeugsignal.":"No obvious conflicts in the mock-up. No vehicle connection.","Tube-Aus nicht am AID10 nachgewiesen.":"Disabling the right dial is not yet verified on AID10.","Synthetischer Pfeil kollidiert möglicherweise mit echter Lane Guidance.":"The synthetic arrow may conflict with real lane guidance.","Lane-Symbol bei deaktivierter Lane Guidance.":"Lane symbol shown with lane guidance disabled.","Bildgeometrie":"Image geometry","Global (erben)":"Global (inherit)","Wirkt beim View-Wechsel, falls der Live-Wechsel (P8) am Fahrzeug bestätigt ist; sonst beim nächsten Verbinden.":"Applied on view change if the live switch (P8) is confirmed on the vehicle; otherwise on next connect.","Übergang":"Transition","Steuert den Wechsel zwischen den Cockpit-Ansichten. Kein Fahrzeug-Loader vorhanden.":"Controls switching between cockpit views. No vehicle loader is available.","Übergang aktiv":"Transition enabled","Übergangsmodus":"Transition mode","Zyklus (cycle)":"Cycle","Pause (ms, 100–3000)":"Gap (ms, 100–3000)","Mindestabstand (ms, 500–60000)":"Minimum interval (ms, 500–60000)","System (Einheit)":"System (unit)","Systemoptionen":"System options","Projektweite Einstellungen der Einheit, gespeichert in der Projektdatei (options, keys). Sie werden beim SD-Export in /mibr-config/keys.conf und options.conf mitgeschrieben; Fahrzeugseite folgt.":"Unit-wide settings, stored in the project file (options, keys). The SD export writes them to /mibr-config/keys.conf and options.conf; vehicle side follows.","CarPlay-Navigation (carplay_nav)":"CarPlay navigation (carplay_nav)","Menüsprache":"Menu language","Deutsch":"German","Expertenmodus":"Expert mode","CarPlay-/Navi-Einstellungen":"CarPlay/navigation settings","Global (im Auto-Menü einstellbar)":"Global (set in the car menu)","Pro Ansicht (aus dieser Konfiguration)":"Per view (from this configuration)","Global: wie bisher, eine Einstellung für alle Ansichten, im Auto-Menü änderbar. Pro Ansicht: die Werte je Ansicht kommen aus den Dateien dieses Editors; das Auto-Menü ändert sie nicht. Die Werte je Ansicht bleiben in beiden Modi im Projekt gespeichert. Fahrzeugseite folgt.":"Global: as before, one setting for all views, changeable in the car menu. Per view: the per-view values come from this editor's files; the car menu does not change them. Per-view values stay saved in the project in both modes. Vehicle side follows.","Protokoll auf SD-Karte (sd_log)":"Log to SD card (sd_log)","Telemetrie (MQTT) (telemetry_enabled)":"Telemetry (MQTT) (telemetry_enabled)","Google Earth (Satellitenkarte) (google_earth_enabled)":"Google Earth (satellite map) (google_earth_enabled)","Google Earth: nur wirksam mit installiertem Zusatzmodul, wirkt nach vollständigem Neustart.":"Google Earth: only effective with the optional module installed, takes effect after a full restart.","Skalierung":"Scaling","Zoom und physische Größe je Display (scaling.*). Wirkt nach dem Neuverbinden.":"Zoom and physical size per display (scaling.*). Takes effect after reconnecting.","Hauptdisplay: Zoom":"Main display: zoom","Kombiinstrument: Zoom":"Cluster: zoom","Hauptdisplay: physische Größe":"Main display: physical size","Kombiinstrument: physische Größe":"Cluster: physical size","Tasten":"Keys","Lenkrad- und Head-Unit-Tasten (Keyboard/Key). Lange Druckfunktionen bieten nur Tasten an, die einen langen Druck auswerten. Fahrzeugseite folgt.":"Steering-wheel and head-unit keys (keyboard/key). Long-press functions offer only keys that evaluate a long press. Vehicle support pending.","View weiterschalten (key.view_step)":"Step view (key.view_step)","View-Zähler neu synchronisieren, lang (key.view_resync_long)":"Resync view counter, long press (key.view_resync_long)","CarPlay/Nativ umschalten, lang (key.carplay_switch_long)":"Switch CarPlay/native, long press (key.carplay_switch_long)","MIBR-Menü schließen (key.menu)":"Close MIBR menu (key.menu)","Kartenzoom: Lenkrad-Rad (zoom.wheel_source)":"Map zoom: wheel (zoom.wheel_source)","Kartenzoom automatisch per Lenkrad (zoom.wheel_auto)":"Automatic map zoom by wheel (zoom.wheel_auto)","System zurücksetzen":"Reset system settings","Tempolimit":"Speed limit","App-Einstellung":"App setting","Immer zeigen":"Always show","Ausblenden":"Hide","Kompass":"Compass","Karte Tag/Nacht":"Map day/night","Hell":"Light","Dunkel":"Dark","Tempolimit, Kompass und Karte Tag/Nacht je View: Fahrzeugseite folgt.":"Speed limit, compass and map day/night per view: vehicle support pending.","Anzeige (nav_display)":"Display (nav_display)","Seite":"Side","Nur oben":"Top only","Seite und oben":"Side and top","Textzeile (nav_line)":"Text line (nav_line)","Anzeige und Textzeile je View: Fahrzeugseite folgt.":"Display and text line per view: vehicle support pending."};
   function translate(){
     if(typeof document==="undefined"||!document||!document.documentElement)return;
     var english=document.documentElement.lang==="en";
@@ -3409,7 +3777,7 @@ var PHYS_TOKEN={100:"BASE",120:"P20",130:"P30",150:"P50"},PHYS=[];
 for(var pp=50;pp<=200;pp+=10)PHYS.push(PHYS_TOKEN[pp]||String(pp));
 function physPct(v){for(var k in PHYS_TOKEN)if(PHYS_TOKEN[k]===v)return Number(k);return Number(v)}
 function defaults(){return {
- options:{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}},
+ options:{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}},
  keys:{viewStep:"4/40",viewResyncLong:"4/40",carplaySwitchLong:"4/44",menu:16,zoomWheelSource:40,zoomWheelAuto:seatUnit()}}}
 /* SEAT platform defaults set zoom.wheel_auto=1 (seat-mu14xx.conf); Škoda 0. */
 function seatUnit(){try{return !!window.MIBR_getVehicle&&window.MIBR_getVehicle().headUnit!=="MU1440"}catch(e){return false}}
@@ -3434,6 +3802,7 @@ function validate(x){
  d.options.expertMode=bool(o,d.options.expertMode,"expertMode","options");
  d.options.sdLog=bool(o,d.options.sdLog,"sdLog","options");
  d.options.telemetry=bool(o,d.options.telemetry,"telemetry","options");
+ d.options.googleEarth=bool(o,d.options.googleEarth,"googleEarth","options");
  d.options.scaling={mainZoom:pick(s,ds.mainZoom,"mainZoom",ZOOMS,"options.scaling"),clusterZoom:pick(s,ds.clusterZoom,"clusterZoom",ZOOMS,"options.scaling"),
   mainPhysical:pick(s,ds.mainPhysical,"mainPhysical",PHYS,"options.scaling"),clusterPhysical:pick(s,ds.clusterPhysical,"clusterPhysical",PHYS,"options.scaling")};
  d.keys.viewStep=pick(k,d.keys.viewStep,"viewStep",codes(KEYS),"keys");
@@ -3597,7 +3966,7 @@ function keysText(id,k){
 }
 function optionsText(id,o){
   return withCrc(["MIBR_OPTIONS/1","version=1","export.id="+id,"view_config_mode="+(o.viewConfigMode==="perView"?"per_view":"global"),
-    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),
+    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),"google_earth_enabled="+onOff(o.googleEarth),
     "scaling.main.zoomFactor="+o.scaling.mainZoom,"scaling.cluster.zoomFactor="+o.scaling.clusterZoom,
     "scaling.main.physicalSize="+o.scaling.mainPhysical,"scaling.cluster.physicalSize="+o.scaling.clusterPhysical]);
 }

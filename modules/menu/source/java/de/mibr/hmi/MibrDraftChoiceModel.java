@@ -104,6 +104,23 @@ public final class MibrDraftChoiceModel {
             if ("street".equals(value)) return MibrI18n.pick("Nur Straße","Street only");
             return MibrI18n.pick("Aus","Off");
         }
+        if (index == MibrPopupEditorModel.WL_PADMODE) {
+            return "dpad".equals(value) ? MibrI18n.pick("Richtungstasten (D-Pad)","Direction keys (D-pad)") : MibrI18n.pick("Cursor","Cursor");
+        }
+        if (index == MibrPopupEditorModel.WL_SPEED) {
+            if ("veryslow".equals(value)) return MibrI18n.pick("Sehr langsam","Very slow");
+            if ("slow".equals(value)) return MibrI18n.pick("Langsam","Slow");
+            if ("fast".equals(value)) return MibrI18n.pick("Schnell","Fast");
+            return MibrI18n.pick("Normal","Normal");
+        }
+        if (index == MibrPopupEditorModel.WL_FPS) {
+            return "60".equals(value) ? MibrI18n.pick("60 FPS (experimentell)","60 FPS (experimental)") : MibrI18n.pick("30 FPS","30 FPS");
+        }
+        if (index == MibrPopupEditorModel.WL_DEBUG) {
+            if ("normal".equals(value)) return MibrI18n.pick("Normal","Normal");
+            if ("intense".equals(value)) return MibrI18n.pick("Intensiv","Intense");
+            return MibrI18n.pick("Aus","Off");
+        }
         if (index == MibrPopupEditorModel.NAV_NIGHT) {
             if ("light".equals(value)) return MibrI18n.pick("Immer hell","Always light");
             if ("dark".equals(value)) return MibrI18n.pick("Immer dunkel","Always dark");
@@ -113,6 +130,13 @@ public final class MibrDraftChoiceModel {
             if ("session".equals(value)) return MibrI18n.pick("Bis Neustart","Until restart");
             if ("on".equals(value)) return MibrI18n.pick("Dauerhaft","Permanent");
             return MibrI18n.pick("Aus","Off");
+        }
+        if (index == MibrPopupEditorModel.TELEMETRY_UPLINK) {
+            if ("wlan_first".equals(value)) return MibrI18n.pick("WLAN zuerst","WLAN first");
+            if ("lte_only".equals(value)) return MibrI18n.pick("Nur LTE","LTE only");
+            if ("wlan_only".equals(value)) return MibrI18n.pick("Nur WLAN","WLAN only");
+            if ("system".equals(value)) return MibrI18n.pick("Systemstandard","System default");
+            return MibrI18n.pick("LTE zuerst","LTE first");
         }
         if (index == MibrPopupEditorModel.CALIB_IMAGE) {
             if ("grid".equals(value)) return MibrI18n.pick("Gitter","Grid");

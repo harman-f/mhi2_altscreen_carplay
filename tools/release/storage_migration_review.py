@@ -35,7 +35,26 @@ BROKER_GROUPS = {
     "safe_wide": "cockpit",
     "safe_center": "cockpit",
     "sd_log": "features",
+    "vehicle_data": "features",
     "expert_mode": "features",
+    "wireless": "features",
+    "wireless_usb": "features",
+    "wireless_auto": "features",
+    "wireless_keys": "features",
+    "wireless_padmode": "features",
+    "wireless_speed": "features",
+    "wireless_internet": "features",
+    "wireless_debug": "features",
+    "wireless_follow": "features",
+    "wireless_fps": "features",
+    "wireless_altscreen": "features",
+    "wireless_zoom": "features",
+    "carplay_calls_cockpit": "features",
+    "carplay_cover_cockpit": "features",
+    "telemetry_enabled": "features",
+    "telemetry_ssh": "features",
+    "telemetry_uplink": "features",
+    "google_earth_enabled": "features",
 }
 
 
@@ -61,7 +80,7 @@ def compile_review(inventory):
     counts = inventory["counts"]
     require(counts["carplay_settings"] == 48, "CarPlay registry count drift")
     require(counts["carplay_storage_groups"] == 13, "CarPlay file-group count drift")
-    require(counts["broker_switches"] == 13, "broker switch count drift")
+    require(counts["broker_switches"] == 32, "broker switch count drift")
     require(inventory.get("migration_authorized") is False,
             "source inventory unexpectedly authorizes migration")
     paths = inventory["unit_path_evidence"]
@@ -125,7 +144,7 @@ def compile_review(inventory):
             "review_state": "PENDING",
         })
 
-    require(len(records) == 26, "unexpected record count")
+    require(len(records) == 45, "unexpected record count")
     require(len({record["id"] for record in records}) == len(records),
             "duplicate logical configuration identity")
     known_paths = {
@@ -150,7 +169,7 @@ def compile_review(inventory):
         "source_sha256": inventory["source_sha256"],
         "counts": {
             "carplay_file_groups": 13,
-            "broker_switches": 13,
+            "broker_switches": 32,
             "review_records": len(records),
             "unmatched_lexical_references": len(unmatched),
             "unresolved_source_lines": len(unresolved),
@@ -191,13 +210,13 @@ def migration_ready(review):
 def self_test():
     inventory = source_inventory.build()
     review = compile_review(inventory)
-    assert review["counts"]["review_records"] == 26
+    assert review["counts"]["review_records"] == 45
     assert review["migration_authorized"] is False
     assert not migration_ready(review)
     ids = {row["id"] for row in review["records"]}
     assert "broker:carplay_nav" in ids
     assert "carplay:mibr-carplay111-viewareas.conf" in ids
-    assert len([r for r in review["records"] if r["id"].startswith("broker:")]) == 13
+    assert len([r for r in review["records"] if r["id"].startswith("broker:")]) == 32
     assert len([r for r in review["records"] if r["id"].startswith("carplay:")]) == 13
     bad = copy.deepcopy(inventory)
     bad["broker"]["switches"][0]["current_path"] = (

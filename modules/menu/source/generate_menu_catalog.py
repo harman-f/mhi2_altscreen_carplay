@@ -64,6 +64,7 @@ def main():
             array("KINDS", [f["kind"] for f in functions]),
             array("DE", [f["de"] for f in functions]),
             array("EN", [f["en"] for f in functions]),
+            array("PARENT", [f["parent"] for f in functions]),
             " static final int[] SINCE={%s};\n" % ",".join(str(f.get("since", 1)) for f in functions),
             " static final String BASIC=%s;\n" % java_string(basic_file(catalog)),
             "}\n"]
