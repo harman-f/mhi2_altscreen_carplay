@@ -797,9 +797,9 @@ case "$1 $2" in
     [ "$rc" = 0 ] || exit "$rc"
     cp "$2" "$S/live"
     case "$2" in
-    *pf.ppp0.conf) echo "altq on ppp0 priq bandwidth 30Mb" > "$S/queue" ;;
-    *pf.ecm0.conf) echo "altq on ecm0 priq bandwidth 100Mb" > "$S/queue" ;;
-    *pf.mlan0.conf) echo "altq on mlan0 priq bandwidth 150Mb" > "$S/queue" ;;
+    *pf.ppp0.conf|*pf.ppp0.conf.new) echo "altq on ppp0 priq bandwidth 30Mb" > "$S/queue" ;;
+    *pf.ecm0.conf|*pf.ecm0.conf.new) echo "altq on ecm0 priq bandwidth 100Mb" > "$S/queue" ;;
+    *pf.mlan0.conf|*pf.mlan0.conf.new) echo "altq on mlan0 priq bandwidth 150Mb" > "$S/queue" ;;
     *) echo "altq on uap0 priq bandwidth 150Mb" > "$S/queue" ;;
     esac
     exit 0 ;;
@@ -810,25 +810,57 @@ exit 1
 
 @unittest.skipUnless(BASH and AWK, "no bash/awk")
 class TestPacketFilter(Base):
-    """Wireless allowances in the RAM copy of the stock pf profiles (fake pfctl, synthetic profiles)."""
+    """Wireless allowances are LOADED into the live ruleset only (MU1440: /etc is read-only flash, PF_ETC is only the source).
+    Fake pfctl (-f / -nf / -s rules / -s queue), synthetic profiles, a read-only PF_ETC."""
     EOL = "\n"
 
     def setUp(self):
         super().setUp()
         self.make_payload()
-        self.etc = self.tmp / "ramdisk-etc"
-        self.flash = self.tmp / "flash-etc"
+        self.etc = self.tmp / "ro-etc"
         self.pfs = self.tmp / "pfstate"
         self.pfs.mkdir()
         self.etc.mkdir()
-        self.flash.mkdir()
         for n in PF_NAMES:  # written as bytes: the CRLF variant must stay byte-exact
             (self.etc / n).write_bytes(stock_profile(n, self.EOL).encode())
-            (self.flash / n).write_bytes(stock_profile(n, self.EOL).encode())
+            (self.etc / n).chmod(0o444)
+        self.etc.chmod(0o555)
+        self.addCleanup(lambda: self.etc.chmod(0o755))
         put(self.stubs / "pfctl", FAKE_PFCTL, 0o755)
         self.set_profile("pf.conf")
         self.env.update(WCP_PFCTL=px(self.stubs / "pfctl"), WCP_AWK=px(Path(AWK)), WCP_PF_AWK=px(PF_AWK),
-                        WCP_PF_ETC=px(self.etc), FAKE_PF_STATE=px(self.pfs))
+                        WCP_PF_ETC=px(self.etc), FAKE_PF_STATE=px(self.pfs), WCP_PFW_INTERVAL="1")
+        self.addCleanup(self.kill_watcher)
+
+    def kill_watcher(self):
+        f = self.t / "mibr-wireless-pfwatch.pid"
+        if f.exists():
+            try:
+                os.kill(int(f.read_text().split()[0]), 9)
+            except (OSError, ValueError, IndexError):
+                pass
+
+    def watcher_pid(self):
+        f = self.t / "mibr-wireless-pfwatch.pid"
+        try:
+            return int(f.read_text().split()[0])
+        except (OSError, ValueError, IndexError):
+            return 0
+
+    def pid_alive(self, pid):
+        try:
+            os.kill(pid, 0)
+            return True
+        except OSError:
+            return False
+
+    def wait_for(self, cond, secs=8):
+        end = time.time() + secs
+        while time.time() < end:
+            if cond():
+                return True
+            time.sleep(0.2)
+        return cond()
 
     def set_profile(self, name):
         q = {"pf.conf": "altq on uap0 priq", "pf.ppp0.conf": "altq on ppp0 priq\naltq on uap0 priq",
@@ -859,122 +891,134 @@ class TestPacketFilter(Base):
         f = self.t / "mibr-wireless.log"
         return f.read_text() if f.exists() else ""
 
-    def test_start_inserts_the_block_before_the_stock_rule_in_all_four_profiles_and_loads_the_live_one(self):
+    def test_apply_loads_the_transformed_live_profile_from_the_work_dir_and_writes_nothing_to_pf_etc(self):
         self.start_now()
-        for n, data in self.etc_bytes().items():
-            text = data.decode()
-            self.assertEqual(text.count(MARK), 1, n)
-            self.assertLess(text.index(MARK), text.index(ANCHOR), n)
-            self.assertEqual(text.count("pass in quick on $wlan_if"), 5, n)
-            self.assertIn("224.0.0.251 port 5353", text)
-            if self.EOL == "\r\n":
-                self.assertEqual(text.count("\n"), text.count("\r\n"), n)
+        self.assertEqual(self.etc_bytes(), self.stock_bytes())  # PF_ETC is read-only (555/444) and untouched
         self.assertIn("pf: PF_APPLIED", self.log())
         self.assertEqual(len(self.loads()), 1)
-        self.assertTrue(self.loads()[0].endswith("ramdisk-etc/pf.conf"))
+        self.assertTrue(self.loads()[0].endswith("mibr-wireless-pf/pf.conf.new"), self.loads())
         self.assertTrue(any(c.startswith("-nf ") and c.endswith("pf.conf.new") for c in self.pfcalls()))
-        self.assertIn("224.0.0.251", (self.pfs / "live").read_text())
-        self.assertIn("pf=allowances", self.run_ctl("status").stdout)
-
-    def test_the_persistent_profiles_are_never_touched(self):
-        self.start_now()
-        self.run_ctl("disable")
-        for n in PF_NAMES:
-            self.assertEqual((self.flash / n).read_bytes(), stock_profile(n, self.EOL).encode())
-        self.assertFalse(any("flash-etc" in c for c in self.pfcalls()))
+        text = (self.pfs / "live").read_bytes().decode()
+        self.assertEqual(text.count(MARK), 1)
+        self.assertLess(text.index(MARK), text.index(ANCHOR))
+        self.assertEqual(text.count("pass in quick on $wlan_if"), 5)
+        self.assertIn("224.0.0.251 port 5353", text)
+        if self.EOL == "\r\n":
+            self.assertEqual(text.count("\n"), text.count("\r\n"))
+        st = self.run_ctl("status").stdout
+        self.assertIn("pf=allowances", st)
+        self.assertIn("pf-watch=running", st)
 
     def test_the_profile_that_is_live_is_the_one_loaded(self):
         self.set_profile("pf.ppp0.conf")
         self.start_now()
-        self.assertEqual([c.split("/")[-1] for c in self.loads()], ["pf.ppp0.conf"])
-        self.assertTrue(any(c.startswith("-nf ") and c.endswith("pf.ppp0.conf.new") for c in self.pfcalls()))
+        self.assertEqual([c.split("/")[-1] for c in self.loads()], ["pf.ppp0.conf.new"])
+        self.assertEqual(self.etc_bytes(), self.stock_bytes())
 
-    def test_an_unclear_profile_patches_the_files_only_and_loads_nothing(self):
+    def test_an_unclear_profile_loads_nothing_and_is_soft(self):
         put(self.pfs / "queue", "altq on ppp0 priq" + NL + "altq on ecm0 priq" + NL)
         self.start_now()
         self.assertEqual(self.loads(), [])
-        self.assertEqual(self.log().count("pf: PF_FILES_ONLY"), 1)
-        for data in self.etc_bytes().values():
-            self.assertEqual(data.decode().count(MARK), 1)
+        self.assertIn("pf: PF_PROFILE_UNCLEAR", self.log())
+        self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
 
-    def test_a_profile_switch_by_the_system_loads_our_rules_too(self):
+    def test_rules_already_live_are_not_loaded_again(self):
         self.start_now()
-        # the connection manager loads the next profile from the RAM copy; it still carries the block
-        text = (self.etc / "pf.ecm0.conf").read_text()
-        self.assertIn("224.0.0.251", text)
-        self.assertIn("FF02::FB", text)
+        self.run_ctl("start")
+        self.assertEqual(len(self.loads()), 1)
+        self.assertIn("pf: PF_ALREADY", self.log())
 
-    def test_disable_restores_the_stock_bytes_and_reloads_the_live_profile(self):
+    def test_the_watcher_applies_again_after_the_system_reloaded_a_stock_profile(self):
         self.start_now()
-        self.assertNotEqual(self.etc_bytes(), self.stock_bytes())
-        self.run_ctl("disable")
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log()))
+        # the connection manager runs pfctl -f /etc/pf.X.conf: our rules are gone
+        self.set_profile("pf.ecm0.conf")
+        self.assertTrue(self.wait_for(lambda: len(self.loads()) == 2), self.pfcalls())
+        self.assertTrue(self.loads()[1].endswith("pf.ecm0.conf.new"), self.loads())
+        self.assertIn("224.0.0.251", (self.pfs / "live").read_text())
+        self.assertIn("pf-watch: PF_APPLIED", self.log())
         self.assertEqual(self.etc_bytes(), self.stock_bytes())
+
+    def test_the_watcher_logs_only_state_changes(self):
+        self.start_now()
+        time.sleep(4)
+        self.assertEqual(self.log().count("pf-watch: rules live"), 1)
+
+    def test_only_one_watcher_runs(self):
+        self.start_now()
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0))
+        first = self.watcher_pid()
+        self.run_ctl("start")
+        self.assertEqual(self.watcher_pid(), first)
+        self.assertTrue(self.pid_alive(first))
+
+    def test_disable_stops_the_watcher_and_loads_the_stock_profile_from_pf_etc(self):
+        self.start_now()
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0))
+        pid = self.watcher_pid()
+        self.run_ctl("disable")
         self.assertEqual(len(self.loads()), 2)
+        self.assertTrue(self.loads()[-1].endswith("ro-etc/pf.conf"), self.loads())
         self.assertNotIn("224.0.0.251", (self.pfs / "live").read_text())
         self.assertIn("pf: PF_RESTORED", self.log())
-        self.assertIn("pf=stock", self.run_ctl("status").stdout)
+        self.assertTrue(self.wait_for(lambda: not self.pid_alive(pid)))
+        self.assertEqual(self.watcher_pid(), 0)
+        st = self.run_ctl("status").stdout
+        self.assertIn("pf=stock", st)
+        self.assertIn("pf-watch=stopped", st)
+        self.assertEqual(self.etc_bytes(), self.stock_bytes())
 
     def test_restore_follows_a_profile_that_changed_in_the_meantime(self):
         self.start_now()
-        self.set_profile("pf.mlan0.conf")
+        self.set_profile("pf.mlan0.conf")  # the system switched profile; the watcher applies again on that profile
+        self.assertTrue(self.wait_for(lambda: len(self.loads()) == 2), self.pfcalls())
         self.run_ctl("disable")
         self.assertEqual(self.loads()[-1].split("/")[-1], "pf.mlan0.conf")
+        self.assertTrue(self.loads()[-1].endswith("ro-etc/pf.mlan0.conf"), self.loads())
+
+    def test_the_watcher_ends_by_itself_when_wireless_is_switched_off(self):
+        self.start_now()
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0))
+        pid = self.watcher_pid()
+        put(self.feat / "mibr-wireless.enabled", "0" + NL)
+        self.assertTrue(self.wait_for(lambda: not self.pid_alive(pid), 6))
 
     def test_disabled_and_never_applied_means_no_pfctl_call_at_all(self):
         self.assertEqual(self.run_ctl("disable").returncode, 0)
         self.assertEqual(self.run_ctl("stop").returncode, 0)
         self.assertEqual(self.pfcalls(), [])
-        self.assertEqual(self.etc_bytes(), self.stock_bytes())
-
-    def test_second_start_does_not_stack_a_second_block(self):
-        self.start_now()
-        first = self.etc_bytes()
-        self.run_ctl("stop")
-        self.assertEqual(self.etc_bytes(), self.stock_bytes())
-        self.start_now()
-        self.assertEqual(self.etc_bytes(), first)
-        self.start_now()
-        self.assertEqual(self.etc_bytes(), first)
 
     def test_a_syntax_failure_changes_nothing_and_still_starts_the_runtime(self):
         put(self.pfs / "nrc", "1")
         self.start_now()
-        self.assertEqual(self.etc_bytes(), self.stock_bytes())
         self.assertEqual(self.loads(), [])
         self.assertIn("pf: PF_SYNTAX_FAILED", self.log())
         self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
 
-    def test_a_failed_load_puts_the_stock_files_back(self):
+    def test_a_failed_load_reloads_the_stock_profile_and_still_starts_the_runtime(self):
         put(self.pfs / "frc", "1")
         self.start_now()
-        self.assertEqual(self.etc_bytes(), self.stock_bytes())
         self.assertIn("pf: PF_LOAD_FAILED", self.log())
+        self.assertTrue(self.loads()[-1].endswith("ro-etc/pf.conf"), self.loads())
         self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
 
     def test_a_profile_that_does_not_match_changes_nothing(self):
-        data = (self.etc / "pf.ppp0.conf").read_bytes().replace(b"block in quick", b"block in      quick")
-        (self.etc / "pf.ppp0.conf").write_bytes(data)
-        before = self.etc_bytes()
+        self.etc.chmod(0o755)
+        p = self.etc / "pf.conf"
+        p.chmod(0o644)
+        p.write_bytes(p.read_bytes().replace(b"block in quick", b"block in      quick"))
+        self.etc.chmod(0o555)
         self.start_now()
-        self.assertEqual(self.etc_bytes(), before)
         self.assertEqual(self.loads(), [])
         self.assertIn("pf: PF_PATTERN_MISMATCH", self.log())
 
     def test_without_pfctl_the_firewall_stays_stock_and_the_runtime_starts(self):
         self.env["WCP_PFCTL"] = px(self.tmp / "nothing-here")
         self.start_now()
-        self.assertEqual(self.etc_bytes(), self.stock_bytes())
         self.assertIn("pf: PF_NO_PFCTL", self.log())
+        self.assertEqual(self.watcher_pid(), 0)
+        self.assertIn("pf=stock", self.run_ctl("status").stdout)
         self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
-
-    def test_a_foreign_edit_inside_the_block_is_refused_at_restore(self):
-        self.start_now()
-        p = self.etc / "pf.conf"
-        p.write_bytes(p.read_bytes().replace(b"MIBR-WIRELESS-PF-END", b"something else"))
-        patched = self.etc_bytes()
-        self.run_ctl("disable")
-        self.assertEqual(self.etc_bytes(), patched)
-        self.assertIn("PF_RESTORE_MISMATCH", self.log())
 
     def test_the_hash_tool_and_manifest_do_not_treat_the_transform_as_payload(self):
         shutil.copy(PF_AWK, self.addon / "bin/mibr-wireless-pf.awk")

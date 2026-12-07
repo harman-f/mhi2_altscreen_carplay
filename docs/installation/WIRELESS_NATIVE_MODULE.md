@@ -131,19 +131,21 @@ chain), `mibr-wireless.ksh` inserts five inbound `uap0` allowances (IPv4/IPv6 mD
 ports) immediately before that rule with `bin/mibr-wireless-pf.awk`. The transform needs exactly one match of the block rule
 and no earlier block, otherwise nothing is written.
 
-- **RAM only.** `/etc` on the unit is a RAM copy (`/ramdisk/etc`) of `/mnt/system/etc`, made at every boot. Only that copy of
-  `pf.conf`, `pf.ecm0.conf`, `pf.mlan0.conf` and `pf.ppp0.conf` is changed; `/mnt/system/etc` is never written, a reboot is the
-  stock state.
-- **Profile switches.** The connection manager reloads `/etc/pf.<interface>.conf` (`pfctl -f`) when a data connection or
-  tethering comes up. All four RAM profiles carry the block, so a switch loads our rules again.
-- **Order of operations.** All four profiles are transformed in a work directory first; the live profile (identified by the
-  external interface in `pfctl -s queue`) is syntax-checked with `pfctl -nf`; the files are then replaced all-or-none and the live
-  profile is loaded with `pfctl -f` (exactly what the connection manager does). A failed load puts the stock files back.
-  If the live profile is unclear (several external interfaces) only the files change and nothing is loaded.
-- **Disable / stop.** The block is taken out again with the same transform (`mode=remove`), which refuses anything but exactly
-  one intact block, and the live profile is reloaded. A unit that never had the module on makes no `pfctl` call.
+- **Live ruleset only, no file is written.** On the MU1440 `/etc/pf*.conf` is served from `/mnt/system/etc` (flash, read-only; creating or
+  overwriting fails with ENOENT), so `/etc` is only the source. The live profile (identified by the external interface in
+  `pfctl -s queue`; no `altq on` line means `pf.conf`) is transformed into `<WCP_PF_DIR | WCP_TMP | /ramdisk>/mibr-wireless-pf/<profile>.new`
+  (RAM), syntax-checked with `pfctl -nf` and loaded with `pfctl -f`. A failed load loads the stock profile again. If the profile is
+  unclear (several external interfaces) nothing is loaded (`PF_PROFILE_UNCLEAR`).
+- **Reboot / profile switches = stock again, the watcher re-applies.** A reboot or the connection manager (`pfctl -f /etc/pf.<x>.conf`
+  on a data-profile switch) discards the rules. After a successful runtime start `mibr-wireless.ksh pf-watch` runs detached (pid file
+  `/tmp/mibr-wireless-pfwatch.pid`, one instance): every 20 s, while the wireless marker is on, it applies again when the rules
+  (`224.0.0.251`) are not in `pfctl -s rules`. It logs only state changes to `/tmp/mibr-wireless.log` and ends itself when wireless is off.
+  This covers the boot path too, because the runtime (`start-bg`) starts it.
+- **Disable / stop.** The watcher is stopped and, when our rules are live, the stock profile (`/etc/pf.<live profile>.conf`) is loaded
+  (`PF_RESTORED`). A unit that never had the module on makes no `pfctl` call.
 - **Soft failure.** Missing `pfctl` or `awk`, a profile that does not match, a syntax or load failure leave the stock firewall;
-  the module still starts and the reason is in `/tmp/mibr-wireless.log` (`pf: PF_...`). `status` reports `pf=allowances|stock|partial`.
+  the module still starts and the reason is in `/tmp/mibr-wireless.log` (`pf: PF_...`). `status` reports `pf=allowances|stock` (from the
+  live ruleset) and `pf-watch=running|stopped`.
 
 **Beta limitations.**
 

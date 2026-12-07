@@ -18,7 +18,7 @@ Layout:
   profile's connectivity variant row); fails safe to the stock program.
 - `modules/profiles/skoda-mu1440-p4526/integration/connectivity-btstack.awk` - the one-line transform behind that row.
 - `modules/profiles/skoda-mu1440-p4526/integration/framework-si.awk` - the one-line transform of the SI launch entry.
-- `runtime/mibr-wireless-pf.awk` - transform (`add` / `remove`) that puts the `uap0` firewall allowances into the RAM copy of the stock pf profiles; applied and reverted by `mibr-wireless.ksh` (see `docs/installation/WIRELESS_NATIVE_MODULE.md`, "Firewall").
+- `runtime/mibr-wireless-pf.awk` - transform (`add` / `remove`) that builds the `uap0` firewall allowances from the stock pf profile; loaded live (never written to /etc) and re-applied by the `pf-watch` job of `mibr-wireless.ksh` (see `docs/installation/WIRELESS_NATIVE_MODULE.md`, "Firewall").
 - Menu pages: `modules/menu/source/java/de/mibr/hmi/MibrWirelessMenu.java`, `MibrWirelessStatus.java`; catalog rows in
   `tools/menu-editor/function-catalog.json`.
 - Broker: durable switches `wireless`, `wireless_usb`, `wireless_auto`, `wireless_keys`, `wireless_padmode`,

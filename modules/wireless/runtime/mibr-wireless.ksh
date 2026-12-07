@@ -1,5 +1,5 @@
 #!/bin/ksh
-# mibr-wireless.ksh on | off | status | boot | reconcile | start | start-bg | stop | disconnect | forget
+# mibr-wireless.ksh on | off | status | boot | reconcile | start | start-bg | stop | pf-watch | disconnect | forget
 #                   | enable | disable | set <opt> <value> | collect-logs <dir> [<mount>] | selftest
 # Control script of the optional native wireless CarPlay module (installed with the regular MIBR package).
 # Default OFF: without the feature marker nothing runs and nothing is changed (stock behaviour).
@@ -93,10 +93,9 @@ PFCTL=${WCP_PFCTL:-/mnt/app/armle/sbin/pfctl}
 AWKBIN=${WCP_AWK:-/mnt/app/armle/usr/bin/awk}
 PF_AWK=${WCP_PF_AWK:-$BIN/mibr-wireless-pf.awk}
 PF_ETC=${WCP_PF_ETC:-/etc}
-PF_FILES="pf.conf pf.ecm0.conf pf.mlan0.conf pf.ppp0.conf"
-PF_MARK=MIBR-WIRELESS-PF-BEGIN
 PF_DIR=${WCP_PF_DIR:-${WCP_TMP:-/ramdisk}/mibr-wireless-pf}   # /tmp is /dev/shmem on MU1440: no subdirectories
 PF_RULE_PROBE=224.0.0.251
+PFW_INT=${WCP_PFW_INTERVAL:-20}
 
 LOCK=$T/mibr-wireless.lock
 RCLOCK=$T/mibr-wireless.reconcile.lock
@@ -104,6 +103,8 @@ STATUSF=${WCP_STATUS_FILE:-$T/mibr-wireless.status}
 LOGF=$T/mibr-wireless.log
 DIOPID=${WCP_DIO_PID:-$T/mibr-wireless-dio.pid}
 RGIPID=${WCP_RGI_PID:-$T/mibr-wireless-rgi.pid}
+PFWPID=${WCP_PFW_PID:-$T/mibr-wireless-pfwatch.pid}
+PFAPPLIED=$T/mibr-wireless-pf.applied
 DIOWAIT=${WCP_DIO_STOP_WAIT:-40}
 
 # ---- backend identity: the only place that says what this implementation can do ----
@@ -361,16 +362,17 @@ render_policy(){
     return 0
 }
 
-# ---- packet filter: the phone on the hotspot must reach the receiver (RAM only) ----
+# ---- packet filter: the phone on the hotspot must reach the receiver (live ruleset only, no file is ever written) ----
 # The stock firewall blocks WLAN-to-WLAN traffic ("block in quick on $wlan_if ... to ($wlan_if)"), which stops the phone from
-# reaching the receiver and from seeing its mDNS announcements. The stock system loads its ruleset from /etc/pf.conf at boot
-# and again, by pfctl -f /etc/pf.{ppp0,ecm0,mlan0}.conf, whenever the connection manager switches the data profile. /etc is
-# a RAM copy (/ramdisk/etc, made from /mnt/system/etc at every boot), so the allowances go into that copy through
-# mibr-wireless-pf.awk: a profile switch then loads our rules too, nothing on the unit's flash is written, and a reboot is the
-# stock state. Disabling takes the block out of the RAM copies again and reloads the active profile.
+# reaching the receiver and from seeing its mDNS announcements. On the MU1440 /etc/pf*.conf is served from /mnt/system/etc
+# (flash, read-only), so nothing can or must be written there: PF_ETC is only the SOURCE. The transform
+# (mibr-wireless-pf.awk, mode add) turns the stock profile that is live into $PF_DIR/<profile>.new (RAM), which is syntax
+# checked (pfctl -nf) and loaded (pfctl -f). A reboot or a data-profile switch (the connection manager runs pfctl -f /etc/pf.X.conf)
+# is the stock ruleset again, so a small background watcher (pf-watch, every PFW_INT seconds while the module is on) applies the
+# allowances again. Disabling stops the watcher and loads the stock profile.
 # All failures are soft: the module starts anyway, the firewall stays (or returns to) stock, the reason is in the log.
 # pf_profile: the profile file the live ruleset came from ("pf.conf" without an external interface in the ALTQ list);
-# empty when the answer is unclear (pfctl fails, or several external interfaces) - then nothing is reloaded.
+# empty when the answer is unclear (pfctl fails, or several external interfaces) - then nothing is loaded.
 pf_profile(){
     _pq=$("$PFCTL" -s queue 2>/dev/null) || { echo; return 1; }
     _pn=0; _pp=pf.conf
@@ -381,113 +383,86 @@ pf_profile(){
 }
 # pf_rules_live: 0 when the loaded ruleset contains our rules.
 pf_rules_live(){ "$PFCTL" -s rules 2>/dev/null | grep -q "$PF_RULE_PROBE"; }
-# pf_count_marked: how many of the four RAM profiles carry the block.
-pf_count_marked(){
-    _pc=0
-    for _pfn in $PF_FILES; do grep -q "$PF_MARK" "$PF_ETC/$_pfn" 2>/dev/null && _pc=$((_pc+1)); done
-    echo "$_pc"
+# pf_load_profile PROFILE: transform the stock profile, syntax check, load. Sets PF_RESULT on failure; a failed load puts the stock profile back.
+pf_load_profile(){
+    _pl=$1
+    [ -r "$PF_ETC/$_pl" ] || { PF_RESULT=PF_PROFILE_MISSING; return 1; }
+    "$AWKBIN" -v mode=add -f "$PF_AWK" "$PF_ETC/$_pl" > "$PF_DIR/$_pl.new" 2>/dev/null || { PF_RESULT=PF_PATTERN_MISMATCH; return 1; }
+    # the syntax check is done on the live profile only: the other profiles name interfaces that need not exist now
+    "$PFCTL" -nf "$PF_DIR/$_pl.new" >/dev/null 2>&1 || { PF_RESULT=PF_SYNTAX_FAILED; return 1; }
+    if "$PFCTL" -f "$PF_DIR/$_pl.new" >/dev/null 2>&1; then return 0; fi
+    "$PFCTL" -f "$PF_ETC/$_pl" >/dev/null 2>&1
+    PF_RESULT=PF_LOAD_FAILED; return 1
 }
-# pf_put NEWFILE TARGET: replace the target by tmp + rename in its own directory, mode 644.
-pf_put(){
-    cp -f "$1" "$2.mibr-new" 2>/dev/null && chmod 644 "$2.mibr-new" 2>/dev/null && mv -f "$2.mibr-new" "$2" 2>/dev/null \
-        || { rm -f "$2.mibr-new" 2>/dev/null; return 1; }
-}
-# pf_reload: load the live profile again from the RAM copy (what the connection manager itself does); a profile switch
-# that happens in between is followed once. Result in PF_RESULT.
-pf_reload(){
-    _pa=$(pf_profile)
-    [ -n "$_pa" ] || { PF_RESULT=PF_PROFILE_UNCLEAR; return 1; }
-    "$PFCTL" -f "$PF_ETC/$_pa" >/dev/null 2>&1 || { PF_RESULT=PF_LOAD_FAILED; return 1; }
-    _pb=$(pf_profile)
-    if [ -n "$_pb" ] && [ "$_pb" != "$_pa" ]; then
-        "$PFCTL" -f "$PF_ETC/$_pb" >/dev/null 2>&1 || { PF_RESULT=PF_LOAD_FAILED; return 1; }
-    fi
-    return 0
-}
-# pf_transform MODE: build $PF_DIR/<file>.new for all four profiles; nothing is written outside $PF_DIR.
-pf_transform(){
-    for _pfn in $PF_FILES; do
-        [ -r "$PF_ETC/$_pfn" ] || { PF_RESULT=PF_PROFILE_MISSING; return 1; }
-        "$AWKBIN" -v mode="$1" -f "$PF_AWK" "$PF_ETC/$_pfn" > "$PF_DIR/$_pfn.new" 2>/dev/null \
-            || { PF_RESULT=PF_PATTERN_MISMATCH; return 1; }
-    done
-    return 0
-}
-# pf_install_all: put the four .new files in place (all or none: a failure puts the saved originals back).
-pf_install_all(){
-    for _pfn in $PF_FILES; do cp -f "$PF_ETC/$_pfn" "$PF_DIR/$_pfn.prev" 2>/dev/null || { PF_RESULT=PF_BACKUP_FAILED; return 1; }; done
-    for _pfn in $PF_FILES; do
-        if ! pf_put "$PF_DIR/$_pfn.new" "$PF_ETC/$_pfn"; then
-            for _pfm in $PF_FILES; do pf_put "$PF_DIR/$_pfm.prev" "$PF_ETC/$_pfm"; done
-            PF_RESULT=PF_ETC_NOT_WRITABLE; return 1
-        fi
-    done
-    return 0
-}
-pf_put_back(){ for _pfn in $PF_FILES; do [ -f "$PF_DIR/$_pfn.prev" ] && pf_put "$PF_DIR/$_pfn.prev" "$PF_ETC/$_pfn"; done; }
-
-# pf_apply: allowances in, all-or-none. PF_RESULT: PF_APPLIED, PF_ALREADY, PF_FILES_ONLY (profile unclear: loaded with the
-# next stock profile load) or a failure token (everything stays as it was).
+# pf_apply: allowances in. PF_RESULT: PF_APPLIED, PF_ALREADY or a failure token (the live ruleset stays or returns to stock).
 pf_apply(){
     PF_RESULT=
     [ -x "$PFCTL" ] || { PF_RESULT=PF_NO_PFCTL; return 1; }
     [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ] || { PF_RESULT=PF_NO_AWK; return 1; }
+    if pf_rules_live; then PF_RESULT=PF_ALREADY; echo 1 > "$PFAPPLIED" 2>/dev/null; return 0; fi
     mkdir -p "$PF_DIR" 2>/dev/null && chmod 700 "$PF_DIR" 2>/dev/null || { PF_RESULT=PF_NO_WORKDIR; return 1; }
-    _pm=$(pf_count_marked)
-    if [ "$_pm" -eq 4 ]; then
-        # files done earlier: make sure the live ruleset has them too
-        if pf_rules_live; then PF_RESULT=PF_ALREADY; return 0; fi
-        pf_reload || return 1
-        pf_rules_live && { PF_RESULT=PF_APPLIED; return 0; }
-        PF_RESULT=PF_NOT_EFFECTIVE; return 1
-    fi
-    if [ "$_pm" -ne 0 ]; then
-        # a partial earlier state: take it out first, then start clean
-        pf_remove_files || return 1
-    fi
-    pf_transform add || return 1
-    # the syntax check is done on the live profile only: the other profiles name interfaces that need not exist now
     _pa=$(pf_profile)
-    if [ -n "$_pa" ]; then
-        "$PFCTL" -nf "$PF_DIR/$_pa.new" >/dev/null 2>&1 || { PF_RESULT=PF_SYNTAX_FAILED; return 1; }
-    fi
-    pf_install_all || return 1
-    if [ -z "$_pa" ]; then PF_RESULT=PF_FILES_ONLY; return 0; fi
-    if pf_reload; then :; else
-        _pr=$PF_RESULT
-        pf_put_back; pf_reload >/dev/null 2>&1
-        PF_RESULT=$_pr; return 1
+    [ -n "$_pa" ] || { PF_RESULT=PF_PROFILE_UNCLEAR; return 1; }
+    pf_load_profile "$_pa" || return 1
+    echo 1 > "$PFAPPLIED" 2>/dev/null
+    # a profile switch between the decision and the load is followed once
+    _pb=$(pf_profile)
+    if [ -n "$_pb" ] && [ "$_pb" != "$_pa" ]; then
+        pf_load_profile "$_pb" || return 1
     fi
     if pf_rules_live; then PF_RESULT=PF_APPLIED; return 0; fi
-    pf_put_back; pf_reload >/dev/null 2>&1
+    _pc=$(pf_profile); [ -n "$_pc" ] || _pc=pf.conf
+    "$PFCTL" -f "$PF_ETC/$_pc" >/dev/null 2>&1
     PF_RESULT=PF_NOT_EFFECTIVE; return 1
 }
-# pf_remove_files: take the block out of every profile that carries it (all or none); a profile without it is carried over
-# unchanged. A block that is not exactly the one this module inserts is refused (PF_RESTORE_MISMATCH) and nothing changes.
-pf_remove_files(){
-    for _pfn in $PF_FILES; do
-        if grep -q "$PF_MARK" "$PF_ETC/$_pfn" 2>/dev/null; then
-            "$AWKBIN" -v mode=remove -f "$PF_AWK" "$PF_ETC/$_pfn" > "$PF_DIR/$_pfn.new" 2>/dev/null \
-                || { PF_RESULT=PF_RESTORE_MISMATCH; return 1; }
-        else
-            cp -f "$PF_ETC/$_pfn" "$PF_DIR/$_pfn.new" 2>/dev/null || { PF_RESULT=PF_BACKUP_FAILED; return 1; }
-        fi
-    done
-    pf_install_all
+# pf_watch_*: background watcher (subcommand pf-watch). Detached like wireless-dio-ctl; one instance (pid file + kill -0).
+pf_watch_running(){ alive "$PFWPID"; }
+pf_watch_start(){
+    [ -x "$PFCTL" ] && [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ] || return 0
+    if pf_watch_running; then return 0; fi
+    rm -f "$PFWPID" 2>/dev/null
+    ( trap '' HUP; LD_PRELOAD= exec "$SHELLX" "$SELF" pf-watch </dev/null >/dev/null 2>&1 ) &
+    echo $! > "$PFWPID" 2>/dev/null
+    note "pf-watch: started pid=$(pid_of "$PFWPID")"
+    return 0
 }
-# pf_restore: stock ruleset back. Silent no-op while nothing was ever applied.
+pf_watch_stop(){
+    [ -e "$PFWPID" ] || return 0
+    stop_pid "$PFWPID"
+    note "pf-watch: stopped"
+    return 0
+}
+# pf_watch_loop: ends by itself when the module is off or the pid file no longer names this process. Logs only on a state change.
+pf_watch_loop(){
+    _me=$$; _sp=; _last=
+    trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null; exit 0' TERM INT
+    while :; do
+        sleep "$PFW_INT" &
+        _sp=$!; wait "$_sp"; _sp=
+        marker_on "$M_A" || break
+        [ "$(pid_of "$PFWPID")" = "$_me" ] || break
+        if pf_rules_live; then
+            [ "$_last" = live ] || { note "pf-watch: rules live"; _last=live; }
+            continue
+        fi
+        [ "$_last" = lost ] || { note "pf-watch: rules not loaded, applying again"; _last=lost; }
+        if pf_apply; then note "pf-watch: $PF_RESULT"; _last=live
+        elif [ "$_last" != "fail:$PF_RESULT" ]; then note "pf-watch: $PF_RESULT"; _last="fail:$PF_RESULT"; fi
+    done
+    [ "$(pid_of "$PFWPID")" = "$_me" ] && rm -f "$PFWPID" 2>/dev/null
+    exit 0
+}
+# pf_restore: watcher stopped, stock profile loaded when our rules are live. Silent no-op while nothing was ever applied.
 pf_restore(){
     PF_RESULT=
-    [ -d "$PF_ETC" ] || return 0
-    [ "$(pf_count_marked)" -eq 0 ] && return 0
-    [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ] || { PF_RESULT=PF_NO_AWK; note "pf: restore impossible ($PF_RESULT)"; return 1; }
-    mkdir -p "$PF_DIR" 2>/dev/null && chmod 700 "$PF_DIR" 2>/dev/null || { PF_RESULT=PF_NO_WORKDIR; note "pf: restore impossible ($PF_RESULT)"; return 1; }
-    pf_remove_files || { note "pf: restore failed ($PF_RESULT)"; return 1; }
-    if [ -x "$PFCTL" ]; then
-        pf_reload || note "pf: reload after restore failed ($PF_RESULT); the next stock profile load is stock"
-    fi
-    PF_RESULT=PF_RESTORED
-    note "pf: $PF_RESULT"
+    pf_watch_stop
+    [ -f "$PFAPPLIED" ] || return 0
+    rm -f "$PFAPPLIED" 2>/dev/null
+    [ -x "$PFCTL" ] || return 0
+    pf_rules_live || return 0
+    _pa=$(pf_profile); [ -n "$_pa" ] || _pa=pf.conf
+    if "$PFCTL" -f "$PF_ETC/$_pa" >/dev/null 2>&1; then PF_RESULT=PF_RESTORED; note "pf: $PF_RESULT"
+    else PF_RESULT=PF_RESTORE_FAILED; note "pf: $PF_RESULT (the next stock profile load is stock)"; return 1; fi
     return 0
 }
 
@@ -612,6 +587,7 @@ start_runtime(){
         *) note "dio chain did not start (exit $_dr)"; write_status error "" DIO_START_FAILED; rm -f "$LOCK"; return 1 ;;
     esac
     rgi_sink_start
+    pf_watch_start
     if stock_btstack_ok; then note "btstack: stock hash matches, patched copy usable"; else note "btstack: stock hash differs, wrapper keeps stock"; fi
     # refresh the pid in the status file unless the daemon has already moved the state on
     if [ ! -r "$STATUSF" ] || grep -q '^state=starting$' "$STATUSF" 2>/dev/null; then write_status starting bluetooth; fi
@@ -718,7 +694,8 @@ do_status(){
     if dio_running; then echo "dio=running pid=$(pid_of "$DIOPID")"; else echo "dio=stopped"; fi
     if si_decide; then echo "si=armed variant=$SI_WHY"; else echo "si=stock reason=$SI_WHY"; fi
     if rgi_running; then echo "rgi-sink=running pid=$(pid_of "$RGIPID")"; else echo "rgi-sink=stopped"; fi
-    case "$(pf_count_marked)" in 4) echo "pf=allowances" ;; 0) echo "pf=stock" ;; *) echo "pf=partial" ;; esac
+    if [ -x "$PFCTL" ] && pf_rules_live; then echo "pf=allowances"; else echo "pf=stock"; fi
+    if pf_watch_running; then echo "pf-watch=running pid=$(pid_of "$PFWPID")"; else echo "pf-watch=stopped"; fi
     if [ -x "$BTSTACK_PATCHED" ]; then echo "btstack-patched=present"; else echo "btstack-patched=missing"; fi
     if payload_present; then echo "payload=present"; else echo "payload=absent"; fi
     _pn=0
@@ -845,6 +822,7 @@ case "$1" in
         ( LD_PRELOAD= "$SHELLX" "$SELF" start </dev/null >>"$LOGF" 2>&1 & )
         say "WIRELESS=START_BG"; exit 0 ;;
     stop) stop_runtime; exit 0 ;;
+    pf-watch) pf_watch_loop ;;
     status) do_status; exit 0 ;;
     on|enable) do_on; exit $? ;;
     off|disable) do_off; exit $? ;;
@@ -856,5 +834,5 @@ case "$1" in
     forget) do_forget "$2"; exit $? ;;
     reset-identity) do_reset_identity; exit $? ;;
     collect-logs) do_collect "$2" "$3"; exit $? ;;
-    *) echo "usage: mibr-wireless.ksh on|off|enable|disable|status|boot|reconcile|start|start-bg|stop|selftest|disconnect|forget [<peer>]|reset-identity|set <opt> <value>|collect-logs <dir> [<mount>]"; exit 2 ;;
+    *) echo "usage: mibr-wireless.ksh on|off|enable|disable|status|boot|reconcile|start|start-bg|stop|pf-watch|selftest|disconnect|forget [<peer>]|reset-identity|set <opt> <value>|collect-logs <dir> [<mount>]"; exit 2 ;;
 esac
