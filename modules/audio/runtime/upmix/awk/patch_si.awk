@@ -22,7 +22,10 @@ BEGIN { inch = 0; incp = 0; done = 0; rc = 0 }
         line = substr(line, 1, p) nv substr(rest, q)
       } else {
         b = index(line, "[")
-        line = substr(line, 1, b) "\"LD_PRELOAD=" hook "\", " substr(line, b + 1)
+        after = substr(line, b + 1)
+        # separator only when another element follows (empty array stays valid JSON)
+        sep = (after ~ /^[ \t]*\]/) ? "" : ", "
+        line = substr(line, 1, b) "\"LD_PRELOAD=" hook "\"" sep after
       }
       print line; next
     }

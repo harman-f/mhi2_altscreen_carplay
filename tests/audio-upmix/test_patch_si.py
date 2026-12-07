@@ -4,6 +4,7 @@
 Uses only synthetic minimal JSON in the one-line-envs layout the installer supports; no vendor file is read.
 Needs a POSIX awk on PATH. Run: python3 tests/audio-upmix/test_patch_si.py
 """
+import json
 import shutil
 import subprocess
 import sys
@@ -83,6 +84,66 @@ class PatchSi(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertNotIn(HOOK, back)
         self.assertEqual(compare(base, back), 0)
+
+    def carplay_envs(self, text):
+        return json.loads(text)["children"]["carplay"]["envs"]
+
+    def test_empty_envs_array_gives_valid_json(self):
+        base = doc("")
+        rc, new = patch("add", base)
+        self.assertEqual(rc, 0)
+        self.assertIn('"envs": ["LD_PRELOAD=%s"]' % HOOK, new)
+        self.assertEqual(self.carplay_envs(new), ["LD_PRELOAD=" + HOOK])
+        self.assertEqual(compare(base, new), 0)
+        rc, back = patch("remove", new)
+        self.assertEqual(rc, 0)
+        self.assertEqual(back, base)
+        self.assertEqual(self.carplay_envs(back), [])
+
+    def test_empty_envs_array_with_inner_space_gives_valid_json(self):
+        rc, new = patch("add", doc(" "))
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.carplay_envs(new), ["LD_PRELOAD=" + HOOK])
+
+    def test_single_existing_preload_json_valid_both_orders(self):
+        base = doc('"LD_PRELOAD=%s"' % CP)
+        for order, want in (("last", "%s:%s" % (CP, HOOK)), ("first", "%s:%s" % (HOOK, CP))):
+            rc, new = patch("add", base, order)
+            self.assertEqual(rc, 0)
+            self.assertEqual(self.carplay_envs(new), ["LD_PRELOAD=" + want])
+            self.assertEqual(compare(base, new), 0)
+            rc, back = patch("remove", new)
+            self.assertEqual(rc, 0)
+            self.assertEqual(back, base)
+
+    def test_multi_element_json_valid_and_roundtrip(self):
+        for envs in ('"X=2", "Y=3"', '"X=2", "LD_PRELOAD=%s", "Y=3"' % CP):
+            base = doc(envs)
+            rc, new = patch("add", base)
+            self.assertEqual(rc, 0)
+            got = self.carplay_envs(new)
+            self.assertEqual(len(got), len(self.carplay_envs(base)) + (0 if "LD_PRELOAD" in envs else 1))
+            self.assertTrue(any(HOOK in e for e in got))
+            self.assertEqual(compare(base, new), 0)
+            rc, back = patch("remove", new)
+            self.assertEqual(rc, 0)
+            self.assertEqual(back, base)
+            self.assertEqual(self.carplay_envs(back), self.carplay_envs(base))
+
+    def test_uninstall_removes_sole_hook_element_to_empty_array(self):
+        base = doc('"LD_PRELOAD=%s"' % HOOK)
+        rc, back = patch("remove", base)
+        self.assertEqual(rc, 0)
+        self.assertIn('"envs": []', back)
+        self.assertEqual(self.carplay_envs(back), [])
+        self.assertEqual(compare(base, back), 0)
+
+    def test_uninstall_removes_first_and_last_element_cleanly(self):
+        for envs, want in (('"LD_PRELOAD=%s", "X=2"' % HOOK, ["X=2"]),
+                           ('"X=2", "LD_PRELOAD=%s"' % HOOK, ["X=2"])):
+            rc, back = patch("remove", doc(envs))
+            self.assertEqual(rc, 0)
+            self.assertEqual(self.carplay_envs(back), want)
 
     def test_unknown_layouts_fail_closed(self):
         rc, _ = patch("add", '{"children": {"gal": {"envs": []}}}\n')

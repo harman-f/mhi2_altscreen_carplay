@@ -161,7 +161,11 @@ jobs:
           grep -Fq 'MU1440_QNX_SHELL_COMPATIBILITY.md' AGENTS.md
           test -s docs/testing/MU1440_QNX_SHELL_COMPATIBILITY.md
           python3 tools/check_mu1440_target_shell.py --self-test --check \
-            runtime/diagnostics/keypanel_trace_discovery.sh
+            runtime/diagnostics/keypanel_trace_discovery.sh \
+            modules/audio/runtime/upmix/audio.ksh
+          # CarPlay UpMix JSON patcher and installer (mock root, QNX-poor PATH; mksh is installed above).
+          python3 -B tests/audio-upmix/test_patch_si.py
+          MIBR_TEST_KSH=mksh python3 -B tests/audio-upmix/test_audio_ksh.py
           # The existing broader deployment/runtime shell-regression step remains
           # mandatory below. One-off private ZIPs cannot be inspected by GitHub CI:
           # AGENTS.md requires this same checker on all extracted target scripts.

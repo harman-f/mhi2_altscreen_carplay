@@ -14,26 +14,34 @@
 #   ksh /fs/sda0/mibr-audio-upmix/audio.ksh status       state + whether dio_manager has loaded the hook
 #   ksh /fs/sda0/mibr-audio-upmix/audio.ksh level off|normal|intense|clear|show
 
-PATH=/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
+# Host-test hook only: MIBR_AUDIO_ROOT is a path prefix for every file the script reads or writes on the unit,
+# and it keeps the caller's PATH unchanged (the test supplies a QNX-poor PATH). Unset (the unit) it is empty,
+# the unit tool directories are added to PATH and all paths are the real absolute ones.
+ROOT=${MIBR_AUDIO_ROOT:-}
+if [ -z "$ROOT" ]; then
+  PATH=/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
+fi
 export PATH
 
 MODE=$1
 ARG=$2
 
-TARGET=/mnt/system/etc/eso/production/smartphone_integrator.json
-HOOK_DIR=/mnt/app/eso/hooks
+# HOOK_ENTRY is the path that is written into the JSON and always stays the unit path.
+TARGET=$ROOT/mnt/system/etc/eso/production/smartphone_integrator.json
+HOOK_ENTRY=/mnt/app/eso/hooks/libmhi2_audio_hook.so
+HOOK_DIR=$ROOT/mnt/app/eso/hooks
 HOOK_DEST=$HOOK_DIR/libmhi2_audio_hook.so
-LEVELFILE=/tmp/mhi2_audio_level
-MENUFILE=/mnt/app/root/mibr/config/features/audio-upmix.conf
+LEVELFILE=$ROOT/tmp/mhi2_audio_level
+MENUFILE=$ROOT/mnt/app/root/mibr/config/features/audio-upmix.conf
 EXP_AIRPLAY=193a4fd9101ec2aa05e7159cfa307b96500810d379ca74a194f172adc13a46b5
-AIRPLAY=/mnt/app/eso/lib/libairplay.so
-AWK=/mnt/app/armle/usr/bin/awk
+AIRPLAY=$ROOT/mnt/app/eso/lib/libairplay.so
+AWK=$ROOT/mnt/app/armle/usr/bin/awk
 # Position in LD_PRELOAD: last = behind existing hooks (default), first = in front
 ORDER=last
 
 # --- find the SD card ---
 SDROOT=
-for d in /fs/sda0 /fs/sdb0 /net/mmx/fs/sda0 /net/mmx/fs/sdb0; do
+for d in $ROOT/fs/sda0 $ROOT/fs/sdb0 $ROOT/net/mmx/fs/sda0 $ROOT/net/mmx/fs/sdb0; do
   if [ -f "$d/mibr-audio-upmix/audio.ksh" ]; then
     SDROOT=$d
     break
@@ -150,7 +158,7 @@ precheck() {
   log "OK hook on SD $SRCH"
   CUR=$(hash256 "$TARGET")
   log "INFO smartphone_integrator.json current $CUR"
-  "$AWK" -v hook="$HOOK_DEST" -v mode=add -v order="$ORDER" -f "$KIT/awk/patch_si.awk" "$TARGET" > "$CAND"
+  "$AWK" -v hook="$HOOK_ENTRY" -v mode=add -v order="$ORDER" -f "$KIT/awk/patch_si.awk" "$TARGET" > "$CAND"
   rc=$?
   if [ $rc -eq 4 ]; then
     log "INFO hook already present in the JSON"
@@ -161,7 +169,7 @@ precheck() {
   rc=$?
   "$AWK" -f "$KIT/awk/compare.awk" "$TARGET" "$CAND"
   [ $rc -eq 0 ] || die "validation of the new JSON failed"
-  grep -F -q "$HOOK_DEST" "$CAND" || die "hook path missing in the new JSON"
+  grep -F -q "$HOOK_ENTRY" "$CAND" || die "hook path missing in the new JSON"
   grep -F -q '"gal"' "$CAND" || die "candidate incomplete (gal)"
   grep -F -q '"carplay"' "$CAND" || die "candidate incomplete (carplay)"
   log "OK candidate $(hash256 "$CAND")"
@@ -288,7 +296,7 @@ uninstall)
     set -- $(cat "$STATE/si.with-audio.sha256")
     WITH=$1
   fi
-  if grep -F -q "$HOOK_DEST" "$TARGET"; then
+  if grep -F -q "$HOOK_ENTRY" "$TARGET"; then
     if [ -n "$WITH" ] && [ "$CUR" = "$WITH" ] && [ -f "$BACKUP" ]; then
       set -- $(cat "$BACKUP.sha256")
       [ "$(hash256 "$BACKUP")" = "$1" ] || die "SD backup damaged"
@@ -296,7 +304,7 @@ uninstall)
       log "JSON unchanged since install -> byte-exact restore from backup"
     else
       log "JSON changed since install -> removing only the hook entry surgically"
-      "$AWK" -v hook="$HOOK_DEST" -v mode=remove -f "$KIT/awk/patch_si.awk" "$TARGET" > "$STATE/si.remove.json"
+      "$AWK" -v hook="$HOOK_ENTRY" -v mode=remove -f "$KIT/awk/patch_si.awk" "$TARGET" > "$STATE/si.remove.json"
       [ $? -eq 0 ] || die "removal via awk not possible"
       "$AWK" -f "$KIT/awk/compare.awk" "$TARGET" "$STATE/si.remove.json" >> "$LOG" 2>&1 || die "validation of the removal failed"
       SRC=$STATE/si.remove.json
@@ -312,7 +320,7 @@ uninstall)
   else
     log "JSON does not contain the hook"
   fi
-  grep -F -q "$HOOK_DEST" "$TARGET" && die "hook still in the JSON - .so stays"
+  grep -F -q "$HOOK_ENTRY" "$TARGET" && die "hook still in the JSON - .so stays"
   if [ -f "$HOOK_DEST" ]; then
     mount -uw /mnt/app 2>/dev/null || die "mount -uw /mnt/app failed"
     rm -f "$HOOK_DEST"
@@ -335,7 +343,7 @@ uninstall)
   ;;
 status)
   log "JSON: $(hash256 "$TARGET")"
-  if grep -F -q "$HOOK_DEST" "$TARGET"; then
+  if grep -F -q "$HOOK_ENTRY" "$TARGET"; then
     log "JSON: hook present"
   else
     log "JSON: hook NOT present"
