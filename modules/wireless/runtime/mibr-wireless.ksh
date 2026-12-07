@@ -1,5 +1,5 @@
 #!/bin/ksh
-# mibr-wireless.ksh on | off | status | boot | reconcile | start | start-bg | stop | pf-watch | disconnect | forget
+# mibr-wireless.ksh on | off | remove | status | boot | reconcile | start | start-bg | stop | pf-watch | disconnect | forget
 #                   | enable | disable | set <opt> <value> | collect-logs <dir> [<mount>] | selftest
 # Control script of the optional native wireless CarPlay module (installed with the regular MIBR package).
 # Default OFF: without the feature marker nothing runs and nothing is changed (stock behaviour).
@@ -1080,6 +1080,15 @@ do_off(){
     say "WIRELESS=OFF"
     return 0
 }
+# do_remove: full shutdown for the uninstaller: wireless off AND the LTE opening out (no lte_boot, watcher stopped, stock pf).
+do_remove(){
+    do_set off || return $?
+    pf_watch_stop
+    pf_stock_back
+    rm -f "$PFAPPLIED" 2>/dev/null
+    say "WIRELESS=REMOVED"
+    return 0
+}
 
 # rc_lock: one reconcile at a time (boot.ksh and the btstack wrapper may both run it).
 rc_lock(){
@@ -1278,6 +1287,7 @@ case "$1" in
     status) do_status; exit 0 ;;
     on|enable) do_on; exit $? ;;
     off|disable) do_off; exit $? ;;
+    remove) do_remove; exit $? ;;
     reconcile) do_reconcile; exit $? ;;
     boot) do_boot; exit $? ;;
     selftest) do_selftest; exit $? ;;

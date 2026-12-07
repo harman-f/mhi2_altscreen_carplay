@@ -1097,7 +1097,10 @@ un_apply(){
   # 0. optional wireless module: stop its runtime and reset its flags/markers while its control script still exists
   if [ -f "$NEW/addons/wireless/bin/mibr-wireless.ksh" ]; then
     say "  wireless module: stopping runtime, clearing flags"
-    "$SH_BIN" "$NEW/addons/wireless/bin/mibr-wireless.ksh" off >> "${LOG:-/dev/null}" 2>&1 || warn "wireless module: 'off' reported a failure (flags may remain under /mnt/persist)"
+    # 'remove' also takes the LTE opening out (older control scripts know only 'off')
+    "$SH_BIN" "$NEW/addons/wireless/bin/mibr-wireless.ksh" remove >> "${LOG:-/dev/null}" 2>&1 \
+      || "$SH_BIN" "$NEW/addons/wireless/bin/mibr-wireless.ksh" off >> "${LOG:-/dev/null}" 2>&1 \
+      || warn "wireless module: 'remove'/'off' reported a failure (flags may remain under /mnt/persist)"
   fi
   # 1. hook first: the unit stops loading MIBR before anything it needs disappears
   if [ "$UN_LSD" = remove ]; then
