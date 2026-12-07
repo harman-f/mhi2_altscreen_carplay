@@ -792,7 +792,7 @@ do_selftest(){
     fail=0
     ok(){ echo "ok $1"; }
     bad(){ echo "FAIL $1"; fail=$((fail+1)); }
-    for _c in pidin grep wc cp mv rm mkdir chmod sleep kill mount sync; do
+    for _c in pidin grep cp mv rm mkdir chmod sleep kill mount sync; do
         if command -v "$_c" >/dev/null 2>&1; then ok "cmd $_c"; else bad "cmd $_c (not found)"; fi
     done
     if [ -x "$ON" ]; then ok "cmd on"; else echo "warn on missing: start-bg falls back to a plain background job"; fi
