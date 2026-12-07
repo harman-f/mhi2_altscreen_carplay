@@ -480,6 +480,7 @@
 "since": 6,
 "de": "Stream-FPS",
 "en": "Stream FPS",
+"values": "30 FPS, 60 FPS (experimentell)",
 "desc_de": "Höchste Bildrate, die die Wireless-Verbindung dem iPhone für Hauptdisplay und Alt-Screen anbietet. 60 ist experimentell. Wirksam nach Neustart der Unit oder beim nächsten Start des Moduls (dann bei der nächsten Verbindung). Standard: 30.",
 "desc_en": "Highest frame rate the wireless connection offers the iPhone for the main display and the Alt-Screen. 60 is experimental. Applies after the unit restarts or at the next module start (then on the next connection). Default: 30."
 },
@@ -725,6 +726,7 @@
 "since": 6,
 "de": "Touchpad-Modus",
 "en": "Touchpad mode",
+"values": "Cursor, Richtungstasten (D-Pad)",
 "desc_de": "Touchpad steuert einen freien Cursor oder wirkt als Richtungstasten (D-Pad).",
 "desc_en": "The touchpad drives a free cursor or acts as direction keys (D-pad)."
 },
@@ -735,6 +737,7 @@
 "since": 6,
 "de": "Cursor-Geschwindigkeit",
 "en": "Cursor speed",
+"values": "Sehr langsam, Langsam, Normal, Schnell",
 "desc_de": "Geschwindigkeit des Cursors im Cursor-Modus.",
 "desc_en": "Speed of the cursor in cursor mode."
 },
@@ -785,6 +788,7 @@
 "since": 6,
 "de": "Debug-Stufe",
 "en": "Debug level",
+"values": "Aus, Normal, Intensiv",
 "desc_de": "Ausführlichkeit der Wireless-Logs.",
 "desc_en": "Verbosity of the wireless logs."
 },

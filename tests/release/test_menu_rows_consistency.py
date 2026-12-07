@@ -35,6 +35,25 @@ class MenuRowsConsistency(unittest.TestCase):
         for html in ("mibr-menu-editor.html", "mibr-menu-editor-nav-views-mockup.html"):
             self.assertEqual(embedded(html), self.catalog, html)
 
+    def test_wireless_and_carplay_rows_are_german_and_english(self):
+        """Catalog 6 wireless/CarPlay rows: a German title, a description in both languages and, for choice rows, German values
+        that equal the texts the unit shows (MibrDraftChoiceModel), as for every other MIBR page."""
+        same_in_both = {"Wireless CarPlay", "Wireless CarPlay (Beta)", "Status", "Phase", "iPhone", "Alt-Screen", "Zoom",
+                        "USB CarPlay"}
+        rows = [f for f in self.catalog["functions"] if f["id"].startswith(("wireless", "cp."))]
+        self.assertGreaterEqual(len(rows), 30)
+        model = (JAVA.parent / "MibrDraftChoiceModel.java").read_text(encoding="utf-8")
+        for f in rows:
+            self.assertTrue(f.get("de") and f.get("en"), f["id"])
+            if f["de"] == f["en"]:
+                self.assertIn(f["de"], same_in_both, f["id"])
+            if f["kind"] != "hint":
+                self.assertTrue(f.get("desc_de") and f.get("desc_en"), f["id"])
+            if f["kind"] == "list":
+                self.assertTrue(f.get("values"), f["id"] + " needs the German values")
+                for v in f["values"].split(", "):
+                    self.assertIn('pick("%s"' % v, model, f["id"] + ": " + v)
+
     def test_unit_menu_catalog_has_the_same_rows(self):
         text = JAVA.read_text(encoding="utf-8")
         block = re.search(r"IDS=\{(.*?)\};", text, re.S).group(1)
