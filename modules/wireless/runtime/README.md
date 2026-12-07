@@ -36,6 +36,11 @@ Options and defaults: `usb on`, `auto on`, `keys on`, `padmode cursor|dpad` (cur
 behaviour), `debug off|normal|intense` (off). They mirror the CarPlay settings model; the script renders them
 into `policy.conf` when the module is switched on or started, `last_used` is carried over unchanged.
 
+Pairing directories: the CarPlay receiver hook opens its pairing store in `/mnt/persist/mibr/wireless` and requires both that
+directory and `peers/` to be directories owned by the effective uid with no group/other bits (0700). Otherwise it fails with
+EACCES (`status=13`) and every CarPlay connection is refused (seen on the unit with a 0755 `peers/`). `render_policy` therefore
+creates both with `mkdir -p` and then sets them to 0700 on every start and policy render, also when they already exist.
+
 ## Status file
 
 Plain `key=value` lines, written as tmp + rename: `state` (starting, ready, connected, error, stopped), `phase` (bluetooth,

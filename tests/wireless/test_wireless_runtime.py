@@ -364,6 +364,21 @@ class TestForgetAndLogs(Base):
         if os.name == "posix":
             self.assertEqual(self.persist.stat().st_mode & 0o777, 0o700)
 
+    def test_existing_loose_peers_dir_is_tightened_on_every_start(self):
+        # the hook's pairing store refuses (EACCES, status=13) a peers/ or persist dir with group/other bits
+        (self.persist / "peers").mkdir(parents=True, exist_ok=True)
+        if os.name == "posix":
+            os.chmod(self.persist, 0o755)
+            os.chmod(self.persist / "peers", 0o755)
+        self.arm_switch()
+        self.assertEqual(self.run_ctl("start").returncode, 0)
+        if os.name == "posix":
+            self.assertEqual(self.persist.stat().st_mode & 0o777, 0o700)
+            self.assertEqual((self.persist / "peers").stat().st_mode & 0o777, 0o700)
+            os.chmod(self.persist / "peers", 0o755)
+            self.assertEqual(self.run_ctl("start").returncode, 0)
+            self.assertEqual((self.persist / "peers").stat().st_mode & 0o777, 0o700)
+
     def test_forget_without_any_state_succeeds(self):
         shutil.rmtree(self.persist)
         self.assertEqual(self.run_ctl("forget").returncode, 0)

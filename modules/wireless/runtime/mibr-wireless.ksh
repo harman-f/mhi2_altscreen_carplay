@@ -348,7 +348,9 @@ render_policy(){
     _dg=$(opt_get debug); case "$_dg" in normal) _di=1 ;; intense) _di=2 ;; *) _di=0 ;; esac
     mkdir -p "$PERSIST" "$PEERDIR" 2>/dev/null
     [ -d "$PEERDIR" ] || return 1
-    chmod 700 "$PERSIST" 2>/dev/null
+    # the hook's pairing store needs owner = euid and no group/other bits on BOTH directories, else EACCES (status=13) and
+    # every CarPlay connection is refused: tighten on every render, also for directories that already exist
+    chmod 700 "$PERSIST" "$PEERDIR" 2>/dev/null || note "policy: chmod 0700 of the pairing directories failed"
     { echo "# rendered by mibr-wireless.ksh from the menu options; last_used belongs to the daemon"
       echo "last_used=$_last"
       echo "wireless_carplay=$(b01 "$SW_VAL")"
