@@ -85,6 +85,9 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrComfortState.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortSource.java" \
+ "$SRC/java/de/mibr/hmi/MibrVehicleValues.java" \
+ "$SRC/java/de/mibr/hmi/MibrVehicleAdapter.java" \
+ "$SRC/java/de/mibr/hmi/MibrVehicleSource.java" \
  "$SRC/java/de/mibr/hmi/MibrPlatformDefaults.java" \
  "$SRC/java/de/mibr/hmi/MibrSafeArea.java" \
  "$SRC/java/de/mibr/hmi/MibrDurableSwitch.java" \
