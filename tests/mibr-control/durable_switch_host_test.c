@@ -145,7 +145,7 @@ static void vehicle_mirror(void){
 }
 /* google earth: on = state/google_earth_enabled exists, off = absent */
 static void google_earth_mirror(void){
-    char dir[]="/tmp/mibr-ge-host-XXXXXX",cfg[300],feat[300],st[300],path[320],flag[340],error[80];
+    char dir[]="/tmp/mibr-ge-host-XXXXXX",cfg[300],feat[340],st[300],path[400],flag[340],error[80];
     const struct mibr_switch_def *def=mibr_switch_for_op("GOOGLE_EARTH_SET",NULL);
     struct mibr_switch state;struct mibr_switch_guard guard={granted,restored,NULL};
     assert(def&&mkdtemp(dir)!=NULL);

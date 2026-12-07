@@ -668,16 +668,17 @@ apenv_scan(){
 # apenv_set_chan N: CP_CHANNEL=N in ap.env, every other line byte-for-byte unchanged (mode 0600). Needs $PERSIST writable.
 apenv_set_chan(){
     [ -r "$APENV" ] || return 1
+    # the redirection of the group creates the tmp file, so the umask must be set around the redirection (not inside it)
     ( umask 077
       _done=0
-      while IFS= read -r _al || [ -n "$_al" ]; do
+      { while IFS= read -r _al || [ -n "$_al" ]; do
           case "$_al" in
               CP_CHANNEL=*) echo "CP_CHANNEL=$1"; _done=1 ;;
               "export CP_CHANNEL="*) echo "export CP_CHANNEL=$1"; _done=1 ;;
               *) rawout "$_al" ;;
           esac
       done < "$APENV"
-      [ "$_done" = 1 ] || echo "CP_CHANNEL=$1" ) > "$APENV.tmp.$$" 2>/dev/null && mv -f "$APENV.tmp.$$" "$APENV" 2>/dev/null \
+      [ "$_done" = 1 ] || echo "CP_CHANNEL=$1"; } > "$APENV.tmp.$$" 2>/dev/null ) && mv -f "$APENV.tmp.$$" "$APENV" 2>/dev/null \
         || { rm -f "$APENV.tmp.$$" 2>/dev/null; return 1; }
     return 0
 }
