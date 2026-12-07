@@ -61,8 +61,15 @@ final class MibrDurableSwitch {
     /** r17: in-car telemetry service (mibmqtt on the SD card); the broker runs mibr-telemetry.ksh after a change. */
     static final MibrDurableSwitch TELEMETRY=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/telemetry.conf","MIBR_TELEMETRY/1","TELEMETRY","telemetry_enabled",ON_OFF,"off");
+    /** r17 Netzwerk page: SSH forwarding over the tailnet of the telemetry service (mibmqtt reads the file at start). */
+    static final MibrDurableSwitch TELEMETRY_SSH=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/telemetry-ssh.conf","MIBR_TELEMETRY_SSH/1","TELEMETRY_SSH","telemetry_ssh",ON_OFF,"off");
+    /** r17 Netzwerk page: connection of the telemetry service only (LTE first with WLAN as backup, ...). */
+    static final MibrDurableSwitch TELEMETRY_UPLINK=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/telemetry-uplink.conf","MIBR_TELEMETRY_UPLINK/1","TELEMETRY_UPLINK","telemetry_uplink",
+        new String[]{"lte_first","wlan_first","lte_only","wlan_only","system"},"lte_first");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
-        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,TELEMETRY};
+        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK};
 
     final String file,verb,capability;
     private final String magic;

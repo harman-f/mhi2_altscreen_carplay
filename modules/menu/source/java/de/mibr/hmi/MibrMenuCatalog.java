@@ -61,6 +61,8 @@ final class MibrMenuCatalog {
   "expert.mode",
   "network",
   "telemetry",
+  "telemetry.ssh",
+  "telemetry.uplink",
   "scaling",
   "scaling.main.zoomFactor",
   "scaling.cluster.zoomFactor",
@@ -128,6 +130,8 @@ final class MibrMenuCatalog {
   "list",
   "page",
   "toggle",
+  "toggle",
+  "list",
   "page",
   "list",
   "list",
@@ -195,6 +199,8 @@ final class MibrMenuCatalog {
   "Expertenmodus",
   "Netzwerk",
   "Telemetrie (MQTT)",
+  "SSH über Tailnet",
+  "Telemetrie-Verbindung",
   "Skalierung",
   "Zoomfaktor Hauptdisplay",
   "Zoomfaktor Virtual Cockpit",
@@ -262,6 +268,8 @@ final class MibrMenuCatalog {
   "Expert mode",
   "Network",
   "Telemetry (MQTT)",
+  "SSH via tailnet",
+  "Telemetry connection",
   "Scaling",
   "Main display zoom factor",
   "Virtual Cockpit zoom factor",
@@ -271,6 +279,6 @@ final class MibrMenuCatalog {
   "Diagnostics",
   "Version"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4,3,1,1,1,1,1,1,1,1};
+ static final int[] SINCE={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4,3,4,4,1,1,1,1,1,1,1,1};
  static final String BASIC="MIBR_MENU/1\ncatalog=4\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=8c075f40\n";
 }

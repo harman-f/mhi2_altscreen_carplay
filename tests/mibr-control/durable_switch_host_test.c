@@ -128,7 +128,15 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==14u);
+    assert(MIBR_SWITCH_COUNT==16u);
+    assert(!strcmp(mibr_switch_defs[14].capability,"telemetry_ssh")&&!strcmp(mibr_switch_defs[14].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[14].path,"/mnt/app/root/mibr/config/features/telemetry-ssh.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_SSH_SET",&set)==&mibr_switch_defs[14]&&set==1);
+    assert(!strcmp(mibr_switch_defs[15].capability,"telemetry_uplink")&&!strcmp(mibr_switch_defs[15].default_value,"lte_first"));
+    assert(!strcmp(mibr_switch_defs[15].path,"/mnt/app/root/mibr/config/features/telemetry-uplink.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_UPLINK_GET",&set)==&mibr_switch_defs[15]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[15],"wlan_first")&&mibr_switch_valid(&mibr_switch_defs[15],"system"));
+    assert(!mibr_switch_valid(&mibr_switch_defs[15],"lte")&&!mibr_switch_valid(&mibr_switch_defs[15],"on"));
     assert(!strcmp(mibr_switch_defs[13].magic,"MIBR_TELEMETRY/1")&&!strcmp(mibr_switch_defs[13].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[13].path,"/mnt/app/root/mibr/config/features/telemetry.conf"));
     assert(!strcmp(mibr_switch_defs[13].capability,"telemetry_enabled"));

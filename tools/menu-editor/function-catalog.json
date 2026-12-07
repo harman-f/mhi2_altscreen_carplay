@@ -565,6 +565,27 @@
 "desc_en": "Starts the telemetry service from the SD card (vehicle data over MQTT). Nothing happens without the service on the SD card."
 },
 {
+"id": "telemetry.ssh",
+"parent": "network",
+"kind": "toggle",
+"since": 4,
+"de": "SSH über Tailnet",
+"en": "SSH via tailnet",
+"desc_de": "Der Telemetrie-Dienst leitet SSH über das Tailnet zur Unit weiter (nur aus dem eigenen Tailnet erreichbar). Wirkt beim nächsten Start des Dienstes, eine Änderung startet ihn neu.",
+"desc_en": "The telemetry service forwards SSH to the unit over the tailnet (reachable only from your own tailnet). Takes effect when the service starts; a change restarts it."
+},
+{
+"id": "telemetry.uplink",
+"parent": "network",
+"kind": "list",
+"since": 4,
+"de": "Telemetrie-Verbindung",
+"en": "Telemetry connection",
+"values": "LTE zuerst, WLAN zuerst, Nur LTE, Nur WLAN, Systemstandard",
+"desc_de": "Verbindung nur des Telemetrie-Dienstes. LTE zuerst: wechselt nach wiederholten Fehlern auf WLAN und kehrt zurück, sobald LTE wieder stabil ist. Andere Dienste der Unit bleiben unverändert.",
+"desc_en": "Connection of the telemetry service only. LTE first: switches to WLAN after repeated failures and returns once LTE is stable again. Other unit services stay unchanged."
+},
+{
 "id": "scaling",
 "parent": "advanced",
 "kind": "page",

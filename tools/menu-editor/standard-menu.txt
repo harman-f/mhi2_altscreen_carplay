@@ -59,6 +59,8 @@ menu.load	advanced	-
 expert.mode	advanced	-		
 network	advanced	-		
 telemetry	network	-		
+telemetry.ssh	network	-		
+telemetry.uplink	network	-		
 scaling	advanced	-		
 scaling.main.zoomFactor	scaling	-		
 scaling.cluster.zoomFactor	scaling	-		
@@ -67,4 +69,4 @@ scaling.main.physicalSize	scaling	-
 scaling.hint	scaling	-		
 diagnostics	advanced	-		
 version	root	-		
-crc32=a157e584
+crc32=8ad76d9d

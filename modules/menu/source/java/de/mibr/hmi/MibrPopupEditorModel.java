@@ -30,7 +30,9 @@ public final class MibrPopupEditorModel {
         /** Kalibrierbild: RAM checkbox like the demo route. */
         CALIB_IMAGE = SAFE_END + 1,
         /** r17: Erweitert checkbox "Telemetrie (MQTT)" (broker TELEMETRY_*, values on/off). */
-        TELEMETRY = SAFE_END + 2, VIRTUAL_END = SAFE_END + 3;
+        TELEMETRY = SAFE_END + 2,
+        /** r17 Netzwerk page: SSH over the tailnet (checkbox) and the telemetry uplink (dropdown). */
+        TELEMETRY_SSH = SAFE_END + 3, TELEMETRY_UPLINK = SAFE_END + 4, VIRTUAL_END = SAFE_END + 5;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -48,6 +50,8 @@ public final class MibrPopupEditorModel {
         if(index==NAV_NIGHT)return MibrDurableSwitch.NAV_NIGHT;
         if(index==EXPERT_MODE)return MibrDurableSwitch.EXPERT_MODE;
         if(index==TELEMETRY)return MibrDurableSwitch.TELEMETRY;
+        if(index==TELEMETRY_SSH)return MibrDurableSwitch.TELEMETRY_SSH;
+        if(index==TELEMETRY_UPLINK)return MibrDurableSwitch.TELEMETRY_UPLINK;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;
@@ -60,7 +64,7 @@ public final class MibrPopupEditorModel {
     }
     /** Durable rows that are checkboxes; the other durable rows are dropdowns. */
     static boolean durableCheck(int index) {
-        return index==CARPLAY_NAV||index==SD_LOG||index==TELEMETRY||index==NAV_SIDE||index==NAV_LANES;
+        return index==CARPLAY_NAV||index==SD_LOG||index==TELEMETRY||index==TELEMETRY_SSH||index==NAV_SIDE||index==NAV_LANES;
     }
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }

@@ -38,6 +38,18 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.telemetry_ssh": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-ssh.conf",
+      "target": "/mnt/app/root/mibr/config/features/telemetry-ssh.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.telemetry_uplink": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-uplink.conf",
+      "target": "/mnt/app/root/mibr/config/features/telemetry-uplink.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "menu.language": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target": "/mnt/app/root/mibr/config/menu/language.conf",

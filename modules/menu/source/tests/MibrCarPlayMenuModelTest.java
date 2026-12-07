@@ -196,14 +196,24 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(menu.keyForRow(7) == MibrPopupEditorModel.EXPERT_MODE, "expert mode is a value row");
         check(menu.keyForRow(8) == -1 && menu.groupForRow(8) == 6, "Netzwerk link is a page, not a registry key");
         menu.select(8);
-        check(view.screen == MibrCarPlayMenuModel.ITEMS && "Netzwerk".equals(view.title) && view.rows.length == 1 &&
-              "Telemetrie (MQTT)".equals(view.rows[0]), "Netzwerk page holds the telemetry switch");
+        check(view.screen == MibrCarPlayMenuModel.ITEMS && "Netzwerk".equals(view.title) && view.rows.length == 3 &&
+              "Telemetrie (MQTT)".equals(view.rows[0]) && "SSH über Tailnet".equals(view.rows[1]) &&
+              "Telemetrie-Verbindung".equals(view.rows[2]), "Netzwerk page holds the telemetry, SSH and connection rows");
         check(menu.keyForRow(0) == MibrPopupEditorModel.TELEMETRY && menu.groupForRow(0) == -1 &&
               editor.directToggle(MibrPopupEditorModel.TELEMETRY) && editor.liveViewGated(MibrPopupEditorModel.TELEMETRY) &&
               MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY) == MibrDurableSwitch.TELEMETRY &&
               "off".equals(MibrDurableSwitch.TELEMETRY.defaultValue()) &&
               "on".equals(editor.options(MibrPopupEditorModel.TELEMETRY)[1]),
               "Telemetrie (MQTT) is a durable direct toggle, default off, gated until the broker answers");
+        check(menu.keyForRow(1) == MibrPopupEditorModel.TELEMETRY_SSH && editor.directToggle(MibrPopupEditorModel.TELEMETRY_SSH) &&
+              MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY_SSH) == MibrDurableSwitch.TELEMETRY_SSH &&
+              "off".equals(MibrDurableSwitch.TELEMETRY_SSH.defaultValue()),
+              "SSH über Tailnet is a durable direct toggle, default off");
+        check(menu.keyForRow(2) == MibrPopupEditorModel.TELEMETRY_UPLINK && !editor.directToggle(MibrPopupEditorModel.TELEMETRY_UPLINK) &&
+              MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY_UPLINK) == MibrDurableSwitch.TELEMETRY_UPLINK &&
+              "lte_first".equals(MibrDurableSwitch.TELEMETRY_UPLINK.defaultValue()) &&
+              editor.options(MibrPopupEditorModel.TELEMETRY_UPLINK).length == 5,
+              "Telemetrie-Verbindung is a durable dropdown with five modes, default LTE first");
         menu.back();check("Erweitert".equals(view.title), "Netzwerk back to Erweitert");
         check(menu.keyForRow(9) == -1 && menu.groupForRow(9) == 7,
               "Skalierung link is a page, not a registry key");

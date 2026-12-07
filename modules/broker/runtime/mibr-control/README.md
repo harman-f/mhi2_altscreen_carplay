@@ -34,6 +34,10 @@ not a supported installation package.
   `apply` after the menu toggled the switch. The detached worker supervises `mibmqtt` (restart after 10/30/60/120 s,
   `MIBR_TELEMETRY=FAILED` after 10 crashes in 30 min, `/tmp/mibr-telemetry.stop` ends it). The SD card stays writable while
   the service runs (tailnet state); other SD users (cockpit supervisor `mount -ur`) can flip it read-only, see the r17 report.
+  The menu page "Netzwerk" also holds the durable switches `config/features/telemetry-ssh.conf` ("SSH über Tailnet",
+  `TELEMETRY_SSH_GET/SET`, default off) and `config/features/telemetry-uplink.conf` ("Telemetrie-Verbindung",
+  `TELEMETRY_UPLINK_GET/SET`: `lte_first` (default), `wlan_first`, `lte_only`, `wlan_only`, `system`). `mibmqtt` reads both
+  read-only and follows changes while it runs; they affect only the telemetry service's own connection.
 - `mibr-view.ksh` maintains the cockpit-view position and configured resync
   target, and optionally applies the existing `viewarea.selected` TEMP setting
   for the three map views. KEY40 long press records the view after the selected
