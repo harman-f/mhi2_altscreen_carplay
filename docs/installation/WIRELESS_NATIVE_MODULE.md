@@ -97,6 +97,28 @@ The patched btstack is selected by the launcher wrapper `bin/mibr-wireless-btsta
 the stock btstack hash equals `btstack.stock.sha256` and the patched copy hash equals `btstack.patched.sha256`; in every
 other case it execs the stock program unchanged.
 
+## Firewall (packet filter)
+
+The stock ruleset blocks WLAN-to-WLAN traffic (`block in quick on $wlan_if ... to ($wlan_if)`), which would stop the phone on
+the hotspot from reaching the receiver. When the module starts (after the hotspot parameters are known, before the owner
+chain), `mibr-wireless.ksh` inserts five inbound `uap0` allowances (IPv4/IPv6 mDNS multicast, AirPlay/CarPlay TCP and UDP
+ports) immediately before that rule with `bin/mibr-wireless-pf.awk`. The transform needs exactly one match of the block rule
+and no earlier block, otherwise nothing is written.
+
+- **RAM only.** `/etc` on the unit is a RAM copy (`/ramdisk/etc`) of `/mnt/system/etc`, made at every boot. Only that copy of
+  `pf.conf`, `pf.ecm0.conf`, `pf.mlan0.conf` and `pf.ppp0.conf` is changed; `/mnt/system/etc` is never written, a reboot is the
+  stock state.
+- **Profile switches.** The connection manager reloads `/etc/pf.<interface>.conf` (`pfctl -f`) when a data connection or
+  tethering comes up. All four RAM profiles carry the block, so a switch loads our rules again.
+- **Order of operations.** All four profiles are transformed in a work directory first; the live profile (identified by the
+  external interface in `pfctl -s queue`) is syntax-checked with `pfctl -nf`; the files are then replaced all-or-none and the live
+  profile is loaded with `pfctl -f` (exactly what the connection manager does). A failed load puts the stock files back.
+  If the live profile is unclear (several external interfaces) only the files change and nothing is loaded.
+- **Disable / stop.** The block is taken out again with the same transform (`mode=remove`), which refuses anything but exactly
+  one intact block, and the live profile is reloaded. A unit that never had the module on makes no `pfctl` call.
+- **Soft failure.** Missing `pfctl` or `awk`, a profile that does not match, a syntax or load failure leave the stock firewall;
+  the module still starts and the reason is in `/tmp/mibr-wireless.log` (`pf: PF_...`). `status` reports `pf=allowances|stock|partial`.
+
 **Beta limitations.**
 
 - No HMI presentation of a wireless session yet: this needs an adaptation of the smartphone integrator that is not part of

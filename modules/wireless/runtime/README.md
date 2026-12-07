@@ -23,6 +23,8 @@ until it exists. The broker passes only `collect-logs`, `disconnect` and `forget
 | `/mnt/persist/mibr/wireless/peers/peer-<hex40>` | one file per paired iPhone, hook-owned (multiple supported, priority `last_used`); never copied into logs |
 | `/mnt/persist/mibr/wireless/ap.env` | hotspot parameters and daemon environment written by `wireless-autoconf` (0600); never logged or copied |
 | `/mnt/app/root/mibr/addons/wireless/config/hmi-jars.list` | HMI jars the lsd.sh block adds to the boot class path (absent until the hook exists) |
+| `/etc/pf.conf`, `pf.ecm0.conf`, `pf.mlan0.conf`, `pf.ppp0.conf` | RAM copy (`/ramdisk/etc`) of the stock pf profiles; while the module runs each carries one `MIBR-WIRELESS-PF-BEGIN/END` block (five inbound `uap0` allowances, `bin/mibr-wireless-pf.awk`). `/mnt/system/etc` is never written; disable removes the block and reloads the live profile |
+| `/tmp/mibr-wireless-pf/` | work directory of the transform (RAM, 0700) |
 | `/tmp/mibr-wireless.status` | status for the menu (below) |
 | `/tmp/mibr-wireless-dio.pid`, `/tmp/mibr-wireless-dio.log` | pid file and log of the payload's owner chain (`wireless-dio-ctl`), RAM |
 

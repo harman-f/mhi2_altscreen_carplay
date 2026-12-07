@@ -76,6 +76,14 @@ KILLWAIT=${WCP_KILLWAIT:-6}
 SELF=$BIN/mibr-wireless.ksh
 JARLIST=$ROOT/config/hmi-jars.list
 BTSTACK_PATCHED=${WCP_BTSTACK_PATCHED:-$BTDIR/btstack.patched}
+PFCTL=${WCP_PFCTL:-/mnt/app/armle/sbin/pfctl}
+AWKBIN=${WCP_AWK:-/mnt/app/armle/usr/bin/awk}
+PF_AWK=${WCP_PF_AWK:-$BIN/mibr-wireless-pf.awk}
+PF_ETC=${WCP_PF_ETC:-/etc}
+PF_FILES="pf.conf pf.ecm0.conf pf.mlan0.conf pf.ppp0.conf"
+PF_MARK=MIBR-WIRELESS-PF-BEGIN
+PF_DIR=${WCP_TMP:-/tmp}/mibr-wireless-pf
+PF_RULE_PROBE=224.0.0.251
 
 LOCK=$T/mibr-wireless.lock
 RCLOCK=$T/mibr-wireless.reconcile.lock
@@ -259,11 +267,11 @@ verify_payload(){
         case "$_listed" in *" $_rq "*) ;; *) PAYLOAD_ERR=PAYLOAD_INCOMPLETE; return 1 ;; esac
     done
     # every file the payload put into bin/ and lib/ (programs, scripts, the optional AAC plugin) must be listed and verified;
-    # the shell runtime of this repository (mibr-wireless*.ksh) is not payload
+    # the shell runtime of this repository (mibr-wireless*.ksh, mibr-wireless-pf.awk) is not payload
     for _of in "$ROOT"/bin/* "$ROOT"/lib/*; do
         [ -f "$_of" ] || continue
         _rel=${_of#"$ROOT"/}
-        case "$_rel" in bin/mibr-wireless*.ksh) continue ;; esac
+        case "$_rel" in bin/mibr-wireless*.ksh|bin/mibr-wireless-pf.awk) continue ;; esac
         case "$_listed" in *" $_rel "*) ;; *) PAYLOAD_ERR=PAYLOAD_UNLISTED_FILE; return 1 ;; esac
     done
     [ -x "$DIOCTL" ] && [ -x "$DAEMON" ] && [ -x "$AUTOCONF" ] && [ -x "$BTSTACK_PATCHED" ] || { PAYLOAD_ERR=PAYLOAD_NOT_EXECUTABLE; return 1; }
@@ -310,6 +318,136 @@ render_policy(){
       echo "wifi_internet=$(b01 "$(opt_get internet)")"
       echo "debug_level=$_di"; } > "$POLICY.tmp.$$" 2>/dev/null && mv -f "$POLICY.tmp.$$" "$POLICY" 2>/dev/null \
         || { rm -f "$POLICY.tmp.$$" 2>/dev/null; return 1; }
+    return 0
+}
+
+# ---- packet filter: the phone on the hotspot must reach the receiver (RAM only) ----
+# The stock firewall blocks WLAN-to-WLAN traffic ("block in quick on $wlan_if ... to ($wlan_if)"), which stops the phone from
+# reaching the receiver and from seeing its mDNS announcements. The stock system loads its ruleset from /etc/pf.conf at boot
+# and again, by pfctl -f /etc/pf.{ppp0,ecm0,mlan0}.conf, whenever the connection manager switches the data profile. /etc is
+# a RAM copy (/ramdisk/etc, made from /mnt/system/etc at every boot), so the allowances go into that copy through
+# mibr-wireless-pf.awk: a profile switch then loads our rules too, nothing on the unit's flash is written, and a reboot is the
+# stock state. Disabling takes the block out of the RAM copies again and reloads the active profile.
+# All failures are soft: the module starts anyway, the firewall stays (or returns to) stock, the reason is in the log.
+# pf_profile: the profile file the live ruleset came from ("pf.conf" without an external interface in the ALTQ list);
+# empty when the answer is unclear (pfctl fails, or several external interfaces) - then nothing is reloaded.
+pf_profile(){
+    _pq=$("$PFCTL" -s queue 2>/dev/null) || { echo; return 1; }
+    _pn=0; _pp=pf.conf
+    case "$_pq" in *"altq on ppp0 "*) _pp=pf.ppp0.conf; _pn=$((_pn+1)) ;; esac
+    case "$_pq" in *"altq on ecm0 "*) _pp=pf.ecm0.conf; _pn=$((_pn+1)) ;; esac
+    case "$_pq" in *"altq on mlan0 "*) _pp=pf.mlan0.conf; _pn=$((_pn+1)) ;; esac
+    [ "$_pn" -le 1 ] && echo "$_pp" || echo
+}
+# pf_rules_live: 0 when the loaded ruleset contains our rules.
+pf_rules_live(){ "$PFCTL" -s rules 2>/dev/null | grep -q "$PF_RULE_PROBE"; }
+# pf_count_marked: how many of the four RAM profiles carry the block.
+pf_count_marked(){
+    _pc=0
+    for _pfn in $PF_FILES; do grep -q "$PF_MARK" "$PF_ETC/$_pfn" 2>/dev/null && _pc=$((_pc+1)); done
+    echo "$_pc"
+}
+# pf_put NEWFILE TARGET: replace the target by tmp + rename in its own directory, mode 644.
+pf_put(){
+    cp -f "$1" "$2.mibr-new" 2>/dev/null && chmod 644 "$2.mibr-new" 2>/dev/null && mv -f "$2.mibr-new" "$2" 2>/dev/null \
+        || { rm -f "$2.mibr-new" 2>/dev/null; return 1; }
+}
+# pf_reload: load the live profile again from the RAM copy (what the connection manager itself does); a profile switch
+# that happens in between is followed once. Result in PF_RESULT.
+pf_reload(){
+    _pa=$(pf_profile)
+    [ -n "$_pa" ] || { PF_RESULT=PF_PROFILE_UNCLEAR; return 1; }
+    "$PFCTL" -f "$PF_ETC/$_pa" >/dev/null 2>&1 || { PF_RESULT=PF_LOAD_FAILED; return 1; }
+    _pb=$(pf_profile)
+    if [ -n "$_pb" ] && [ "$_pb" != "$_pa" ]; then
+        "$PFCTL" -f "$PF_ETC/$_pb" >/dev/null 2>&1 || { PF_RESULT=PF_LOAD_FAILED; return 1; }
+    fi
+    return 0
+}
+# pf_transform MODE: build $PF_DIR/<file>.new for all four profiles; nothing is written outside $PF_DIR.
+pf_transform(){
+    for _pfn in $PF_FILES; do
+        [ -r "$PF_ETC/$_pfn" ] || { PF_RESULT=PF_PROFILE_MISSING; return 1; }
+        "$AWKBIN" -v mode="$1" -f "$PF_AWK" "$PF_ETC/$_pfn" > "$PF_DIR/$_pfn.new" 2>/dev/null \
+            || { PF_RESULT=PF_PATTERN_MISMATCH; return 1; }
+    done
+    return 0
+}
+# pf_install_all: put the four .new files in place (all or none: a failure puts the saved originals back).
+pf_install_all(){
+    for _pfn in $PF_FILES; do cp -f "$PF_ETC/$_pfn" "$PF_DIR/$_pfn.prev" 2>/dev/null || { PF_RESULT=PF_BACKUP_FAILED; return 1; }; done
+    for _pfn in $PF_FILES; do
+        if ! pf_put "$PF_DIR/$_pfn.new" "$PF_ETC/$_pfn"; then
+            for _pfm in $PF_FILES; do pf_put "$PF_DIR/$_pfm.prev" "$PF_ETC/$_pfm"; done
+            PF_RESULT=PF_ETC_NOT_WRITABLE; return 1
+        fi
+    done
+    return 0
+}
+pf_put_back(){ for _pfn in $PF_FILES; do [ -f "$PF_DIR/$_pfn.prev" ] && pf_put "$PF_DIR/$_pfn.prev" "$PF_ETC/$_pfn"; done; }
+
+# pf_apply: allowances in, all-or-none. PF_RESULT: PF_APPLIED, PF_ALREADY, PF_FILES_ONLY (profile unclear: loaded with the
+# next stock profile load) or a failure token (everything stays as it was).
+pf_apply(){
+    PF_RESULT=
+    [ -x "$PFCTL" ] || { PF_RESULT=PF_NO_PFCTL; return 1; }
+    [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ] || { PF_RESULT=PF_NO_AWK; return 1; }
+    mkdir -p "$PF_DIR" 2>/dev/null && chmod 700 "$PF_DIR" 2>/dev/null || { PF_RESULT=PF_NO_WORKDIR; return 1; }
+    _pm=$(pf_count_marked)
+    if [ "$_pm" -eq 4 ]; then
+        # files done earlier: make sure the live ruleset has them too
+        if pf_rules_live; then PF_RESULT=PF_ALREADY; return 0; fi
+        pf_reload || return 1
+        pf_rules_live && { PF_RESULT=PF_APPLIED; return 0; }
+        PF_RESULT=PF_NOT_EFFECTIVE; return 1
+    fi
+    if [ "$_pm" -ne 0 ]; then
+        # a partial earlier state: take it out first, then start clean
+        pf_remove_files || return 1
+    fi
+    pf_transform add || return 1
+    # the syntax check is done on the live profile only: the other profiles name interfaces that need not exist now
+    _pa=$(pf_profile)
+    if [ -n "$_pa" ]; then
+        "$PFCTL" -nf "$PF_DIR/$_pa.new" >/dev/null 2>&1 || { PF_RESULT=PF_SYNTAX_FAILED; return 1; }
+    fi
+    pf_install_all || return 1
+    if [ -z "$_pa" ]; then PF_RESULT=PF_FILES_ONLY; return 0; fi
+    if pf_reload; then :; else
+        _pr=$PF_RESULT
+        pf_put_back; pf_reload >/dev/null 2>&1
+        PF_RESULT=$_pr; return 1
+    fi
+    if pf_rules_live; then PF_RESULT=PF_APPLIED; return 0; fi
+    pf_put_back; pf_reload >/dev/null 2>&1
+    PF_RESULT=PF_NOT_EFFECTIVE; return 1
+}
+# pf_remove_files: take the block out of every profile that carries it (all or none); a profile without it is carried over
+# unchanged. A block that is not exactly the one this module inserts is refused (PF_RESTORE_MISMATCH) and nothing changes.
+pf_remove_files(){
+    for _pfn in $PF_FILES; do
+        if grep -q "$PF_MARK" "$PF_ETC/$_pfn" 2>/dev/null; then
+            "$AWKBIN" -v mode=remove -f "$PF_AWK" "$PF_ETC/$_pfn" > "$PF_DIR/$_pfn.new" 2>/dev/null \
+                || { PF_RESULT=PF_RESTORE_MISMATCH; return 1; }
+        else
+            cp -f "$PF_ETC/$_pfn" "$PF_DIR/$_pfn.new" 2>/dev/null || { PF_RESULT=PF_BACKUP_FAILED; return 1; }
+        fi
+    done
+    pf_install_all
+}
+# pf_restore: stock ruleset back. Silent no-op while nothing was ever applied.
+pf_restore(){
+    PF_RESULT=
+    [ -d "$PF_ETC" ] || return 0
+    [ "$(pf_count_marked)" -eq 0 ] && return 0
+    [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ] || { PF_RESULT=PF_NO_AWK; note "pf: restore impossible ($PF_RESULT)"; return 1; }
+    mkdir -p "$PF_DIR" 2>/dev/null && chmod 700 "$PF_DIR" 2>/dev/null || { PF_RESULT=PF_NO_WORKDIR; note "pf: restore impossible ($PF_RESULT)"; return 1; }
+    pf_remove_files || { note "pf: restore failed ($PF_RESULT)"; return 1; }
+    if [ -x "$PFCTL" ]; then
+        pf_reload || note "pf: reload after restore failed ($PF_RESULT); the next stock profile load is stock"
+    fi
+    PF_RESULT=PF_RESTORED
+    note "pf: $PF_RESULT"
     return 0
 }
 
@@ -397,6 +535,7 @@ start_runtime(){
         write_status error "" "$AP_ERR"
         rm -f "$LOCK"; return 0
     fi
+    if pf_apply; then note "pf: $PF_RESULT"; else note "pf: $PF_RESULT (stock firewall kept; the phone may not reach the receiver)"; fi
     if dio_start; then _dr=0; else _dr=$?; fi
     case $_dr in
         0) ;;
@@ -412,6 +551,7 @@ start_runtime(){
 }
 stop_runtime(){
     dio_stop
+    pf_restore
     rm -f "$LOCK" 2>/dev/null
     write_status stopped
 }
@@ -505,6 +645,7 @@ do_status(){
         echo "policy=absent"
     fi
     if dio_running; then echo "dio=running pid=$(pid_of "$DIOPID")"; else echo "dio=stopped"; fi
+    case "$(pf_count_marked)" in 4) echo "pf=allowances" ;; 0) echo "pf=stock" ;; *) echo "pf=partial" ;; esac
     if [ -x "$BTSTACK_PATCHED" ]; then echo "btstack-patched=present"; else echo "btstack-patched=missing"; fi
     if payload_present; then echo "payload=present"; else echo "payload=absent"; fi
     _pn=0
@@ -582,6 +723,7 @@ do_selftest(){
         if command -v "$_c" >/dev/null 2>&1; then ok "cmd $_c"; else bad "cmd $_c (not found)"; fi
     done
     if [ -x "$ON" ]; then ok "cmd on"; else echo "warn on missing: start-bg falls back to a plain background job"; fi
+    if [ -x "$PFCTL" ] && [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ]; then ok "pf tools (pfctl, awk, transform)"; else echo "warn pf tools missing: the stock firewall stays"; fi
     if [ -d "$PERSIST_MNT" ]; then ok "persist mount point"; else bad "persist mount point missing"; fi
     if payload_present; then
         if verify_payload; then ok "payload manifest and hashes"; else bad "payload: $PAYLOAD_ERR"; fi
