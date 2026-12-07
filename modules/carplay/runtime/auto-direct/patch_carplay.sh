@@ -66,11 +66,21 @@ if grep -Fq 'libaltscreen111.so' "$BACKUP" 2>/dev/null ||
 fi
 mount -ur /mnt/app 2>/dev/null || true
 
+# The LD_PRELOAD value is the MIBR hook alone, or - only while the optional wireless module is on and its payload
+# verifies (mibr-wireless.ksh preload-value) - "<wireless hook>:<MIBR hook>" with the wireless hook first. The entry count
+# does not change.
+PRELOAD_VALUE=$HOOK
+WLCTL=$MIBR_ROOT/addons/wireless/bin/mibr-wireless.ksh
+if [ -r "$WLCTL" ] && WLV=$(/bin/ksh "$WLCTL" preload-value "$HOOK" 2>/dev/null) && [ -n "$WLV" ]; then
+  PRELOAD_VALUE=$WLV
+  log "wireless module on and verified: hook preloaded first"
+fi
+
 # smartphone_integrator has a tight environment-array budget. Keep this at
 # exactly ten entries. The persistent LD_PRELOAD target is internal /mnt/app,
 # not the SD card; therefore CarPlay child startup is independent of SD timing.
 awk \
-  -v hook="$HOOK" \
+  -v hook="$PRELOAD_VALUE" \
   -v altport="$ALTSCREEN111_PORT" \
   -v teeport="$ALTSCREEN111_TEE_PORT" \
   -v width="$ALTSCREEN111_WIDTH" \
@@ -92,7 +102,7 @@ BEGIN{in_children=0;in_carplay=0;patched=0}
 END{if(!patched) exit 3}
 ' "$BACKUP" > "$PATCHED" || { log "ERROR could not patch carplay env array"; exit 7; }
 
-grep -q "LD_PRELOAD=$HOOK" "$PATCHED" || exit 8
+grep -q "LD_PRELOAD=$PRELOAD_VALUE" "$PATCHED" || exit 8
 grep -q "ALTSCREEN111_WIDTH=$ALTSCREEN111_WIDTH" "$PATCHED" || exit 8
 grep -q "ALTSCREEN111_HEIGHT=$ALTSCREEN111_HEIGHT" "$PATCHED" || exit 8
 grep -q "ALTSCREEN111_URL=$ALTSCREEN111_URL" "$PATCHED" || exit 8

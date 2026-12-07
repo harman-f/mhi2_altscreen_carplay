@@ -43,7 +43,7 @@ See `modules/wireless/runtime/README.md` for the file contract.
 ## Payload layout
 
 The private build delivers these files below `$MIBR_ROOT/addons/wireless/` (`MIBR_ROOT=/mnt/app/root/mibr`); the shell
-runtime (`bin/mibr-wireless.ksh`, `bin/mibr-wireless-btstack.ksh`, `bin/mibr-wireless-dio.ksh`) comes from this repository:
+runtime (`bin/mibr-wireless.ksh`, `bin/mibr-wireless-btstack.ksh`) comes from this repository:
 
 | path | content |
 | --- | --- |
@@ -64,42 +64,58 @@ patched copy belongs to, without side effects.
 
 ## Enabling, disabling, activation
 
-Enabling (menu switch, or `mibr-wireless.ksh enable` over SSH) only writes the switch, the marker and the policy. Nothing is
-started and nothing changes in the running system; the module activates at the **next boot** (`boot` verb, called from
-`boot.ksh`, started in the background so the HMI boot never waits for it). Activation then does, in this order:
+**Preload.** The CarPlay child of `smartphone_integrator.json` keeps its ten environment entries. Only the value of its
+`LD_PRELOAD` entry changes: `<mibr hook>` when wireless is off, `<addon>/lib/libcarplay_hook.so:<mibr hook>` (wireless hook
+first) when it is on **and the payload verifies**. `mibr-wireless.ksh` rewrites exactly these two forms into each other
+(remounting `/mnt/system` only for the write); a stock, missing or foreign file is never touched. The system reads the file at
+start, so the change takes effect at the **next restart**. `enable`, `disable` and the `boot` verb keep the entry in step;
+`patch_carplay.sh` generates the same value through `mibr-wireless.ksh preload-value`, and `verify_carplay111_boot.sh` accepts
+both forms. The installer lists the wireless form as a known derived state, so reinstall and uninstall work from it.
 
-1. verify the payload (above);
-2. run `bin/wireless-autoconf --output /mnt/persist/mibr/wireless/ap.env` (with the OEM library path; `--install-cache` while
+**Enabling** (menu switch, or `mibr-wireless.ksh enable` over SSH) writes the switch, the marker and the policy and puts the
+hook into the preload entry. Nothing is started. With the menu switch the entry is changed by the `boot` verb of the next
+start (reported as `RESTART_REQUIRED`), so the module is active from the start after that; `enable` over SSH changes the entry
+at once, one restart is enough.
+
+**Boot.** The `boot` verb (from `boot.ksh`, never blocking the HMI boot) activates only when the hook IS in the preload entry
+this start was launched with. Then, before any CarPlay session can run, it writes `/tmp/mibr-wireless.active` (stand-down
+marker of `libmibr_carplay111`) and `/tmp/mibr-wireless.env` (mode 0644: `CARPLAY_DIO_OWNER_MODE=wireless`,
+`IAP2_VEHICLE_STATUS=1`, `IAP2_VEHICLE_SPEED=1`; arms the hook in `dio_manager`), after a payload hash verification. The
+detached worker then proceeds in this order:
+
+1. run `bin/wireless-autoconf --output /mnt/persist/mibr/wireless/ap.env` (with the OEM library path; `--install-cache` while
    `/tmp/carplay_bdaddr` is absent). The result is the complete daemon environment (hotspot SSID/passphrase/channel, Bluetooth
    address, identity); `CP_MANUAL=1` inside it is a manual override the helper leaves untouched. Exit 75 (not ready) is retried
    with growing pauses for about two minutes. `AP_NOT_READY`, `AP_DISABLED` (hotspot off in the persistence),
    `AP_CONFIG_INVALID`, `AP_WRITE_FAILED` and `AP_CONFIG_MISSING` leave the unit stock; the next boot or enable tries again.
    The file is 0600 in a 0700 directory and its content is never logged;
-3. write `/tmp/mibr-wireless.env` and the stand-down marker `/tmp/mibr-wireless.active`;
-4. start the daemon detached, with that environment and without any preload (pid file in `/tmp`, log in
+2. start `mdnsd` (`/mnt/app/armle/usr/sbin/mdnsd`) if none is running, and write its pid to `/tmp/carplay_mdns_managed` (the
+   hook uses that marker to keep `dio_manager` from killing it). It is stopped again only when the module started it;
+3. start the daemon detached with exactly the environment of `ap.env` and without any preload (pid file in `/tmp`, log in
    `/tmp/mibr-wireless-daemon.log`, both RAM).
+
+Any failure removes the activation files and stops what the worker started: the unit behaves as it did before.
 
 The patched btstack is selected by the launcher wrapper `bin/mibr-wireless-btstack.ksh` (the `btstack` row of
 `connectivity.json` points to it through `connectivity-btstack.awk`). It execs the patched copy only when the marker is on,
 the stock btstack hash equals `btstack.stock.sha256` and the patched copy hash equals `btstack.patched.sha256`; in every
 other case it execs the stock program unchanged.
 
-`dio_manager` preload: the launcher environment array of the CarPlay child is full, so the preload and owner-mode variables
-are written to `/tmp/mibr-wireless.env` (`LD_PRELOAD=<hook>:<libmibr_carplay111.so>`, `MIBR_WIRELESS_OWNER=1`,
-`ALTSCREEN111_AUTO_SHOW=0`). `bin/mibr-wireless-dio.ksh` reads that file (it never sources it), validates it and execs the real
-`dio_manager`; without the active marker it execs it unchanged. **Open item:** routing the `carplay` child's `exec` of
-`smartphone_integrator.json` through that wrapper needs a transform of the stock `exec` entry, which is not in this
-repository yet; until it exists the wrapper is shipped but not wired.
+**Beta limitations.**
 
-**Beta limitation:** while the module is enabled and active, `/tmp/mibr-wireless.active` exists and `libmibr_carplay111`
-stands down globally: it is a pure pass-through for sessions it does not already own, so wired CarPlay runs **without the MIBR
-AltScreen features** (cluster/zoom/etc.) as long as wireless is on. Disabling removes the marker.
+- While the module is enabled and active, `libmibr_carplay111` stands down globally: wired CarPlay runs **without the MIBR
+  AltScreen features** as long as wireless is on.
+- HMI presentation of a wireless session needs an adaptation of the smartphone integrator that is not part of this beta;
+  only a standalone session is supported.
+- If the payload stops verifying while the preload entry is in the wireless form, the next start has the hook preloaded
+  without activation files (inert); the `boot` verb puts the MIBR-only value back for the start after that.
 
-Disabling (`disable`, menu switch plus restart, kill switch) stops the daemon and removes `/tmp/mibr-wireless.env` and
-`/tmp/mibr-wireless.active`, clears marker and switch, and needs no payload file: the btstack row and the preload are back
-to stock even when the payload is missing or corrupt. Pairing state in `/mnt/persist/mibr/wireless/` survives disable.
+**Disabling** (`disable`, menu switch plus restart, kill switch) stops the daemon (and mdnsd if the module started it),
+removes `/tmp/mibr-wireless.active`, `/tmp/mibr-wireless.env` and the mdnsd marker, clears marker and switch, and puts the
+MIBR-only preload value back. It needs no payload file: this works when the payload is missing or corrupt. The pairing state in
+`/mnt/persist/mibr/wireless/` survives.
 
 ## Verbs
 
-`enable|on`, `disable|off`, `boot`, `status`, `selftest`, `forget [peer-<hex40>]`, `reset-identity`, `set <opt> <value>`,
+`enable|on`, `disable|off`, `boot`, `status`, `selftest`, `forget [peer-<hex40>]`, `reset-identity`, `preload-ok`, `preload-value`, `set <opt> <value>`,
 `collect-logs <dir> [<mount>]`, `start`, `start-bg`, `stop`, `reconcile`, `disconnect` (needs the runtime; not supported yet).

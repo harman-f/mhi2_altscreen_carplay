@@ -187,6 +187,34 @@ class TestWirelessModule(WirelessBase):
         self.assertEqual(r.returncode, 10, r.stdout)
         self.assertEqual(before, self.unit_tree())
 
+    def known_state_package(self, derived):
+        root = "profiles/%s/" % PROFILE
+        line = "/mnt/system/%s %s wireless-preload\n" % (CJ_REL, sh(derived))
+        self.build_package(extra={root + "integration/known-states.list": line.encode()})
+
+    def test_known_derived_state_is_restored_by_uninstall_and_reinstalled_over(self):
+        """The runtime may rewrite a variant file into a derived state (wireless preload form); with that state listed in
+        known-states.list, uninstall restores stock and a reinstall adopts it, while any other change still blocks."""
+        derived = self.cj_patched + b"# derived-by-runtime\n"
+        self.known_state_package(derived)
+        self.assertEqual(self.apply().returncode, 0)
+        self.wr(self.system / CJ_REL, derived)
+        r = self.apply()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.cj(), self.cj_patched)
+        self.wr(self.system / CJ_REL, derived)
+        r = self.run_inst("--uninstall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.cj(), CONN_STOCK)
+
+    def test_unlisted_derived_state_still_blocks_uninstall(self):
+        self.known_state_package(self.cj_patched + b"# derived-by-runtime\n")
+        self.assertEqual(self.apply().returncode, 0)
+        self.wr(self.system / CJ_REL, self.cj_patched + b"# something else\n")
+        before = self.unit_tree()
+        self.assertEqual(self.run_inst("--uninstall").returncode, 10)
+        self.assertEqual(before, self.unit_tree())
+
     def test_package_without_module_over_module_install_blocks(self):
         self.assertEqual(self.apply().returncode, 0)
         self.with_wireless = False

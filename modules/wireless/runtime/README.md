@@ -24,6 +24,7 @@ until it exists. The broker passes only `collect-logs`, `disconnect` and `forget
 | `/mnt/persist/mibr/wireless/ap.env` | hotspot parameters and daemon environment written by `wireless-autoconf` (0600); never logged or copied |
 | `/mnt/app/root/mibr/addons/wireless/config/hmi-jars.list` | HMI jars the lsd.sh block adds to the boot class path (absent until the hook exists) |
 | `/tmp/mibr-wireless.status` | status for the menu (below) |
+| `/tmp/mibr-wireless.active`, `/tmp/mibr-wireless.env` | stand-down marker and hook arming file, only while active |
 
 Options and defaults: `usb on`, `auto on`, `keys on`, `padmode cursor|dpad` (cursor), `speed veryslow|slow|normal|fast`
 (normal), `internet off`, `debug off|normal|intense` (off). They mirror the CarPlay settings model; the script renders them
@@ -39,15 +40,14 @@ bounds and strips the phone name.
 Capabilities implemented now: `policy`, `forget`, `logs`. Reserved for the runtime: `disconnect`, `keys`, `touchpad`,
 `cursor_speed`, `hotspot_internet`.
 
-## Start order (`start_runtime`, from the `boot` verb)
+## Start order
 
-1. payload verification against `MANIFEST.sha256` (fail closed, status `PAYLOAD_*`);
-2. `wireless-autoconf` writes `ap.env` (the daemon environment); retry on exit 75; `AP_*` statuses on the other codes;
-3. `/tmp/mibr-wireless.env` (preload for `dio_manager`) and `/tmp/mibr-wireless.active` (stand-down of `libmibr_carplay111`);
-4. the daemon, detached, pid file and log in `/tmp`.
-
+`boot` (from `boot.ksh`): the preload entry of `smartphone_integrator.json` (wireless form only when on and verified) is kept
+in step; when the hook is in the entry this start was launched with, `/tmp/mibr-wireless.active` and `/tmp/mibr-wireless.env`
+are written at once. The detached worker (`start_runtime`) then: payload verification, `wireless-autoconf` writes `ap.env`
+(retry on exit 75, `AP_*` statuses otherwise), `mdnsd` if none runs (pid marker `/tmp/carplay_mdns_managed`), the daemon.
 The btstack row (`mibr-wireless-btstack.ksh`) runs the patched copy only when marker, stock hash and patched hash agree.
-`disable`/`off` and `stop` remove everything under `/tmp` that the runtime created and never need the payload.
+`disable`/`off` and `stop` remove everything the runtime created and never need the payload.
 
 ## Safety
 

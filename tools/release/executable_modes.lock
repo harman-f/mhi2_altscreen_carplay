@@ -32,7 +32,6 @@ modules/navigation/runtime/gen2_nav_config.sh
 modules/navigation/runtime/gen2_safearea.sh
 modules/navigation/runtime/mm-ipod-rgi.sh
 modules/wireless/runtime/mibr-wireless-btstack.ksh
-modules/wireless/runtime/mibr-wireless-dio.ksh
 modules/wireless/runtime/mibr-wireless.ksh
 runtime/diagnostics/gen2_keyframes.sh
 runtime/diagnostics/gen2_resync.sh

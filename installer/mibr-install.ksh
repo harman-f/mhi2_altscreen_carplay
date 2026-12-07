@@ -966,6 +966,15 @@ prune(){
   )
 }
 
+# un_known_state TARGET SHA: listed in any profile's known-states.list of this package (uninstall selects no profile).
+un_known_state(){
+  for _kl in "$PKG"/profiles/*/integration/known-states.list; do
+    [ -f "$_kl" ] || continue
+    known_state "$_kl" "$1" "$2" >/dev/null && return 0
+  done
+  return 1
+}
+
 un_plan(){
   say "[uninstall plan]"
   : > "$W/un.var"; UN_LSD=none
@@ -1011,6 +1020,9 @@ un_plan(){
     elif [ "$_cur" = "$_ss" ]; then
       echo "drop $_t - - $_rf" >> "$W/un.var"
       say "  variant $_t: already stock, receipt will be dropped"
+    elif un_known_state "$_t" "$_cur" && [ "$(sha_of "$_bk")" = "$_ss" ]; then
+      echo "restore $_t $_bk $_m $_rf" >> "$W/un.var"
+      say "  variant $_t: known derived state, will be restored to stock"
     else
       block "$_t was changed after install (sha256 $_cur): not restoring over foreign bytes"
     fi

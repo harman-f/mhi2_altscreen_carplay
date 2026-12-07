@@ -11,7 +11,6 @@ See `docs/installation/WIRELESS_NATIVE_MODULE.md` ("Payload layout").
 Layout:
 
 - `runtime/mibr-wireless.ksh` - control script (`on|off|enable|disable|status|boot|reconcile|start|start-bg|stop|disconnect|forget|reset-identity|set|collect-logs|selftest`).
-- `runtime/mibr-wireless-dio.ksh` - launch wrapper for `dio_manager` (preload from `/tmp/mibr-wireless.env`; not wired yet).
 - `runtime/mibr-wireless-btstack.ksh` - exec target of the `btstack` entry in `connectivity.json` (installed through the
   profile's connectivity variant row); fails safe to the stock program.
 - `modules/profiles/skoda-mu1440-p4526/integration/connectivity-btstack.awk` - the one-line transform behind that row.
