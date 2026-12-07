@@ -41,9 +41,9 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         check("cbf43926".equals(MibrMenuLayout.crc32(known,known.length)),"CRC-32 check value");
         byte[] standard=read(System.getProperty("mibr.menu.standard"));
         MibrMenuLayout s=MibrMenuLayout.parse(standard);
-        check(s.skipped==0&&s.root.children.size()==14,"standard menu");
+        check(s.skipped==0&&s.root.children.size()==15,"standard menu");
         /* r18: Fahrzeugwerte is the last row of the main level, a fixed page that takes no entries */
-        MibrMenuLayout.Node vehicle=(MibrMenuLayout.Node)s.root.children.elementAt(13);
+        MibrMenuLayout.Node vehicle=(MibrMenuLayout.Node)s.root.children.elementAt(14);
         check("vehicle.values".equals(vehicle.id)&&vehicle.kind==MibrMenuLayout.VEHICLE&&vehicle.opens()&&vehicle.number>=0,"Fahrzeugwerte: last main row, opens a page");
         check(s.page(vehicle.number)==vehicle&&"Fahrzeugwerte".equals(vehicle.title()),"Fahrzeugwerte page number and title");
         check("PARENT".equals(refused(file("vehicle.values\troot\t-\t\t\nnav_side\tvehicle.values\t-\t\t\n",7))),"a fixed page takes no children");
