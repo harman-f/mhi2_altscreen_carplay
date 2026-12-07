@@ -45,6 +45,10 @@
 #   policy key wireless_altscreen. Only a request: the shell renders it, the payload (SI adapter / hook) decides whether it
 #   can honour it. Off = the wireless child is configured exactly as before (staged enablement, see
 #   docs/installation/WIRELESS_ALTSCREEN_STAGES.md). SSH only (no menu row yet)
+#   fps 30|60 (default 30): the frame-rate ceiling (maxFPS) the WIRELESS session advertises to the phone for the main display
+#   and the cockpit AltScreen. The shell writes CP_WIRELESS_FPS=<n> into $HOOK_ENV (RAM, 0600, only while the runtime runs);
+#   the wireless hook applies it to every display of the /info answer (hook/wireless/advertisement.c). Effective with the
+#   next phone connection; "set fps" while the runtime runs rewrites the file at once. Not part of policy.conf.
 #   zoom on|off (default off): stage 3. Only with altscreen on: arms the alt library's rotary-zoom opt-in marker
 #   ($ZOOM_MARK, RAM) while the runtime runs and removes it again on stop; policy key wireless_zoom. The marker is global to
 #   the alt library (a wired session sees it too while it exists); the shell removes it only when this script created it.
@@ -110,6 +114,7 @@ PF_ETC=${WCP_PF_ETC:-/etc}
 PF_DIR=${WCP_PF_DIR:-${WCP_TMP:-/ramdisk}/mibr-wireless-pf}   # /tmp is /dev/shmem on MU1440: no subdirectories
 PF_RULE_PROBE=224.0.0.251
 PFW_INT=${WCP_PFW_INTERVAL:-20}
+HOOK_ENV=${WCP_HOOK_ENV:-/tmp/mibr-wireless.env}   # read by the wireless hook (whitelisted names only), always RAM, not $T
 ZOOM_MARK=${WCP_ZOOM_MARK:-/tmp/mibr-alt111-zoom-v1.enabled}    # opt-in marker of libmibr_carplay111 (always RAM, not $T)
 
 LOCK=$T/mibr-wireless.lock
@@ -121,6 +126,7 @@ RGIPID=${WCP_RGI_PID:-$T/mibr-wireless-rgi.pid}
 PFWPID=${WCP_PFW_PID:-$T/mibr-wireless-pfwatch.pid}
 PFAPPLIED=$T/mibr-wireless-pf.applied
 ZOOMFLAG=$T/mibr-wireless-zoom.armed     # exists only while THIS script created $ZOOM_MARK
+FPSFLAG=$T/mibr-wireless-fps.armed       # exists only while THIS script created $HOOK_ENV
 DIOWAIT=${WCP_DIO_STOP_WAIT:-40}
 
 # ---- backend identity: the only place that says what this implementation can do ----
@@ -145,6 +151,7 @@ opt_def(){
         follow) OPT_FILE=wireless-follow.conf; OPT_MAGIC=MIBR_WIRELESS_FOLLOW/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         rearm) OPT_FILE=wireless-rearm.conf; OPT_MAGIC=MIBR_WIRELESS_REARM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         altscreen) OPT_FILE=wireless-altscreen.conf; OPT_MAGIC=MIBR_WIRELESS_ALTSCREEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
+        fps) OPT_FILE=wireless-fps.conf; OPT_MAGIC=MIBR_WIRELESS_FPS/1; OPT_ALLOWED="30 60"; OPT_DEFAULT=30 ;;
         zoom) OPT_FILE=wireless-zoom.conf; OPT_MAGIC=MIBR_WIRELESS_ZOOM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
         debug) OPT_FILE=wireless-debug.conf; OPT_MAGIC=MIBR_WIRELESS_DEBUG/1; OPT_ALLOWED="off normal intense"; OPT_DEFAULT=off ;;
         *) return 1 ;;
@@ -167,7 +174,7 @@ swfile_value(){
         esac
     done < "$1"
     [ "$_sm" = "$2" ] || return 0
-    case "$_sv" in ""|*[!a-z]*) return 0 ;; esac
+    case "$_sv" in ""|*[!a-z0-9]*) return 0 ;; esac
     [ ${#_sv} -le 10 ] || return 0
     echo "$_sv"
 }
@@ -539,6 +546,26 @@ zoom_disarm(){
     return 0
 }
 
+# ---- stream frame rate (option "fps"): the wireless hook reads CP_WIRELESS_FPS from $HOOK_ENV ----
+# The hook has no policy reader; its getenv() falls back to this RAM file for whitelisted names. The file is created only while
+# the runtime runs and removed again on stop, and only when this script created it (a file of somebody else is never touched).
+# The hook re-checks the file every 2 s, so a changed value is seen by the next /info (next phone connection). Soft: failures
+# only go to the log.
+fps_arm(){
+    _fv=$(opt_get fps)
+    if [ -e "$HOOK_ENV" ] && [ ! -e "$FPSFLAG" ]; then note "fps: $HOOK_ENV exists (not ours)"; return 0; fi
+    if ( umask 077; { echo "# written by mibr-wireless.ksh (option fps); removed when the runtime stops"; echo "CP_WIRELESS_FPS=$_fv"; } > "$HOOK_ENV.tmp.$$" ) 2>/dev/null         && mv -f "$HOOK_ENV.tmp.$$" "$HOOK_ENV" 2>/dev/null; then
+        echo 1 > "$FPSFLAG" 2>/dev/null; note "fps: $_fv written"
+    else rm -f "$HOOK_ENV.tmp.$$" 2>/dev/null; note "fps: could not write $HOOK_ENV"; fi
+    return 0
+}
+fps_disarm(){
+    [ -e "$FPSFLAG" ] || return 0
+    rm -f "$HOOK_ENV" "$FPSFLAG" 2>/dev/null
+    note "fps: removed"
+    return 0
+}
+
 # ---- route guidance: mibr-rgi in sink mode ----
 # Wired sessions run mibr-rgi as a child of mm-ipod. A wireless-only session has no mm-ipod, so the runtime starts its own
 # helper in sink mode ("mibr-rgi --sink": wireless input only, one snapshot owner, see the helper source) when the route
@@ -815,6 +842,7 @@ start_runtime(){
     rgi_sink_start
     pf_watch_start
     zoom_arm
+    fps_arm
     if stock_btstack_ok; then note "btstack: stock hash matches, patched copy usable"; else note "btstack: stock hash differs, wrapper keeps stock"; fi
     # refresh the pid in the status file unless the daemon has already moved the state on
     if [ ! -r "$STATUSF" ] || grep -q '^state=starting$' "$STATUSF" 2>/dev/null; then write_status starting bluetooth; fi
@@ -824,6 +852,7 @@ start_runtime(){
 }
 stop_runtime(){
     zoom_disarm
+    fps_disarm
     rgi_sink_stop
     dio_stop
     follow_restore
@@ -907,7 +936,7 @@ do_status(){
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on"; else echo "wireless=off"; fi
     echo "backend=$BACKEND capabilities=$BACKEND_CAPS"
-    for _o in usb auto keys padmode speed internet follow rearm altscreen zoom debug; do echo "option.$_o=$(opt_get $_o)"; done
+    for _o in usb auto keys padmode speed internet follow rearm altscreen zoom fps debug; do echo "option.$_o=$(opt_get $_o)"; done
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
     else
@@ -945,6 +974,8 @@ do_setopt(){
     wr_begin /mnt/app "$FEAT" || { say "SET=FEATURE_DIR_NOT_WRITABLE"; return 1; }
     sw_write "$2"; _r=$?
     wr_end
+    # a running runtime (it owns $HOOK_ENV) takes the new frame rate at once; otherwise start renders it
+    if [ "$_r" -eq 0 ] && [ "$1" = fps ] && [ -e "$FPSFLAG" ]; then fps_arm; fi
     [ "$_r" -eq 0 ] && { say "SET=OK $1=$2"; return 0; }
     say "SET=FAILED"; return 1
 }

@@ -31,7 +31,7 @@ SIW = RT / "mibr-wireless-si.ksh"
 SHA = shutil.which("sha256sum")
 OPTS = {"usb": ("on", ("on", "off")), "auto": ("on", ("on", "off")), "keys": ("on", ("on", "off")),
         "padmode": ("cursor", ("cursor", "dpad")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
-        "internet": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "debug": ("off", ("off", "normal", "intense"))}
+        "internet": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "fps": ("30", ("30", "60")), "debug": ("off", ("off", "normal", "intense"))}
 
 
 def px(path):
@@ -1360,6 +1360,37 @@ class TestSiMode(SiBase):
         self.start()
         self.run_ctl("stop")
         self.assertTrue(marker.exists())
+
+    def test_fps_defaults_to_30_validates_and_is_written_for_the_hook_only_while_running(self):
+        env = self.tmp / "hook.env"
+        self.env["WCP_HOOK_ENV"] = px(env)
+        self.assertIn("option.fps=30", self.run_ctl("status").stdout)
+        self.assertEqual(self.run_ctl("set", "fps", "45").returncode, 2)
+        self.assertEqual(self.run_ctl("set", "fps", "60").returncode, 0)
+        self.assertFalse(env.exists(), "set alone never creates the hook file")
+        self.start()
+        self.assertEqual(env.read_text().splitlines()[-1], "CP_WIRELESS_FPS=60")
+        self.run_ctl("set", "fps", "30")
+        self.assertEqual(env.read_text().splitlines()[-1], "CP_WIRELESS_FPS=30", "a running runtime takes the change at once")
+        self.assertIn("option.fps=30", self.run_ctl("status").stdout)
+        self.run_ctl("stop")
+        self.assertFalse(env.exists(), "stop removes the file this script created")
+
+    def test_fps_hook_file_of_somebody_else_is_never_touched(self):
+        env = self.tmp / "hook.env"
+        self.env["WCP_HOOK_ENV"] = px(env)
+        put(env, "CP_MDNS_MANAGED=1" + NL)
+        self.run_ctl("set", "fps", "60")
+        self.start()
+        self.run_ctl("set", "fps", "30")
+        self.run_ctl("stop")
+        self.assertEqual(env.read_text(), "CP_MDNS_MANAGED=1" + NL)
+
+    def test_fps_never_changes_the_policy_file(self):
+        self.start()
+        before = self.policy()
+        self.run_ctl("set", "fps", "60")
+        self.assertEqual(self.policy(), before)
 
     def test_the_norearm_option_reaches_the_policy_and_the_mode(self):
         self.assertEqual(self.run_ctl("set", "rearm", "off").returncode, 0)
