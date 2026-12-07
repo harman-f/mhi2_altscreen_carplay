@@ -263,15 +263,63 @@
    "status": "candidate"
   },
   {
-   "key": "doors_open",
-   "de": "Türen offen",
-   "en": "Doors open",
+   "key": "door_driver",
+   "de": "Fahrertür offen",
+   "en": "Driver door open",
    "category": "body",
    "unit": null,
    "ha_component": "binary_sensor",
    "device_class": "door",
-   "default_enabled": false,
-   "default_interval_s": 60,
+   "default_enabled": true,
+   "default_interval_s": 300,
+   "status": "candidate"
+  },
+  {
+   "key": "door_codriver",
+   "de": "Beifahrertür offen",
+   "en": "Passenger door open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "door",
+   "default_enabled": true,
+   "default_interval_s": 300,
+   "status": "candidate"
+  },
+  {
+   "key": "door_rear_left",
+   "de": "Tür hinten links offen",
+   "en": "Rear left door open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "door",
+   "default_enabled": true,
+   "default_interval_s": 300,
+   "status": "candidate"
+  },
+  {
+   "key": "door_rear_right",
+   "de": "Tür hinten rechts offen",
+   "en": "Rear right door open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "door",
+   "default_enabled": true,
+   "default_interval_s": 300,
+   "status": "candidate"
+  },
+  {
+   "key": "tailgate",
+   "de": "Heckklappe offen",
+   "en": "Tailgate open",
+   "category": "body",
+   "unit": null,
+   "ha_component": "binary_sensor",
+   "device_class": "door",
+   "default_enabled": true,
+   "default_interval_s": 300,
    "status": "candidate"
   },
   {
