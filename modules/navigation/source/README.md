@@ -31,3 +31,13 @@ The output's `SHA256SUMS` covers only the two files actually built. A passing co
 does not prove the fixed MU1440 driver offsets, runtime preload, HMI integration,
 vehicle behavior, or a complete installation/rollback path. Those require separate
 exact-target evidence.
+
+## Wireless input
+
+`mibr-rgi` has a second, optional input for wireless CarPlay: a RAM file `/dev/shmem/mibr-rgi.wireless` written by
+the wireless CarPlay daemon (not part of this repository). It carries binary frames (magic `RGD1`, big-endian
+`msgid` u16, `len` u32, then the complete iAP2 control message; format in `src/common/mibr_rgi_sink.h`). The
+daemon mirrors 0x5201/0x5202/0x5204 of its Wi-Fi iAP2 session there and sends 0x5200/0x5203 itself, driven by the
+same `/dev/shmem/mibr-rgi.want` file as the wired path. 0x5200/0x5203 frames are session markers that clear the
+state. The frames feed the same parser and snapshot (`/dev/shmem/mibr-rgi.guidance`), so the HMI side is
+unchanged. Without that file the helper behaves exactly as before. Host tests: `tests/run_host_tests.sh`.

@@ -12,7 +12,11 @@
  *  - it follows the driver log /dev/shmem/iap2.log, decodes 0x5201/0x5202/0x5204 with the
  *    vendored luka-dev parser, merges them and writes the snapshot GUIDANCE for the HMI (one
  *    buffer in one write: renaming fails on /dev/shmem, and the reader checks the first and last
- *    line; heartbeat every second), plus one log line per message to OUT_LOG.
+ *    line; heartbeat every second), plus one log line per message to OUT_LOG;
+ *  - second input (wireless CarPlay): the wireless daemon mirrors 0x5201/0x5202/0x5204 of its Wi-Fi iAP2
+ *    session as binary frames into SINK_FILE (format: mibr_rgi_sink.h) and sends 0x5200/0x5203 itself,
+ *    driven by the same WANT_FILE. The frames feed the same parser and state. Without that file nothing
+ *    changes for the wired path.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -25,6 +29,7 @@
 #include <unistd.h>
 
 #include "mibr_rgi_guidance.h"
+#include "mibr_rgi_sink.h"
 #include "mibr_rgi_wire.h"
 #include "../../../../carplay/source/alt111-settings/include/mibr_paths.h"
 #include "routeguidance/rgd_tlv.h"
@@ -33,6 +38,7 @@
 #define READY_FILE  "/dev/shmem/mibr-rgi-ready"
 #define WANT_FILE   "/dev/shmem/mibr-rgi.want"
 #define GUIDANCE    "/dev/shmem/mibr-rgi.guidance"
+#define SINK_FILE   "/dev/shmem/mibr-rgi.wireless"
 #define IAP2_LOG    "/dev/shmem/iap2.log"
 #define IAP2_DEVICE "/dev/ipod0"
 #define OUT_LOG     "/tmp/mibr-rgi.log"
@@ -47,6 +53,7 @@ struct helper {
     struct mibr_rgi_scan scan;
     unsigned updates, maneuvers, lanes, garbled;
     int wanted;
+    int wl_received; /* wireless frames of the current session seen */
     struct mibr_rgi_guidance g;
 };
 
@@ -132,6 +139,25 @@ static void on_message(void *ctx, const uint8_t *msg, size_t len)
     }
 }
 
+/* Frames of the wireless sink. 0x5200/0x5203 are session markers written by the daemon: a new or closed
+ * guidance session starts from an empty state, like a new identification on the wired path. */
+static void on_sink_frame(void *ctx, unsigned id, const uint8_t *msg, size_t len)
+{
+    struct helper *h = ctx;
+
+    if (id == MIBR_RGI_MSG_START || id == MIBR_RGI_MSG_STOP) {
+        out("wireless session %s", id == MIBR_RGI_MSG_START ? "start" : "end");
+        h->wl_received = 0;
+        mibr_rgi_guidance_reset(&h->g);
+        return;
+    }
+    if (!h->wl_received) {
+        h->wl_received = 1;
+        out("first wireless route guidance message received");
+    }
+    on_message(h, msg, len);
+}
+
 static int send_control(int start)
 {
     uint8_t msg[32];
@@ -198,6 +224,8 @@ int main(void)
     unsigned attempts = 0, written_seq = ~0u;
     unsigned long last_send = 0, last_state = 0;
     int received = 0, fd;
+    static struct mibr_rgi_sink_reader sink;
+    off_t sink_offset = 0;
     time_t ident_time = 0;
     struct stat st;
 
@@ -209,6 +237,10 @@ int main(void)
     /* Start reading at the current end: older 0x52xx belong to an earlier connection. */
     if (stat(IAP2_LOG, &st) == 0) {
         offset = st.st_size;
+    }
+    mibr_rgi_sink_reset(&sink);
+    if (stat(SINK_FILE, &st) == 0) {
+        sink_offset = st.st_size;
     }
     out("helper started (parent %d)", (int)parent);
     while (getppid() == parent && access(ENABLE_FILE, F_OK) == 0) {
@@ -237,6 +269,7 @@ int main(void)
             attempts = 0;
             last_send = 0;
             received = 0;
+            h.wl_received = 0;
             mibr_rgi_guidance_reset(&h.g);
         }
         fd = open(IAP2_LOG, O_RDONLY);
@@ -263,7 +296,26 @@ int main(void)
             }
             close(fd);
         }
-        if (h.wanted && !received && access(READY_FILE, F_OK) == 0 &&
+        /* Frames wait in the file while guidance is not wanted: the daemon brackets every session with 0x5200 and
+         * 0x5203 markers, so replaying older frames after the want signal rises only resets the state. */
+        fd = h.wanted ? open(SINK_FILE, O_RDONLY) : -1;
+        if (fd >= 0) {
+            static uint8_t sink_chunk[2048];
+            off_t end = lseek(fd, 0, SEEK_END);
+            ssize_t n;
+
+            if (end < sink_offset) {
+                sink_offset = 0; /* the writer restarted its bounded file */
+                mibr_rgi_sink_reset(&sink);
+            }
+            lseek(fd, sink_offset, SEEK_SET);
+            while ((n = read(fd, sink_chunk, sizeof(sink_chunk))) > 0) {
+                mibr_rgi_sink_feed(&sink, sink_chunk, (size_t)n, on_sink_frame, &h);
+                sink_offset += n;
+            }
+            close(fd);
+        }
+        if (h.wanted && !received && !h.wl_received && access(READY_FILE, F_OK) == 0 &&
             (!last_send || now - last_send >= (attempts < 10 ? 2000ul : 30000ul))) {
             int rc = send_control(1);
 
@@ -274,7 +326,7 @@ int main(void)
             }
         }
         if (h.g.seq != written_seq || now - last_state >= 1000ul) {
-            write_guidance(&h, received, now / 1000ul);
+            write_guidance(&h, received || h.wl_received, now / 1000ul);
             written_seq = h.g.seq;
         }
         if (now - last_state >= 1000ul) {

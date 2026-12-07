@@ -37,6 +37,7 @@ cc "$HERE/src/common/mibr_rgi_wire.c" wire
 cc "$HERE/src/ipod/mibr_rgi_ipod.c" ipod
 cc "$HERE/src/helper/mibr_rgi.c" helper
 cc "$HERE/src/common/mibr_rgi_guidance.c" guidance
+cc "$HERE/src/common/mibr_rgi_sink.c" sink
 cc "$HERE/third_party/luka-rgd/routeguidance/rgd_tlv.c" rgd_tlv
 "$CLANG" $CFLAGS -fno-builtin -c "$HERE/src/common/mibr_aeabi_mem.c" -o "$OBJ/aeabi.o"
 
@@ -46,7 +47,7 @@ cc "$HERE/third_party/luka-rgd/routeguidance/rgd_tlv.c" rgd_tlv
 
 "$LLD" --image-base=0x100000 --no-rosegment -z norelro -z max-page-size=0x1000 --hash-style=sysv --dynamic-linker /usr/lib/ldqnx.so.2 \
   -o "$OUT/mibr-rgi" "$SYS/lib/crt1.o" "$SYS/lib/crti.o" "$SYS/lib/crtbegin.o" \
-  "$OBJ/helper.o" "$OBJ/guidance.o" "$OBJ/wire.o" "$OBJ/rgd_tlv.o" "$OBJ/aeabi.o" \
+  "$OBJ/helper.o" "$OBJ/guidance.o" "$OBJ/sink.o" "$OBJ/wire.o" "$OBJ/rgd_tlv.o" "$OBJ/aeabi.o" \
   -L"$SYS/lib" -lc --allow-shlib-undefined "$IAP2_LIB" "$SYS/lib/crtend.o" "$SYS/lib/crtn.o"
 
 ( cd "$OUT" && sha256sum libmibr_rgi_ipod.so mibr-rgi > SHA256SUMS )
