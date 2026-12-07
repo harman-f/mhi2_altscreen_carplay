@@ -328,6 +328,17 @@ class TestSwitchAndPolicy(Base):
         self.run_ctl("start")
         self.assertEqual(self.policy()["last_used"], "")
 
+    def test_policy_keeps_the_daemons_known_peers_and_drops_hostile_ones(self):
+        self.arm_switch()
+        put(self.persist / "policy.conf",
+            "last_used=bt:AA:BB:CC:DD:EE:FF\nknown=bt:AA:BB:CC:DD:EE:FF\nknown=a b;rm -rf /\nknown=bt:01:02:03:04:05:06\nusb_carplay=0\n")
+        self.run_ctl("start")
+        lines = (self.persist / "policy.conf").read_text().splitlines()
+        self.assertEqual([l for l in lines if l.startswith("known=")],
+                         ["known=bt:AA:BB:CC:DD:EE:FF", "known=bt:01:02:03:04:05:06"])
+        self.assertIn("last_used=bt:AA:BB:CC:DD:EE:FF", lines)
+        self.assertEqual(self.policy()["usb_carplay"], "1")
+
 
 class TestForgetAndLogs(Base):
     def setUp(self):
@@ -337,7 +348,7 @@ class TestForgetAndLogs(Base):
         put(self.persist / "peers/peer-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "secret-b\n")
         put(self.persist / "identity.bin", "secret-id\n")
         pol = (self.persist / "policy.conf").read_text().replace("last_used=", "last_used=bt:AA:BB:CC:DD:EE:FF")
-        (self.persist / "policy.conf").write_text(pol)
+        (self.persist / "policy.conf").write_text(pol + "known=bt:AA:BB:CC:DD:EE:FF\n")
 
     def test_forget_all_removes_peers_and_last_used_but_keeps_identity(self):
         keep = self.persist / "keepme.txt"
@@ -348,6 +359,7 @@ class TestForgetAndLogs(Base):
         self.assertEqual(list((self.persist / "peers").iterdir()), [])
         self.assertTrue((self.persist / "identity.bin").exists(), "the accessory identity is not a remembered phone")
         self.assertEqual(self.policy()["last_used"], "")
+        self.assertNotIn("known=", (self.persist / "policy.conf").read_text(), "forget also drops the daemon's known= peers")
         self.assertEqual(self.policy()["usb_carplay"], "1", "the rest of the policy is untouched")
         self.assertTrue(keep.exists())
         self.assertEqual(self.run_ctl("forget").returncode, 0, "idempotent")
