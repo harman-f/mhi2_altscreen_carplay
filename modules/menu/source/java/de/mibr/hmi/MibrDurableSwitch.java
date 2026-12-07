@@ -109,11 +109,15 @@ final class MibrDurableSwitch {
     static final MibrDurableSwitch TELEMETRY_UPLINK=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/telemetry-uplink.conf","MIBR_TELEMETRY_UPLINK/1","TELEMETRY_UPLINK","telemetry_uplink",
         new String[]{"lte_first","wlan_first","lte_only","wlan_only","system"},"lte_first");
+    /** "Vehicle data to iPhone": the broker also mirrors the value into vehicle/vdata.mode and vehicle/vstatus.mode
+     *  (on = send, off = off), the files the native vehicle-data hook and the Java sources read. Default on. */
+    static final MibrDurableSwitch VEHICLE_DATA=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/vehicle-data.conf","MIBR_VEHICLE_DATA/1","VEHICLE_DATA","vehicle_data",ON_OFF,"on");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
         SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
         WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG,
         WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT,
-        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK};
+        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA};
 
     final String file,verb,capability;
     private final String magic;

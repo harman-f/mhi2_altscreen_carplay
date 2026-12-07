@@ -11,6 +11,7 @@ final class MibrMenuCatalog {
   "navigation.compass",
   "navigation.maneuver",
   "carplay_nav",
+  "vehicle_data",
   "nav_hints",
   "nav_source",
   "nav_display",
@@ -111,6 +112,7 @@ final class MibrMenuCatalog {
   "toggle",
   "toggle",
   "list",
+  "toggle",
   "toggle",
   "page",
   "list",
@@ -213,6 +215,7 @@ final class MibrMenuCatalog {
   "Kompass",
   "Abbiegehinweis",
   "CarPlay-Navigation",
+  "Fahrzeugdaten ans iPhone",
   "Pfeile im Cockpit",
   "Quelle",
   "Anzeige",
@@ -314,6 +317,7 @@ final class MibrMenuCatalog {
   "Compass",
   "Maneuver hint",
   "CarPlay navigation",
+  "Vehicle data to iPhone",
   "Cockpit arrows",
   "Source",
   "Display",
@@ -416,6 +420,7 @@ final class MibrMenuCatalog {
   "root",
   "root",
   "root",
+  "root",
   "nav_hints",
   "nav_hints",
   "nav_hints",
@@ -508,6 +513,6 @@ final class MibrMenuCatalog {
   "advanced",
   "root"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,1,1};
+ static final int[] SINCE={1,1,1,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,1,1};
  static final String BASIC="MIBR_MENU/1\ncatalog=6\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=80f8f6bc\n";
 }

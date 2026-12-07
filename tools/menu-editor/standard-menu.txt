@@ -9,6 +9,7 @@ navigation.speedLimit	root	-
 navigation.compass	root	-		
 navigation.maneuver	root	-		
 carplay_nav	root	-		
+vehicle_data	root	-		
 nav_hints	root	-		
 nav_source	nav_hints	-		
 nav_display	nav_hints	-		
@@ -101,4 +102,4 @@ telemetry.ssh	network	-
 telemetry.uplink	network	-		
 diagnostics	advanced	-		
 version	root	-		
-crc32=e8acc960
+crc32=5715d7cb

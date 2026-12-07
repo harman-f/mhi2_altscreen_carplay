@@ -51,6 +51,8 @@ altscreen-u2/config/mibr-wireless-altscreen.conf config/features/wireless-altscr
 altscreen-u2/config/mibr-wireless-zoom.conf config/features/wireless-zoom.conf file
 altscreen-u2/config/mibr-carplay-calls-cockpit.conf config/features/carplay-calls-cockpit.conf file
 altscreen-u2/config/mibr-carplay-cover-cockpit.conf config/features/carplay-cover-cockpit.conf file
+# vehicle data to the phone (no legacy file ever existed; the row only gives the broker path its M1 location, the modes live in config/vehicle/)
+altscreen-u2/config/mibr-vehicle-data.conf config/features/vehicle-data.conf file
 
 # plan: broker:sd_log (BLOCKED_INPUT reader; location only)
 altscreen-u2/config/mibr-sd-log.conf config/features/sd-log.conf file

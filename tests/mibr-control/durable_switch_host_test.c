@@ -115,10 +115,39 @@ static void one(const struct mibr_switch_def *def){
     assert(mibr_switch_load(def,path,&state,error,sizeof(error))!=0);
     assert(!unlink(path));assert(!rmdir(dir));
 }
+/* vehicle data: an unchanged SET still brings both mode files in line (upgrade with mode files "off" and no switch file) */
+static void vehicle_mirror(void){
+    char dir[]="/tmp/mibr-vdata-host-XXXXXX",feat[300],veh[300],path[320],vd[340],vs[340],raw[64],error[80];
+    const struct mibr_switch_def *def=mibr_switch_for_op("VEHICLE_DATA_SET",NULL);
+    struct mibr_switch state,after;struct mibr_switch_guard guard={granted,restored,NULL};FILE *f;
+    assert(def&&mkdtemp(dir)!=NULL);
+    snprintf(feat,sizeof(feat),"%s/features",dir);snprintf(veh,sizeof(veh),"%s/vehicle",dir);
+    snprintf(path,sizeof(path),"%s/vehicle-data.conf",feat);
+    snprintf(vd,sizeof(vd),"%s/vdata.mode",veh);snprintf(vs,sizeof(vs),"%s/vstatus.mode",veh);
+    assert(!mkdir(feat,0755)&&!mkdir(veh,0755));
+    f=fopen(vd,"w");assert(f);fputs("off\n",f);fclose(f);
+    f=fopen(vs,"w");assert(f);fputs("off\n",f);fclose(f);
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&!state.stored&&!strcmp(state.value,"on"));
+    /* SET on = the default: reported unchanged (1), files reconciled, no switch file created */
+    assert(mibr_switch_set(def,path,&state,"on",state.revision,&guard,error,sizeof(error))==1);
+    read_all(vd,raw,sizeof(raw));assert(!strcmp(raw,"send\n"));
+    read_all(vs,raw,sizeof(raw));assert(!strcmp(raw,"send\n"));
+    assert(access(path,F_OK)!=0);
+    /* stored off + one file out of step: SET off (unchanged) writes both off again */
+    assert(!mibr_switch_set(def,path,&state,"off",0,&guard,error,sizeof(error)));
+    assert(!mibr_switch_load(def,path,&after,error,sizeof(error))&&after.stored&&!strcmp(after.value,"off"));
+    f=fopen(vs,"w");assert(f);fputs("send\n",f);fclose(f);
+    assert(mibr_switch_set(def,path,&after,"off",after.revision,&guard,error,sizeof(error))==1);
+    read_all(vd,raw,sizeof(raw));assert(!strcmp(raw,"off\n"));
+    read_all(vs,raw,sizeof(raw));assert(!strcmp(raw,"off\n"));
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&state.revision==after.revision);
+    assert(!unlink(path)&&!unlink(vd)&&!unlink(vs)&&!rmdir(feat)&&!rmdir(veh)&&!rmdir(dir));
+}
 int main(void){
     unsigned i;
     int set=-1;
     mibr_switch_platform_path=NULL;
+    vehicle_mirror();
     for(i=0;i<MIBR_SWITCH_COUNT;i++)one(&mibr_switch_defs[i]);
     /* the file names and verbs the supervisor, the menu and earlier installs rely on */
     assert(!strcmp(mibr_switch_defs[0].magic,"MIBR_CARPLAY_NAV/1"));
@@ -128,7 +157,7 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==30u);
+    assert(MIBR_SWITCH_COUNT==31u);
     assert(!strcmp(mibr_switch_defs[28].capability,"telemetry_ssh")&&!strcmp(mibr_switch_defs[28].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[28].path,"/mnt/app/root/mibr/config/features/telemetry-ssh.conf"));
     assert(mibr_switch_for_op("TELEMETRY_SSH_SET",&set)==&mibr_switch_defs[28]&&set==1);

@@ -84,7 +84,7 @@ def build(root=ROOT):
     marker_report = markers.build(marker_src)
     require(not any(x.get("migration_authorized") for x in (base, rev, tri, checked, marker_report)),
             "a partial source tool claims migration is authorized")
-    require(len(checked["broker_c_java_consistency"]) == 30,
+    require(len(checked["broker_c_java_consistency"]) == 31,
             "missing validated broker C/Java source pairs")
     require(marker_report["case_count"] == 6, "marker provenance drift")
 
@@ -197,7 +197,7 @@ def build(root=ROOT):
             else:
                 rows[path]["evidence"].append(lead)
 
-    require(len(rev["records"]) == 43, "known 43-record registry drift")
+    require(len(rev["records"]) == 44, "known 44-record registry drift")
     require(len(dynamic) >= 7, "incomplete legacy navigation root scan")
 
     # Named high-risk marker contracts anchor interpretations but cannot
@@ -223,9 +223,9 @@ def build(root=ROOT):
         "kind": "source-linked-storage-access-review-graph",
         "status": "PARTIAL_REQUIRES_COMPLETE_READER_WRITER_AND_RESTORE_AUDIT",
         "counts": {
-            "canonical_carplay_groups": 13, "canonical_broker_switches": 30,
+            "canonical_carplay_groups": 13, "canonical_broker_switches": 31,
             "persistent_path_rows": len(rows),
-            "additional_candidate_rows": len(rows) - 43,
+            "additional_candidate_rows": len(rows) - 44,
             "nav_composed_path_leads": len(dynamic),
             "external_boot_hook_paths": len(OUTSIDE_MOUNT),
             "high_risk_marker_contracts": len(marker_index),
@@ -266,7 +266,7 @@ def self_test():
     report = build()
     counts = report["counts"]
     assert counts["canonical_carplay_groups"] == 13
-    assert counts["canonical_broker_switches"] == 30
+    assert counts["canonical_broker_switches"] == 31
     assert counts["high_risk_marker_contracts"] == 6
     assert counts["nav_composed_path_leads"] >= 7
     assert not report["migration_authorized"]

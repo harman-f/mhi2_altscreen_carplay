@@ -35,6 +35,7 @@ final class MibrMenuFunctions {
         {"cp.zoom",new Integer(MibrPopupEditorModel.WL_ZOOM)},
         {"cp.calls",new Integer(MibrPopupEditorModel.CP_CALLS)},
         {"cp.cover",new Integer(MibrPopupEditorModel.CP_COVER)},
+        {"vehicle_data",new Integer(MibrPopupEditorModel.VEHICLE_DATA)},
         {"nav_source",new Integer(MibrPopupEditorModel.NAV_SOURCE)},
         {"nav_display",new Integer(MibrPopupEditorModel.NAV_DISPLAY)},
         {"nav_line",new Integer(MibrPopupEditorModel.NAV_TEXT)},
