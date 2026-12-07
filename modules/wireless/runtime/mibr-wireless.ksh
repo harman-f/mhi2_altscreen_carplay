@@ -499,12 +499,14 @@ dio_running(){ alive "$DIOPID"; }
 # Wired sessions run mibr-rgi as a child of mm-ipod. A wireless-only session has no mm-ipod, so the runtime starts its own
 # helper in sink mode ("mibr-rgi --sink": wireless input only, one snapshot owner, see the helper source) when the route
 # guidance kit is enabled (config/features/rgi.on) and the helper is installed, and stops only that helper.
+RGI_LIBPATH=/mnt/app/root/lib-target:/eso/lib:/mnt/app/usr/lib:/mnt/app/armle/lib:/mnt/app/armle/lib/dll:/mnt/app/armle/usr/lib
 rgi_running(){ alive "$RGIPID" mibr-rgi; }
 rgi_sink_start(){
     [ -f "$RGI_ENABLE" ] && [ -x "$RGI" ] || { note "rgi sink: not started (kit disabled or helper missing)"; return 0; }
     if rgi_running; then note "rgi sink: already running"; return 0; fi
     rm -f "$RGIPID" 2>/dev/null
-    ( trap '' HUP; LD_PRELOAD= exec "$RGI" --sink </dev/null >/dev/null 2>&1 ) &
+    # the helper needs libiap2client.so.1 from /mnt/app/armle/usr/lib; an SSH or broker caller may have no library path
+    ( trap '' HUP; LD_PRELOAD= LD_LIBRARY_PATH=$RGI_LIBPATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} exec "$RGI" --sink </dev/null >/dev/null 2>&1 ) &
     echo $! > "$RGIPID" 2>/dev/null
     note "rgi sink: started pid=$(pid_of "$RGIPID")"
     return 0
