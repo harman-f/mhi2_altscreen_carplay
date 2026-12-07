@@ -123,6 +123,8 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
                     boolean vehicle=menu.onVehicle();
                     if(vehicle||vehicleOn){
                         try{
+                            // a re-entry within one tick leaves vehicle==true throughout: the counter starts the new session
+                            if(vehicle)MibrVehicleValues.shared().takeEntry();
                             if(vehicle)vehicleOn=true;
                             MibrVehicleValues.source(vehicle);
                             if(!vehicle)vehicleOn=false;
@@ -229,6 +231,8 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
     private int guardResetRank=-1;
     /** Rank of the "Min/Max zurücksetzen" row on the Fahrzeugwerte page, -1 elsewhere. */
     private int vehicleResetRank=-1;
+    /** show() saw the Fahrzeugwerte page last time: the next show() on it after another page is an entry. */
+    private boolean vehiclePageVisible;
     public void show(int screen,String title,String[] rows,String detail){
         if(!attached)return;
         boolean toggled=menu.consumeToggle();
@@ -265,7 +269,10 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
             int shown=0;for(int i=0;i<rows.length;i++)if(rows[i]!=null)shown++;
             guardResetRank=shown-1;
         }else guardResetRank=-1;
-        if(menu.onVehicle()){
+        boolean onVehiclePage=menu.onVehicle();
+        if(onVehiclePage&&!vehiclePageVisible)MibrVehicleValues.shared().noteEntry();
+        vehiclePageVisible=onVehiclePage;
+        if(onVehiclePage){
             // The page builds its own rows (values, status line, action); the action is the last non-null row.
             int shown=0;for(int i=0;i<rows.length;i++)if(rows[i]!=null)shown++;
             if(vehicleResetRank<0)wakeRefresh();

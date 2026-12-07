@@ -155,7 +155,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check("CarPlay".equals(view.title), "safe area backs to the CarPlay page");
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "CarPlay back to the main list");
-        menu.select(13);
+        menu.select(11);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Erweitert".equals(view.title), "Erweitert");
         // Google Earth (only with its gate JAR) and the wireless rows are absent in this host test; Skalierung moved to the CarPlay page.
         String[] advanced = {"CarPlay im Cockpit", "Bildrate", "Quellversion", "Motorart", "Menüsprache", "Logs auf SD-Karte", "Menü laden: aus Datei", "Expertenmodus", "Netzwerk", "Diagnose"};
@@ -273,7 +273,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         menu.back();
         // r18: Fahrzeugwerte: a fixed page at the end of the main list; its rows are live values, the last one the action.
         MibrVehicleValues.shared().open();
-        menu.select(11);
+        menu.select(13);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Fahrzeugwerte".equals(view.title) && menu.onVehicle(), "Fahrzeugwerte page");
         check(!menu.onDiagnostics() && !menu.onVersion(), "vehicle page is neither Diagnose nor Version");
         check(view.rows.length == MibrVehicleValues.ROWS + 1, "Fahrzeugwerte: 12 values, status line, two diagnostic lines, action");

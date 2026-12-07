@@ -217,6 +217,25 @@ public final class MibrVehicleValuesTest {
         d.open();
         eq(d.rows(140L)[13], "DSI HF 0 · MF 0 · SS 0 · Gear2 · Oil dp:n/a Clt dp:n/a", "diag counters restart when the page opens");
 
+        /* entry counter: a leave and re-enter inside one refresh tick (subscription stays) still starts a fresh session */
+        MibrVehicleValues e = new MibrVehicleValues();
+        e.attached(true);
+        e.highOptions(OK, OK, OK, OK, OK, OK, OK, OK);
+        check(!e.takeEntry(), "no entry noted: nothing to consume");
+        e.noteEntry();
+        check(e.takeEntry() && !e.takeEntry(), "an entry is consumed once");
+        e.highFrequent(1, 10L, 2000, 0f, 0f, 1f, 1f, 1, 1, 50f, 1, 0);
+        e.highFrequent(1, 20L, 4000, 0f, 0f, 1f, 1f, 1, 1, 90f, 1, 0);
+        String[] er = e.rows(30L);
+        eq(er[0], "Engine speed: 4000 1/min  ·  Min 2000  ·  Max 4000", "first visit collects Min/Max");
+        e.noteEntry(); e.noteEntry();                         /* left and re-entered (twice) before the thread ticked */
+        check(e.takeEntry() && !e.takeEntry(), "several entries count as one new session");
+        er = e.rows(40L);
+        eq(er[0], "Engine speed: " + MibrVehicleValues.DASH, "re-entry: Min/Max and values of the previous visit are gone");
+        check(er[13].indexOf("HF 0") > 0, "re-entry: counters restart: " + er[13]);
+        e.highFrequent(1, 50L, 3000, 0f, 0f, 1f, 1f, 1, 1, 70f, 1, 0);
+        eq(e.rows(60L)[0], "Engine speed: 3000 1/min  ·  Min 3000  ·  Max 3000", "re-entry: Min/Max start with the new visit");
+
         /* German: decimal comma, German labels */
         MibrI18n.forced = "de_DE";
         MibrVehicleValues g = new MibrVehicleValues();

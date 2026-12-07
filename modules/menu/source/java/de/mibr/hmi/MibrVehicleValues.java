@@ -106,6 +106,20 @@ final class MibrVehicleValues {
     }
 
     /** Min/Max start again from the value on screen (if it is valid), otherwise from the next sample. */
+    /* Entry counter: show() notes every entry into the page, the refresh thread consumes it. A leave and re-enter inside
+     * one refresh tick is invisible to the thread (it never sees "not on the page"), so without the counter the session
+     * (Min/Max, counters) of the previous visit would continue. */
+    private int entries;
+    private int entriesTaken;
+    synchronized void noteEntry() { entries++; }
+    /** true (and a fresh session via open()) when the page was entered since the last call; any number of entries count once. */
+    synchronized boolean takeEntry() {
+        if (entries == entriesTaken) return false;
+        entriesTaken = entries;
+        open();
+        return true;
+    }
+
     void resetMinMax() { resetMinMax(System.currentTimeMillis()); }
 
     synchronized void resetMinMax(long at) {
