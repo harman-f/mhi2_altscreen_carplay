@@ -201,6 +201,8 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
             else menu.back();
         }catch(Throwable failure){System.err.println("MIBR_SSM_BACK_FAILED "+failure);leave.run();}
     }});}
+    /** Rank of the "Notschalter zurücksetzen" row on the Diagnose page, -1 elsewhere. */
+    private int guardResetRank=-1;
     public void show(int screen,String title,String[] rows,String detail){
         if(!attached)return;
         boolean toggled=menu.consumeToggle();
@@ -227,7 +229,16 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
             System.arraycopy(rows,0,withHealth,0,rows.length);
             withHealth[rows.length]=MibrServiceHealth.statusLine();
             rows=withHealth;
-        }
+            String[] withGuard=new String[rows.length+2];
+            System.arraycopy(rows,0,withGuard,0,rows.length);
+            withGuard[rows.length]=MibrBootGuardStatus.statusLine();
+            // The only action on this page: the broker resets the kill switch (tap on the last row).
+            withGuard[rows.length+1]=MibrBootGuardStatus.resetRowLabel();
+            rows=withGuard;
+            // Ranks count only non-null rows (see the count loop below), so the action's rank does too.
+            int shown=0;for(int i=0;i<rows.length;i++)if(rows[i]!=null)shown++;
+            guardResetRank=shown-1;
+        }else guardResetRank=-1;
         // r15c: resolve before the first layout of an edge page, then render once more through the model so the
         // very first layout of the page already has the slider rows (no deferred second layout that can be lost).
         boolean edgePage=screen==MibrCarPlayMenuModel.ITEMS&&menu.safeEdgePage();
@@ -621,6 +632,12 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
                 if(!attached || version!=epoch)return;
                 try{
                     int key=menu.keyForRow(rank);
+                    if(menu.onDiagnostics()&&rank==guardResetRank){
+                        if(v3!=null)v3.bootGuardReset();
+                        else MibrBootGuardStatus.message(MibrI18n.pick("nicht verfügbar","not available"));
+                        menu.refresh();
+                        return;
+                    }
                     if(menu.onDiagnostics()||menu.onVersion())return;
                     String action=menu.actionId(rank);
                     if(action!=null){

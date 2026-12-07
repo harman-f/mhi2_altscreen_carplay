@@ -7,7 +7,8 @@
 MIBR_ROOT=${MIBR_ROOT:-/mnt/app/root/mibr}
 A=$MIBR_ROOT
 # Single kill switch (E4): only state/boot/disabled; the legacy mibr-kit/disabled is not read.
-[ -r $MIBR_ROOT/state/boot/disabled ] && { echo MIBR_KIT_BOOT=DISABLED; exit 0; }
+# A probe boot of an automatic switch (boot-guard.ksh check, RAM marker) runs normally so the watchdog can heal it.
+[ -r $MIBR_ROOT/state/boot/disabled ] && [ ! -e ${MIBR_BOOT_PROBE:-/tmp/mibr-boot-probe} ] && { echo MIBR_KIT_BOOT=DISABLED; exit 0; }
 
 # AUTO-DIRECT
 [ -r $A/scripts/direct_ts_auto_start.sh ] && /bin/ksh $A/scripts/direct_ts_auto_start.sh >/tmp/mibr-direct-auto-boot.log 2>&1 || true

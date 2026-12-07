@@ -259,7 +259,7 @@ class NativeRowsCallbacks(unittest.TestCase):
                      "MibrDraftChoiceModel", "MibrScalingState", "MibrCarPlayMenuModel", "MibrVdataDiag", "MibrEngineState", "MibrViewState", "MibrMenuDefinition", "MibrI18n",
                      "MibrDurableSwitch", "MibrViewProfile", "MibrPlatformDefaults", "MibrSafeArea", "MibrVersionInfo",
                      "MibrMenuCatalog", "MibrMenuFunctions", "MibrMenuLayout", "MibrDropdownFrame", "MibrExpert",
-                     "MibrV3Protocol", "MibrV3Client", "MibrV3Session", "MibrWirelessMenu", "MibrWirelessStatus",
+                     "MibrV3Protocol", "MibrV3Client", "MibrV3Session", "MibrWirelessMenu", "MibrWirelessStatus", "MibrBootGuardStatus",
                      "MibrSettingsCatalog"):
             sources.append(str(H / (name + ".java")))
         sources += [str(x) for x in profile_stubs.REAL_SOURCES]

@@ -437,6 +437,57 @@
       "set_op": "CARPLAY_COVER_SET",
       "storage_group": "broker.carplay_cover_cockpit",
       "writer": "broker"
+    },
+    {
+      "id": "telemetry_enabled",
+      "magic": "MIBR_TELEMETRY/1",
+      "format": "cas",
+      "basename": "telemetry.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "TELEMETRY_GET",
+      "set_op": "TELEMETRY_SET",
+      "storage_group": "broker.telemetry_enabled",
+      "writer": "broker"
+    },
+    {
+      "id": "telemetry_ssh",
+      "magic": "MIBR_TELEMETRY_SSH/1",
+      "format": "cas",
+      "basename": "telemetry-ssh.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "TELEMETRY_SSH_GET",
+      "set_op": "TELEMETRY_SSH_SET",
+      "storage_group": "broker.telemetry_ssh",
+      "writer": "broker"
+    },
+    {
+      "id": "telemetry_uplink",
+      "magic": "MIBR_TELEMETRY_UPLINK/1",
+      "format": "cas",
+      "basename": "telemetry-uplink.conf",
+      "type": "enum",
+      "allowed": [
+        "lte_first",
+        "wlan_first",
+        "lte_only",
+        "wlan_only",
+        "system"
+      ],
+      "default": "lte_first",
+      "get_op": "TELEMETRY_UPLINK_GET",
+      "set_op": "TELEMETRY_UPLINK_SET",
+      "storage_group": "broker.telemetry_uplink",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -2312,6 +2363,42 @@
         "format": "source",
         "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read by the cockpit adapter in modules/menu/source/java/de/mibr/hmi)"
       }
+    },
+    {
+      "id": "broker.telemetry_enabled",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-telemetry.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/telemetry.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
+      "id": "broker.telemetry_ssh",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-ssh.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/telemetry-ssh.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
+      "id": "broker.telemetry_uplink",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-uplink.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/telemetry-uplink.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
     }
   ],
   "oem_paths": [
@@ -2485,7 +2572,20 @@
     "/tmp/mibr-wireless-usb-readonly.conf",
     "/tmp/mibr-wireless-zoom-readonly.conf",
     "/tmp/mibr-wireless.env",
-    "/tmp/mibr-wireless.status"
+    "/tmp/mibr-wireless.status",
+    "/tmp/mibr-telemetry-readonly.conf",
+    "/tmp/mibr-telemetry-ssh-readonly.conf",
+    "/tmp/mibr-telemetry-uplink-readonly.conf",
+    "/tmp/mibr-telemetry.child",
+    "/tmp/mibr-telemetry.lock",
+    "/tmp/mibr-telemetry.log",
+    "/tmp/mibr-telemetry.pid",
+    "/tmp/mibr-telemetry.state",
+    "/tmp/mibr-telemetry.status",
+    "/tmp/mibr-telemetry.stop",
+    "/tmp/mibr-comfort-source.status",
+    "/tmp/mibr-vdata-comfort.vss",
+    "/tmp/mibr-vdata-comfort.vss.tmp"
   ],
   "deployed_paths": [
     "/mnt/app/root/lib-target",

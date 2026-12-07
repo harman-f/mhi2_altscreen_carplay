@@ -16,6 +16,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrI18n.java" \
   "$MODULE/java/de/mibr/hmi/MibrEngineState.java" \
   "$MODULE/java/de/mibr/hmi/MibrWirelessStatus.java"   "$MODULE/java/de/mibr/hmi/MibrWirelessMenu.java" \
+  "$MODULE/java/de/mibr/hmi/MibrBootGuardStatus.java" \
   "$MODULE/java/de/mibr/hmi/MibrElementSpec.java" \
   "$MODULE/java/de/mibr/hmi/MibrElementTree.java" \
   "$MODULE/java/de/mibr/hmi/MibrElementEngine.java" \
@@ -39,6 +40,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrV3Client.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Session.java" \
   "$MODULE/java/de/mibr/hmi/MibrViewState.java" \
+  "$MODULE/java/de/mibr/hmi/MibrComfortState.java" "$MODULE/tests/MibrComfortStateTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrDropdownFrame.java" \
   "$OUT/generated/MibrSettingsCatalog.java" \
   "$OUT/generated/MibrMenuDefinition.java" \
@@ -54,6 +56,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/tests/MibrMenuRestoredNoticeTest.java"   "$MODULE/tests/MibrSafeSliderTest.java"   "$MODULE/tests/MibrSafeRevisionTest.java" \
   "$MODULE/tests/MibrWirelessMenuTest.java" "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java"
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrViewStateTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrComfortStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrCanonicalElementMenuTest
 "$JAVA" -Dmibr.menu.standard="$(cd "$MODULE/../../.." && pwd)/tools/menu-editor/standard-menu.txt" \
   -cp "$OUT/classes" de.mibr.hmi.MibrCarPlayMenuModelTest

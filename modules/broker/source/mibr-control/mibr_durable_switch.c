@@ -72,6 +72,14 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      "MIBR_V3_HOST_CARPLAY_CALLS_PATH","/tmp/mibr-carplay-calls-readonly.conf"},
     {"MIBR_CARPLAY_COVER/1","on|off","on",MIBR_CONFIG_DIR "/features/carplay-cover-cockpit.conf","CARPLAY_COVER_GET","CARPLAY_COVER_SET","carplay_cover_cockpit",
      "MIBR_V3_HOST_CARPLAY_COVER_PATH","/tmp/mibr-carplay-cover-readonly.conf"},
+    /* r17: in-car telemetry service (mibmqtt on the SD card). Off by default; mibr-telemetry.ksh reads this file. */
+    {"MIBR_TELEMETRY/1","on|off","off",MIBR_CONFIG_DIR "/features/telemetry.conf","TELEMETRY_GET","TELEMETRY_SET","telemetry_enabled",
+     "MIBR_V3_HOST_TELEMETRY_PATH","/tmp/mibr-telemetry-readonly.conf"},
+    /* r17 Netzwerk page: SSH over the tailnet and the uplink of the telemetry service; mibmqtt reads both files at start. */
+    {"MIBR_TELEMETRY_SSH/1","on|off","off",MIBR_CONFIG_DIR "/features/telemetry-ssh.conf","TELEMETRY_SSH_GET","TELEMETRY_SSH_SET","telemetry_ssh",
+     "MIBR_V3_HOST_TELEMETRY_SSH_PATH","/tmp/mibr-telemetry-ssh-readonly.conf"},
+    {"MIBR_TELEMETRY_UPLINK/1","lte_first|wlan_first|lte_only|wlan_only|system","lte_first",MIBR_CONFIG_DIR "/features/telemetry-uplink.conf","TELEMETRY_UPLINK_GET","TELEMETRY_UPLINK_SET","telemetry_uplink",
+     "MIBR_V3_HOST_TELEMETRY_UPLINK_PATH","/tmp/mibr-telemetry-uplink-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

@@ -44,6 +44,9 @@ final class MibrMenuFunctions {
         {"nav_night",new Integer(MibrPopupEditorModel.NAV_NIGHT)},
         {"nav_demo",new Integer(MibrPopupEditorModel.NAV_DEMO)},
         {"expert.mode",new Integer(MibrPopupEditorModel.EXPERT_MODE)},
+        {"telemetry",new Integer(MibrPopupEditorModel.TELEMETRY)},
+        {"telemetry.ssh",new Integer(MibrPopupEditorModel.TELEMETRY_SSH)},
+        {"telemetry.uplink",new Integer(MibrPopupEditorModel.TELEMETRY_UPLINK)},
         {"calib.image",new Integer(MibrPopupEditorModel.CALIB_IMAGE)},
     };
     private static final String[] SAFE={"safe_voll.","safe_wide.","safe_center."};

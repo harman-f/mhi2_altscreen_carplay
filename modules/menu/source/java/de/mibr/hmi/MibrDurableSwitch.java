@@ -99,10 +99,21 @@ final class MibrDurableSwitch {
         "/mnt/app/root/mibr/config/features/wireless-altscreen.conf","MIBR_WIRELESS_ALTSCREEN/1","WIRELESS_ALTSCREEN","wireless_altscreen",ON_OFF,"off");
     static final MibrDurableSwitch WIRELESS_ZOOM=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/wireless-zoom.conf","MIBR_WIRELESS_ZOOM/1","WIRELESS_ZOOM","wireless_zoom",ON_OFF,"off");
+    /** r17: in-car telemetry service (mibmqtt on the SD card); the broker runs mibr-telemetry.ksh after a change. */
+    static final MibrDurableSwitch TELEMETRY=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/telemetry.conf","MIBR_TELEMETRY/1","TELEMETRY","telemetry_enabled",ON_OFF,"off");
+    /** r17 Netzwerk page: SSH forwarding over the tailnet of the telemetry service (mibmqtt reads the file at start). */
+    static final MibrDurableSwitch TELEMETRY_SSH=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/telemetry-ssh.conf","MIBR_TELEMETRY_SSH/1","TELEMETRY_SSH","telemetry_ssh",ON_OFF,"off");
+    /** r17 Netzwerk page: connection of the telemetry service only (LTE first with WLAN as backup, ...). */
+    static final MibrDurableSwitch TELEMETRY_UPLINK=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/telemetry-uplink.conf","MIBR_TELEMETRY_UPLINK/1","TELEMETRY_UPLINK","telemetry_uplink",
+        new String[]{"lte_first","wlan_first","lte_only","wlan_only","system"},"lte_first");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
         SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
         WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG,
-        WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT};
+        WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT,
+        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK};
 
     final String file,verb,capability;
     private final String magic;

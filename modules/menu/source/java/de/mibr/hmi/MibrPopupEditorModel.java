@@ -37,7 +37,11 @@ public final class MibrPopupEditorModel {
         /** CarPlay page: wireless options (follow, fps, AltScreen, zoom) and the cockpit adapters (calls, title/cover). */
         WL_FOLLOW = SAFE_END + 10, WL_FPS = SAFE_END + 11, WL_ALTSCREEN = SAFE_END + 12, WL_ZOOM = SAFE_END + 13,
         CP_CALLS = SAFE_END + 14, CP_COVER = SAFE_END + 15,
-        VIRTUAL_END = SAFE_END + 16;
+        /** r17: Erweitert checkbox "Telemetrie (MQTT)" (broker TELEMETRY_*, values on/off). */
+        TELEMETRY = SAFE_END + 16,
+        /** r17 Netzwerk page: SSH over the tailnet (checkbox) and the telemetry uplink (dropdown). */
+        TELEMETRY_SSH = SAFE_END + 17, TELEMETRY_UPLINK = SAFE_END + 18,
+        VIRTUAL_END = SAFE_END + 19;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -68,6 +72,9 @@ public final class MibrPopupEditorModel {
         if(index==WL_ZOOM)return MibrDurableSwitch.WIRELESS_ZOOM;
         if(index==CP_CALLS)return MibrDurableSwitch.CARPLAY_CALLS;
         if(index==CP_COVER)return MibrDurableSwitch.CARPLAY_COVER_COCKPIT;
+        if(index==TELEMETRY)return MibrDurableSwitch.TELEMETRY;
+        if(index==TELEMETRY_SSH)return MibrDurableSwitch.TELEMETRY_SSH;
+        if(index==TELEMETRY_UPLINK)return MibrDurableSwitch.TELEMETRY_UPLINK;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;
@@ -82,7 +89,7 @@ public final class MibrPopupEditorModel {
     static boolean durableCheck(int index) {
         return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS||
             index==WL_USB||index==WL_AUTO||index==WL_KEYS||index==WL_INTERNET||index==WL_FOLLOW||index==WL_ALTSCREEN||
-            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER;
+            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH;
     }
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }

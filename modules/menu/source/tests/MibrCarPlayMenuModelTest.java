@@ -140,8 +140,8 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "Ansichten back to the main list");
         menu.select(9);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Erweitert".equals(view.title), "Erweitert");
-        String[] advanced = {"CarPlay im Cockpit", "Bildrate", "Quellversion", "Motorart", "Menüsprache", "Logs auf SD-Karte", "Menü laden: aus Datei", "Expertenmodus", "Skalierung", "Diagnose"};
-        check(view.rows.length == 10, "Erweitert: 3 settings + engine type + language + SD log + menu load + expert mode + Skalierung + Diagnose");
+        String[] advanced = {"CarPlay im Cockpit", "Bildrate", "Quellversion", "Motorart", "Menüsprache", "Logs auf SD-Karte", "Menü laden: aus Datei", "Expertenmodus", "Netzwerk", "Skalierung", "Diagnose"};
+        check(view.rows.length == 11, "Erweitert: 3 settings + engine type + language + SD log + menu load + expert mode + Netzwerk + Skalierung + Diagnose");
         for (int i = 0; i < advanced.length; i++) check(advanced[i].equals(view.rows[i]), "Erweitert row " + i);
         check(menu.loadRow(6) && !menu.loadRow(5) && menu.keyForRow(6) == -1, "menu load is an action row");
         check(menu.keyForRow(3) == MibrPopupEditorModel.ENGINE && menu.groupForRow(3) == -1, "engine row is a value row (virtual key), never a link");
@@ -197,6 +197,28 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(menu.keyForRow(8) == -1 && menu.groupForRow(8) == 12,
               "Skalierung link is a page, not a registry key");
         menu.select(8);
+        check(view.screen == MibrCarPlayMenuModel.ITEMS && "Netzwerk".equals(view.title) && view.rows.length == 3 &&
+              "Telemetrie (MQTT)".equals(view.rows[0]) && "SSH über Tailnet".equals(view.rows[1]) &&
+              "Telemetrie-Verbindung".equals(view.rows[2]), "Netzwerk page holds the telemetry, SSH and connection rows");
+        check(menu.keyForRow(0) == MibrPopupEditorModel.TELEMETRY && menu.groupForRow(0) == -1 &&
+              editor.directToggle(MibrPopupEditorModel.TELEMETRY) && editor.liveViewGated(MibrPopupEditorModel.TELEMETRY) &&
+              MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY) == MibrDurableSwitch.TELEMETRY &&
+              "off".equals(MibrDurableSwitch.TELEMETRY.defaultValue()) &&
+              "on".equals(editor.options(MibrPopupEditorModel.TELEMETRY)[1]),
+              "Telemetrie (MQTT) is a durable direct toggle, default off, gated until the broker answers");
+        check(menu.keyForRow(1) == MibrPopupEditorModel.TELEMETRY_SSH && editor.directToggle(MibrPopupEditorModel.TELEMETRY_SSH) &&
+              MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY_SSH) == MibrDurableSwitch.TELEMETRY_SSH &&
+              "off".equals(MibrDurableSwitch.TELEMETRY_SSH.defaultValue()),
+              "SSH über Tailnet is a durable direct toggle, default off");
+        check(menu.keyForRow(2) == MibrPopupEditorModel.TELEMETRY_UPLINK && !editor.directToggle(MibrPopupEditorModel.TELEMETRY_UPLINK) &&
+              MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY_UPLINK) == MibrDurableSwitch.TELEMETRY_UPLINK &&
+              "lte_first".equals(MibrDurableSwitch.TELEMETRY_UPLINK.defaultValue()) &&
+              editor.options(MibrPopupEditorModel.TELEMETRY_UPLINK).length == 5,
+              "Telemetrie-Verbindung is a durable dropdown with five modes, default LTE first");
+        menu.back();check("Erweitert".equals(view.title), "Netzwerk back to Erweitert");
+        check(menu.keyForRow(9) == -1 && menu.groupForRow(9) == 7,
+              "Skalierung link is a page, not a registry key");
+        menu.select(9);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Skalierung".equals(view.title) && view.rows.length == 5, "Skalierung has four controls and one read-only notice (r14c: no apply row)");
         check("Zoomfaktor Hauptdisplay".equals(view.rows[0]) && "Zoomfaktor Virtual Cockpit".equals(view.rows[1]) && "Physische Displaygröße Virtual Cockpit".equals(view.rows[2]) && "Physische Displaygröße Hauptdisplay".equals(view.rows[3]), "exact scaling row labels");
         check(menu.scalingPageOpen() && menu.keyForRow(0)==MibrPopupEditorModel.SCALE_MAIN && menu.keyForRow(1)==MibrPopupEditorModel.SCALE_CLUSTER && menu.keyForRow(2)==MibrPopupEditorModel.SCALE_PHYSICAL && menu.keyForRow(3)==MibrPopupEditorModel.SCALE_MAIN_PHYSICAL, "four virtual scaling keys with main physical appended");
@@ -237,7 +259,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check("hidden".equals(MibrSettingsCatalog.UI_SECTIONS[index("navigation.url")]), "URL hidden");
         check(MibrMenuDefinition.NATIVE_UI_KEYS.length == 11, "native scope=ui keeps 11 rows");
         // Snapshot/restore through the nested Diagnose screen.
-        menu.select(9); menu.select(9);
+        menu.select(9); menu.select(10);
         MibrCarPlayMenuModel.Snapshot diag = menu.snapshot();
         menu.back(); menu.select(1);
         MibrCarPlayMenuModel.Snapshot fpsDetail = menu.snapshot();

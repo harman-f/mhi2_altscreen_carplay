@@ -82,6 +82,9 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrViewState.java" \
  "$SRC/java/de/mibr/hmi/MibrVstatusAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrVstatusSource.java" \
+ "$SRC/java/de/mibr/hmi/MibrComfortState.java" \
+ "$SRC/java/de/mibr/hmi/MibrComfortAdapter.java" \
+ "$SRC/java/de/mibr/hmi/MibrComfortSource.java" \
  "$SRC/java/de/mibr/hmi/MibrPlatformDefaults.java" \
  "$SRC/java/de/mibr/hmi/MibrSafeArea.java" \
  "$SRC/java/de/mibr/hmi/MibrDurableSwitch.java" \

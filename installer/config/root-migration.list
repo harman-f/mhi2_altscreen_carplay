@@ -54,6 +54,11 @@ altscreen-u2/config/mibr-carplay-cover-cockpit.conf config/features/carplay-cove
 
 # plan: broker:sd_log (BLOCKED_INPUT reader; location only)
 altscreen-u2/config/mibr-sd-log.conf config/features/sd-log.conf file
+# r17: telemetry switch (new, never existed at the legacy name; the row only fixes the legacy location the storage tools expect)
+altscreen-u2/config/mibr-telemetry.conf config/features/telemetry.conf file
+# r17: Netzwerk page switches (new as well; legacy rows only for the storage tools)
+altscreen-u2/config/mibr-telemetry-ssh.conf config/features/telemetry-ssh.conf file
+altscreen-u2/config/mibr-telemetry-uplink.conf config/features/telemetry-uplink.conf file
 # plan: KEEP_AT_LEGACY cpvc-r5.profile; planned name kept
 altscreen-u2/config/cpvc-r5.profile config/cockpit/cpvc-r5.profile file
 # zoom boot autostart (cpvc_config.sh ZOOM_AUTOSTART=$BASE/config/cockpit/cpvc-r5-zoom.autostart); added 2026-11-05

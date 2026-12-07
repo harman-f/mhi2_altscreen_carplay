@@ -131,6 +131,13 @@ public final class MibrDraftChoiceModel {
             if ("on".equals(value)) return MibrI18n.pick("Dauerhaft","Permanent");
             return MibrI18n.pick("Aus","Off");
         }
+        if (index == MibrPopupEditorModel.TELEMETRY_UPLINK) {
+            if ("wlan_first".equals(value)) return MibrI18n.pick("WLAN zuerst","WLAN first");
+            if ("lte_only".equals(value)) return MibrI18n.pick("Nur LTE","LTE only");
+            if ("wlan_only".equals(value)) return MibrI18n.pick("Nur WLAN","WLAN only");
+            if ("system".equals(value)) return MibrI18n.pick("Systemstandard","System default");
+            return MibrI18n.pick("LTE zuerst","LTE first");
+        }
         if (index == MibrPopupEditorModel.CALIB_IMAGE) {
             if ("grid".equals(value)) return MibrI18n.pick("Gitter","Grid");
             if ("black".equals(value)) return MibrI18n.pick("Schwarz","Black");

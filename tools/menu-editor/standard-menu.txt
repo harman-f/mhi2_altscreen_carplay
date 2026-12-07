@@ -1,5 +1,5 @@
 MIBR_MENU/1
-catalog=4
+catalog=6
 brand=skoda
 name=Standard
 viewarea.selected	root	-		
@@ -95,6 +95,10 @@ menu.language	advanced	-
 sd_log	advanced	-		
 menu.load	advanced	-		
 expert.mode	advanced	-		
+network	advanced	-		
+telemetry	network	-		
+telemetry.ssh	network	-		
+telemetry.uplink	network	-		
 diagnostics	advanced	-		
 version	root	-		
-crc32=733dcafd
+crc32=e8acc960
