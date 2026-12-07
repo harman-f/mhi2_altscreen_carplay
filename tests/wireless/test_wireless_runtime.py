@@ -1130,7 +1130,8 @@ class TestPacketFilter(Base):
         self.env["WCP_PFCTL"] = px(self.tmp / "nothing-here")
         self.start_now()
         self.assertIn("pf: PF_NO_PFCTL", self.log())
-        self.assertEqual(self.watcher_pid(), 0)
+        # the watcher also keeps the status file true now, so it runs without pfctl; the firewall just stays stock
+        self.assertGreater(self.watcher_pid(), 0)
         self.assertIn("pf=stock", self.run_ctl("status").stdout)
         self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
 
@@ -1603,7 +1604,7 @@ class TestUapFollow(Base):
         put(self.stubs / "uaputl", FAKE_UAPUTL, 0o755)
         put(self.stubs / "ifconfig", FAKE_IFCONFIG, 0o755)
         self.env.update(WCP_UAPUTL=px(self.stubs / "uaputl"), WCP_IFCONFIG=px(self.stubs / "ifconfig"),
-                        FAKE_UAP=px(self.fu), WCP_PFW_INTERVAL="1")
+                        FAKE_UAP=px(self.fu), WCP_PFW_INTERVAL="1", WCP_AWK=px(Path(AWK)))
         self.addCleanup(self.kill_watcher)
 
     def kill_watcher(self):
@@ -1766,12 +1767,111 @@ class TestUapFollow(Base):
     def test_the_watcher_changes_nothing_while_a_session_is_connected(self):
         self.start_now()
         n = len(self.dio_calls())
-        put(self.t / "mibr-wireless.status", "state=connected" + NL)
+        # the status file follows the chain log (status_sync): a streaming generation means connected
+        with open(self.t / "mibr-wireless-dio.log", "a", encoding="utf-8", newline="") as f:
+            f.write("[wireless-recovery] generation 1: Streaming" + NL)
         self.client(6)
         time.sleep(3.5)
         self.assertEqual(self.uap_state(), ("started", "11"))
         self.assertEqual(len(self.dio_calls()), n)
         self.assertIn("CP_CHANNEL=11", self.ap_env())
+
+
+class TestStatusSync(Base):
+    """The payload daemon only logs; the watcher turns its session lines into the status file the menu reads."""
+    def setUp(self):
+        super().setUp()
+        self.make_payload()
+        self.env.update(WCP_AWK=px(Path(AWK)), WCP_PFW_INTERVAL="1", WCP_STATUS_INTERVAL="1")
+        self.addCleanup(self.kill_watcher)
+        self.diolog = self.t / "mibr-wireless-dio.log"
+
+    def kill_watcher(self):
+        f = self.t / "mibr-wireless-pfwatch.pid"
+        try:
+            pid = int(f.read_text().split()[0])
+        except (OSError, ValueError, IndexError):
+            return
+        subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+
+    def start_now(self):
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)
+        self.assertEqual(self.run_ctl("reconcile").returncode, 0)
+        r = self.run_ctl("start")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def log_add(self, *lines):
+        with open(self.diolog, "a", encoding="utf-8", newline="") as f:
+            f.write("".join(l + NL for l in lines))
+
+    def wait_state(self, state, secs=15):
+        end = time.time() + secs
+        while time.time() < end:
+            try:
+                if self.status()["state"] == state:
+                    return True
+            except OSError:
+                pass
+            time.sleep(0.2)
+        return False
+
+    def test_streaming_generation_becomes_connected_with_phone_and_channel(self):
+        self.start_now()
+        self.assertEqual(self.status()["state"], "starting")
+        put(self.persist / "wireless_peer_names.conf", "bt:17:68:25:CC:C3:F8	Mathias iPhone" + NL)
+        self.log_add("[iap2] replying 0x5703 WiFi config (ch=6)",
+                     "[bridge] disconnecting BT RFCOMM gen=1 peer=bt:17:68:25:CC:C3:F8 (Wi-Fi iAPChannel authenticated + Streaming)",
+                     "[wireless-recovery] generation 5: Streaming")
+        self.assertTrue(self.wait_state("connected"), self.status())
+        st = self.status()
+        self.assertEqual((st["phase"], st["phone"], st["channel"]), ("streaming", "Mathias iPhone", "6"))
+        self.assertEqual(st["receiver_pid"], (self.t / "mibr-wireless-dio.pid").read_text().strip())
+
+    def test_unnamed_phone_shows_only_the_last_address_bytes(self):
+        self.start_now()
+        self.log_add("[bridge] disconnecting BT RFCOMM gen=1 peer=bt:17:68:25:CC:C3:F8 (x)",
+                     "[wireless-recovery] generation 1: Streaming")
+        self.assertTrue(self.wait_state("connected"))
+        self.assertEqual(self.status()["phone"], "iPhone ..C3:F8")
+
+    def test_session_end_goes_back_to_ready_and_stages_map(self):
+        self.start_now()
+        self.log_add("[wifi-ie] uap0 BSS started; WMM/TX power attempted and wireless ready")
+        self.assertTrue(self.wait_state("ready"))
+        self.log_add("[iap-tunnel] authenticated gen=0x40000001; subscribing")
+        self.assertTrue(self.wait_state("starting"))
+        self.assertEqual(self.status()["phase"], "iap2")
+        self.log_add("[wireless-recovery] generation 2: Streaming")
+        self.assertTrue(self.wait_state("connected"))
+        self.log_add("[wireless-recovery] generation 2: Ended")
+        self.assertTrue(self.wait_state("ready"))
+        st = self.status()
+        self.assertEqual((st["phone"], st["channel"]), ("", ""))
+
+    def test_file_stays_fresh_and_a_dead_chain_is_an_error_that_recovers(self):
+        self.start_now()
+        f = self.t / "mibr-wireless.status"
+        m0 = f.stat().st_mtime
+        time.sleep(2.5)
+        self.assertGreater(f.stat().st_mtime, m0)
+        (self.t / "mibr-wireless-dio.pid").write_text("999999" + NL)
+        self.assertTrue(self.wait_state("error"))
+        self.assertEqual(self.status()["last_error"], "DIO_STOPPED")
+        sp = subprocess.Popen([BASH, "-c", "sleep 30"])
+        self.addCleanup(sp.kill)
+        (self.t / "mibr-wireless-dio.pid").write_text("%d" % sp.pid + NL)
+        self.assertTrue(self.wait_state("starting"))
+
+    def test_stopped_is_final_and_an_old_run_log_is_not_read(self):
+        self.t.mkdir(parents=True, exist_ok=True)
+        self.log_add("[wireless-recovery] generation 9: Streaming")
+        self.start_now()
+        time.sleep(2.5)
+        self.assertEqual(self.status()["state"], "starting")
+        self.assertTrue((self.t / "mibr-wireless-dio.log.prev").exists())
+        self.assertEqual(self.run_ctl("stop").returncode, 0)
+        time.sleep(2.5)
+        self.assertEqual(self.status()["state"], "stopped")
 
 
 class TestScriptHygiene(unittest.TestCase):
