@@ -35,5 +35,3 @@
 /mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 9dc4b8347b809f5f9fccbba026426697fcf7a0f1b710da0d015a9a3022298dea pkg-beta-r15j
 # Own beta package r15k (1.5.0-beta.17, 2026-11-20; vehicle-accepted 2026-11-21 (Skoda MU1440)): menu JAR. GEN2 library unchanged from r15j.
 /mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 62e3fcf22ab5368266c9ea33817a787e1533932e8ae8a6a73913af8647f0b4e3 pkg-beta-r15k
-# Optional wireless module on (2026-12): the stock smartphone_integrator.json after si-carplay.awk, with the wireless hook in front of the MIBR hook in the LD_PRELOAD entry (set by mibr-wireless.ksh; same ten entries).
-/mnt/system/etc/eso/production/smartphone_integrator.json ff95aca54ab04f815e333244171a2bed5e1dfab63798c58ad75709a34d3cc4ed wireless-preload

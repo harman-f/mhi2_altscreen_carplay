@@ -78,10 +78,11 @@ class Base(unittest.TestCase):
                         WCP_ADDON_ROOT=px(t / "addon"), WCP_BIN=px(RT), MIBR_ROOT=px(t / "mibr"),
                         WCP_FEATURES=px(self.feat), WCP_PERSIST=px(self.persist), WCP_PERSIST_MNT=px(t / "persist"),
                         WCP_TMP=px(self.t), WCP_SHELL=BASH, WCP_ON=px(t / "no-on"), WCP_NOMOUNT="0",
-                        WCP_KILLWAIT="1", WCP_SHA256=px(SHA) if SHA else "", WCP_DAEMON_WAIT="1",
-                        WCP_STOCK_BTSTACK=px(t / "stock-btstack"), WCP_CARPLAY_LIB=px(t / "libmibr_carplay111.so"),
-                        WCP_DAEMON=px(t / "addon/bin/wireless-daemon"),
-                        WCP_AUTOCONF=px(t / "addon/bin/wireless-autoconf"), WCP_BDADDR_FILE=px(t / "bdaddr"), WCP_SI_JSON=px(t / "sys/si.json"), WCP_MDNSD=px(t / "mdnsd"), WCP_MDNS_MARK=px(t / "t/carplay_mdns_managed"), WCP_SI_MNT=px(t / "sys"), WCP_AP_PAUSE="0", WCP_AP_TRIES="3")
+                        WCP_KILLWAIT="1", WCP_SHA256=px(SHA) if SHA else "",
+                        WCP_STOCK_BTSTACK=px(t / "stock-btstack"),
+                        WCP_DAEMON=px(t / "addon/bin/wireless-daemon"), WCP_DIOCTL=px(t / "addon/bin/wireless-dio-ctl"),
+                        WCP_DIO_STOP_WAIT="3", WCP_AUTOCONF=px(t / "addon/bin/wireless-autoconf"), WCP_BDADDR_FILE=px(t / "bdaddr"),
+                        WCP_AP_PAUSE="0", WCP_AP_TRIES="3")
         self.addon = t / "addon"
         self.addCleanup(lambda: self.run_ctl("stop"))
 
@@ -91,19 +92,30 @@ class Base(unittest.TestCase):
         return subprocess.run([BASH, px(script), *args], capture_output=True, text=True, env=e, timeout=60)
 
     def make_payload(self, stock=b"stock-btstack-bytes"):
-        """A valid payload below the addon root: stub daemon, hook, patched btstack, hash files, manifest."""
+        """A valid payload below the addon root: stub control program, daemon, helper scripts, hook, patched btstack,
+        hash files, manifest."""
         a = self.addon
-        put(self.tmp / "mdnsd", "#!/bin/sh\necho mdnsd >> \"%s\"\nexec sleep 60\n" % px(self.tmp / "order.log"), 0o755)
-        put(self.tmp / "stock-btstack", "#!/bin/sh\necho stock\n", 0o755)
+        put(self.tmp / "stock-btstack", "#!/bin/sh" + NL + "echo stock" + NL, 0o755)
         (self.tmp / "stock-btstack").write_bytes(stock)
         os.chmod(self.tmp / "stock-btstack", 0o755)
-        put(a / "bin/wireless-daemon", "#!/bin/sh\necho daemon >> \"%s\"\nenv > \"%s\"\nexec sleep 60\n" % (px(self.tmp / "order.log"), px(self.tmp / "daemon.env")), 0o755)
+        tmp, pidf = px(self.tmp), px(self.t / "mibr-wireless-dio.pid")
+        ctl = ["#!/bin/sh", 'echo "$*" >> %s/dio.calls' % tmp, "echo dioctl >> %s/order.log" % tmp,
+               "rc=0; [ -f %s/dio.rc ] && rc=$(cat %s/dio.rc)" % (tmp, tmp), 'case "$1" in',
+               'start) [ "$rc" = 0 ] || exit "$rc"; if [ -s %s ] && kill -0 $(cat %s) 2>/dev/null; then exit 0; fi;' % (pidf, pidf),
+               "  sleep 60 </dev/null >/dev/null 2>&1 & echo $! > %s; exit 0 ;;" % pidf,
+               "stop) [ -s %s ] && kill $(cat %s) 2>/dev/null; rm -f %s; exit 0 ;;" % (pidf, pidf, pidf),
+               "status) [ -s %s ] && kill -0 $(cat %s) 2>/dev/null && exit 0; exit 3 ;;" % (pidf, pidf), "esac", "exit 2", ""]
+        put(a / "bin/wireless-dio-ctl", NL.join(ctl), 0o755)
+        put(a / "bin/wireless-daemon", "#!/bin/sh" + NL + "exit 0" + NL, 0o755)
+        for n in ("wireless_runtime", "wireless_dio_supervisor", "dio_owner_exec", "mdns_probe"):
+            put(a / "bin" / n, "#!/bin/sh" + NL + "exit 0" + NL, 0o755)
+        put(a / "bin/wireless-dio-start.sh", "#!/bin/sh" + NL + "exit 0" + NL, 0o755)
         (a / "lib").mkdir(parents=True, exist_ok=True)
         (a / "lib/libcarplay_hook.so").write_bytes(b"hook")
-        put(a / "btstack/btstack.patched", "#!/bin/sh\necho patched\n", 0o755)
+        put(a / "btstack/btstack.patched", "#!/bin/sh" + NL + "echo patched" + NL, 0o755)
         h = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-        put(a / "btstack/btstack.stock.sha256", h(self.tmp / "stock-btstack") + "  btstack\n")
-        put(a / "btstack/btstack.patched.sha256", h(a / "btstack/btstack.patched") + "  btstack.patched\n")
+        put(a / "btstack/btstack.stock.sha256", h(self.tmp / "stock-btstack") + "  btstack" + NL)
+        put(a / "btstack/btstack.patched.sha256", h(a / "btstack/btstack.patched") + "  btstack.patched" + NL)
         self.autoconf_stub()
         self.write_manifest()
 
@@ -115,19 +127,6 @@ class Base(unittest.TestCase):
             if p.is_file() and rel != "MANIFEST.sha256" and rel not in skip:
                 lines.append("%s  %s" % (hashlib.sha256(p.read_bytes()).hexdigest(), rel))
         put(a / "MANIFEST.sha256", "\n".join(lines) + "\n")
-
-    def make_si(self, preload=None):
-        """Synthetic stand-in for the CarPlay child of smartphone_integrator.json: ten envs on one line."""
-        self.mibr_lib = px(self.tmp / "libmibr_carplay111.so")
-        self.wl_hook = px(self.addon / "lib/libcarplay_hook.so")
-        envs = ["LD_PRELOAD=" + (preload or self.mibr_lib)] + ["E%d=v%d" % (i, i) for i in range(1, 10)]
-        self.si_mibr = ('{\n  "children": {\n    "carplay": {\n      "exec":"dio_manager",\n      "envs":[%s],\n      "x":1\n    }\n  }\n}\n'
-                        % ", ".join('"%s"' % e for e in envs))
-        self.si_wireless = self.si_mibr.replace('"LD_PRELOAD=' + self.mibr_lib, '"LD_PRELOAD=%s:%s' % (self.wl_hook, self.mibr_lib))
-        put(self.tmp / "sys/si.json", self.si_mibr)
-
-    def si(self):
-        return (self.tmp / "sys/si.json").read_text()
 
     def autoconf_stub(self):
         """Stand-in of the payload helper: records its call, answers with the exit code in autoconf.rc
@@ -150,6 +149,10 @@ class Base(unittest.TestCase):
         put(self.addon / "bin/wireless-autoconf", NL.join(lines), 0o755)
         self.write_manifest()
 
+    def dio_calls(self):
+        f = self.tmp / "dio.calls"
+        return f.read_text().splitlines() if f.exists() else []
+
     def calls(self):
         f = self.tmp / "autoconf.calls"
         return f.read_text().splitlines() if f.exists() else []
@@ -165,6 +168,11 @@ class Base(unittest.TestCase):
     def policy(self):
         return parse((self.persist / "policy.conf").read_text())
 
+    def arm_switch(self):
+        """Marker and policy on without starting anything (menu switch plus reconcile)."""
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)
+        self.assertEqual(self.run_ctl("reconcile").returncode, 0)
+
     def status(self):
         return parse((self.t / "mibr-wireless.status").read_text())
 
@@ -178,7 +186,7 @@ class TestSwitchAndPolicy(Base):
         self.assertEqual(list(self.feat.iterdir()), [])
         self.assertFalse(self.persist.exists())
 
-    def test_on_sets_marker_switch_and_policy_and_never_starts_anything(self):
+    def test_on_sets_marker_switch_and_policy(self):
         r = self.run_ctl("on")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.marker(), "1")
@@ -188,10 +196,9 @@ class TestSwitchAndPolicy(Base):
         self.assertEqual((pol["touchpad_mode"], pol["cursor_speed"], pol["wifi_internet"], pol["debug_level"]), ("cursor", "2", "0", "0"))
         self.assertEqual(pol["last_used"], "")
         self.assertTrue((self.persist / "peers").is_dir())
-        self.assertFalse((self.t / "mibr-wireless.status").exists(), "on only applies state; start-bg runs at boot")
 
     def test_off_resets_marker_and_switch_and_keeps_pairing(self):
-        self.run_ctl("on")
+        self.arm_switch()
         put(self.persist / "peers/phone", "secret\n")
         r = self.run_ctl("off")
         self.assertEqual(r.returncode, 0, r.stdout)
@@ -235,7 +242,6 @@ class TestSwitchAndPolicy(Base):
         st = self.status()
         self.assertEqual((st["state"], st["last_error"], st["backend"], st["capabilities"]),
                          ("error", "PAYLOAD_MISSING", "native", "policy,forget,logs"))
-        self.assertFalse((self.t / "mibr-wireless.active").exists())
 
     def test_start_is_refused_while_disabled(self):
         r = self.run_ctl("start")
@@ -244,7 +250,7 @@ class TestSwitchAndPolicy(Base):
         self.assertFalse((self.t / "mibr-wireless.status").exists())
 
     def test_option_defaults_and_set_roundtrip_into_policy(self):
-        self.run_ctl("on")
+        self.arm_switch()
         for name, (default, allowed) in OPTS.items():
             for value in allowed:
                 r = self.run_ctl("set", name, value)
@@ -282,12 +288,12 @@ class TestSwitchAndPolicy(Base):
     def test_foreign_values_in_option_files_fall_back_to_defaults(self):
         put(self.feat / "wireless-speed.conf", "MIBR_WIRELESS_SPEED/1\nrevision=1\nvalue=warp\n")
         put(self.feat / "wireless-padmode.conf", "MIBR_WIRELESS_USB/1\nrevision=1\nvalue=dpad\n")
-        self.run_ctl("on")
+        self.arm_switch()
         pol = self.policy()
         self.assertEqual((pol["cursor_speed"], pol["touchpad_mode"]), ("2", "cursor"))
 
     def test_policy_keeps_the_daemons_last_used_and_drops_hostile_ones(self):
-        self.run_ctl("on")
+        self.arm_switch()
         put(self.persist / "policy.conf", "last_used=bt:AA:BB:cd-34\nusb_carplay=0\n")
         self.run_ctl("start")
         self.assertEqual(self.policy()["last_used"], "bt:AA:BB:cd-34")
@@ -300,7 +306,7 @@ class TestSwitchAndPolicy(Base):
 class TestForgetAndLogs(Base):
     def setUp(self):
         super().setUp()
-        self.run_ctl("on")
+        self.arm_switch()
         put(self.persist / "peers/peer-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "secret-a\n")
         put(self.persist / "peers/peer-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "secret-b\n")
         put(self.persist / "identity.bin", "secret-id\n")
@@ -351,6 +357,7 @@ class TestForgetAndLogs(Base):
 
     def test_persist_dir_is_created_private(self):
         shutil.rmtree(self.persist)
+        self.arm_switch()
         self.run_ctl("start")
         if os.name == "posix":
             self.assertEqual(self.persist.stat().st_mode & 0o777, 0o700)
@@ -391,7 +398,7 @@ class TestForgetAndLogs(Base):
 
 class TestStatusFile(Base):
     def test_status_file_has_the_menu_contract(self):
-        self.run_ctl("on")
+        self.arm_switch()
         self.run_ctl("start")
         st = self.status()
         for key in ("state", "phase", "phone", "channel", "receiver_pid", "backend", "capabilities", "last_error"):
@@ -405,7 +412,7 @@ class TestStatusFile(Base):
         self.assertFalse(list(self.t.glob("mibr-wireless.status.tmp.*")), "no temp file is left behind")
 
     def test_stop_writes_stopped(self):
-        self.run_ctl("on")
+        self.arm_switch()
         self.run_ctl("start")
         self.assertEqual(self.run_ctl("stop").returncode, 0)
         self.assertEqual(self.status()["state"], "stopped")
@@ -494,310 +501,225 @@ class TestRuntime(Base):
     def setUp(self):
         super().setUp()
         self.make_payload()
-        self.active = self.t / "mibr-wireless.active"
-        self.make_si()
+        self.dio_pid = self.t / "mibr-wireless-dio.pid"
 
-    def enable_and_boot(self):
-        self.assertEqual(self.run_ctl("enable").returncode, 0)
+    def arm(self):
+        """Marker and policy on without starting anything (the menu switch plus reconcile)."""
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)
+        self.assertEqual(self.run_ctl("reconcile").returncode, 0)
+
+    def wait_dio(self, n=1):
+        for _ in range(100):
+            if len(self.dio_calls()) >= n:
+                break
+            time.sleep(0.1)
+
+    def start_now(self):
+        """Marker on and a foreground start (what the detached worker runs)."""
+        self.arm()
         r = self.run_ctl("start")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
-    def test_enable_only_writes_state_and_preload_and_activates_nothing(self):
+    def test_enable_applies_at_once_in_the_background(self):
         r = self.run_ctl("enable")
         self.assertEqual(r.returncode, 0)
         self.assertIn("WIRELESS=ON", r.stdout)
-        self.assertIn("PRELOAD=CHANGED_RESTART_REQUIRED", r.stdout)
         self.assertEqual(self.marker(), "1")
         self.assertTrue((self.persist / "policy.conf").exists())
-        self.assertEqual(self.si(), self.si_wireless, "hook first, MIBR hook second, nothing else changed")
-        self.assertFalse(self.active.exists())
-        self.assertFalse((self.t / "mibr-wireless-daemon.pid").exists())
+        self.wait_dio()
+        self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
+        self.assertIn("dio=running", self.run_ctl("status").stdout)
 
-    def test_preload_entry_keeps_ten_entries_in_both_forms(self):
-        import json
-        for text in (self.si_mibr, self.si_wireless):
-            envs = json.loads(text)["children"]["carplay"]["envs"]
-            self.assertEqual(len(envs), 10)
+    def test_nothing_outside_the_module_is_created_or_touched(self):
+        si = self.tmp / "si.json"
+        put(si, "stock" + NL)
         self.run_ctl("enable")
-        envs = json.loads(self.si())["children"]["carplay"]["envs"]
-        self.assertEqual((len(envs), envs[0]), (10, "LD_PRELOAD=%s:%s" % (self.wl_hook, self.mibr_lib)))
+        self.wait_dio()
+        self.assertEqual(si.read_text(), "stock" + NL)
+        for name in ("mibr-wireless.active", "mibr-wireless.env", "carplay_mdns_managed", "mibr-wireless-daemon.pid"):
+            self.assertFalse((self.t / name).exists(), name)
 
-    def test_enable_with_a_bad_payload_keeps_the_mibr_only_preload(self):
-        with open(self.addon / "lib/libcarplay_hook.so", "ab") as f:
-            f.write(b"x")
-        r = self.run_ctl("enable")
-        self.assertEqual(r.returncode, 0)
-        self.assertEqual(self.si(), self.si_mibr)
-        self.assertEqual(self.run_ctl("preload-ok").returncode, 1)
-        self.assertEqual(self.run_ctl("preload-value", "/mibr/hook.so").stdout, "")
-
-    def test_start_with_valid_payload_activates_everything(self):
-        self.enable_and_boot()
-        self.assertTrue(self.active.exists(), "stand-down marker of libmibr_carplay111")
-        pid = (self.t / "mibr-wireless-daemon.pid").read_text().strip()
-        self.assertTrue(pid.isdigit())
-        denv = parse((self.tmp / "daemon.env").read_text())
-        self.assertEqual(denv["CP_PAIRING_DIR"], px(self.persist))
-        self.assertEqual((denv["CP_BT_MAC"], denv["CP_MODEL"], denv["CP_HARDWARE"]), ("11:22:33:44:55:66", "FromHelper", "MHI2"))
-        self.assertIn("CP_DEVICE_ID", denv)
-        self.assertEqual(denv.get("LD_PRELOAD", ""), "", "the daemon runs without any preload")
+    def test_start_order_and_call_shape(self):
+        self.start_now()
+        self.assertEqual((self.tmp / "order.log").read_text().split(), ["autoconf", "dioctl"])
+        self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
+        self.assertEqual(self.calls(), ["/mnt/app/armle/usr/lib:/mnt/app/eso/lib|--output %s --install-cache" % px(self.persist / "ap.env")])
         self.assertEqual(self.status()["state"], "starting")
-        self.assertIn("daemon=running", self.run_ctl("status").stdout)
-        self.assertIn("active=yes", self.run_ctl("status").stdout)
-        self.assertEqual(self.run_ctl("preload-ok").returncode, 0)
-        r = self.run_ctl("preload-value", "/mibr/hook.so")
-        self.assertEqual((r.returncode, r.stdout.strip()), (0, "%s:/mibr/hook.so" % self.wl_hook))
-
-    def test_start_without_the_hook_in_the_preload_entry_stays_stock(self):
-        self.run_ctl("enable")
-        put(self.tmp / "sys/si.json", self.si_mibr)
-        self.run_ctl("start")
-        self.assertEqual(self.status()["last_error"], "PRELOAD_NOT_ACTIVE")
-        self.assertFalse(self.active.exists())
-        self.assertFalse((self.t / "mibr-wireless-daemon.pid").exists())
-
-    def test_boot_first_syncs_the_preload_then_activates_synchronously(self):
-        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1\nrevision=1\nvalue=on\n")
-        # first boot: the switch was turned on in the menu; the preload entry is only changed for the NEXT start
-        self.assertEqual(self.run_ctl("boot").returncode, 0)
-        self.assertEqual(self.si(), self.si_wireless)
-        self.assertFalse(self.active.exists(), "this start has no hook: no stand-down, no daemon")
-        self.assertEqual(self.status()["last_error"], "RESTART_REQUIRED")
-        self.assertFalse((self.t / "mibr-wireless-daemon.pid").exists())
-        # next boot: the hook is in the preload entry the system started with
-        self.assertEqual(self.run_ctl("boot").returncode, 0)
-        self.assertTrue(self.active.exists(), "set before boot returns, i.e. before any session")
-        for _ in range(100):
-            if (self.t / "mibr-wireless-daemon.pid").exists():
-                break
-            time.sleep(0.1)
-        self.assertTrue((self.t / "mibr-wireless-daemon.pid").exists())
-        self.assertEqual(self.si(), self.si_wireless)
-
-    def test_boot_with_a_payload_that_stopped_verifying_restores_mibr_only(self):
-        self.enable_and_boot()
-        with open(self.addon / "bin/wireless-daemon", "ab") as f:
-            f.write(b"#\n")
-        self.run_ctl("stop")
-        self.assertEqual(self.run_ctl("boot").returncode, 0)
-        self.assertEqual(self.si(), self.si_mibr)
-        self.assertFalse(self.active.exists())
-        self.assertEqual(self.status()["last_error"], "PAYLOAD_HASH_MISMATCH")
-
-    def test_foreign_or_missing_preload_file_is_never_touched(self):
-        foreign = self.si_mibr.replace("libmibr_carplay111.so", "libsomething_else.so")
-        put(self.tmp / "sys/si.json", foreign)
-        self.run_ctl("enable")
-        self.assertEqual(self.si(), foreign)
-        self.assertEqual(self.run_ctl("boot").returncode, 0)
-        self.assertEqual(self.si(), foreign)
-        self.assertEqual(self.status()["last_error"], "PRELOAD_NOT_PATCHED")
-        self.assertFalse(self.active.exists())
-        (self.tmp / "sys/si.json").unlink()
-        self.assertEqual(self.run_ctl("disable").returncode, 0)
-        self.assertFalse((self.tmp / "sys/si.json").exists())
-
-    def test_activation_files_env_content_and_mode(self):
-        self.enable_and_boot()
-        envf = self.t / "mibr-wireless.env"
-        env = parse(envf.read_text())
-        self.assertEqual(env, {"CARPLAY_DIO_OWNER_MODE": "wireless", "IAP2_VEHICLE_STATUS": "1", "IAP2_VEHICLE_SPEED": "1"})
-        self.assertNotIn("CP_SI_", envf.read_text())
+        self.assertEqual(self.status()["receiver_pid"], self.dio_pid.read_text().strip())
         if os.name == "posix":
-            self.assertEqual(envf.stat().st_mode & 0o777, 0o644)
+            self.assertEqual(self.persist.stat().st_mode & 0o777, 0o700)
+            self.assertEqual((self.persist / "ap.env").stat().st_mode & 0o777, 0o600)
 
-    def test_worker_order_is_autoconf_then_mdnsd_then_daemon(self):
-        self.enable_and_boot()
-        self.assertEqual((self.tmp / "order.log").read_text().split(), ["autoconf", "mdnsd", "daemon"])
-        mark = self.t / "carplay_mdns_managed"
-        self.assertTrue(mark.read_text().strip().isdigit(), "pid marker the hook reads")
+    def test_autoconf_without_install_cache_when_the_cache_exists(self):
+        put(self.tmp / "bdaddr", "11:22:33:44:55:66" + NL)
+        self.start_now()
+        self.assertEqual(self.calls(), ["/mnt/app/armle/usr/lib:/mnt/app/eso/lib|--output %s" % px(self.persist / "ap.env")])
 
-    def test_a_running_mdnsd_is_left_alone(self):
-        put(self.stubs / "pidin", "#!/bin/sh" + chr(10) + "test \"$1\" = -p && exit 0" + chr(10) + "echo '  4711    1 usr/sbin/mdnsd'" + chr(10), 0o755)
-        self.enable_and_boot()
-        self.assertEqual((self.tmp / "order.log").read_text().split(), ["autoconf", "daemon"])
-        self.assertFalse((self.t / "carplay_mdns_managed").exists())
-        self.run_ctl("disable")
-        self.assertEqual(self.marker(), "0")
+    def test_dio_ctl_exit_codes_map_to_status(self):
+        for code, err in (("78", "DIO_ADDON_MISSING"), ("1", "DIO_START_FAILED"), ("2", "DIO_START_FAILED")):
+            with self.subTest(code):
+                put(self.tmp / "dio.rc", code)
+                self.arm()
+                self.run_ctl("start")
+                self.assertEqual(self.status()["last_error"], err)
+                self.assertFalse(self.dio_pid.exists())
 
-    def test_missing_mdnsd_binary_fails_closed(self):
-        (self.tmp / "mdnsd").unlink()
-        self.run_ctl("enable")
-        self.assertEqual(self.run_ctl("start").returncode, 1)
-        self.assertEqual(self.status()["last_error"], "MDNSD_START_FAILED")
-        self.assertFalse(self.active.exists())
-        self.assertFalse((self.t / "mibr-wireless.env").exists())
-        self.assertFalse((self.t / "mibr-wireless-daemon.pid").exists())
+    def test_the_passphrase_never_reaches_a_log_or_the_status(self):
+        self.start_now()
+        for p in self.t.iterdir():
+            if p.is_file():
+                self.assertNotIn("auto-pass-9", p.read_text(errors="replace"), p.name)
+        self.assertNotIn("auto-pass-9", self.run_ctl("status").stdout)
+        self.run_ctl("collect-logs", px(self.sd / "esd/logs"), px(self.sd))
+        for p in (self.sd / "esd/logs/mibr-wireless-logs").iterdir():
+            self.assertNotIn("auto-pass-9", p.read_text(errors="replace"), p.name)
 
-    def test_boot_writes_env_and_marker_before_returning(self):
-        self.run_ctl("enable")
-        self.assertFalse((self.t / "mibr-wireless.env").exists(), "enable alone arms nothing")
+    def test_boot_verb_starts_only_when_the_switch_is_on(self):
         self.assertEqual(self.run_ctl("boot").returncode, 0)
-        self.assertTrue((self.t / "mibr-wireless.env").exists())
-        self.assertTrue(self.active.exists())
+        time.sleep(0.5)
+        self.assertEqual(self.dio_calls(), [])
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)
+        self.assertEqual(self.run_ctl("boot").returncode, 0)
+        self.wait_dio()
+        self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
 
-    def test_disable_removes_marker_daemon_and_wireless_preload_and_needs_no_payload(self):
-        self.enable_and_boot()
-        pid = int((self.t / "mibr-wireless-daemon.pid").read_text())
-        mpid = int((self.t / "carplay_mdns_managed").read_text())
+    def test_disable_stops_the_chain_and_needs_no_payload(self):
+        self.start_now()
+        pid = int(self.dio_pid.read_text())
         shutil.rmtree(self.addon)  # payload gone: disable must still restore stock completely
         r = self.run_ctl("disable")
         self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertFalse(self.active.exists(), "disable removes the stand-down marker")
-        self.assertEqual(self.si(), self.si_mibr, "the MIBR-only preload value is back")
-        self.assertFalse((self.t / "mibr-wireless.env").exists(), "the hook is disarmed")
-        self.assertFalse((self.t / "carplay_mdns_managed").exists())
-        with self.assertRaises(OSError):
-            os.kill(mpid, 0)
-        self.assertFalse((self.t / "mibr-wireless-daemon.pid").exists())
         self.assertEqual(self.marker(), "0")
         self.assertEqual(self.status()["state"], "stopped")
+        self.assertFalse(self.dio_pid.exists() and self.dio_pid.read_text().strip())
         with self.assertRaises(OSError):
             os.kill(pid, 0)
 
+    def test_disable_with_a_good_payload_uses_dio_ctl_stop(self):
+        self.start_now()
+        pid = int(self.dio_pid.read_text())
+        self.run_ctl("disable")
+        self.assertEqual(self.dio_calls()[-1], "stop")
+        with self.assertRaises(OSError):
+            os.kill(pid, 0)
+
+    def test_disable_with_a_corrupt_control_program_never_executes_it(self):
+        self.start_now()
+        pid = int(self.dio_pid.read_text())
+        with open(self.addon / "bin/wireless-dio-ctl", "ab") as f:
+            f.write(b"# tampered" + NL.encode())
+        n = len(self.dio_calls())
+        self.run_ctl("disable")
+        self.assertEqual(len(self.dio_calls()), n, "the tampered program was not run")
+        with self.assertRaises(OSError):
+            os.kill(pid, 0)  # only SIGTERM to the pid of the module's own pid file
+        self.assertEqual(self.marker(), "0")
+
     def test_corrupt_payload_fails_closed(self):
-        cases = {
-            "daemon": ("bin/wireless-daemon", "PAYLOAD_HASH_MISMATCH"),
-            "hook": ("lib/libcarplay_hook.so", "PAYLOAD_HASH_MISMATCH"),
-            "btstack": ("btstack/btstack.patched", "PAYLOAD_HASH_MISMATCH"),
-        }
-        for name, (rel, err) in cases.items():
-            with self.subTest(name):
+        for rel in ("bin/wireless-daemon", "bin/wireless-dio-ctl", "bin/dio_owner_exec", "lib/libcarplay_hook.so", "btstack/btstack.patched"):
+            with self.subTest(rel):
                 shutil.rmtree(self.addon, True)
+                (self.tmp / "dio.calls").unlink(missing_ok=True)
                 self.make_payload()
                 with open(self.addon / rel, "ab") as f:
-                    f.write(b"\n#x\n")
-                self.enable_and_boot()
-                self.assertEqual(self.status()["last_error"], err)
-                self.assertFalse(self.active.exists())
-                self.assertFalse((self.t / "mibr-wireless-daemon.pid").exists())
+                    f.write(b"#x" + NL.encode())
+                self.arm()
+                time.sleep(0.3)
+                self.run_ctl("start")
+                self.assertEqual(self.status()["last_error"], "PAYLOAD_HASH_MISMATCH")
+                self.assertEqual(self.dio_calls(), [])
+                self.assertEqual(self.calls(), [])
 
     def test_missing_manifest_file_or_incomplete_manifest_fails_closed(self):
         (self.addon / "lib/libcarplay_hook.so").unlink()
-        self.enable_and_boot()
-        self.assertEqual(self.status()["last_error"], "PAYLOAD_FILE_MISSING")
-        self.assertFalse(self.active.exists())
-        shutil.rmtree(self.addon)
-        self.make_payload()
-        self.write_manifest(skip=("btstack/btstack.patched",))
+        self.arm()
         self.run_ctl("start")
-        self.assertEqual(self.status()["last_error"], "PAYLOAD_INCOMPLETE")
+        self.assertEqual(self.status()["last_error"], "PAYLOAD_FILE_MISSING")
+        for skip, err in (("btstack/btstack.patched", "PAYLOAD_INCOMPLETE"), ("bin/wireless-dio-ctl", "PAYLOAD_INCOMPLETE"),
+                          ("bin/wireless-autoconf", "PAYLOAD_INCOMPLETE")):
+            shutil.rmtree(self.addon)
+            self.make_payload()
+            self.write_manifest(skip=(skip,))
+            self.run_ctl("start")
+            self.assertEqual(self.status()["last_error"], err, skip)
         shutil.rmtree(self.addon)
         self.make_payload()
         (self.addon / "MANIFEST.sha256").unlink()
         self.run_ctl("start")
         self.assertEqual(self.status()["last_error"], "PAYLOAD_MISSING")
-        self.assertFalse(self.active.exists())
+        self.assertEqual(self.dio_calls(), [])
 
     def test_manifest_path_escape_and_garbage_are_refused(self):
         for line in ("%s  ../x" % ("a" * 64), "zz  bin/wireless-daemon", "%s  /etc/passwd" % ("a" * 64)):
             with (self.addon / "MANIFEST.sha256").open("a") as f:
-                f.write(line + "\n")
-            self.enable_and_boot()
+                f.write(line + NL)
+            self.arm()
+            self.run_ctl("start")
             self.assertEqual(self.status()["last_error"], "MANIFEST_BAD", line)
-            self.assertFalse(self.active.exists())
             self.write_manifest()
+        self.assertEqual(self.dio_calls(), [])
 
-    def test_optional_aac_plugin_is_verified_only_when_present(self):
-        self.enable_and_boot()
-        self.assertTrue(self.active.exists())
-        self.run_ctl("stop")
-        (self.addon / "lib/libaacplug.so").write_bytes(b"aac")
-        self.run_ctl("start")
-        self.assertEqual(self.status()["last_error"], "PAYLOAD_UNLISTED_FILE", "present but not in the manifest")
-        self.write_manifest()
+    def test_unlisted_files_in_bin_and_lib_are_refused(self):
+        for rel in ("bin/extra-tool", "lib/libaacplug.so"):
+            with self.subTest(rel):
+                put(self.addon / rel, "x" + NL, 0o755)
+                self.arm()
+                self.run_ctl("start")
+                self.assertEqual(self.status()["last_error"], "PAYLOAD_UNLISTED_FILE")
+                self.write_manifest()
+                self.run_ctl("start")
+                self.assertEqual(self.status()["state"], "starting", "listed and verified: accepted")
+                self.run_ctl("stop")
+                with open(self.addon / rel, "ab") as f:
+                    f.write(b"tampered")
+                self.run_ctl("start")
+                self.assertEqual(self.status()["last_error"], "PAYLOAD_HASH_MISMATCH")
+                (self.addon / rel).unlink()
+                self.write_manifest()
+
+    def test_the_modules_own_shell_scripts_are_not_payload(self):
+        put(self.addon / "bin/mibr-wireless.ksh", "#!/bin/ksh" + NL, 0o755)
+        self.arm()
         self.run_ctl("start")
         self.assertEqual(self.status()["state"], "starting")
-        self.run_ctl("stop")
-        (self.addon / "lib/libaacplug.so").write_bytes(b"aac-tampered")
-        self.run_ctl("start")
-        self.assertEqual(self.status()["last_error"], "PAYLOAD_HASH_MISMATCH")
 
-    def test_autoconf_environment_reaches_the_daemon(self):
-        self.enable_and_boot()
-        denv = parse((self.tmp / "daemon.env").read_text())
-        self.assertEqual((denv["CP_SSID"], denv["CP_PASSPHRASE"], denv["CP_CHANNEL"], denv["CP_IP_ADDRESS"]),
-                         ("Car WLAN", "auto-pass-9", "11", "10.173.189.1"))
-        self.assertEqual(denv["CP_BT_MAC"], "11:22:33:44:55:66", "the unit identity comes from the helper")
-        self.assertEqual(denv["CP_MODEL"], "FromHelper", "the helper's file wins over the defaults")
-        self.assertEqual((denv["CP_HARDWARE"], denv["CP_PAIRING_DIR"]), ("MHI2", px(self.persist)))
-        self.assertEqual(denv.get("LD_PRELOAD", ""), "")
-        self.assertTrue((self.persist / "ap.env").exists())
-        if os.name == "posix":
-            self.assertEqual((self.persist / "ap.env").stat().st_mode & 0o777, 0o600)
-
-    def test_autoconf_call_shape(self):
-        self.enable_and_boot()
-        self.assertEqual(self.calls(), ["/mnt/app/armle/usr/lib:/mnt/app/eso/lib|--output %s --install-cache" % px(self.persist / "ap.env")])
-        self.run_ctl("stop")
-        (self.tmp / "autoconf.calls").unlink()
-        put(self.tmp / "bdaddr", "11:22:33:44:55:66" + NL)
-        self.run_ctl("start")
-        self.assertEqual(self.calls(), ["/mnt/app/armle/usr/lib:/mnt/app/eso/lib|--output %s" % px(self.persist / "ap.env")])
-
-    def test_the_passphrase_never_reaches_a_log(self):
-        self.enable_and_boot()
-        for p in self.t.iterdir():
-            if p.is_file():
-                self.assertNotIn("auto-pass-9", p.read_text(errors="replace"), p.name)
-        self.assertNotIn("auto-pass-9", self.run_ctl("status").stdout)
-        r = self.run_ctl("collect-logs", px(self.sd / "esd/logs"), px(self.sd))
-        for p in (self.sd / "esd/logs/mibr-wireless-logs").iterdir():
-            self.assertNotIn("auto-pass-9", p.read_text(errors="replace"), p.name)
-
-    def test_autoconf_exit_codes_map_to_status_and_leave_stock(self):
+    def test_autoconf_exit_codes_map_to_status_and_start_nothing(self):
         for code, err in (("76", "AP_DISABLED"), ("78", "AP_CONFIG_INVALID"), ("1", "AP_WRITE_FAILED"), ("2", "AP_CONFIG_MISSING")):
             with self.subTest(code):
                 put(self.tmp / "autoconf.rc", code)
-                self.enable_and_boot()
+                self.arm()
+                self.run_ctl("start")
                 self.assertEqual(self.status()["last_error"], err)
-                self.assertFalse(self.active.exists())
-                self.assertFalse((self.t / "mibr-wireless-daemon.pid").exists())
+        self.assertEqual(self.dio_calls(), [])
 
     def test_not_ready_is_retried_with_backoff_then_gives_up(self):
         put(self.tmp / "autoconf.rc", "75")
-        self.enable_and_boot()
+        self.arm()
+        self.run_ctl("start")
         self.assertEqual(self.status()["last_error"], "AP_NOT_READY")
         self.assertEqual(len(self.calls()), 3)
-        self.assertFalse(self.active.exists())
-        self.assertFalse((self.t / "mibr-wireless-daemon.pid").exists())
+        self.assertEqual(self.dio_calls(), [])
 
-    def test_not_ready_then_ready_starts_the_runtime(self):
+    def test_not_ready_then_ready_starts_the_chain(self):
         put(self.tmp / "autoconf.rc", "75:2")
-        self.enable_and_boot()
+        self.arm()
+        self.run_ctl("start")
         self.assertEqual(len(self.calls()), 3)
         self.assertEqual(self.status()["state"], "starting")
-        self.assertTrue(self.active.exists())
+        self.assertEqual(self.dio_calls()[-1], "start --addon-dir %s" % px(self.addon))
 
-    def test_disable_during_the_retry_wait_aborts_the_start(self):
-        put(self.tmp / "autoconf.rc", "75")
-        self.run_ctl("enable")
-        self.run_ctl("disable")
-        self.run_ctl("start")
-        self.assertEqual(len(self.calls()), 0)
-        self.assertFalse(self.active.exists())
-
-    def test_missing_autoconf_helper_fails_closed(self):
-        (self.addon / "bin/wireless-autoconf").unlink()
+    def test_empty_ap_env_fails_closed(self):
+        put(self.addon / "bin/wireless-autoconf", "#!/bin/sh" + NL + "exit 0" + NL, 0o755)
         self.write_manifest()
-        self.enable_and_boot()
-        self.assertEqual(self.status()["last_error"], "AP_CONFIG_MISSING")
-        self.assertFalse(self.active.exists())
-
-    def test_env_file_without_a_valid_channel_fails_closed(self):
-        put(self.tmp / "autoconf.badch", "")
-        self.enable_and_boot()
+        self.arm()
+        self.run_ctl("start")
         self.assertEqual(self.status()["last_error"], "AP_CONFIG_INVALID")
-        self.assertFalse(self.active.exists())
-        self.assertFalse((self.t / "mibr-wireless-daemon.pid").exists())
-
-    def test_unlisted_autoconf_helper_is_refused(self):
-        self.write_manifest(skip=("bin/wireless-autoconf",))
-        self.enable_and_boot()
-        self.assertEqual(self.status()["last_error"], "PAYLOAD_UNLISTED_FILE")
+        self.assertEqual(self.dio_calls(), [])
 
     def test_selftest_verifies_and_has_no_side_effects(self):
         self.run_ctl("enable")
+        self.wait_dio()
+        self.run_ctl("stop")
         before = sorted(p.relative_to(self.tmp).as_posix() for p in self.tmp.rglob("*"))
         r = self.run_ctl("selftest")
         self.assertIn("ok payload manifest and hashes", r.stdout)
@@ -805,7 +727,7 @@ class TestRuntime(Base):
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertEqual(before, sorted(p.relative_to(self.tmp).as_posix() for p in self.tmp.rglob("*")))
         with open(self.addon / "bin/wireless-daemon", "ab") as f:
-            f.write(b"#\n")
+            f.write(b"#" + NL.encode())
         r = self.run_ctl("selftest")
         self.assertEqual(r.returncode, 1)
         self.assertIn("FAIL payload: PAYLOAD_HASH_MISMATCH", r.stdout)
@@ -822,24 +744,15 @@ class TestRuntime(Base):
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("payload not installed", r.stdout)
 
-    def test_pairing_state_survives_disable_enable_and_restart(self):
-        put(self.persist / "identity.bin", "id\n")
-        put(self.persist / "peers/peer-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "p\n")
-        self.enable_and_boot()
+    def test_pairing_state_survives_disable_enable(self):
+        put(self.persist / "identity.bin", "id" + NL)
+        put(self.persist / ("peers/peer-" + "a" * 40), "p" + NL)
+        self.start_now()
         self.run_ctl("disable")
         self.run_ctl("enable")
-        self.run_ctl("start")
-        self.assertEqual((self.persist / "identity.bin").read_text(), "id\n")
-        self.assertEqual((self.persist / "peers/peer-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").read_text(), "p\n")
-
-    def test_stale_active_marker_is_removed_by_stop_and_start_failure(self):
-        self.enable_and_boot()
-        put(self.addon / "bin/wireless-daemon", "#!/bin/sh\nexit 1\n", 0o755)
-        self.write_manifest()
-        self.run_ctl("stop")
-        r = self.run_ctl("start")
-        self.assertEqual(self.status()["last_error"], "DAEMON_START_FAILED")
-        self.assertFalse(self.active.exists())
+        self.wait_dio(1)
+        self.assertEqual((self.persist / "identity.bin").read_text(), "id" + NL)
+        self.assertEqual((self.persist / ("peers/peer-" + "a" * 40)).read_text(), "p" + NL)
 
 
 class TestScriptHygiene(unittest.TestCase):

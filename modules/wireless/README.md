@@ -4,8 +4,8 @@ Optional module for native wireless CarPlay on the MU1440. Everything here is of
 (`config/features/mibr-wireless.enabled`) the unit behaves exactly as before, and an install never switches the module on.
 
 **Status: shell runtime implemented, payload delivered separately.** The menu pages, the control script contract, the option
-files, the policy file, "forget", the log copy and the payload verification / activation / restore logic are host-tested. The
-binaries (daemon, autoconf helper, hook, patched btstack) are not in this repository; without them the module stays stock.
+files, the policy file, "forget", the log copy and the payload verification / start / stop logic are host-tested. The
+binaries (owner chain, daemon, autoconf helper, hook, patched btstack) are not in this repository; without them the module stays stock.
 See `docs/installation/WIRELESS_NATIVE_MODULE.md` ("Payload layout").
 
 Layout:

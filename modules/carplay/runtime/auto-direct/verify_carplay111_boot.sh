@@ -18,9 +18,7 @@ echo "config=$TARGET"
   exit 20
 }
 
-# Two accepted forms: the MIBR hook alone, or (optional wireless module on) "<wireless hook>:<MIBR hook>".
-PRELOAD_RE="LD_PRELOAD=([^\" ]*:)?$CARPLAY_HOOK"
-grep -Eq "$PRELOAD_RE" "$TARGET" 2>/dev/null || {
+grep -q "LD_PRELOAD=$CARPLAY_HOOK" "$TARGET" 2>/dev/null || {
   echo "VERIFY_CARPLAY111_BOOT=FAIL_CONFIG_NOT_PATCHED"
   exit 21
 }
@@ -62,9 +60,8 @@ echo "=== DIO ENV ==="
 ENVTMP=/tmp/mibr-carplay111-env.$$
 pidin -p "$DIO" environment > "$ENVTMP" 2>/dev/null || true
 grep -E 'LD_PRELOAD|ALTSCREEN111_|IPL_CONFIG_DIR_DIO_MANAGER' "$ENVTMP" || true
-if grep -Eq "$PRELOAD_RE" "$ENVTMP"; then
+if grep -q "LD_PRELOAD=$CARPLAY_HOOK" "$ENVTMP"; then
   echo "CARPLAY111_PRELOAD_ENV=YES"
-  if grep -Eq "LD_PRELOAD=[^ ]*:$CARPLAY_HOOK" "$ENVTMP"; then echo "CARPLAY111_PRELOAD_FORM=WIRELESS_FIRST"; else echo "CARPLAY111_PRELOAD_FORM=MIBR_ONLY"; fi
 else
   echo "VERIFY_CARPLAY111_BOOT=FAIL_PRELOAD_ENV_MISSING"
   rm -f "$ENVTMP" 2>/dev/null || true

@@ -4,15 +4,14 @@
 # Control script of the optional native wireless CarPlay module (installed with the regular MIBR package).
 # Default OFF: without the feature marker nothing runs and nothing is changed (stock behaviour).
 #
-# RUNTIME: the private payload (daemon, AirPlay hook, patched btstack copy, MANIFEST.sha256) is delivered below
-# $ROOT by the private build. Before anything is activated the whole payload is verified against MANIFEST.sha256; every
-# doubt (missing manifest or file, hash mismatch, not executable) leaves the unit exactly stock (fail closed).
-# Enabling writes the menu switch, the marker and the policy and puts the hook into the LD_PRELOAD entry of the existing
-# CarPlay environment array (smartphone_integrator.json; still ten entries) - all of it takes effect at the next restart.
-# At boot the module activates only when the hook IS in the preload entry the system started with: the stand-down marker
-# /tmp/mibr-wireless.active (libmibr_carplay111) and /tmp/mibr-wireless.env (hook owner mode) are written synchronously,
-# the hotspot parameters, mdnsd and the daemon follow in the background (in that order).
-# Disabling, or a payload that does not verify, puts the MIBR-only preload value back and never needs the payload.
+# RUNTIME: the private payload (the wireless DIO owner chain with its control program wireless-dio-ctl, the daemon, the
+# autoconf helper, the AirPlay hook, a patched btstack copy, MANIFEST.sha256) is delivered below $ROOT by the private build.
+# Before anything is started the whole payload is verified against MANIFEST.sha256; every doubt (missing manifest or file,
+# hash mismatch, not executable) leaves the unit exactly stock (fail closed). The shell runtime only verifies, gets the
+# hotspot parameters (wireless-autoconf) and hands over to "wireless-dio-ctl start"; the payload chain runs its OWN
+# dio_manager with the hook preloaded, starts mdnsd and the daemon, and yields to any foreign (SI/USB) dio_manager. The
+# SI configuration (smartphone_integrator.json) and the MIBR carplay hook are not touched by this module. "enable" takes
+# effect at once (detached worker); disabling stops the chain with "wireless-dio-ctl stop" (SIGTERM only) and needs no payload.
 #
 # Two states exist. The MENU SWITCH (config/features/wireless.conf, a "MIBR_WIRELESS/1" file of the broker durable
 # switch store: the menu writes it) is the choice of the user. The APPLIED state (marker mibr-wireless.enabled and the
@@ -49,6 +48,7 @@ MIBR_ROOT=${MIBR_ROOT:-/mnt/app/root/mibr}
 BIN=${WCP_BIN:-$ROOT/bin}
 DAEMON=${WCP_DAEMON:-$BIN/wireless-daemon}
 AUTOCONF=${WCP_AUTOCONF:-$BIN/wireless-autoconf}
+DIOCTL=${WCP_DIOCTL:-$BIN/wireless-dio-ctl}
 BDADDR_CACHE=${WCP_BDADDR_FILE:-/tmp/carplay_bdaddr}
 AP_LIBS=${WCP_AP_LIBS:-/mnt/app/armle/usr/lib:/mnt/app/eso/lib}
 AP_TRIES=${WCP_AP_TRIES:-8}
@@ -58,9 +58,6 @@ BTDIR=${WCP_BTDIR:-$ROOT/btstack}
 MANIFEST=${WCP_MANIFEST:-$ROOT/MANIFEST.sha256}
 SHA256=${WCP_SHA256:-$MIBR_ROOT/bin/sha256sum}
 STOCK_BTSTACK=${WCP_STOCK_BTSTACK:-/eso/bin/apps/btstack}
-CARPLAY_LIB=${WCP_CARPLAY_LIB:-/mnt/app/eso/lib/libmibr_carplay111.so}
-SI_JSON=${WCP_SI_JSON:-/mnt/system/etc/eso/production/smartphone_integrator.json}
-SI_MNT=${WCP_SI_MNT:-/mnt/system}
 FEAT=${WCP_FEATURES:-$MIBR_ROOT/config/features}
 M_A=${WCP_MARKER:-$FEAT/mibr-wireless.enabled}
 SW=${WCP_SWITCH:-$FEAT/wireless.conf}
@@ -76,7 +73,6 @@ SHELLX=${WCP_SHELL:-/bin/ksh}
 ON=${WCP_ON:-/bin/on}
 NOMOUNT=${WCP_NOMOUNT:-0}
 KILLWAIT=${WCP_KILLWAIT:-6}
-DAEMON_WAIT=${WCP_DAEMON_WAIT:-2}
 SELF=$BIN/mibr-wireless.ksh
 JARLIST=$ROOT/config/hmi-jars.list
 BTSTACK_PATCHED=${WCP_BTSTACK_PATCHED:-$BTDIR/btstack.patched}
@@ -85,13 +81,8 @@ LOCK=$T/mibr-wireless.lock
 RCLOCK=$T/mibr-wireless.reconcile.lock
 STATUSF=${WCP_STATUS_FILE:-$T/mibr-wireless.status}
 LOGF=$T/mibr-wireless.log
-P_DAEMON=$T/mibr-wireless-daemon.pid
-DLOG=$T/mibr-wireless-daemon.log
-ACTIVEF=${WCP_ACTIVE_FILE:-$T/mibr-wireless.active}
-ENVF=${WCP_ENV_FILE:-$T/mibr-wireless.env}
-MDNSD=${WCP_MDNSD:-/mnt/app/armle/usr/sbin/mdnsd}
-MDNS_MARK=${WCP_MDNS_MARK:-$T/carplay_mdns_managed}
-DAEMON_NAME=mibr-wireless-daemon
+DIOPID=${WCP_DIO_PID:-$T/mibr-wireless-dio.pid}
+DIOWAIT=${WCP_DIO_STOP_WAIT:-40}
 
 # ---- backend identity: the only place that says what this implementation can do ----
 BACKEND=native
@@ -148,7 +139,7 @@ opt_get(){
 # a file. Values are plain tokens (the phone name is the daemon's to write; the menu bounds and strips it).
 write_status(){
     _ws=$1; _wph=$2; _we=$3; _wn=$4; _wc=$5; _wp=
-    if alive "$P_DAEMON" "$DAEMON_NAME"; then _wp=$(pid_of "$P_DAEMON"); fi
+    if alive "$DIOPID"; then _wp=$(pid_of "$DIOPID"); fi
     { echo "state=$_ws"; echo "phase=$_wph"; echo "phone=$_wn"; echo "channel=$_wc"; echo "receiver_pid=$_wp"
       echo "backend=$BACKEND"; echo "capabilities=$BACKEND_CAPS"; echo "last_error=$_we"; } > "$STATUSF.tmp.$$" 2>/dev/null \
         && mv -f "$STATUSF.tmp.$$" "$STATUSF" 2>/dev/null || rm -f "$STATUSF.tmp.$$" 2>/dev/null
@@ -246,7 +237,7 @@ sha_of(){
 first_token(){ _t=; [ -r "$1" ] && read _t _x < "$1"; echo "$_t"; }
 # verify_payload: PAYLOAD_ERR empty and rc 0 when everything in MANIFEST.sha256 matches and every required file is
 # listed, present and (for the two programs) executable. PAYLOAD_ERR is a plain token for the status file.
-REQUIRED="bin/wireless-daemon lib/libcarplay_hook.so btstack/btstack.patched btstack/btstack.stock.sha256 btstack/btstack.patched.sha256"
+REQUIRED="bin/wireless-dio-ctl bin/wireless-daemon bin/wireless-autoconf lib/libcarplay_hook.so btstack/btstack.patched btstack/btstack.stock.sha256 btstack/btstack.patched.sha256"
 verify_payload(){
     PAYLOAD_ERR=
     [ -x "$SHA256" ] || { PAYLOAD_ERR=NO_HASH_TOOL; return 1; }
@@ -267,13 +258,15 @@ verify_payload(){
     for _rq in $REQUIRED; do
         case "$_listed" in *" $_rq "*) ;; *) PAYLOAD_ERR=PAYLOAD_INCOMPLETE; return 1 ;; esac
     done
-    # optional payload files (AAC plugin dlopened by the hook, AP autoconf helper): when present they must be listed and verified
-    for _of in "$ROOT"/lib/libaac*.so "$AUTOCONF"; do
-        [ -e "$_of" ] || continue
+    # every file the payload put into bin/ and lib/ (programs, scripts, the optional AAC plugin) must be listed and verified;
+    # the shell runtime of this repository (mibr-wireless*.ksh) is not payload
+    for _of in "$ROOT"/bin/* "$ROOT"/lib/*; do
+        [ -f "$_of" ] || continue
         _rel=${_of#"$ROOT"/}
+        case "$_rel" in bin/mibr-wireless*.ksh) continue ;; esac
         case "$_listed" in *" $_rel "*) ;; *) PAYLOAD_ERR=PAYLOAD_UNLISTED_FILE; return 1 ;; esac
     done
-    [ -x "$DAEMON" ] && [ -x "$BTSTACK_PATCHED" ] || { PAYLOAD_ERR=PAYLOAD_NOT_EXECUTABLE; return 1; }
+    [ -x "$DIOCTL" ] && [ -x "$DAEMON" ] && [ -x "$AUTOCONF" ] && [ -x "$BTSTACK_PATCHED" ] || { PAYLOAD_ERR=PAYLOAD_NOT_EXECUTABLE; return 1; }
     [ "$(first_token "$BTDIR/btstack.patched.sha256")" = "$(sha_of "$BTSTACK_PATCHED")" ] || { PAYLOAD_ERR=PATCHED_HASH_MISMATCH; return 1; }
     return 0
 }
@@ -321,92 +314,38 @@ render_policy(){
 }
 
 # ---- runtime ----
-# The unit identity (BT address, device id, model, serial, hardware) comes from the autoconf helper through ap.env; the
-# defaults below only fill what that file leaves out.
-# activate / deactivate: the two RAM files other components read. ACTIVEF is the stand-down marker of libmibr_carplay111;
-# ENVF (mode 0644, written by root, tmp + rename) arms the hook in dio_manager: owner mode and the vehicle data switches,
-# never any session-integrator key. Removing them is what disarms everything again (stock behaviour).
-activate(){
-    ( umask 022
-      { echo "CARPLAY_DIO_OWNER_MODE=wireless"; echo "IAP2_VEHICLE_STATUS=1"; echo "IAP2_VEHICLE_SPEED=1"; } > "$ENVF.tmp.$$" 2>/dev/null           && mv -f "$ENVF.tmp.$$" "$ENVF" 2>/dev/null ) || { rm -f "$ENVF.tmp.$$" 2>/dev/null; return 1; }
-    chmod 644 "$ENVF" 2>/dev/null
-    : > "$ACTIVEF" 2>/dev/null && [ -e "$ACTIVEF" ] && [ -e "$ENVF" ]
-}
-deactivate(){ rm -f "$ACTIVEF" "$ENVF" 2>/dev/null; }
-
-# ---- mdnsd (Bonjour for the car WLAN) ----
-# Started only when none is running; its pid goes to MDNS_MARK, which tells the hook not to let dio_manager kill it. Stopped
-# again only when this script started it.
-mdns_running(){ pidin ar 2>/dev/null | grep '[m]dnsd' >/dev/null 2>&1; }
-start_mdnsd(){
-    mdns_running && return 0
-    [ -x "$MDNSD" ] || return 1
-    ( "$MDNSD" </dev/null >>"$DLOG" 2>&1 & echo $! > "$MDNS_MARK.tmp.$$" )
-    mv -f "$MDNS_MARK.tmp.$$" "$MDNS_MARK" 2>/dev/null || return 1
-    sleep 1
-    alive "$MDNS_MARK" || { rm -f "$MDNS_MARK"; return 1; }
-    note "mdnsd started by the module"
+# ---- the payload's DIO owner chain ----
+# dio_start: "wireless-dio-ctl start" (exit 0 started or already running, 1 failure, 2 usage, 78 missing addon file or ap.env).
+# Its output is discarded here (the chain keeps its own log in RAM); nothing it prints can reach a log of this module.
+dio_start(){ ( export LD_PRELOAD=; "$DIOCTL" start --addon-dir "$ROOT" </dev/null >/dev/null 2>&1 ); }
+# dio_stop: ask the chain to stop (SIGTERM only; the control program waits up to 40 s). A payload that does not verify is
+# not executed: then only the pid of this module's own pid file receives SIGTERM, and is waited for the same time.
+dio_stop(){
+    if [ -x "$DIOCTL" ] && verify_payload; then
+        ( export LD_PRELOAD=; "$DIOCTL" stop </dev/null >/dev/null 2>&1 )
+    else
+        _p=$(pid_of "$DIOPID")
+        if [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null; then
+            kill "$_p" 2>/dev/null
+            _n=0
+            while [ "$_n" -lt "$DIOWAIT" ] && kill -0 "$_p" 2>/dev/null; do sleep 1; _n=$((_n+1)); done
+            kill -0 "$_p" 2>/dev/null || rm -f "$DIOPID" 2>/dev/null
+        fi
+    fi
     return 0
 }
-stop_mdns(){ [ -e "$MDNS_MARK" ] && stop_pid "$MDNS_MARK" ""; return 0; }
-teardown(){ stop_pid "$P_DAEMON" "$DAEMON_NAME"; stop_mdns; deactivate; }
-
-# ---- dio_manager preload: the LD_PRELOAD entry of the existing CarPlay environment array ----
-# The array of smartphone_integrator.json (carplay child) has exactly ten entries and stays that way: only the VALUE of its
-# LD_PRELOAD entry changes between "<mibr hook>" and "<addon hook>:<mibr hook>" (hook first). The file is read when the
-# system starts, so a change takes effect at the next restart. Only these two exact forms are ever converted into each other;
-# a stock, missing or foreign file is never touched.
-# si_state: wireless | mibr | other
-si_state(){
-    [ -f "$SI_JSON" ] || { echo other; return 0; }
-    if grep -F "\"LD_PRELOAD=$HOOK:$CARPLAY_LIB\"" "$SI_JSON" >/dev/null 2>&1; then echo wireless
-    elif grep -F "\"LD_PRELOAD=$CARPLAY_LIB\"" "$SI_JSON" >/dev/null 2>&1; then echo mibr
-    else echo other; fi
-}
-# si_sync wireless|mibr: rewrite the file to the wanted form. rc 0 nothing to do (or not ours to touch), 2 changed (takes
-# effect at the next restart), 1 failed (the file is left as it was).
-si_sync(){
-    _want=$1
-    _have=$(si_state)
-    [ "$_have" = other ] && { note "si_sync: $SI_JSON is not in a known MIBR form, untouched"; return 0; }
-    [ "$_have" = "$_want" ] && return 0
-    if [ "$_want" = wireless ]; then _from="\"LD_PRELOAD=$CARPLAY_LIB\""; _to="\"LD_PRELOAD=$HOOK:$CARPLAY_LIB\""
-    else _from="\"LD_PRELOAD=$HOOK:$CARPLAY_LIB\""; _to="\"LD_PRELOAD=$CARPLAY_LIB\""; fi
-    _new=$T/mibr-wireless.si.new.$$
-    awk -v from="$_from" -v to="$_to" '{ p = index($0, from); if (p > 0) { $0 = substr($0, 1, p - 1) to substr($0, p + length(from)); n++ } print }
-        END { if (n != 1) exit 1 }' "$SI_JSON" > "$_new" 2>/dev/null || { rm -f "$_new"; note "si_sync: transform failed"; return 1; }
-    _sd=${SI_JSON%/*}
-    wr_begin "$SI_MNT" "$_sd" || { wr_end; rm -f "$_new"; note "si_sync: $SI_MNT not writable"; return 1; }
-    _rc=1
-    if cp "$_new" "$SI_JSON.mibr-wl.new" 2>/dev/null && chmod 644 "$SI_JSON.mibr-wl.new" 2>/dev/null && mv -f "$SI_JSON.mibr-wl.new" "$SI_JSON" 2>/dev/null; then _rc=0; fi
-    rm -f "$SI_JSON.mibr-wl.new" "$_new" 2>/dev/null
-    wr_end
-    [ "$_rc" -eq 0 ] && [ "$(si_state)" = "$_want" ] || { note "si_sync: write to $_want failed"; return 1; }
-    note "si_sync: preload now $_want (effective at the next restart)"
-    return 2
-}
-# preload_ok: the applied state is on AND the payload verifies: the only case in which the hook may be preloaded.
-preload_ok(){ marker_on "$M_A" && verify_payload; }
+dio_running(){ alive "$DIOPID"; }
 
 # ---- hotspot parameters and daemon identity: the payload helper wireless-autoconf ----
 # ap_autoconf: the ONE place that invokes the helper. It reads the OEM ConnectionManager / persistence state, verifies it,
-# and writes APENV (mode 0600): the complete, sourceable daemon environment (CP_SSID, CP_PASSPHRASE, CP_CHANNEL, CP_BT_MAC,
-# CP_IP_ADDRESS, ...). CP_MANUAL=1 in that file is a manual override the helper leaves untouched. It never issues radio
+# and writes APENV (mode 0600): the complete daemon environment, read by the payload's owner chain (CP_SSID, CP_PASSPHRASE,
+# CP_CHANNEL, CP_BT_MAC, CP_IP_ADDRESS, ...). CP_MANUAL=1 in that file is a manual override the helper leaves untouched. It never issues radio
 # commands. Its output is discarded: the file content, in particular the passphrase, must never reach a log.
 # Exit codes: 0 ok/unchanged, 1 write failed, 2 bad argument, 75 not ready yet, 76 hotspot disabled, 78 records invalid.
 ap_autoconf(){
     _ac_extra=
     [ -e "$BDADDR_CACHE" ] || _ac_extra=--install-cache
     ( umask 077; LD_LIBRARY_PATH="$AP_LIBS" "$AUTOCONF" --output "$APENV" $_ac_extra </dev/null >/dev/null 2>&1 )
-}
-# ap_check: APENV defines what the daemon requires (the file is our own helper's output in a 0700 directory, so it is
-# sourced, in a subshell and without any output).
-ap_check(){
-    [ -r "$APENV" ] || return 1
-    ( set -a; . "$APENV" >/dev/null 2>&1 || exit 1; set +a
-      [ -n "$CP_SSID" ] && [ ${#CP_PASSPHRASE} -ge 8 ] || exit 1
-      case "$CP_CHANNEL" in ""|*[!0-9]*) exit 1 ;; esac
-      [ "$CP_CHANNEL" -ge 1 ] && [ "$CP_CHANNEL" -le 13 ] ) 2>/dev/null
 }
 # wireless_ap_env: AP_ERR stays empty on success. A "not ready" answer (75: configuration, database, uap0 or BT address
 # not there yet) is retried with growing pauses (at most AP_TRIES tries, about two minutes) while the marker stays on.
@@ -429,31 +368,12 @@ wireless_ap_env(){
             *) AP_ERR=AP_CONFIG_MISSING; return 1 ;;
         esac
     done
-    ap_check || { AP_ERR=AP_CONFIG_INVALID; return 1; }
+    [ -s "$APENV" ] || { AP_ERR=AP_CONFIG_INVALID; return 1; }
     return 0
 }
-start_daemon(){
-    alive "$P_DAEMON" "$DAEMON_NAME" && return 0
-    rm -f "$P_DAEMON"
-    (
-        # defaults first, then exactly the helper's environment (set -a ... set +a); the daemon never gets a preload
-        export CP_PAIRING_DIR="$PERSIST" CP_DEVICE_ID="${WCP_DEVICE_ID:-MIBR}" CP_MODEL="${WCP_MODEL:-MIB2}" CP_HARDWARE="${WCP_HARDWARE:-MHI2}"
-        export CP_POLICY_FILE="$POLICY" CP_STATUS_FILE="$STATUSF"
-        set -a; . "$APENV" >/dev/null 2>&1 || exit 1; set +a
-        export LD_PRELOAD=
-        "$DAEMON" </dev/null >>"$DLOG" 2>&1 &
-        echo $! > "$P_DAEMON.tmp.$$"
-    )
-    mv -f "$P_DAEMON.tmp.$$" "$P_DAEMON" 2>/dev/null || return 1
-    _n=0
-    while [ "$_n" -lt "$DAEMON_WAIT" ]; do
-        alive "$P_DAEMON" "$DAEMON_NAME" || return 1
-        sleep 1; _n=$((_n+1))
-    done
-    alive "$P_DAEMON" "$DAEMON_NAME"
-}
-# start_runtime: foreground part of start-bg. Render the policy, verify the payload, fetch the hotspot parameters, check
-# that the hook is in the preload entry, set the stand-down marker and start the daemon. Any failure leaves the unit stock (deactivate) and an error in the status file.
+# start_runtime: foreground part of start-bg. Render the policy (creates the 0700 directory), verify the payload, fetch the
+# hotspot parameters (wireless-autoconf), then "wireless-dio-ctl start". Any failure leaves the unit stock, with an error in the
+# status file.
 start_runtime(){
     getlock || { say "WIRELESS=BUSY"; return 0; }
     marker_on "$M_A" || { rm -f "$LOCK"; say "WIRELESS=DISABLED"; return 0; }
@@ -465,63 +385,39 @@ start_runtime(){
     note "policy rendered"
     if ! verify_payload; then
         note "payload: $PAYLOAD_ERR (stock behaviour)"
-        teardown
         write_status error "" "$PAYLOAD_ERR"
         rm -f "$LOCK"; return 0
     fi
-    wr_begin "$PERSIST_MNT" "$PERSIST_MNT" || { wr_end; deactivate; write_status error "" PERSIST_NOT_WRITABLE; rm -f "$LOCK"; return 1; }
+    # the persistent directory (0700, root) exists since render_policy; the helper writes ap.env into it
+    wr_begin "$PERSIST_MNT" "$PERSIST_MNT" || { wr_end; write_status error "" PERSIST_NOT_WRITABLE; rm -f "$LOCK"; return 1; }
     wireless_ap_env; _ar=$?
     wr_end
     if [ "$_ar" -ne 0 ]; then
-        note "hotspot parameters: $AP_ERR (stock behaviour, daemon not started)"
-        teardown
+        note "hotspot parameters: $AP_ERR (nothing started)"
         write_status error "" "$AP_ERR"
         rm -f "$LOCK"; return 0
     fi
-    # the hook must be preloaded for this start (smartphone_integrator.json), else the unit stays as it is
-    if [ "$(si_state)" != wireless ]; then
-        note "preload entry is not in the wireless form (stock behaviour)"
-        teardown
-        write_status stopped "" PRELOAD_NOT_ACTIVE
-        rm -f "$LOCK"; return 0
-    fi
-    activate || { teardown; write_status error "" ACTIVE_MARKER_FAILED; rm -f "$LOCK"; return 1; }
-    # order: autoconf (above), mdnsd, daemon
-    if ! start_mdnsd; then
-        note "mdnsd did not start"
-        teardown
-        write_status error "" MDNSD_START_FAILED
-        rm -f "$LOCK"; return 1
-    fi
-    if ! start_daemon; then
-        note "daemon did not start"
-        teardown
-        write_status error "" DAEMON_START_FAILED
-        rm -f "$LOCK"; return 1
-    fi
+    if dio_start; then _dr=0; else _dr=$?; fi
+    case $_dr in
+        0) ;;
+        78) note "dio chain: addon file or ap.env missing"; write_status error "" DIO_ADDON_MISSING; rm -f "$LOCK"; return 1 ;;
+        *) note "dio chain did not start (exit $_dr)"; write_status error "" DIO_START_FAILED; rm -f "$LOCK"; return 1 ;;
+    esac
     if stock_btstack_ok; then note "btstack: stock hash matches, patched copy usable"; else note "btstack: stock hash differs, wrapper keeps stock"; fi
-    [ -r "$STATUSF" ] || write_status starting bluetooth
+    # refresh the pid in the status file unless the daemon has already moved the state on
+    if [ ! -r "$STATUSF" ] || grep -q '^state=starting$' "$STATUSF" 2>/dev/null; then write_status starting bluetooth; fi
     note "runtime started"
     rm -f "$LOCK"
     return 0
 }
 stop_runtime(){
-    stop_pid "$P_DAEMON" "$DAEMON_NAME"
-    stop_mdns
-    deactivate
+    dio_stop
     rm -f "$LOCK" 2>/dev/null
     write_status stopped
 }
 
 # ---- applied state ----
 # do_set on|off: marker, menu switch, policy, jar list. Effective after the next unit restart.
-# sync_preload: the preload entry follows the applied state: wireless form only when it is on and the payload verifies,
-# the MIBR-only form otherwise (also when the payload is missing or corrupt). SYNC_RC: 0 unchanged, 2 changed, 1 failed.
-sync_preload(){
-    if preload_ok; then si_sync wireless; SYNC_RC=$?; else si_sync mibr; SYNC_RC=$?; fi
-    case $SYNC_RC in 2) say "PRELOAD=CHANGED_RESTART_REQUIRED" ;; 1) say "PRELOAD=SYNC_FAILED" ;; esac
-    return 0
-}
 do_set(){
     if [ ! -d "$FEAT" ]; then
         if wr_begin /mnt/app "$MIBR_ROOT"; then mkdir -p "$FEAT" 2>/dev/null; fi
@@ -541,7 +437,6 @@ do_set(){
     fi
     sw_read
     [ "$rc" -eq 0 ] && [ "$SW_VAL" = "$1" ] && [ "$(rdval "$M_A")" = "$_mv" ] || { say "STATE=FAILED"; return 1; }
-    sync_preload
     note "SET $1"
     say "STATE=$1"
     return 0
@@ -549,7 +444,8 @@ do_set(){
 do_on(){
     do_set on || return $?
     say "WIRELESS=ON"
-    say "NOTE=effective after the next unit restart (preload entry, daemon and btstack are set up for the next start); nothing was started now"
+    "$SHELLX" "$SELF" start-bg </dev/null >/dev/null 2>&1
+    say "NOTE=starting in the background; progress and errors are in the status file"
     return 0
 }
 do_off(){
@@ -581,30 +477,11 @@ do_reconcile(){
     rm -f "$RCLOCK"
     return $_rc
 }
-# boot (called by boot.ksh): reconcile, then start the runtime in the background when the switch is on.
-# boot (called by boot.ksh): reconcile, keep the preload entry in step (never changes this start, only the next one), and
-# activate only when the hook IS in the preload entry the system started with: then the stand-down marker is set here,
-# synchronously and before dio_manager can run a session, and the daemon follows in the background.
+# boot (called by boot.ksh): reconcile the applied state with the menu switch, then start the runtime in the background
+# when it is on. Never blocks the HMI boot.
 do_boot(){
-    _bw=$(si_state)   # what this start was launched with: taken before reconcile may change the entry for the next one
     do_reconcile || note "boot: reconcile failed (stock behaviour stays)"
-    if marker_on "$M_A" && verify_payload; then
-        si_sync wireless; _sr=$?
-        if [ "$_bw" = wireless ] && [ "$_sr" -eq 0 ]; then
-            activate || note "boot: could not set the activation files"
-            "$SHELLX" "$SELF" start-bg </dev/null >/dev/null 2>&1
-        else
-            deactivate
-            case $_sr in 1) _be=PRELOAD_SYNC_FAILED ;; *) _be=RESTART_REQUIRED ;; esac
-            [ "$_bw" = other ] && _be=PRELOAD_NOT_PATCHED
-            write_status stopped "" "$_be"
-            note "boot: preload not in effect for this start ($_be)"
-        fi
-    else
-        deactivate
-        si_sync mibr
-        if marker_on "$M_A"; then write_status error "" "${PAYLOAD_ERR:-PAYLOAD_MISSING}"; fi
-    fi
+    if marker_on "$M_A"; then "$SHELLX" "$SELF" start-bg </dev/null >/dev/null 2>&1; fi
     return 0
 }
 
@@ -627,10 +504,9 @@ do_status(){
     else
         echo "policy=absent"
     fi
-    if alive "$P_DAEMON" "$DAEMON_NAME"; then echo "daemon=running pid=$(pid_of "$P_DAEMON")"; else echo "daemon=stopped"; fi
+    if dio_running; then echo "dio=running pid=$(pid_of "$DIOPID")"; else echo "dio=stopped"; fi
     if [ -x "$BTSTACK_PATCHED" ]; then echo "btstack-patched=present"; else echo "btstack-patched=missing"; fi
     if payload_present; then echo "payload=present"; else echo "payload=absent"; fi
-    if [ -e "$ACTIVEF" ]; then echo "active=yes"; else echo "active=no"; fi
     _pn=0
     if [ -d "$PEERDIR" ]; then for _f in "$PEERDIR"/*; do [ -f "$_f" ] && _pn=$((_pn+1)); done; fi
     echo "peers=$_pn"
@@ -653,7 +529,7 @@ do_setopt(){
 
 # disconnect: end the running session. TODO: needs the daemon's control endpoint; not part of the daemon contract yet.
 do_disconnect(){
-    alive "$P_DAEMON" "$DAEMON_NAME" || { say "DISCONNECT=NOT_RUNNING"; return 1; }
+    dio_running || { say "DISCONNECT=NOT_RUNNING"; return 1; }
     say "DISCONNECT=UNSUPPORTED"; return 3
 }
 # forget [peer-<hex40>]: remove one paired iPhone or, without an argument, all peers/peer-* files, and clear last_used (for
@@ -755,12 +631,10 @@ case "$1" in
     reconcile) do_reconcile; exit $? ;;
     boot) do_boot; exit $? ;;
     selftest) do_selftest; exit $? ;;
-    preload-ok) preload_ok; exit $? ;;
-    preload-value) preload_ok && [ -n "$2" ] && { echo "$HOOK:$2"; exit 0; }; exit 1 ;;
     set) do_setopt "$2" "$3"; exit $? ;;
     disconnect) do_disconnect; exit $? ;;
     forget) do_forget "$2"; exit $? ;;
     reset-identity) do_reset_identity; exit $? ;;
     collect-logs) do_collect "$2" "$3"; exit $? ;;
-    *) echo "usage: mibr-wireless.ksh on|off|enable|disable|status|boot|reconcile|start|start-bg|stop|selftest|disconnect|forget [<peer>]|reset-identity|preload-ok|preload-value <mibr hook>|set <opt> <value>|collect-logs <dir> [<mount>]"; exit 2 ;;
+    *) echo "usage: mibr-wireless.ksh on|off|enable|disable|status|boot|reconcile|start|start-bg|stop|selftest|disconnect|forget [<peer>]|reset-identity|set <opt> <value>|collect-logs <dir> [<mount>]"; exit 2 ;;
 esac
