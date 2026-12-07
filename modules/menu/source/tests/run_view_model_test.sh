@@ -33,6 +33,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrDraftChoiceModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrPopupEditorModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrVdataDiag.java" \
+  "$MODULE/java/de/mibr/hmi/MibrRgiManeuvers.java" "$MODULE/java/de/mibr/hmi/MibrRgiGuidance.java" \
   "$MODULE/java/de/mibr/hmi/MibrFuelPopupGate.java" \
   "$MODULE/java/de/mibr/hmi/MibrCarPlayMenuModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Protocol.java" \

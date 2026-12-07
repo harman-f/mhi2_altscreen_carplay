@@ -65,5 +65,17 @@
       }
     ]
   },
+  "fuel_warning": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrFuelPopupGate"
+    ],
+    "edits": [
+      {
+        "label": "FUEL_WARNING_POPUP_GATE",
+        "old": "private void showFuelWarningPopup(boolean bl, boolean bl2) {\n        this.traceState(\"showFuelWarningPopup\");",
+        "new": "private void showFuelWarningPopup(boolean bl, boolean bl2) {\n        this.traceState(\"showFuelWarningPopup\");\n        if (de.mibr.hmi.MibrFuelPopupGate.suppress()) {\n            return;\n        }"
+      }
+    ]
+  },
   "adapter_from": []
 }

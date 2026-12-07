@@ -27,6 +27,17 @@ class WidgetFactoryImpl {
 }
 '''
 
+# synthetic stand-in: only the anchor lines plus filler, no OEM code
+FUEL_WARNING = '''class PoiTargetFuelWarning {
+    private void filler() {
+    }
+    private void showFuelWarningPopup(boolean bl, boolean bl2) {
+        this.traceState("showFuelWarningPopup");
+        this.filler();
+    }
+}
+'''
+
 
 class PrepareOemSourcesTest(unittest.TestCase):
     def test_patches_only_guarded_owned_hooks(self):
@@ -52,6 +63,45 @@ class PrepareOemSourcesTest(unittest.TestCase):
             prepare_oem_sources.patch_activator(ACTIVATOR.replace(
                 "    this.bundleContext.addServiceListener(this, string);\n"
                 "        ServiceReference[] serviceReferenceArray = this.bundleContext.getServiceReferences(null, string);\n", ""))
+
+    def test_fuel_warning_applied_once(self):
+        patched = prepare_oem_sources.patch_fuel_warning(FUEL_WARNING)
+        self.assertEqual(patched.count("de.mibr.hmi.MibrFuelPopupGate.suppress()"), 1)
+        self.assertIn('this.traceState("showFuelWarningPopup");\n        if (de.mibr.hmi.MibrFuelPopupGate.suppress()) {\n            return;\n        }\n        this.filler();', patched)
+
+    def test_fuel_warning_drift_and_double_patch_fail(self):
+        with self.assertRaisesRegex(ValueError, "FUEL_WARNING_POPUP_GATE_ANCHOR_COUNT=0"):
+            prepare_oem_sources.patch_fuel_warning(FUEL_WARNING.replace("boolean bl2", "boolean bl3"))
+        with self.assertRaisesRegex(ValueError, "FUEL_WARNING_POPUP_GATE_ANCHOR_COUNT=2"):
+            prepare_oem_sources.patch_fuel_warning(FUEL_WARNING + FUEL_WARNING)
+        patched = prepare_oem_sources.patch_fuel_warning(FUEL_WARNING)
+        with self.assertRaisesRegex(ValueError, "FUEL_WARNING_ALREADY_PATCHED"):
+            prepare_oem_sources.patch_fuel_warning(patched)
+
+    def test_seat_profiles_have_no_fuel_warning_section(self):
+        for profile in ("seat-mu1409-p4708", "seat-mu1447-p4709"):
+            with self.assertRaisesRegex(ValueError, "FUEL_WARNING_NOT_DEFINED_FOR_PROFILE"):
+                prepare_oem_sources.patch_fuel_warning(FUEL_WARNING, prepare_oem_sources.load_anchors(profile))
+
+    def test_cli_fuel_warning_optional(self):
+        import subprocess, tempfile
+        script = str(Path(__file__).resolve().parents[1] / "prepare_oem_sources.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            (t / "A.java").write_text(ACTIVATOR)
+            (t / "W.java").write_text(WIDGET_FACTORY)
+            (t / "F.java").write_text(FUEL_WARNING)
+            base = [sys.executable, "-I", script, "--activator", str(t / "A.java"), "--widget-factory", str(t / "W.java")]
+            out2 = t / "o2"
+            r = subprocess.run(base + ["--out-dir", str(out2)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("inputs=2", r.stdout)
+            self.assertFalse((out2 / prepare_oem_sources.FUEL_WARNING_PATH).exists())
+            out3 = t / "o3"
+            r = subprocess.run(base + ["--fuel-warning", str(t / "F.java"), "--out-dir", str(out3)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("inputs=3", r.stdout)
+            self.assertIn("MibrFuelPopupGate.suppress()", (out3 / prepare_oem_sources.FUEL_WARNING_PATH).read_text())
 
 
 if __name__ == "__main__":
