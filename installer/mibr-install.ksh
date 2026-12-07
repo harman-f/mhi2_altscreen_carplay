@@ -767,13 +767,29 @@ step_variants(){
 # vehicle data to the phone is ON by default: a missing mode file becomes "send"; an existing file (any value, e.g. the
 # user switched it off in the menu) is never touched. Rows go into $W/def.rows in the defaults receipt format.
 vdata_defaults(){
+  _vdoff=0
   for _d in vdata:vdata.mode vstatus:vstatus.mode; do
     _f=$NEW/config/vehicle/${_d#*:}
-    if [ -e "$_f" ]; then echo "present vehicle/${_d#*:}" >> "$W/def.rows"; continue; fi
+    if [ -e "$_f" ]; then
+      echo "present vehicle/${_d#*:}" >> "$W/def.rows"
+      _vl=; read -r _vl < "$_f" 2>/dev/null
+      case $_vl in send*) ;; *) _vdoff=$((_vdoff + 1)) ;; esac
+      continue
+    fi
     echo send > "$W/def.val"
     put "$W/def.val" "$_f" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create default vehicle/${_d#*:}"
     echo "created $LNEW/config/vehicle/${_d#*:} $(sha_of "$_f")" >> "$W/def.rows"; VD_NEW=1
   done
+  # both mode files already say "off" (the user switched it off before the switch file existed): the switch file gets
+  # the same value in the format of the broker (mibr_durable_switch.c), else the menu would show the default "on".
+  # One file saying "send" is left alone: the switch reads its default and the next SET writes both files.
+  _vc=$NEW/config/features/vehicle-data.conf
+  if [ "$_vdoff" = 2 ] && [ ! -e "$_vc" ]; then
+    { echo "MIBR_VEHICLE_DATA/1"; echo "revision=1"; echo "value=off"; } > "$W/def.val"
+    mkdir -p "$NEW/config/features" || die 30 "cannot create features dir"
+    put "$W/def.val" "$_vc" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create vehicle-data.conf"
+    echo "created $LNEW/config/features/vehicle-data.conf $(sha_of "$_vc")" >> "$W/def.rows"; VD_NEW=1
+  fi
 }
 
 step_defaults(){

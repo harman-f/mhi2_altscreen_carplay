@@ -230,7 +230,18 @@ static int legacy_set(const struct mibr_switch_def *def,const char *path,const s
     if(legacy_load(def,path,&now,err,sizeof(err)))return failure(error,cap,err);
     if(revision!=observed->revision||!same(&now,observed))
         return failure(error,cap,"STALE_REVISION");
-    if(!strcmp(now.value,value))return 1;
+    if(!strcmp(now.value,value)){
+        /* unchanged value: the switch file stays, but the mode files are brought in line (an upgrade can leave them
+         * saying "off" while the switch reads its default "on", or one of the two files out of step) */
+        if(!strcmp(def->capability,"vehicle_data")){
+            if(guard->enter_rw(guard->context))return failure(error,cap,"STORAGE_UNAVAILABLE");
+            rc=mirror_vehicle_data(path,value);
+            ro=guard->restore_ro(guard->context);
+            if(ro)return failure(error,cap,"RO_RESTORE_FAILED");
+            if(rc)return failure(error,cap,"STORAGE_UNAVAILABLE");
+        }
+        return 1;
+    }
     if(revision==UINT64_MAX)return failure(error,cap,"REVISION_EXHAUSTED");
     next=now;next.revision++;next.stored=1;
     strcpy(next.value,value);n=canonical(def,&next,buf,sizeof(buf));

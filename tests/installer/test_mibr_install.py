@@ -386,6 +386,36 @@ class TestInstall(Base):
         self.assertEqual((self.new / "config/vehicle/vdata.mode").read_bytes(), b"off\n")
         self.assertEqual((self.new / "config/vehicle/vstatus.mode").read_bytes(), b"off\n")
 
+    VD_CONF = "config/features/vehicle-data.conf"
+
+    def test_vehicle_data_off_modes_get_a_matching_switch_file(self):
+        for f in ("vdata.mode", "vstatus.mode"):
+            self.wr(self.new / "config/vehicle" / f, b"off\n")
+        self.assertEqual(self.apply().returncode, 0)
+        self.assertEqual((self.new / self.VD_CONF).read_text(), "MIBR_VEHICLE_DATA/1\nrevision=1\nvalue=off\n")
+        self.assertIn("created ", (self.new / "version/install-defaults.receipt").read_text())
+        self.assertIn(self.VD_CONF, (self.new / "version/install-defaults.receipt").read_text())
+        self.assertEqual(self.apply().returncode, 0)                      # re-apply keeps it
+        self.assertEqual(self.run_inst("--uninstall").returncode, 0)
+        self.assertFalse((self.new / self.VD_CONF).exists())              # unchanged: removed again
+        self.assertEqual((self.new / "config/vehicle/vdata.mode").read_bytes(), b"off\n")
+
+    def test_vehicle_data_off_modes_on_an_older_install(self):
+        self.assertEqual(self.apply().returncode, 0)
+        for f in ("vdata.mode", "vstatus.mode"):
+            self.wr(self.new / "config/vehicle" / f, b"off\n")
+        self.assertFalse((self.new / self.VD_CONF).exists())
+        self.assertEqual(self.apply().returncode, 0)
+        self.assertEqual((self.new / self.VD_CONF).read_text(), "MIBR_VEHICLE_DATA/1\nrevision=1\nvalue=off\n")
+        self.assertEqual(self.run_inst("--uninstall").returncode, 0)
+        self.assertFalse((self.new / self.VD_CONF).exists())
+
+    def test_vehicle_data_one_send_mode_creates_no_switch_file(self):
+        self.wr(self.new / "config/vehicle/vdata.mode", b"off\n")
+        self.wr(self.new / "config/vehicle/vstatus.mode", b"send\n")
+        self.assertEqual(self.apply().returncode, 0)
+        self.assertFalse((self.new / self.VD_CONF).exists())
+
     def test_vehicle_data_default_added_to_an_older_install(self):
         self.assertEqual(self.apply().returncode, 0)
         for f in ("vdata.mode", "vstatus.mode"):
