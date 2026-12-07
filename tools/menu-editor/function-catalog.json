@@ -1,6 +1,6 @@
 {
 "schema": "mibr-menu-catalog/1",
-"catalog": 3,
+"catalog": 4,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -553,6 +553,16 @@
 "en": "Telemetry (MQTT)",
 "desc_de": "Startet den Telemetrie-Dienst von der SD-Karte (Fahrzeugdaten per MQTT). Ohne Dienst auf der SD-Karte passiert nichts.",
 "desc_en": "Starts the telemetry service from the SD card (vehicle data over MQTT). Nothing happens without the service on the SD card."
+},
+{
+"id": "google.earth",
+"parent": "advanced",
+"kind": "toggle",
+"since": 4,
+"de": "Google Earth (Satellitenkarte)",
+"en": "Google Earth (satellite map)",
+"desc_de": "Schaltet die Satellitenkarte ein oder aus. Nur wirksam mit installiertem Zusatzmodul, die Zeile erscheint nur dann. Wirkt nach vollständigem Neustart.",
+"desc_en": "Turns the satellite map on or off. Only effective with the optional module installed; the row only appears then. Takes effect after a full restart."
 },
 {
 "id": "scaling",
