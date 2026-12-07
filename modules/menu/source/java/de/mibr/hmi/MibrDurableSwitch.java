@@ -58,8 +58,12 @@ final class MibrDurableSwitch {
     /** "Permanent" of the expert mode; "until restart" lives in MibrExpert. */
     static final MibrDurableSwitch EXPERT_MODE=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/expert-mode.conf","MIBR_EXPERT_MODE/1","EXPERT_MODE","expert_mode",ON_OFF,"off");
+    /** "Vehicle data to iPhone": the broker also mirrors the value into vehicle/vdata.mode and vehicle/vstatus.mode
+     *  (on = send, off = off), the files the native vehicle-data hook and the Java sources read. Default on. */
+    static final MibrDurableSwitch VEHICLE_DATA=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/vehicle-data.conf","MIBR_VEHICLE_DATA/1","VEHICLE_DATA","vehicle_data",ON_OFF,"on");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
-        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE};
+        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,VEHICLE_DATA};
 
     final String file,verb,capability;
     private final String magic;

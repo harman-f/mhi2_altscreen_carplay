@@ -35,6 +35,9 @@ altscreen-u2/config/mibr-safe-wide.conf config/cockpit/safe-wide.conf file
 # task M1: boot counter carried verbatim (same single-line format)
 mibr-kit/boot-count state/boot/boot-count file
 
+# vehicle data to the phone (no legacy file ever existed; the row only gives the broker path its M1 location, the modes live in config/vehicle/)
+altscreen-u2/config/mibr-vehicle-data.conf config/features/vehicle-data.conf file
+
 # plan: broker:sd_log (BLOCKED_INPUT reader; location only)
 altscreen-u2/config/mibr-sd-log.conf config/features/sd-log.conf file
 # plan: KEEP_AT_LEGACY cpvc-r5.profile; planned name kept
