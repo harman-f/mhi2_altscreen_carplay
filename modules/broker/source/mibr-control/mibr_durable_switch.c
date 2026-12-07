@@ -41,6 +41,9 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      "MIBR_V3_HOST_SAFE_CENTER_PATH","/tmp/mibr-safe-center-readonly.conf"},
     {"MIBR_EXPERT_MODE/1","on|off","off",MIBR_CONFIG_DIR "/features/expert-mode.conf","EXPERT_MODE_GET","EXPERT_MODE_SET","expert_mode",
      "MIBR_V3_HOST_EXPERT_MODE_PATH","/tmp/mibr-expert-mode-readonly.conf"},
+    /* vehicle data to the iPhone: on = vdata.mode and vstatus.mode say "send"; legacy_set mirrors the value into both files */
+    {"MIBR_VEHICLE_DATA/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-data.conf","VEHICLE_DATA_GET","VEHICLE_DATA_SET","vehicle_data",
+     "MIBR_V3_HOST_VEHICLE_DATA_PATH","/tmp/mibr-vehicle-data-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */
@@ -195,6 +198,27 @@ static int sync_dir(const char *path){
 static int same(const struct mibr_switch *a,const struct mibr_switch *b){
     return a->stored==b->stored&&a->revision==b->revision&&!strcmp(a->value,b->value);
 }
+/* The vehicle-data hook and the Java sources read plain mode files ("send" or "off", first line) that no longer have
+ * another writer. The switch file lives in <config>/features/, the mode files in <config>/vehicle/; both are written
+ * through a stage file and renamed, inside the caller's read-write window. */
+static int write_mode_file(const char *dir,const char *name,const char *text){
+    char final[PATH_CAP],stage[PATH_CAP];
+    if(snprintf(final,sizeof(final),"%s/%s",dir,name)>=(int)sizeof(final)||
+       snprintf(stage,sizeof(stage),"%s.stage.%ld",final,(long)getpid())>=(int)sizeof(stage))return -1;
+    if(create_file(stage,text,strlen(text))||rename(stage,final)){(void)unlink(stage);return -1;}
+    return 0;
+}
+static int mirror_vehicle_data(const char *path,const char *value){
+    char dir[PATH_CAP],*slash;const char *text=strcmp(value,"on")?"off\n":"send\n";
+    if(strlen(path)>=sizeof(dir)-16)return -1;
+    strcpy(dir,path);
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../features */
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../config   */
+    strcat(dir,"/vehicle");
+    if(mkdir(dir,0755)&&errno!=EEXIST)return -1;
+    if(write_mode_file(dir,"vdata.mode",text)||write_mode_file(dir,"vstatus.mode",text))return -1;
+    return sync_dir(strcat(dir,"/vdata.mode"));
+}
 static int legacy_set(const struct mibr_switch_def *def,const char *path,const struct mibr_switch *observed,
  const char *value,uint64_t revision,const struct mibr_switch_guard *guard,
  char *error,size_t cap){
@@ -216,6 +240,8 @@ static int legacy_set(const struct mibr_switch_def *def,const char *path,const s
     if(guard->enter_rw(guard->context))return failure(error,cap,"STORAGE_UNAVAILABLE");
     if(legacy_load(def,path,&now,err,sizeof(err))||!same(&now,observed))
         goto done;
+    /* mode files first: a failure leaves the switch file untouched, a retry writes both again */
+    if(!strcmp(def->capability,"vehicle_data")&&mirror_vehicle_data(path,value))goto done;
     if(create_file(stage,buf,(size_t)n)||rename(stage,path))goto done;
     renamed=1;
     if(sync_dir(path)||legacy_load(def,path,&confirm,err,sizeof(err))||

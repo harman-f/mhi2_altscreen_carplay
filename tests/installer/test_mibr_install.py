@@ -179,6 +179,9 @@ class TestInstall(Base):
         self.assertEqual(len(list((v / "ownership").glob("*.owned"))), 2)
         self.assertEqual((n / "config/features/mibr-cpvc.enabled").read_text(), "1\n")
         self.assertEqual((n / "config/features/mibr-parity-drive.enabled").read_text(), "1\n")
+        # vehicle data to the phone is on by default for a new install
+        self.assertEqual((n / "config/vehicle/vdata.mode").read_text(), "send\n")
+        self.assertEqual((n / "config/vehicle/vstatus.mode").read_text(), "send\n")
         bk = next(self.bkroot.glob("p*/oem"))
         self.assertFalse((n / "backup").exists())
         self.assertEqual((n / "state/backup-root").read_text(), "key=UNITKEY1\n")
@@ -366,6 +369,31 @@ class TestInstall(Base):
         self.assertEqual((self.new / "config/mibr-menu.conf").read_bytes(), b"user edited\n")
         self.assertEqual(self.run_inst("--uninstall").returncode, 0)
         self.assertEqual((self.new / "config/mibr-menu.conf").read_bytes(), b"user edited\n")
+
+    def test_vehicle_data_default_never_overrides_an_existing_value(self):
+        self.wr(self.new / "config/vehicle/vdata.mode", b"off\n")
+        self.assertEqual(self.apply().returncode, 0)
+        self.assertEqual((self.new / "config/vehicle/vdata.mode").read_bytes(), b"off\n")
+        self.assertEqual((self.new / "config/vehicle/vstatus.mode").read_text(), "send\n")
+        rcpt = (self.new / "version/install-defaults.receipt").read_text()
+        self.assertIn("present vehicle/vdata.mode", rcpt)
+        self.assertIn("created ", rcpt)
+        # a re-apply keeps what the user set, also after the menu switched the other file off
+        self.wr(self.new / "config/vehicle/vstatus.mode", b"off\n")
+        self.assertEqual(self.apply().returncode, 0)
+        self.assertEqual((self.new / "config/vehicle/vstatus.mode").read_bytes(), b"off\n")
+        self.assertEqual(self.run_inst("--uninstall").returncode, 0)
+        self.assertEqual((self.new / "config/vehicle/vdata.mode").read_bytes(), b"off\n")
+        self.assertEqual((self.new / "config/vehicle/vstatus.mode").read_bytes(), b"off\n")
+
+    def test_vehicle_data_default_added_to_an_older_install(self):
+        self.assertEqual(self.apply().returncode, 0)
+        for f in ("vdata.mode", "vstatus.mode"):
+            (self.new / "config/vehicle" / f).unlink()
+        self.assertEqual(self.apply().returncode, 0)
+        self.assertEqual((self.new / "config/vehicle/vdata.mode").read_text(), "send\n")
+        self.assertEqual(self.run_inst("--uninstall").returncode, 0)
+        self.assertFalse((self.new / "config/vehicle/vdata.mode").exists())
 
     def test_package_config_updates_unless_user_edited(self):
         # 2026-11-08: a config still equal to what the previous install wrote gets the new

@@ -44,6 +44,22 @@
       "writer": "broker"
     },
     {
+      "id": "vehicle_data",
+      "magic": "MIBR_VEHICLE_DATA/1",
+      "format": "cas",
+      "basename": "vehicle-data.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "VEHICLE_DATA_GET",
+      "set_op": "VEHICLE_DATA_SET",
+      "storage_group": "broker.vehicle_data",
+      "writer": "broker"
+    },
+    {
       "id": "nav_line",
       "magic": "MIBR_NAV_LINE/1",
       "format": "cas",
@@ -1334,6 +1350,18 @@
       }
     },
     {
+      "id": "broker.vehicle_data",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-vehicle-data.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/vehicle-data.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (also mirrors vehicle/vdata.mode and vehicle/vstatus.mode)"
+      }
+    },
+    {
       "id": "broker.sd_log",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-sd-log.conf",
       "target_path": "/mnt/app/root/mibr/config/features/sd-log.conf",
@@ -1386,11 +1414,11 @@
       "current_path": "/mnt/app/root/altscreen-u2/config/vdata.mode",
       "target_path": "/mnt/app/root/mibr/config/vehicle/vdata.mode",
       "format": "keyvalue",
-      "writer": "none-in-source",
+      "writer": "broker",
       "evidence": {
-        "writer": "none-in-source",
+        "writer": "source",
         "format": "inferred",
-        "ref": "tools/release/storage_destination_plan.py row altscreen-u2/config/vdata.mode"
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c mirror_vehicle_data (VEHICLE_DATA_SET); installer writes send when absent"
       }
     },
     {
@@ -1398,11 +1426,11 @@
       "current_path": "/mnt/app/root/altscreen-u2/config/vstatus.mode",
       "target_path": "/mnt/app/root/mibr/config/vehicle/vstatus.mode",
       "format": "keyvalue",
-      "writer": "none-in-source",
+      "writer": "broker",
       "evidence": {
-        "writer": "none-in-source",
+        "writer": "source",
         "format": "inferred",
-        "ref": "tools/release/storage_destination_plan.py row altscreen-u2/config/vstatus.mode"
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c mirror_vehicle_data (VEHICLE_DATA_SET); installer writes send when absent"
       }
     },
     {
@@ -2058,6 +2086,7 @@
     "/tmp/mibr-v3-parity-integration-%ld.req",
     "/tmp/mibr-v3-service.log",
     "/tmp/mibr-v3-service.pid",
+    "/tmp/mibr-vehicle-data-readonly.conf",
     "/tmp/mibr-vdata-source.status",
     "/tmp/mibr-vdata-speed.ring",
     "/tmp/mibr-vdata-status.vss",

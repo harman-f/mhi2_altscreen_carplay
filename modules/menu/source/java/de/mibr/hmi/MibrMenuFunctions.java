@@ -19,6 +19,7 @@ final class MibrMenuFunctions {
         {"menu.language",new Integer(MibrPopupEditorModel.MENU_LANGUAGE)},
         {"carplay_nav",new Integer(MibrPopupEditorModel.CARPLAY_NAV)},
         {"sd_log",new Integer(MibrPopupEditorModel.SD_LOG)},
+        {"vehicle_data",new Integer(MibrPopupEditorModel.VEHICLE_DATA)},
         {"nav_source",new Integer(MibrPopupEditorModel.NAV_SOURCE)},
         {"nav_display",new Integer(MibrPopupEditorModel.NAV_DISPLAY)},
         {"nav_line",new Integer(MibrPopupEditorModel.NAV_TEXT)},

@@ -25,7 +25,8 @@ class ServiceTest(unittest.TestCase):
              "MIBR_V3_HOST_SCALING_PATH":str(base/"persistent"/"display-scaling.conf"),
              "MIBR_V3_HOST_SCALING_STATUS_PATH":str(base/"scaling.status"),
              "MIBR_V3_HOST_CARPLAY_NAV_PATH":str(base/"persistent"/"mibr-carplay-nav.conf"),
-             "MIBR_V3_HOST_SD_LOG_PATH":str(base/"persistent"/"mibr-sd-log.conf")}
+             "MIBR_V3_HOST_SD_LOG_PATH":str(base/"persistent"/"mibr-sd-log.conf"),
+             "MIBR_V3_HOST_VEHICLE_DATA_PATH":str(base/"persistent"/"vehicle-data.conf")}
         self.env=env
         self.start_service()
         ready=self.p.stdout.readline().strip()
@@ -162,6 +163,24 @@ class ServiceTest(unittest.TestCase):
                          ("on","VERIFIED","1"))
         off=self.req("sdl_set2","SD_LOG_SET",{"value":"off","expected_revision":"1","request_id":"sdl_set2"})
         self.assertEqual((off["fields"]["value"],off["fields"]["revision"]),("off","2"))
+    def test_vehicle_data_switch_mirrors_the_mode_files(self):
+        # default on; every SET also writes the plain mode files the native hook and the Java readers use
+        base=Path(self.env["MIBR_V3_HOST_VEHICLE_DATA_PATH"]).parent.parent
+        vdata,vstatus=base/"vehicle"/"vdata.mode",base/"vehicle"/"vstatus.mode"
+        self.assertEqual(self.req("vd_cap","CAPABILITIES")["fields"]["vehicle_data"],"1")
+        got=self.req("vd_get0","VEHICLE_DATA_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),("on","DEFAULT","0"))
+        self.assertFalse(vdata.exists())
+        off=self.req("vd_set1","VEHICLE_DATA_SET",{"value":"off","expected_revision":"0","request_id":"vd_set1"})
+        self.assertIsNone(off["error"],off)
+        self.assertEqual(Path(self.env["MIBR_V3_HOST_VEHICLE_DATA_PATH"]).read_text(),"MIBR_VEHICLE_DATA/1\nrevision=1\nvalue=off\n")
+        self.assertEqual((vdata.read_text(),vstatus.read_text()),("off\n","off\n"))
+        on=self.req("vd_set2","VEHICLE_DATA_SET",{"value":"on","expected_revision":"1","request_id":"vd_set2"})
+        self.assertIsNone(on["error"],on)
+        self.assertEqual((vdata.read_text(),vstatus.read_text()),("send\n","send\n"))
+        self.assertEqual(self.req("vd_bad","VEHICLE_DATA_SET",{"value":"shadow","expected_revision":"2",
+                         "request_id":"vd_bad"})["error"],"INVALID_REQUEST")
+        self.assertEqual(vdata.read_text(),"send\n")
     def test_display_scaling_native_cas_persistence_and_truthful_unknowns(self):
         caps=self.req("scale_cap","CAPABILITIES")["fields"]
         self.assertEqual(caps["scaling"],"1")

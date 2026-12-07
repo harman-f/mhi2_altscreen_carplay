@@ -754,10 +754,31 @@ step_variants(){
   done < "$W/var.plan"
 }
 
+# vehicle data to the phone is ON by default: a missing mode file becomes "send"; an existing file (any value, e.g. the
+# user switched it off in the menu) is never touched. Rows go into $W/def.rows in the defaults receipt format.
+vdata_defaults(){
+  for _d in vdata:vdata.mode vstatus:vstatus.mode; do
+    _f=$NEW/config/vehicle/${_d#*:}
+    if [ -e "$_f" ]; then echo "present vehicle/${_d#*:}" >> "$W/def.rows"; continue; fi
+    echo send > "$W/def.val"
+    put "$W/def.val" "$_f" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create default vehicle/${_d#*:}"
+    echo "created $LNEW/config/vehicle/${_d#*:} $(sha_of "$_f")" >> "$W/def.rows"; VD_NEW=1
+  done
+}
+
 step_defaults(){
   say "[8] defaults"
   DR=$NEW/version/install-defaults.receipt
-  if [ -f "$DR" ]; then ok "not a first install (defaults receipt present): defaults untouched"; return 0; fi
+  if [ -f "$DR" ]; then
+    # not a first install: only the vehicle-data default may still be missing (an older MIBR install had no writer for it)
+    cp "$DR" "$W/def.rows" || die 30 "cannot read the defaults receipt"
+    VD_NEW=0
+    [ "$LEGACY_PRESENT" = 1 ] || vdata_defaults
+    if [ "$VD_NEW" = 1 ]; then
+      put "$W/def.rows" "$DR" "$(sha_of "$W/def.rows")" 644 || die 30 "cannot update defaults receipt"
+    fi
+    ok "not a first install (defaults receipt present): defaults untouched"; return 0
+  fi
   mkdir -p "$NEW/version" || die 30 "cannot create version dir"
   : > "$W/def.rows"
   if [ "$LEGACY_PRESENT" = 1 ]; then
@@ -771,6 +792,7 @@ step_defaults(){
       put "$W/def.val" "$_f" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create default ${_d#*:}"
       echo "created $LNEW/config/features/${_d#*:} $(sha_of "$_f")" >> "$W/def.rows"
     done
+    vdata_defaults
     echo "not-written=autodirect-value (target path undecided); single-writer-gate only via --authorize-single-writer" >> "$W/def.rows"
   fi
   put "$W/def.rows" "$DR" "$(sha_of "$W/def.rows")" 644 || die 30 "cannot write defaults receipt"
@@ -1079,6 +1101,7 @@ un_apply(){
     fi
     rm -f "$_f"
   done
+  rm -f "$NEW/config/features/vehicle-data.conf"
   rm -f "$NEW/version/install-defaults.receipt" "$NEW/version/install-created.receipt" "$NEW/version/components.manifest" "$NEW/version/installed-version.properties"
   rm -f "$OWN"/*.owned
   rm -f "$PREVMF"

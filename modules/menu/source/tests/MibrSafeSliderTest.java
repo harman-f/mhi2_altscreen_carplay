@@ -96,7 +96,7 @@ public final class MibrSafeSliderTest implements MibrCarPlayMenuModel.View {
         useStandardFile();
         MibrSafeArea.sliderRows=false;
         MibrCarPlayMenuModel menu=new MibrCarPlayMenuModel(view);
-        menu.open();menu.select(8);menu.select(9);
+        menu.open();menu.select(9);menu.select(9);
         check("Safe Area Wide".equals(view.title)&&view.rows.length==6,"fallback: the pre-r15 safe page "+view.title+" "+view.rows.length+" "+(view.rows.length>0?view.rows[0]:""));
         for(int r=0;r<6;r++)check(menu.sliderKeyForRow(r)==-1,"fallback: no slider rows");
         check(menu.safeEdgePage(),"safe page detected for the lazy slider resolve");
@@ -132,7 +132,7 @@ public final class MibrSafeSliderTest implements MibrCarPlayMenuModel.View {
         check(MibrSafeArea.sliderPlan(true,1,false)==MibrSafeArea.PLAN_RERENDER,"became READY after the rows were computed: render once more");
         check(MibrSafeArea.sliderPlan(true,1,true)==MibrSafeArea.PLAN_LAYOUT,"rows built with sliders shown: lay out (no loop, also when collapsed)");
         // (a) READY at entry: the first layout already has the toggle rows
-        menu.back();menu.open();menu.select(8);menu.select(8);
+        menu.back();menu.open();menu.select(9);menu.select(8);
         check("Safe Area Voll".equals(view.title)&&view.rows.length==6&&menu.builtWithSliders()&&menu.safeToggleRow(0),"READY at entry: first layout has toggles");
         // (b) READY after the first layout: one refresh re-renders
         menu.back();MibrSafeArea.sliderRows=false;menu.select(10);
