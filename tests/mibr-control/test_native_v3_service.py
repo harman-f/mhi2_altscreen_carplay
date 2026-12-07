@@ -40,7 +40,8 @@ class ServiceTest(unittest.TestCase):
              "MIBR_V3_HOST_WIRELESS_ZOOM_PATH":str(base/"persistent"/"wireless-zoom.conf"),
              "MIBR_V3_HOST_CARPLAY_CALLS_PATH":str(base/"persistent"/"carplay-calls-cockpit.conf"),
              "MIBR_V3_HOST_CARPLAY_COVER_PATH":str(base/"persistent"/"carplay-cover-cockpit.conf"),
-             "MIBR_V3_HOST_VEHICLE_DATA_PATH":str(base/"persistent"/"vehicle-data.conf")}
+             "MIBR_V3_HOST_VEHICLE_DATA_PATH":str(base/"persistent"/"vehicle-data.conf"),
+             "MIBR_V3_HOST_GOOGLE_EARTH_PATH":str(base/"persistent"/"google-earth.conf")}
         self.env=env
         self.start_service()
         ready=self.p.stdout.readline().strip()
@@ -281,6 +282,17 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.req("vd_bad","VEHICLE_DATA_SET",{"value":"shadow","expected_revision":"2",
                          "request_id":"vd_bad"})["error"],"INVALID_REQUEST")
         self.assertEqual(vdata.read_text(),"send\n")
+    def test_google_earth_switch_mirrors_the_presence_file(self):
+        base=Path(self.env["MIBR_V3_HOST_GOOGLE_EARTH_PATH"]).parent.parent
+        flag=base/"state"/"google_earth_enabled"
+        got=self.req("ge_get0","GOOGLE_EARTH_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"]),("off","DEFAULT"))
+        on=self.req("ge_set1","GOOGLE_EARTH_SET",{"value":"on","expected_revision":"0","request_id":"ge_set1"})
+        self.assertIsNone(on["error"],on)
+        self.assertTrue(flag.exists())
+        off=self.req("ge_set2","GOOGLE_EARTH_SET",{"value":"off","expected_revision":"1","request_id":"ge_set2"})
+        self.assertIsNone(off["error"],off)
+        self.assertFalse(flag.exists())
     def test_display_scaling_native_cas_persistence_and_truthful_unknowns(self):
         caps=self.req("scale_cap","CAPABILITIES")["fields"]
         self.assertEqual(caps["scaling"],"1")

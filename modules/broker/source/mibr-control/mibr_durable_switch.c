@@ -83,6 +83,10 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* vehicle data to the iPhone: on = vdata.mode and vstatus.mode say "send"; legacy_set mirrors the value into both files */
     {"MIBR_VEHICLE_DATA/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-data.conf","VEHICLE_DATA_GET","VEHICLE_DATA_SET","vehicle_data",
      "MIBR_V3_HOST_VEHICLE_DATA_PATH","/tmp/mibr-vehicle-data-readonly.conf"},
+    /* optional Google Earth module (beta4): on = the plain file <root>/state/google_earth_enabled exists (the gate JAR and the module read only
+     * that file); legacy_set mirrors the value into it (create on, remove off). Default off. Takes effect after a full restart. */
+    {"MIBR_GOOGLE_EARTH/1","on|off","off",MIBR_CONFIG_DIR "/features/google-earth.conf","GOOGLE_EARTH_GET","GOOGLE_EARTH_SET","google_earth_enabled",
+     "MIBR_V3_HOST_GOOGLE_EARTH_PATH","/tmp/mibr-google-earth-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */
@@ -258,6 +262,34 @@ static int mirror_vehicle_data(const char *path,const char *value){
     if(write_mode_file(dir,"vdata.mode",text)||write_mode_file(dir,"vstatus.mode",text))return -1;
     return sync_dir(strcat(dir,"/vdata.mode"));
 }
+/* Google Earth: the switch file lives in <config>/features/, the presence file in <root>/state/ (root = parent of config). "on" creates it,
+ * "off" removes it (a missing file is already off). Same read-write window as the switch file. */
+static int mirror_google_earth(const char *path,const char *value){
+    char dir[PATH_CAP],final[PATH_CAP],*slash;
+    if(strlen(path)>=sizeof(dir)-32)return -1;
+    strcpy(dir,path);
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../features */
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../config   */
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../mibr     */
+    strcat(dir,"/state");
+    if(mkdir(dir,0755)&&errno!=EEXIST)return -1;
+    if(!strcmp(value,"on")){
+        if(write_mode_file(dir,"google_earth_enabled","on\n"))return -1;
+    }else{
+        if(snprintf(final,sizeof(final),"%s/google_earth_enabled",dir)>=(int)sizeof(final))return -1;
+        if(unlink(final)&&errno!=ENOENT)return -1;
+    }
+    return sync_dir(strcat(dir,"/google_earth_enabled"));
+}
+/* every mirrored switch in one place: 0 when there is nothing to mirror or the mirror succeeded */
+static int mirror_switch(const struct mibr_switch_def *def,const char *path,const char *value){
+    if(!strcmp(def->capability,"vehicle_data"))return mirror_vehicle_data(path,value);
+    if(!strcmp(def->capability,"google_earth_enabled"))return mirror_google_earth(path,value);
+    return 0;
+}
+static int is_mirrored(const struct mibr_switch_def *def){
+    return !strcmp(def->capability,"vehicle_data")||!strcmp(def->capability,"google_earth_enabled");
+}
 static int legacy_set(const struct mibr_switch_def *def,const char *path,const struct mibr_switch *observed,
  const char *value,uint64_t revision,const struct mibr_switch_guard *guard,
  char *error,size_t cap){
@@ -272,9 +304,9 @@ static int legacy_set(const struct mibr_switch_def *def,const char *path,const s
     if(!strcmp(now.value,value)){
         /* unchanged value: the switch file stays, but the mode files are brought in line (an upgrade can leave them
          * saying "off" while the switch reads its default "on", or one of the two files out of step) */
-        if(!strcmp(def->capability,"vehicle_data")){
+        if(is_mirrored(def)){
             if(guard->enter_rw(guard->context))return failure(error,cap,"STORAGE_UNAVAILABLE");
-            rc=mirror_vehicle_data(path,value);
+            rc=mirror_switch(def,path,value);
             ro=guard->restore_ro(guard->context);
             if(ro)return failure(error,cap,"RO_RESTORE_FAILED");
             if(rc)return failure(error,cap,"STORAGE_UNAVAILABLE");
@@ -291,7 +323,7 @@ static int legacy_set(const struct mibr_switch_def *def,const char *path,const s
     if(legacy_load(def,path,&now,err,sizeof(err))||!same(&now,observed))
         goto done;
     /* mode files first: a failure leaves the switch file untouched, a retry writes both again */
-    if(!strcmp(def->capability,"vehicle_data")&&mirror_vehicle_data(path,value))goto done;
+    if(mirror_switch(def,path,value))goto done;
     if(create_file(stage,buf,(size_t)n)||rename(stage,path))goto done;
     renamed=1;
     if(sync_dir(path)||legacy_load(def,path,&confirm,err,sizeof(err))||

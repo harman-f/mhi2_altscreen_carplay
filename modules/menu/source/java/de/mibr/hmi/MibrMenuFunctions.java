@@ -36,6 +36,7 @@ final class MibrMenuFunctions {
         {"cp.calls",new Integer(MibrPopupEditorModel.CP_CALLS)},
         {"cp.cover",new Integer(MibrPopupEditorModel.CP_COVER)},
         {"vehicle_data",new Integer(MibrPopupEditorModel.VEHICLE_DATA)},
+        {"google.earth",new Integer(MibrPopupEditorModel.GOOGLE_EARTH)},
         {"nav_source",new Integer(MibrPopupEditorModel.NAV_SOURCE)},
         {"nav_display",new Integer(MibrPopupEditorModel.NAV_DISPLAY)},
         {"nav_line",new Integer(MibrPopupEditorModel.NAV_TEXT)},
@@ -50,11 +51,14 @@ final class MibrMenuFunctions {
         {"telemetry.uplink",new Integer(MibrPopupEditorModel.TELEMETRY_UPLINK)},
         {"calib.image",new Integer(MibrPopupEditorModel.CALIB_IMAGE)},
     };
+    /** The optional Google Earth module: its gate JAR in the HMI jar directory; without it the row does not exist (the path is only reassigned by host tests). */
+    static String googleEarthGate="/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar";
     private static final String[] SAFE={"safe_voll.","safe_wide.","safe_center."};
     private static final String[] SAFE_FIELDS={"x","y","w","h","reset"};
 
     /** Entries of an optional module exist only while the module is installed and, below its first row, switched on. */
     static boolean available(String id){
+        if("google.earth".equals(id))return new java.io.File(googleEarthGate).exists();
         return MibrWirelessMenu.available(id);
     }
 

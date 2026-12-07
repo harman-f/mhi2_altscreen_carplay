@@ -110,6 +110,7 @@ public final class MibrV3Protocol {
            !op.equals("TELEMETRY_GET")&&!op.equals("TELEMETRY_SET")&&!op.equals("TELEMETRY_APPLY")&&
            !op.equals("TELEMETRY_SSH_GET")&&!op.equals("TELEMETRY_SSH_SET")&&!op.equals("TELEMETRY_UPLINK_GET")&&!op.equals("TELEMETRY_UPLINK_SET")&&
            !op.equals("VEHICLE_DATA_GET")&&!op.equals("VEHICLE_DATA_SET")&&
+           !op.equals("GOOGLE_EARTH_GET")&&!op.equals("GOOGLE_EARTH_SET")&&
            !op.startsWith("NAV_")&&!op.startsWith("SAFE_")&&
            !op.equals("EXPERT_MODE_GET")&&!op.equals("EXPERT_MODE_SET")&&!op.equals("MENU_LOAD")&&!op.equals("BOOTGUARD_RESET"))
             throw new IllegalArgumentException("BAD_VERB_OR_ID");

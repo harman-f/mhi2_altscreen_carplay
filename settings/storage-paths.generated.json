@@ -170,6 +170,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.google_earth": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-google-earth.conf",
+      "target": "/mnt/app/root/mibr/config/features/google-earth.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "broker.sd_log": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-sd-log.conf",
       "target": "/mnt/app/root/mibr/config/features/sd-log.conf",

@@ -60,6 +60,22 @@
       "writer": "broker"
     },
     {
+      "id": "google_earth_enabled",
+      "magic": "MIBR_GOOGLE_EARTH/1",
+      "format": "cas",
+      "basename": "google-earth.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "GOOGLE_EARTH_GET",
+      "set_op": "GOOGLE_EARTH_SET",
+      "storage_group": "broker.google_earth",
+      "writer": "broker"
+    },
+    {
       "id": "nav_line",
       "magic": "MIBR_NAV_LINE/1",
       "format": "cas",
@@ -1736,6 +1752,18 @@
       }
     },
     {
+      "id": "broker.google_earth",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-google-earth.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/google-earth.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (also mirrors the presence file state/google_earth_enabled)"
+      }
+    },
+    {
       "id": "broker.sd_log",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-sd-log.conf",
       "target_path": "/mnt/app/root/mibr/config/features/sd-log.conf",
@@ -2516,6 +2544,7 @@
     "/tmp/mibr-engine.boot",
     "/tmp/mibr-engine.lock",
     "/tmp/mibr-expert-mode-readonly.conf",
+    "/tmp/mibr-google-earth-readonly.conf",
     "/tmp/mibr-hmi-activation.status",
     "/tmp/mibr-hmi-diag.log",
     "/tmp/mibr-hmi-up",

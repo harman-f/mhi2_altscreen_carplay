@@ -2,7 +2,7 @@
  * Host tests for the wired call / now-playing (PPS objects) / cover code of the mibr-rgi helper.
  *   cc -std=gnu99 -Wall -Wextra -Werror -I../src/common -I../third_party \
  *      mibr_media_test.c ../src/common/mibr_media.c ../src/common/mibr_cover.c \
- *      ../src/common/mibr_stb_impl.c -o /tmp/mibr_media_test
+ *      ../src/common/mibr_stb_impl.c -o ./mibr_media_test
  * (the stb translation unit needs -w: third-party code). tests/run_mibr_media_test.sh does this.
  */
 #include <assert.h>

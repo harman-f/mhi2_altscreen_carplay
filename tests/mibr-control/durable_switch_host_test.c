@@ -143,11 +143,29 @@ static void vehicle_mirror(void){
     assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&state.revision==after.revision);
     assert(!unlink(path)&&!unlink(vd)&&!unlink(vs)&&!rmdir(feat)&&!rmdir(veh)&&!rmdir(dir));
 }
+/* google earth: on = state/google_earth_enabled exists, off = absent */
+static void google_earth_mirror(void){
+    char dir[]="/tmp/mibr-ge-host-XXXXXX",cfg[300],feat[300],st[300],path[320],flag[340],error[80];
+    const struct mibr_switch_def *def=mibr_switch_for_op("GOOGLE_EARTH_SET",NULL);
+    struct mibr_switch state;struct mibr_switch_guard guard={granted,restored,NULL};
+    assert(def&&mkdtemp(dir)!=NULL);
+    snprintf(cfg,sizeof(cfg),"%s/config",dir);snprintf(feat,sizeof(feat),"%s/features",cfg);snprintf(st,sizeof(st),"%s/state",dir);
+    snprintf(path,sizeof(path),"%s/google-earth.conf",feat);snprintf(flag,sizeof(flag),"%s/google_earth_enabled",st);
+    assert(!mkdir(cfg,0755)&&!mkdir(feat,0755));
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&!strcmp(state.value,"off"));
+    assert(!mibr_switch_set(def,path,&state,"on",state.revision,&guard,error,sizeof(error)));
+    assert(access(flag,F_OK)==0);
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error)));
+    assert(!mibr_switch_set(def,path,&state,"off",state.revision,&guard,error,sizeof(error)));
+    assert(access(flag,F_OK)!=0);
+    unlink(path);rmdir(feat);rmdir(cfg);rmdir(st);rmdir(dir);
+}
 int main(void){
     unsigned i;
     int set=-1;
     mibr_switch_platform_path=NULL;
     vehicle_mirror();
+    google_earth_mirror();
     for(i=0;i<MIBR_SWITCH_COUNT;i++)one(&mibr_switch_defs[i]);
     /* the file names and verbs the supervisor, the menu and earlier installs rely on */
     assert(!strcmp(mibr_switch_defs[0].magic,"MIBR_CARPLAY_NAV/1"));
@@ -157,7 +175,11 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==31u);
+    assert(MIBR_SWITCH_COUNT==32u);
+    assert(!strcmp(mibr_switch_defs[31].capability,"google_earth_enabled")&&!strcmp(mibr_switch_defs[31].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[31].path,"/mnt/app/root/mibr/config/features/google-earth.conf"));
+    assert(mibr_switch_for_op("GOOGLE_EARTH_SET",&set)==&mibr_switch_defs[31]&&set==1);
+    assert(mibr_switch_for_op("GOOGLE_EARTH_GET",&set)==&mibr_switch_defs[31]&&set==0);
     assert(!strcmp(mibr_switch_defs[28].capability,"telemetry_ssh")&&!strcmp(mibr_switch_defs[28].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[28].path,"/mnt/app/root/mibr/config/features/telemetry-ssh.conf"));
     assert(mibr_switch_for_op("TELEMETRY_SSH_SET",&set)==&mibr_switch_defs[28]&&set==1);
