@@ -765,6 +765,53 @@ class TestOriginContract(Base):
         self.assertIn("cannot restore", r.stdout)
         self.assertFalse(list((self.new / "version/ownership").glob("*startup*.owned")))
 
+    def keep_pkg(self):
+        self.kept = STARTUP_STOCK + b"# kept-engine\n"
+        files = dict(self.files)
+        files["profiles/%s/integration/known-states.list" % PROFILE] = ("/mnt/system/etc/boot/startup.sh %s keep-engine-x\n" % sh(self.kept)).encode()
+        self.seal(files)
+
+    def receipt(self):
+        return (list((self.new / "version/ownership").glob("*startup*.owned")) or [None])[0]
+
+    def test_keep_state_fresh_install_is_left_and_uninstalls_to_stock(self):
+        self.keep_pkg()
+        self.wr(self.system / "etc/boot/startup.sh", self.kept, 0o755)
+        self.wr(self.app / "root/mibr-kit/backup/mnt/system/etc/boot/startup.sh", STARTUP_STOCK, 0o755)
+        self.legacy_setup()
+        r = self.apply()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.startup(), self.kept)
+        self.assertIn("patched_sha256=%s" % sh(self.kept), self.receipt().read_text())
+        self.assertEqual(self.apply().returncode, 0)          # re-install: still kept, not foreign, not regenerated
+        self.assertEqual(self.startup(), self.kept)
+        r = self.run_inst("--uninstall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.startup(), STARTUP_STOCK)
+
+    def test_keep_state_after_a_user_switch_survives_reinstall_and_uninstalls(self):
+        self.keep_pkg()
+        self.assertEqual(self.apply().returncode, 0)
+        self.assertEqual(self.startup(), self.patched)
+        self.wr(self.system / "etc/boot/startup.sh", self.kept, 0o755)   # what mibr-engine does
+        r = self.apply()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.startup(), self.kept)
+        self.assertIn("patched_sha256=%s" % sh(self.kept), self.receipt().read_text())
+        r = self.run_inst("--uninstall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.startup(), STARTUP_STOCK)
+
+    def test_non_keep_known_state_is_still_regenerated(self):
+        files = dict(self.files)
+        old = STARTUP_STOCK + b"# older\n"
+        files["profiles/%s/integration/known-states.list" % PROFILE] = ("/mnt/system/etc/boot/startup.sh %s kit-old\n" % sh(old)).encode()
+        self.seal(files)
+        self.assertEqual(self.apply().returncode, 0)
+        self.wr(self.system / "etc/boot/startup.sh", old, 0o755)
+        self.assertEqual(self.apply().returncode, 0)
+        self.assertEqual(self.startup(), self.patched)
+
     def legacy_setup(self):
         self.wr(self.app / "root/mibr-kit/installed.manifest", "abc /x\n")
         self.wr(self.app / "root/mibr-kit/installed-version.properties", "product=MIBR-KIT\nproduct_version=1.4.0\n")

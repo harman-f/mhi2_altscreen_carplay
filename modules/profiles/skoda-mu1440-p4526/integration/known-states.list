@@ -35,7 +35,10 @@
 /mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 9dc4b8347b809f5f9fccbba026426697fcf7a0f1b710da0d015a9a3022298dea pkg-beta-r15j
 # Own beta package r15k (1.5.0-beta.17, 2026-11-20; vehicle-accepted 2026-11-21 (Skoda MU1440)): menu JAR. GEN2 library unchanged from r15j.
 /mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 62e3fcf22ab5368266c9ea33817a787e1533932e8ae8a6a73913af8647f0b4e3 pkg-beta-r15k
-# Legacy kit engine variants of iap2.cfg (stock + vehicle block; engine=diesel|electric|cng). The default gas variant is the package state.
-/mnt/system/etc/mm/iap2.cfg 1e37b487f42fdd8b14c59f120be0b8ffeaba15e68ad13da67378d81e6294a854 kit-1.x-engine-diesel
-/mnt/system/etc/mm/iap2.cfg 766b9b550d9e9ef3386bf279c5d4c53e959a14db99c5dc1db8c867d6a611604c kit-1.x-engine-electric
-/mnt/system/etc/mm/iap2.cfg 74f0654a72de7548b27671d903e60f6f18f5a6cc89efb5f8198e82edb92eba7e kit-1.x-engine-cng
+# Engine variants of iap2.cfg (stock + vehicle block; engine=diesel|electric|cng). The default gas variant is the package state.
+# A keep-* label means: equivalent to the package state, the installer leaves the file as it is (a user's engine choice,
+# from the legacy kit or from mibr-engine, must survive an install). Expectation (the real bytes cannot be checked off the
+# unit): these hashes are the gas output with only the engine= line changed, which is what mibr-engine writes.
+/mnt/system/etc/mm/iap2.cfg 1e37b487f42fdd8b14c59f120be0b8ffeaba15e68ad13da67378d81e6294a854 keep-engine-diesel
+/mnt/system/etc/mm/iap2.cfg 766b9b550d9e9ef3386bf279c5d4c53e959a14db99c5dc1db8c867d6a611604c keep-engine-electric
+/mnt/system/etc/mm/iap2.cfg 74f0654a72de7548b27671d903e60f6f18f5a6cc89efb5f8198e82edb92eba7e keep-engine-cng

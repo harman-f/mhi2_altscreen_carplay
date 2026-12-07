@@ -353,6 +353,16 @@ plan_variants(){
       fi
     elif [ "$_cur" = "$_s" ]; then
       _in=$_real; _cls=stock
+    elif _lbl=$(known_state "$KNOWN" "$_t" "$_cur") && [ "${_lbl#keep-}" != "$_lbl" ]; then
+      # a known state labelled keep-* is equivalent to the package state (e.g. an engine choice of the kit or of
+      # mibr-engine on iap2.cfg): left as it is. The receipt records the bytes that are really there.
+      _act=skip; _cls=package; _p=$_cur
+      if [ ! -f "$OWN/$(own_name "$_t").owned" ] || [ "$(getkey "$OWN/$(own_name "$_t").owned" patched_sha256)" != "$_cur" ]; then
+        if _in=$(stock_source "$_t" "$_s"); then _cls=adopt
+        elif [ ! -f "$OWN/$(own_name "$_t").owned" ]; then _in=; warn "$_t is in a kept state ($_lbl) and no verified stock copy exists: --uninstall cannot restore it"
+        else _in=; warn "$_t is in a kept state ($_lbl) and no verified stock copy exists: the ownership receipt keeps its old patched hash"
+        fi
+      fi
     elif _lbl=$(known_state "$KNOWN" "$_t" "$_cur") || { [ -f "$OWN/$(own_name "$_t").owned" ] && [ "$(getkey "$OWN/$(own_name "$_t").owned" patched_sha256)" = "$_cur" ] && _lbl=owned; }; then
       if _in=$(stock_source "$_t" "$_s"); then _cls=previous:$_lbl
       else block "$_t is in a previous state ($_lbl) but no verified stock bytes are available"; continue
