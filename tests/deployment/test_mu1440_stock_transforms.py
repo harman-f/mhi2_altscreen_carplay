@@ -17,6 +17,7 @@ PRELOAD = ROOT / "modules/carplay/runtime/isotx2-gate/install_preload.sh"
 INTEG = ROOT / "modules/profiles/skoda-mu1440-p4526/integration"
 SI_AWK = INTEG / "si-carplay.awk"
 LUA_AWK = INTEG / "lua-rgi.awk"
+IAP2_AWK = INTEG / "iap2-vehicle.awk"
 SHELL = os.environ.get("DELTA_SHELL", shutil.which("ksh") or shutil.which("bash") or shutil.which("sh"))
 AWK = shutil.which("awk")
 
@@ -51,6 +52,19 @@ LUA_STOCK = (
     'end\n'
 )
 MARKER = "-- MIBR-RGI"
+
+IAP2_BLOCK_OLD = (
+    ';[vehicle]\n;enable=yes\n;infoid=1234\n;infoname=Vehicle Information\n'
+    ';infoengine=gasoline,electric,diesel,cng\n;statusid=1234\n;statusname=Vehicle Status\n'
+    ';statustypes=range,outsidetemp,insidetemp,rangewarn\n')
+IAP2_BLOCK_NEW = (
+    '[vehicle]\nenable=yes\ninfoid=1235\ninfoname=Vehicle Information\nengine=gas\n'
+    'statusid=1236\nstatusname=Vehicle Status\nstatustypes=range,outsidetemp,rangewarn\n')
+IAP2_HEAD = ('; synthetic iap2 style file\n[wifi]\nenable=yes\n\n[location]\nenable=yes\n'
+             ';types=GPGGA,GPRMC,GPGSV,PASCD,PAGCD,PAACD,GPHDT\n')
+IAP2_MID = 'rate=1\n\n[power]\nenable=yes\n\n'
+IAP2_STOCK = IAP2_HEAD + 'types=GPGGA,GPRMC\n' + IAP2_MID + IAP2_BLOCK_OLD + '\n[other]\nx=1\n\n'
+IAP2_PATCHED = IAP2_HEAD + 'types=GPGGA,GPRMC,PASCD\n' + IAP2_MID + IAP2_BLOCK_NEW + '\n[other]\nx=1\n\n'
 
 
 def sha(data):
@@ -200,6 +214,67 @@ class LuaRgiTests(unittest.TestCase):
     def test_refuses_missing_or_ambiguous_stock_line(self):
         self.assertEqual(self.transform("return \"other\"\n").returncode, 3)
         self.assertEqual(self.transform(LUA_STOCK + LUA_STOCK).returncode, 3)
+
+
+@unittest.skipUnless(AWK, "awk not available")
+class Iap2VehicleTests(unittest.TestCase):
+    awks = [a for a in (AWK, shutil.which("mawk"), shutil.which("gawk")) if a]
+
+    def transform(self, text, awk=None):
+        return run([awk or AWK, "-f", str(IAP2_AWK)], input=text.encode())
+
+    def test_exact_output_and_line_count(self):
+        for awk in sorted(set(self.awks)):
+            with self.subTest(awk=awk):
+                r = self.transform(IAP2_STOCK, awk)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(r.stdout, IAP2_PATCHED.encode())
+                self.assertEqual(len(r.stdout.splitlines()), len(IAP2_STOCK.splitlines()))
+                self.assertTrue(r.stdout.endswith(b"x=1\n\n"))
+
+    def test_only_expected_lines_change_and_comment_types_kept(self):
+        old = IAP2_STOCK.splitlines()
+        new = self.transform(IAP2_STOCK).stdout.decode().splitlines()
+        changed = [i for i, (a, b) in enumerate(zip(old, new)) if a != b]
+        self.assertEqual(len(changed), 1 + 8)  # types line + the 8 block lines
+        self.assertIn(";types=GPGGA,GPRMC,GPGSV,PASCD,PAGCD,PAACD,GPHDT", new)
+
+    def test_deterministic(self):
+        self.assertEqual(self.transform(IAP2_STOCK).stdout, self.transform(IAP2_STOCK).stdout)
+
+    def test_refuses_missing_or_duplicate_anchors(self):
+        no_types = IAP2_STOCK.replace("\ntypes=GPGGA,GPRMC\n", "\n")
+        self.assertEqual(self.transform(no_types).returncode, 3)
+        dup_types = IAP2_STOCK.replace("rate=1\n", "types=GPGGA,GPRMC\nrate=1\n")
+        self.assertEqual(self.transform(dup_types).returncode, 3)
+        # the same types line outside [location] does not count
+        elsewhere = IAP2_STOCK.replace("\ntypes=GPGGA,GPRMC\n", "\n").replace("[other]\n", "[other]\ntypes=GPGGA,GPRMC\n")
+        self.assertEqual(self.transform(elsewhere).returncode, 3)
+        self.assertEqual(self.transform(IAP2_STOCK.replace(IAP2_BLOCK_OLD, "")).returncode, 3)
+        self.assertEqual(self.transform(IAP2_STOCK.replace(";infoid=1234\n", ";infoid=9999\n")).returncode, 3)
+        self.assertEqual(self.transform(IAP2_STOCK + IAP2_BLOCK_OLD).returncode, 3)
+        swapped = IAP2_STOCK.replace(";enable=yes\n;infoid=1234\n", ";infoid=1234\n;enable=yes\n")
+        self.assertEqual(self.transform(swapped).returncode, 3)
+
+    def test_refuses_already_patched_or_foreign(self):
+        self.assertEqual(self.transform(IAP2_PATCHED).returncode, 4)
+        self.assertEqual(self.transform(IAP2_STOCK.replace("types=GPGGA,GPRMC\n", "types=GPGGA,PASCD\n")).returncode, 4)
+        self.assertEqual(self.transform(IAP2_STOCK + "[vehicle]\nenable=no\n").returncode, 4)
+        # the output of the transform is refused a second time (idempotence refusal)
+        once = self.transform(IAP2_STOCK).stdout.decode()
+        self.assertEqual(self.transform(once).returncode, 4)
+
+    def test_nothing_printed_on_refusal(self):
+        self.assertEqual(self.transform(IAP2_PATCHED).stdout, b"")
+        self.assertEqual(self.transform("x\n").stdout, b"")
+
+    def test_variants_row_pins_the_transform_hash(self):
+        rows = [l.split() for l in (INTEG / "variants.list").read_text().splitlines()
+                if l.startswith("/mnt/system/etc/mm/iap2.cfg ")]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][3], "profiles/skoda-mu1440-p4526/integration/iap2-vehicle.awk")
+        self.assertEqual(rows[0][4], sha(IAP2_AWK.read_bytes()))
+        self.assertEqual(rows[0][5], "755")
 
 
 if __name__ == "__main__":
