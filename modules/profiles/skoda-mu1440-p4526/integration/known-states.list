@@ -35,3 +35,5 @@
 /mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 9dc4b8347b809f5f9fccbba026426697fcf7a0f1b710da0d015a9a3022298dea pkg-beta-r15j
 # Own beta package r15k (1.5.0-beta.17, 2026-11-20; vehicle-accepted 2026-11-21 (Skoda MU1440)): menu JAR. GEN2 library unchanged from r15j.
 /mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 62e3fcf22ab5368266c9ea33817a787e1533932e8ae8a6a73913af8647f0b4e3 pkg-beta-r15k
+# Own beta package r16b (1.5.0-beta.18, 2026-12-06; kill-switch display confirmed in the car and probe boot passed 2026-12-07): menu JAR with the kill-switch status/reset row. Natives as r15k except the broker.
+/mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 929db5f5afecf5a3937ef9088e283a19c302009eaad62348a154b7530fad56ea pkg-beta-r16b
