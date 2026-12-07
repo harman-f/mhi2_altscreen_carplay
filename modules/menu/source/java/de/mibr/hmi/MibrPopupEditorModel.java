@@ -34,7 +34,10 @@ public final class MibrPopupEditorModel {
         /** Wireless page options (broker switches; applied when the module starts): checkboxes USB/auto/keys/internet, dropdowns pad mode/speed/debug. */
         WL_USB = SAFE_END + 3, WL_AUTO = SAFE_END + 4, WL_KEYS = SAFE_END + 5, WL_PADMODE = SAFE_END + 6,
         WL_SPEED = SAFE_END + 7, WL_INTERNET = SAFE_END + 8, WL_DEBUG = SAFE_END + 9,
-        VIRTUAL_END = SAFE_END + 10;
+        /** CarPlay page: wireless options (follow, fps, AltScreen, zoom) and the cockpit adapters (calls, title/cover). */
+        WL_FOLLOW = SAFE_END + 10, WL_FPS = SAFE_END + 11, WL_ALTSCREEN = SAFE_END + 12, WL_ZOOM = SAFE_END + 13,
+        CP_CALLS = SAFE_END + 14, CP_COVER = SAFE_END + 15,
+        VIRTUAL_END = SAFE_END + 16;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -59,6 +62,12 @@ public final class MibrPopupEditorModel {
         if(index==WL_SPEED)return MibrDurableSwitch.WIRELESS_SPEED;
         if(index==WL_INTERNET)return MibrDurableSwitch.WIRELESS_INTERNET;
         if(index==WL_DEBUG)return MibrDurableSwitch.WIRELESS_DEBUG;
+        if(index==WL_FOLLOW)return MibrDurableSwitch.WIRELESS_FOLLOW;
+        if(index==WL_FPS)return MibrDurableSwitch.WIRELESS_FPS;
+        if(index==WL_ALTSCREEN)return MibrDurableSwitch.WIRELESS_ALTSCREEN;
+        if(index==WL_ZOOM)return MibrDurableSwitch.WIRELESS_ZOOM;
+        if(index==CP_CALLS)return MibrDurableSwitch.CARPLAY_CALLS;
+        if(index==CP_COVER)return MibrDurableSwitch.CARPLAY_COVER_COCKPIT;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;
@@ -72,7 +81,8 @@ public final class MibrPopupEditorModel {
     /** Durable rows that are checkboxes; the other durable rows are dropdowns. */
     static boolean durableCheck(int index) {
         return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS||
-            index==WL_USB||index==WL_AUTO||index==WL_KEYS||index==WL_INTERNET;
+            index==WL_USB||index==WL_AUTO||index==WL_KEYS||index==WL_INTERNET||index==WL_FOLLOW||index==WL_ALTSCREEN||
+            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER;
     }
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }

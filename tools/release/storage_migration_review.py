@@ -44,6 +44,12 @@ BROKER_GROUPS = {
     "wireless_speed": "features",
     "wireless_internet": "features",
     "wireless_debug": "features",
+    "wireless_follow": "features",
+    "wireless_fps": "features",
+    "wireless_altscreen": "features",
+    "wireless_zoom": "features",
+    "carplay_calls_cockpit": "features",
+    "carplay_cover_cockpit": "features",
 }
 
 

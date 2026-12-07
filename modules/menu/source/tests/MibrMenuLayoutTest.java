@@ -41,7 +41,7 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         check("cbf43926".equals(MibrMenuLayout.crc32(known,known.length)),"CRC-32 check value");
         byte[] standard=read(System.getProperty("mibr.menu.standard"));
         MibrMenuLayout s=MibrMenuLayout.parse(standard);
-        check(s.skipped==0&&s.root.children.size()==12,"standard menu");
+        check(s.skipped==0&&s.root.children.size()==13,"standard menu");
         check(child(child(s.root,"views"),"calib.image").key==MibrPopupEditorModel.CALIB_IMAGE,"calibration picture in Ansichten");
         check(child(s.root,"version")!=null&&child(child(s.root,"advanced"),"menu.load")!=null,"version on top, menu load in advanced");
         check(!child(child(s.root,"advanced"),"expert.mode").expert,"expert mode row is always visible");
@@ -70,6 +70,20 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         check(child(child(wl,"wireless_diag"),"wireless.logs").kind==MibrMenuLayout.ACTION&&child(child(wl,"wireless_conn"),"wireless.disconnect").kind==MibrMenuLayout.ACTION&&
               child(child(wl,"wireless_conn"),"wireless.forget").kind==MibrMenuLayout.ACTION,"logs/disconnect/forget are actions");
         check(child(child(wl,"wireless_ctl"),"wireless.padmode").key==MibrPopupEditorModel.WL_PADMODE&&child(child(wl,"wireless_diag"),"wireless.debug").key==MibrPopupEditorModel.WL_DEBUG,"list rows map to keys");
+        /* CarPlay page: wireless options, cockpit adapters and the cable CarPlay scaling/safe-area pages (moved here, one copy each) */
+        MibrMenuLayout.Node cp=child(s.root,"carplay_cp");
+        String[] cpRows={"cp.wireless","cp.follow","cp.fps","cp.altscreen","cp.zoom","cp.calls","cp.cover","cp.forget","safe_voll","safe_wide","safe_center","scaling"};
+        check(cp!=null&&cp.kind==MibrMenuLayout.PAGE&&cp.children.size()==cpRows.length,"CarPlay page in the root menu");
+        for(int i=0;i<cpRows.length;i++)check(cpRows[i].equals(((MibrMenuLayout.Node)cp.children.elementAt(i)).id),"CarPlay page order "+cpRows[i]);
+        check(child(cp,"cp.wireless").key==MibrPopupEditorModel.WIRELESS&&child(cp,"cp.fps").key==MibrPopupEditorModel.WL_FPS&&
+              child(cp,"cp.calls").key==MibrPopupEditorModel.CP_CALLS&&child(cp,"cp.cover").key==MibrPopupEditorModel.CP_COVER&&
+              child(cp,"cp.forget").kind==MibrMenuLayout.ACTION,"CarPlay page rows map to keys");
+        check(child(child(s.root,"views"),"safe_voll")==null&&child(child(s.root,"advanced"),"scaling")==null,"safe areas and scaling live on the CarPlay page only");
+        check(MibrPopupEditorModel.durable(MibrPopupEditorModel.CP_CALLS)==MibrDurableSwitch.CARPLAY_CALLS&&
+              MibrPopupEditorModel.durable(MibrPopupEditorModel.CP_COVER)==MibrDurableSwitch.CARPLAY_COVER_COCKPIT&&
+              "carplay_calls_cockpit".equals(MibrDurableSwitch.CARPLAY_CALLS.capability)&&"carplay_cover_cockpit".equals(MibrDurableSwitch.CARPLAY_COVER_COCKPIT.capability)&&
+              "on".equals(MibrDurableSwitch.CARPLAY_CALLS.defaultValue())&&"on".equals(MibrDurableSwitch.CARPLAY_COVER_COCKPIT.defaultValue()),"calls/cover switches, default on");
+        check("30".equals(MibrDurableSwitch.WIRELESS_FPS.defaultValue())&&MibrDurableSwitch.WIRELESS_FPS.valid("60")&&!MibrDurableSwitch.WIRELESS_FPS.valid("45"),"fps switch 30|60, default 30");
         check(child(child(s.root,"advanced"),"menu.load").kind==MibrMenuLayout.LOAD,"menu.load stays the load action");
         check(MibrPopupEditorModel.durable(MibrPopupEditorModel.WIRELESS)==MibrDurableSwitch.WIRELESS&&
               MibrPopupEditorModel.durableCheck(MibrPopupEditorModel.WIRELESS),"wireless is a durable checkbox");

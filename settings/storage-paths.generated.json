@@ -445,6 +445,42 @@
       "target": "/mnt/app/root/mibr/state/cockpit",
       "format": "keyvalue",
       "writer": "mibr-view"
+    },
+    "broker.wireless_follow": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-follow.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-follow.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_fps": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-fps.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-fps.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_altscreen": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-altscreen.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-altscreen.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_zoom": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-zoom.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-zoom.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.carplay_calls_cockpit": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-carplay-calls-cockpit.conf",
+      "target": "/mnt/app/root/mibr/config/features/carplay-calls-cockpit.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.carplay_cover_cockpit": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-carplay-cover-cockpit.conf",
+      "target": "/mnt/app/root/mibr/config/features/carplay-cover-cockpit.conf",
+      "format": "cas",
+      "writer": "broker"
     }
   }
 }

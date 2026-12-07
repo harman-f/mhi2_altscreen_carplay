@@ -59,6 +59,19 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      "MIBR_V3_HOST_WIRELESS_INTERNET_PATH","/tmp/mibr-wireless-internet-readonly.conf"},
     {"MIBR_WIRELESS_DEBUG/1","off|normal|intense","off",MIBR_CONFIG_DIR "/features/wireless-debug.conf","WIRELESS_DEBUG_GET","WIRELESS_DEBUG_SET","wireless_debug",
      "MIBR_V3_HOST_WIRELESS_DEBUG_PATH","/tmp/mibr-wireless-debug-readonly.conf"},
+    /* wireless options of the CarPlay page and the two cockpit adapters (calls, title/cover) */
+    {"MIBR_WIRELESS_FOLLOW/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-follow.conf","WIRELESS_FOLLOW_GET","WIRELESS_FOLLOW_SET","wireless_follow",
+     "MIBR_V3_HOST_WIRELESS_FOLLOW_PATH","/tmp/mibr-wireless-follow-readonly.conf"},
+    {"MIBR_WIRELESS_FPS/1","30|60","30",MIBR_CONFIG_DIR "/features/wireless-fps.conf","WIRELESS_FPS_GET","WIRELESS_FPS_SET","wireless_fps",
+     "MIBR_V3_HOST_WIRELESS_FPS_PATH","/tmp/mibr-wireless-fps-readonly.conf"},
+    {"MIBR_WIRELESS_ALTSCREEN/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-altscreen.conf","WIRELESS_ALTSCREEN_GET","WIRELESS_ALTSCREEN_SET","wireless_altscreen",
+     "MIBR_V3_HOST_WIRELESS_ALTSCREEN_PATH","/tmp/mibr-wireless-altscreen-readonly.conf"},
+    {"MIBR_WIRELESS_ZOOM/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-zoom.conf","WIRELESS_ZOOM_GET","WIRELESS_ZOOM_SET","wireless_zoom",
+     "MIBR_V3_HOST_WIRELESS_ZOOM_PATH","/tmp/mibr-wireless-zoom-readonly.conf"},
+    {"MIBR_CARPLAY_CALLS/1","on|off","on",MIBR_CONFIG_DIR "/features/carplay-calls-cockpit.conf","CARPLAY_CALLS_GET","CARPLAY_CALLS_SET","carplay_calls_cockpit",
+     "MIBR_V3_HOST_CARPLAY_CALLS_PATH","/tmp/mibr-carplay-calls-readonly.conf"},
+    {"MIBR_CARPLAY_COVER/1","on|off","on",MIBR_CONFIG_DIR "/features/carplay-cover-cockpit.conf","CARPLAY_COVER_GET","CARPLAY_COVER_SET","carplay_cover_cockpit",
+     "MIBR_V3_HOST_CARPLAY_COVER_PATH","/tmp/mibr-carplay-cover-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

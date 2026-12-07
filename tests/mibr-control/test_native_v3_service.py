@@ -33,7 +33,13 @@ class ServiceTest(unittest.TestCase):
              "MIBR_V3_HOST_WIRELESS_PADMODE_PATH":str(base/"persistent"/"wireless-padmode.conf"),
              "MIBR_V3_HOST_WIRELESS_SPEED_PATH":str(base/"persistent"/"wireless-speed.conf"),
              "MIBR_V3_HOST_WIRELESS_INTERNET_PATH":str(base/"persistent"/"wireless-internet.conf"),
-             "MIBR_V3_HOST_WIRELESS_DEBUG_PATH":str(base/"persistent"/"wireless-debug.conf")}
+             "MIBR_V3_HOST_WIRELESS_DEBUG_PATH":str(base/"persistent"/"wireless-debug.conf"),
+             "MIBR_V3_HOST_WIRELESS_FOLLOW_PATH":str(base/"persistent"/"wireless-follow.conf"),
+             "MIBR_V3_HOST_WIRELESS_FPS_PATH":str(base/"persistent"/"wireless-fps.conf"),
+             "MIBR_V3_HOST_WIRELESS_ALTSCREEN_PATH":str(base/"persistent"/"wireless-altscreen.conf"),
+             "MIBR_V3_HOST_WIRELESS_ZOOM_PATH":str(base/"persistent"/"wireless-zoom.conf"),
+             "MIBR_V3_HOST_CARPLAY_CALLS_PATH":str(base/"persistent"/"carplay-calls-cockpit.conf"),
+             "MIBR_V3_HOST_CARPLAY_COVER_PATH":str(base/"persistent"/"carplay-cover-cockpit.conf")}
         self.env=env
         self.start_service()
         ready=self.p.stdout.readline().strip()

@@ -19,12 +19,11 @@ final class MibrDurableSwitch {
     /** "CarPlay-Navigation": route guidance of the iPhone in the cockpit. */
     static final MibrDurableSwitch CARPLAY_NAV=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/navigation/carplay-nav.conf","MIBR_CARPLAY_NAV/1","CARPLAY_NAV","carplay_nav",ON_OFF,"off");
-    /** CarPlay calls in the cockpit phone tab (MibrCockpitCalls). Default on; it only acts while the RAM call file exists.
-     *  Not in ALL: no broker verb yet, so the file is read-only from here (create it by hand to switch off). */
+    /** CarPlay calls in the cockpit phone tab (MibrCockpitCalls). Default on; it only acts while the RAM call file exists. */
     static final MibrDurableSwitch CARPLAY_CALLS=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/carplay-calls-cockpit.conf","MIBR_CARPLAY_CALLS/1","CARPLAY_CALLS","carplay_calls_cockpit",ON_OFF,"on");
     /** CarPlay title, artist and cover in the cockpit media tab (MibrCockpitNowPlaying). Default on; it only acts while the RAM
-     *  now-playing file exists. Not in ALL (no broker verb yet), like CARPLAY_CALLS. */
+     *  now-playing file exists. */
     static final MibrDurableSwitch CARPLAY_COVER_COCKPIT=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/carplay-cover-cockpit.conf","MIBR_CARPLAY_COVER/1","CARPLAY_COVER","carplay_cover_cockpit",ON_OFF,"on");
     /** "Diagnostic logs on SD card"; the cockpit supervisor script reads the same file. */
@@ -89,9 +88,21 @@ final class MibrDurableSwitch {
     static final MibrDurableSwitch WIRELESS_DEBUG=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/wireless-debug.conf","MIBR_WIRELESS_DEBUG/1","WIRELESS_DEBUG","wireless_debug",
         new String[]{"off","normal","intense"},"off");
+    /** Wireless options of the CarPlay page: hotspot follows the client channel, frame-rate ceiling, cockpit AltScreen, rotary zoom.
+     *  mibr-wireless.ksh reads the same files; they take effect at the next start of the module / phone connection. */
+    static final MibrDurableSwitch WIRELESS_FOLLOW=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-follow.conf","MIBR_WIRELESS_FOLLOW/1","WIRELESS_FOLLOW","wireless_follow",ON_OFF,"on");
+    static final MibrDurableSwitch WIRELESS_FPS=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-fps.conf","MIBR_WIRELESS_FPS/1","WIRELESS_FPS","wireless_fps",
+        new String[]{"30","60"},"30");
+    static final MibrDurableSwitch WIRELESS_ALTSCREEN=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-altscreen.conf","MIBR_WIRELESS_ALTSCREEN/1","WIRELESS_ALTSCREEN","wireless_altscreen",ON_OFF,"off");
+    static final MibrDurableSwitch WIRELESS_ZOOM=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-zoom.conf","MIBR_WIRELESS_ZOOM/1","WIRELESS_ZOOM","wireless_zoom",ON_OFF,"off");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
         SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
-        WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG};
+        WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG,
+        WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT};
 
     final String file,verb,capability;
     private final String magic;

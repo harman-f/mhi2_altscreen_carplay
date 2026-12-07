@@ -341,6 +341,102 @@
       "set_op": "WIRELESS_DEBUG_SET",
       "storage_group": "broker.wireless_debug",
       "writer": "broker"
+    },
+    {
+      "id": "wireless_follow",
+      "magic": "MIBR_WIRELESS_FOLLOW/1",
+      "format": "cas",
+      "basename": "wireless-follow.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_FOLLOW_GET",
+      "set_op": "WIRELESS_FOLLOW_SET",
+      "storage_group": "broker.wireless_follow",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_fps",
+      "magic": "MIBR_WIRELESS_FPS/1",
+      "format": "cas",
+      "basename": "wireless-fps.conf",
+      "type": "enum",
+      "allowed": [
+        "30",
+        "60"
+      ],
+      "default": "30",
+      "get_op": "WIRELESS_FPS_GET",
+      "set_op": "WIRELESS_FPS_SET",
+      "storage_group": "broker.wireless_fps",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_altscreen",
+      "magic": "MIBR_WIRELESS_ALTSCREEN/1",
+      "format": "cas",
+      "basename": "wireless-altscreen.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_ALTSCREEN_GET",
+      "set_op": "WIRELESS_ALTSCREEN_SET",
+      "storage_group": "broker.wireless_altscreen",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_zoom",
+      "magic": "MIBR_WIRELESS_ZOOM/1",
+      "format": "cas",
+      "basename": "wireless-zoom.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_ZOOM_GET",
+      "set_op": "WIRELESS_ZOOM_SET",
+      "storage_group": "broker.wireless_zoom",
+      "writer": "broker"
+    },
+    {
+      "id": "carplay_calls_cockpit",
+      "magic": "MIBR_CARPLAY_CALLS/1",
+      "format": "cas",
+      "basename": "carplay-calls-cockpit.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "CARPLAY_CALLS_GET",
+      "set_op": "CARPLAY_CALLS_SET",
+      "storage_group": "broker.carplay_calls_cockpit",
+      "writer": "broker"
+    },
+    {
+      "id": "carplay_cover_cockpit",
+      "magic": "MIBR_CARPLAY_COVER/1",
+      "format": "cas",
+      "basename": "carplay-cover-cockpit.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "CARPLAY_COVER_GET",
+      "set_op": "CARPLAY_COVER_SET",
+      "storage_group": "broker.carplay_cover_cockpit",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -2144,6 +2240,78 @@
         "format": "inferred",
         "ref": "tools/release/storage_destination_plan.py row mibr-view"
       }
+    },
+    {
+      "id": "broker.wireless_follow",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-follow.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-follow.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_fps",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-fps.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-fps.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_altscreen",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-altscreen.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-altscreen.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_zoom",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-zoom.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-zoom.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.carplay_calls_cockpit",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-carplay-calls-cockpit.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/carplay-calls-cockpit.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read by the cockpit adapter in modules/menu/source/java/de/mibr/hmi)"
+      }
+    },
+    {
+      "id": "broker.carplay_cover_cockpit",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-carplay-cover-cockpit.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/carplay-cover-cockpit.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read by the cockpit adapter in modules/menu/source/java/de/mibr/hmi)"
+      }
     }
   ],
   "oem_paths": [
@@ -2202,7 +2370,10 @@
     "/tmp/mibr-app-rw.lock",
     "/tmp/mibr-boot-probe",
     "/tmp/mibr-calib.enabled",
+    "/tmp/mibr-calls-hmi.log",
     "/tmp/mibr-carplay-autodirect",
+    "/tmp/mibr-carplay-calls-readonly.conf",
+    "/tmp/mibr-carplay-cover-readonly.conf",
     "/tmp/mibr-carplay-nav-readonly.conf",
     "/tmp/mibr-carplay111-env",
     "/tmp/mibr-carplay111-map",
@@ -2250,6 +2421,7 @@
     "/tmp/mibr-nav-night-readonly.conf",
     "/tmp/mibr-nav-side-readonly.conf",
     "/tmp/mibr-nav-source-readonly.conf",
+    "/tmp/mibr-nowplaying-hmi.log",
     "/tmp/mibr-parity-drive-boot.log",
     "/tmp/mibr-parity-drive-launch.log",
     "/tmp/mibr-parity-drive-profile-applied",
@@ -2299,15 +2471,20 @@
     "/tmp/mibr-vstatus.status",
     "/tmp/mibr-watch.state",
     "/tmp/mibr-watch.stop",
+    "/tmp/mibr-wireless-altscreen-readonly.conf",
     "/tmp/mibr-wireless-auto-readonly.conf",
     "/tmp/mibr-wireless-boot.log",
     "/tmp/mibr-wireless-debug-readonly.conf",
+    "/tmp/mibr-wireless-follow-readonly.conf",
+    "/tmp/mibr-wireless-fps-readonly.conf",
     "/tmp/mibr-wireless-internet-readonly.conf",
     "/tmp/mibr-wireless-keys-readonly.conf",
     "/tmp/mibr-wireless-padmode-readonly.conf",
     "/tmp/mibr-wireless-readonly.conf",
     "/tmp/mibr-wireless-speed-readonly.conf",
     "/tmp/mibr-wireless-usb-readonly.conf",
+    "/tmp/mibr-wireless-zoom-readonly.conf",
+    "/tmp/mibr-wireless.env",
     "/tmp/mibr-wireless.status"
   ],
   "deployed_paths": [

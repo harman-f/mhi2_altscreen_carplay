@@ -45,6 +45,12 @@ altscreen-u2/config/mibr-wireless-padmode.conf config/features/wireless-padmode.
 altscreen-u2/config/mibr-wireless-speed.conf config/features/wireless-speed.conf file
 altscreen-u2/config/mibr-wireless-internet.conf config/features/wireless-internet.conf file
 altscreen-u2/config/mibr-wireless-debug.conf config/features/wireless-debug.conf file
+altscreen-u2/config/mibr-wireless-follow.conf config/features/wireless-follow.conf file
+altscreen-u2/config/mibr-wireless-fps.conf config/features/wireless-fps.conf file
+altscreen-u2/config/mibr-wireless-altscreen.conf config/features/wireless-altscreen.conf file
+altscreen-u2/config/mibr-wireless-zoom.conf config/features/wireless-zoom.conf file
+altscreen-u2/config/mibr-carplay-calls-cockpit.conf config/features/carplay-calls-cockpit.conf file
+altscreen-u2/config/mibr-carplay-cover-cockpit.conf config/features/carplay-cover-cockpit.conf file
 
 # plan: broker:sd_log (BLOCKED_INPUT reader; location only)
 altscreen-u2/config/mibr-sd-log.conf config/features/sd-log.conf file

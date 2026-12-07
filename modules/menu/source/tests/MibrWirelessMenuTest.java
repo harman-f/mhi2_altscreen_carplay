@@ -33,7 +33,13 @@ public final class MibrWirelessMenuTest {
         for (int i = 0; i < pages.length; i++) check(!MibrWirelessMenu.available(pages[i]), "not installed: " + pages[i]);
         check(!MibrWirelessMenu.available("wireless") && !MibrWirelessMenu.available("wireless.status"), "not installed: rows");
         check(MibrWirelessMenu.available("expert.mode") && MibrWirelessMenu.available("advanced"), "other entries untouched");
+        // CarPlay page: only the two cockpit adapters need no module
+        String[] cpWl = {"cp.wireless", "cp.follow", "cp.fps", "cp.altscreen", "cp.zoom", "cp.forget"};
+        for (int i = 0; i < cpWl.length; i++) check(!MibrWirelessMenu.available(cpWl[i]), "not installed: " + cpWl[i]);
+        check(MibrWirelessMenu.available("carplay_cp") && MibrWirelessMenu.available("cp.calls") && MibrWirelessMenu.available("cp.cover"), "calls and cover do not need the module");
         write(script, "x");
+        check(MibrWirelessMenu.available("cp.wireless") && !MibrWirelessMenu.available("cp.follow") && !MibrWirelessMenu.available("cp.fps")
+            && !MibrWirelessMenu.available("cp.altscreen") && !MibrWirelessMenu.available("cp.zoom") && !MibrWirelessMenu.available("cp.forget"), "installed, switch off: only the master mirror");
         check(MibrWirelessMenu.available("wireless_cp") && MibrWirelessMenu.available("wireless_status") && MibrWirelessMenu.available("wireless_conn"), "installed: root page, status and connection pages");
         check(MibrWirelessMenu.available("wireless") && MibrWirelessMenu.available("wireless.hint"), "installed: switch row and note");
         check(MibrWirelessMenu.available("wireless.status") && MibrWirelessMenu.available("wireless.phase") && MibrWirelessMenu.available("wireless.phone")
@@ -50,6 +56,7 @@ public final class MibrWirelessMenuTest {
         MibrDurableSwitch.WIRELESS.readback("on", "1", true);
         check(MibrWirelessMenu.available("wireless.usb") && MibrWirelessMenu.available("wireless.auto") && MibrWirelessMenu.available("wireless.forget")
             && MibrWirelessMenu.available("wireless.debug") && MibrWirelessMenu.available("wireless.logs"), "default capabilities: policy, forget, logs");
+        for (int i = 0; i < cpWl.length; i++) check(MibrWirelessMenu.available(cpWl[i]), "switch on: " + cpWl[i]);
         check(!MibrWirelessMenu.available("wireless.keys") && !MibrWirelessMenu.available("wireless.padmode") && !MibrWirelessMenu.available("wireless.speed")
             && !MibrWirelessMenu.available("wireless.internet") && !MibrWirelessMenu.available("wireless.disconnect"), "not implemented yet: hidden");
         check(!MibrWirelessMenu.available("wireless_ctl") && !MibrWirelessMenu.available("wireless_net") && MibrWirelessMenu.available("wireless_diag"), "pages follow their rows");

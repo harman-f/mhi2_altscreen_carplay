@@ -113,6 +113,9 @@ public final class MibrDraftChoiceModel {
             if ("fast".equals(value)) return MibrI18n.pick("Schnell","Fast");
             return MibrI18n.pick("Normal","Normal");
         }
+        if (index == MibrPopupEditorModel.WL_FPS) {
+            return "60".equals(value) ? MibrI18n.pick("60 FPS (experimentell)","60 FPS (experimental)") : MibrI18n.pick("30 FPS","30 FPS");
+        }
         if (index == MibrPopupEditorModel.WL_DEBUG) {
             if ("normal".equals(value)) return MibrI18n.pick("Normal","Normal");
             if ("intense".equals(value)) return MibrI18n.pick("Intensiv","Intense");

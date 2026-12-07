@@ -63,6 +63,7 @@ final class MibrWirelessMenu {
 
     /** Menu entries of the module exist only while the module is installed; rows below the first only while it is on. */
     static boolean available(String id){
+        if(id.startsWith("cp."))return cpAvailable(id);
         if(!id.startsWith("wireless"))return true;
         if(!installed())return false;
         if(id.equals("wireless_cp")||id.equals("wireless_status")||id.equals("wireless_conn")||statusRow(id))return true;
@@ -80,8 +81,25 @@ final class MibrWirelessMenu {
         return true;
     }
 
+    /**
+     * Rows of the "CarPlay" page. "cp.wireless" and "cp.forget" mirror the rows of the Wireless pages (same switch, same action,
+     * one implementation); follow, frame rate, AltScreen and zoom need the installed module that is switched on; the two
+     * cockpit adapters (calls, title and cover) work with wired and wireless CarPlay alike and are always shown.
+     */
+    private static boolean cpAvailable(String id){
+        if(id.equals("cp.calls")||id.equals("cp.cover"))return true;
+        if(id.equals("cp.wireless"))return available("wireless");
+        if(id.equals("cp.forget"))return available("wireless.forget");
+        return installed()&&switchOn();
+    }
+    /** The Wireless-page row a CarPlay-page mirror stands for (same id for every other row). */
+    private static String canon(String id){
+        return id.equals("cp.forget")?"wireless.forget":id;
+    }
+
     /** Text appended to a row's title (status value, outcome of the last tap). */
     static String suffix(String id){
+        id=canon(id);
         if(!id.startsWith("wireless."))return "";
         MibrWirelessStatus.Info info=MibrWirelessStatus.read();
         if(id.equals("wireless.status"))return ": "+MibrWirelessStatus.text(switchOn(),info);
@@ -106,6 +124,7 @@ final class MibrWirelessMenu {
 
     /** Tap on an action row. The broker is reached through the session; null session: not available. */
     static void perform(String id,MibrV3Session v3){
+        id=canon(id);
         if(id.equals("wireless.disconnect")){
             send(id,"disconnect",v3);
         }else if(id.equals("wireless.logs")){

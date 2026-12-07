@@ -1,6 +1,6 @@
 {
 "schema": "mibr-menu-catalog/1",
-"catalog": 3,
+"catalog": 4,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -275,15 +275,6 @@
 "desc_en": "Shows a test pattern in the cockpit instead of the iPhone picture (grid with pixel numbers to read the safe area off, black, white, contrast or motion). CarPlay stays connected. Ends when you leave the menu."
 },
 {
-"id": "safe_voll",
-"parent": "views",
-"kind": "page",
-"de": "Safe Area Voll",
-"en": "Safe area full",
-"desc_de": "Bereich, in dem CarPlay bei Voll seine Anzeigen platziert. Die Karte bleibt vollflächig.",
-"desc_en": "Area where CarPlay places its overlays at Full. The map stays full size."
-},
-{
 "id": "safe_voll.x",
 "parent": "safe_voll",
 "kind": "number",
@@ -335,15 +326,6 @@
 "kind": "hint",
 "de": "Wirkt nach Neuverbinden",
 "en": "Applies after reconnect"
-},
-{
-"id": "safe_wide",
-"parent": "views",
-"kind": "page",
-"de": "Safe Area Wide",
-"en": "Safe area wide",
-"desc_de": "Bereich, in dem CarPlay bei Wide seine Anzeigen platziert. Die Karte bleibt vollflächig.",
-"desc_en": "Area where CarPlay places its overlays at Wide. The map stays full size."
 },
 {
 "id": "safe_wide.x",
@@ -399,15 +381,6 @@
 "en": "Applies after reconnect"
 },
 {
-"id": "safe_center",
-"parent": "views",
-"kind": "page",
-"de": "Safe Area Center",
-"en": "Safe area center",
-"desc_de": "Bereich, in dem CarPlay bei Center seine Anzeigen platziert. Die Karte bleibt vollflächig.",
-"desc_en": "Area where CarPlay places its overlays at Center. The map stays full size."
-},
-{
 "id": "safe_center.x",
 "parent": "safe_center",
 "kind": "number",
@@ -459,6 +432,123 @@
 "kind": "hint",
 "de": "Wirkt nach Neuverbinden",
 "en": "Applies after reconnect"
+},
+{
+"id": "carplay_cp",
+"parent": "root",
+"kind": "page",
+"since": 4,
+"de": "CarPlay",
+"en": "CarPlay",
+"desc_de": "Eine Seite für alles rund um CarPlay: Wireless, Bildrate, Cockpit-Anzeige, Zoom, Skalierung, Anrufe und Titel.",
+"desc_en": "One page for everything around CarPlay: wireless, frame rate, cockpit display, zoom, scaling, calls and track."
+},
+{
+"id": "cp.wireless",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Wireless CarPlay",
+"en": "Wireless CarPlay",
+"desc_de": "Schaltet das optionale Wireless-CarPlay-Modul ein oder aus (dieselbe Einstellung wie auf der Seite Wireless CarPlay). Wirksam nach Neustart der Unit. Standard: aus.",
+"desc_en": "Switches the optional wireless CarPlay module on or off (the same setting as on the Wireless CarPlay page). Applies after the unit restarts. Default: off."
+},
+{
+"id": "cp.follow",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Hotspot folgt WLAN-Kanal",
+"en": "Hotspot follows Wi-Fi channel",
+"desc_de": "Der Fahrzeug-Hotspot wechselt auf den Kanal des WLANs, mit dem die Unit verbunden ist (ein Funkmodul, ein gemeinsamer Kanal). Wirksam beim nächsten Start des Moduls. Standard: ein.",
+"desc_en": "The car hotspot moves to the channel of the Wi-Fi the unit is connected to (one radio, one common channel). Applies at the next module start. Default: on."
+},
+{
+"id": "cp.fps",
+"parent": "carplay_cp",
+"kind": "list",
+"since": 4,
+"de": "Stream-FPS",
+"en": "Stream FPS",
+"desc_de": "Höchste Bildrate, die die Wireless-Verbindung dem iPhone für Hauptdisplay und Alt-Screen anbietet. 60 ist experimentell. Wirksam bei der nächsten Verbindung. Standard: 30.",
+"desc_en": "Highest frame rate the wireless connection offers the iPhone for the main display and the Alt-Screen. 60 is experimental. Applies on the next connection. Default: 30."
+},
+{
+"id": "cp.altscreen",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Alt-Screen",
+"en": "Alt-Screen",
+"desc_de": "CarPlay-Karte im Virtual Cockpit auch bei Wireless-Verbindung. Wirksam bei der nächsten Verbindung. Standard: aus.",
+"desc_en": "CarPlay card in the Virtual Cockpit also for wireless connections. Applies on the next connection. Default: off."
+},
+{
+"id": "cp.zoom",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Zoom",
+"en": "Zoom",
+"desc_de": "Drehrad-Zoom in der Cockpit-Ansicht bei Wireless (nur mit Alt-Screen). Standard: aus.",
+"desc_en": "Rotary zoom in the cockpit view for wireless (only with Alt-Screen). Default: off."
+},
+{
+"id": "cp.calls",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Anrufe im Cockpit",
+"en": "Calls in cockpit",
+"desc_de": "CarPlay-Anrufe erscheinen im Telefon-Reiter des Cockpits. Standard: ein.",
+"desc_en": "CarPlay calls appear in the cockpit phone tab. Default: on."
+},
+{
+"id": "cp.cover",
+"parent": "carplay_cp",
+"kind": "toggle",
+"since": 4,
+"de": "Titel und Cover im Cockpit",
+"en": "Title and cover in cockpit",
+"desc_de": "Titel, Interpret und Cover von CarPlay im Medien-Reiter des Cockpits. Standard: ein.",
+"desc_en": "CarPlay title, artist and cover in the cockpit media tab. Default: on."
+},
+{
+"id": "cp.forget",
+"parent": "carplay_cp",
+"kind": "action",
+"since": 4,
+"de": "iPhone-Kopplung löschen",
+"en": "Forget paired iPhone",
+"desc_de": "Löscht die gemerkte Wireless-Kopplung des iPhones (zweimal tippen).",
+"desc_en": "Deletes the remembered wireless pairing of the iPhone (tap twice)."
+},
+{
+"id": "safe_voll",
+"parent": "carplay_cp",
+"kind": "page",
+"de": "Safe Area Voll",
+"en": "Safe area full",
+"desc_de": "Bereich, in dem CarPlay bei Voll seine Anzeigen platziert. Die Karte bleibt vollflächig.",
+"desc_en": "Area where CarPlay places its overlays at Full. The map stays full size."
+},
+{
+"id": "safe_wide",
+"parent": "carplay_cp",
+"kind": "page",
+"de": "Safe Area Wide",
+"en": "Safe area wide",
+"desc_de": "Bereich, in dem CarPlay bei Wide seine Anzeigen platziert. Die Karte bleibt vollflächig.",
+"desc_en": "Area where CarPlay places its overlays at Wide. The map stays full size."
+},
+{
+"id": "safe_center",
+"parent": "carplay_cp",
+"kind": "page",
+"de": "Safe Area Center",
+"en": "Safe area center",
+"desc_de": "Bereich, in dem CarPlay bei Center seine Anzeigen platziert. Die Karte bleibt vollflächig.",
+"desc_en": "Area where CarPlay places its overlays at Center. The map stays full size."
 },
 {
 "id": "wireless_cp",
@@ -778,7 +868,7 @@
 },
 {
 "id": "scaling",
-"parent": "advanced",
+"parent": "carplay_cp",
 "kind": "page",
 "de": "Skalierung",
 "en": "Scaling",
