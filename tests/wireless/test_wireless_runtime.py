@@ -31,7 +31,7 @@ SIW = RT / "mibr-wireless-si.ksh"
 SHA = shutil.which("sha256sum")
 OPTS = {"usb": ("on", ("on", "off")), "auto": ("on", ("on", "off")), "keys": ("on", ("on", "off")),
         "padmode": ("cursor", ("cursor", "dpad")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
-        "internet": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "debug": ("off", ("off", "normal", "intense"))}
+        "internet": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "debug": ("off", ("off", "normal", "intense"))}
 
 
 def px(path):
@@ -84,7 +84,8 @@ class Base(unittest.TestCase):
                         WCP_DAEMON=px(t / "addon/bin/wireless-daemon"), WCP_DIOCTL=px(t / "addon/bin/wireless-dio-ctl"),
                         WCP_DIO_STOP_WAIT="3", WCP_AUTOCONF=px(t / "addon/bin/wireless-autoconf"), WCP_BDADDR_FILE=px(t / "bdaddr"),
                         WCP_AP_PAUSE="0", WCP_AP_TRIES="3",
-                        WCP_PF_ETC=px(t / "pf-etc-unused"), WCP_PFCTL=px(t / "no-pfctl"))
+                        WCP_PF_ETC=px(t / "pf-etc-unused"), WCP_PFCTL=px(t / "no-pfctl"),
+                        WCP_ZOOM_MARK=px(t / "zoom-marker"))
         self.addon = t / "addon"
         self.addCleanup(lambda: self.run_ctl("stop"))
 
@@ -1334,6 +1335,31 @@ class TestSiMode(SiBase):
         st = self.run_ctl("status").stdout
         self.assertIn("si=armed variant=rearm", st)
         self.assertEqual(self.policy()["si_usb_rearm"], "1")
+
+    def test_zoom_marker_follows_altscreen_and_zoom_and_the_runtime(self):
+        marker = self.tmp / "zoom-marker"
+        self.start()
+        self.assertFalse(marker.exists(), "defaults: no marker")
+        self.run_ctl("stop")
+        self.run_ctl("set", "zoom", "on")
+        self.run_ctl("start")
+        self.assertFalse(marker.exists(), "zoom alone (altscreen off) never arms")
+        self.run_ctl("stop")
+        self.run_ctl("set", "altscreen", "on")
+        self.run_ctl("start")
+        self.assertTrue(marker.exists())
+        self.assertEqual(self.policy()["wireless_zoom"], "1")
+        self.run_ctl("stop")
+        self.assertFalse(marker.exists(), "stop removes the marker this script created")
+
+    def test_zoom_marker_of_somebody_else_is_never_removed(self):
+        marker = self.tmp / "zoom-marker"
+        put(marker, "")
+        self.run_ctl("set", "altscreen", "on")
+        self.run_ctl("set", "zoom", "on")
+        self.start()
+        self.run_ctl("stop")
+        self.assertTrue(marker.exists())
 
     def test_the_norearm_option_reaches_the_policy_and_the_mode(self):
         self.assertEqual(self.run_ctl("set", "rearm", "off").returncode, 0)

@@ -45,6 +45,10 @@
 #   policy key wireless_altscreen. Only a request: the shell renders it, the payload (SI adapter / hook) decides whether it
 #   can honour it. Off = the wireless child is configured exactly as before (staged enablement, see
 #   docs/installation/WIRELESS_ALTSCREEN_STAGES.md). SSH only (no menu row yet)
+#   zoom on|off (default off): stage 3. Only with altscreen on: arms the alt library's rotary-zoom opt-in marker
+#   ($ZOOM_MARK, RAM) while the runtime runs and removes it again on stop; policy key wireless_zoom. The marker is global to
+#   the alt library (a wired session sees it too while it exists); the shell removes it only when this script created it.
+#   ViewAreas, display scaling and the KEY40/44 view daemon need no switch: they read the shared MIBR config and state files.
 # They are rendered into $PERSIST/policy.conf (keys of the CarPlay settings model: last_used, wireless_carplay,
 # usb_carplay, auto_connect, console_keys, touchpad_mode, cursor_speed, wifi_internet, wifi_follow_client, debug_level) every time the
 # module is switched on or started. last_used is owned by the daemon and survives a re-render.
@@ -106,6 +110,7 @@ PF_ETC=${WCP_PF_ETC:-/etc}
 PF_DIR=${WCP_PF_DIR:-${WCP_TMP:-/ramdisk}/mibr-wireless-pf}   # /tmp is /dev/shmem on MU1440: no subdirectories
 PF_RULE_PROBE=224.0.0.251
 PFW_INT=${WCP_PFW_INTERVAL:-20}
+ZOOM_MARK=${WCP_ZOOM_MARK:-/tmp/mibr-alt111-zoom-v1.enabled}    # opt-in marker of libmibr_carplay111 (always RAM, not $T)
 
 LOCK=$T/mibr-wireless.lock
 RCLOCK=$T/mibr-wireless.reconcile.lock
@@ -115,6 +120,7 @@ DIOPID=${WCP_DIO_PID:-$T/mibr-wireless-dio.pid}
 RGIPID=${WCP_RGI_PID:-$T/mibr-wireless-rgi.pid}
 PFWPID=${WCP_PFW_PID:-$T/mibr-wireless-pfwatch.pid}
 PFAPPLIED=$T/mibr-wireless-pf.applied
+ZOOMFLAG=$T/mibr-wireless-zoom.armed     # exists only while THIS script created $ZOOM_MARK
 DIOWAIT=${WCP_DIO_STOP_WAIT:-40}
 
 # ---- backend identity: the only place that says what this implementation can do ----
@@ -139,6 +145,7 @@ opt_def(){
         follow) OPT_FILE=wireless-follow.conf; OPT_MAGIC=MIBR_WIRELESS_FOLLOW/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         rearm) OPT_FILE=wireless-rearm.conf; OPT_MAGIC=MIBR_WIRELESS_REARM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         altscreen) OPT_FILE=wireless-altscreen.conf; OPT_MAGIC=MIBR_WIRELESS_ALTSCREEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
+        zoom) OPT_FILE=wireless-zoom.conf; OPT_MAGIC=MIBR_WIRELESS_ZOOM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
         debug) OPT_FILE=wireless-debug.conf; OPT_MAGIC=MIBR_WIRELESS_DEBUG/1; OPT_ALLOWED="off normal intense"; OPT_DEFAULT=off ;;
         *) return 1 ;;
     esac
@@ -373,6 +380,7 @@ render_policy(){
       echo "wifi_follow_client=$(b01 "$(opt_get follow)")"
       echo "si_usb_rearm=$(b01 "$(opt_get rearm)")"
       echo "wireless_altscreen=$(b01 "$(opt_get altscreen)")"
+      echo "wireless_zoom=$(b01 "$(opt_get zoom)")"
       echo "debug_level=$_di"; } > "$POLICY.tmp.$$" 2>/dev/null && mv -f "$POLICY.tmp.$$" "$POLICY" 2>/dev/null \
         || { rm -f "$POLICY.tmp.$$" 2>/dev/null; return 1; }
     return 0
@@ -513,6 +521,23 @@ dio_stop(){
     return 0
 }
 dio_running(){ alive "$DIOPID"; }
+
+# ---- stage 3: rotary zoom opt-in of the alt library (only on request, RAM marker, removed again by whoever set it) ----
+# zoom_arm: with altscreen on AND zoom on the marker is created (never touched when it already exists: then somebody else,
+# e.g. the cockpit tool, owns it and zoom_disarm leaves it alone). Soft: failures only go to the log.
+zoom_arm(){
+    [ "$(opt_get altscreen)" = on ] && [ "$(opt_get zoom)" = on ] || return 0
+    if [ -e "$ZOOM_MARK" ]; then note "zoom: marker exists (not ours)"; return 0; fi
+    if ( : > "$ZOOM_MARK" ) 2>/dev/null; then echo 1 > "$ZOOMFLAG" 2>/dev/null; note "zoom: marker armed"
+    else note "zoom: marker could not be created"; fi
+    return 0
+}
+zoom_disarm(){
+    [ -e "$ZOOMFLAG" ] || return 0
+    rm -f "$ZOOM_MARK" "$ZOOMFLAG" 2>/dev/null
+    note "zoom: marker removed"
+    return 0
+}
 
 # ---- route guidance: mibr-rgi in sink mode ----
 # Wired sessions run mibr-rgi as a child of mm-ipod. A wireless-only session has no mm-ipod, so the runtime starts its own
@@ -789,6 +814,7 @@ start_runtime(){
     esac
     rgi_sink_start
     pf_watch_start
+    zoom_arm
     if stock_btstack_ok; then note "btstack: stock hash matches, patched copy usable"; else note "btstack: stock hash differs, wrapper keeps stock"; fi
     # refresh the pid in the status file unless the daemon has already moved the state on
     if [ ! -r "$STATUSF" ] || grep -q '^state=starting$' "$STATUSF" 2>/dev/null; then write_status starting bluetooth; fi
@@ -797,6 +823,7 @@ start_runtime(){
     return 0
 }
 stop_runtime(){
+    zoom_disarm
     rgi_sink_stop
     dio_stop
     follow_restore
@@ -880,7 +907,7 @@ do_status(){
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on"; else echo "wireless=off"; fi
     echo "backend=$BACKEND capabilities=$BACKEND_CAPS"
-    for _o in usb auto keys padmode speed internet follow rearm altscreen debug; do echo "option.$_o=$(opt_get $_o)"; done
+    for _o in usb auto keys padmode speed internet follow rearm altscreen zoom debug; do echo "option.$_o=$(opt_get $_o)"; done
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
     else
