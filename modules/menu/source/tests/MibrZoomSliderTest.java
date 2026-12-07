@@ -94,7 +94,7 @@ public final class MibrZoomSliderTest implements MibrCarPlayMenuModel.View {
         MibrSafeArea.sliderRows=false;MibrSafeArea.sliderDisabled=false;
         MibrCarPlayMenuModel menu=new MibrCarPlayMenuModel(view);
         menu.open();
-        int adv=-1;for(int r=0;r<view.rows.length;r++)if("Erweitert".equals(view.rows[r]))adv=r;
+        int adv=-1;for(int r=0;r<view.rows.length;r++)if("CarPlay".equals(view.rows[r]))adv=r; // Skalierung hangs below the CarPlay page since catalog 6
         menu.select(adv);
         int sc=-1;for(int r=0;r<view.rows.length;r++)if("Skalierung".equals(view.rows[r]))sc=r;
         menu.select(sc);
