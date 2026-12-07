@@ -61,8 +61,10 @@ class BootEntry(unittest.TestCase):
             put(self.a / name, '#!/bin/sh\necho "%s $*" >> "%s"\n' % (name, self.calls))
         put(self.a / "mibr-v3-boot.ksh", '#!/bin/sh\necho v3 >> "%s"\n' % self.calls)
 
-    def run_boot(self):
-        r = subprocess.run([SH, str(self.script)], capture_output=True, text=True, env={"PATH": os.environ["PATH"]})
+    def run_boot(self, **extra):
+        env = {"PATH": os.environ["PATH"], "MIBR_BOOT_PROBE": str((self.root / "probe"))}
+        env.update(extra)
+        r = subprocess.run([SH, str(self.script)], capture_output=True, text=True, env=env)
         done = self.calls.read_text().split("\n") if self.calls.exists() else []
         return r, sorted(x for x in done if x)
 
@@ -71,6 +73,15 @@ class BootEntry(unittest.TestCase):
         (self.m / "state/boot/disabled").write_text("x")
         r, calls = self.run_boot()
         self.assertEqual((r.returncode, r.stdout.strip(), calls), (0, "MIBR_KIT_BOOT=DISABLED", []))
+
+    def test_probe_boot_runs_despite_the_switch(self):
+        (self.m / "state/boot").mkdir(parents=True)
+        (self.m / "state/boot/disabled").write_text("auto: 6 boots without a confirmed HMI start\n")
+        (self.root / "probe").write_text("1\n")
+        r, calls = self.run_boot()
+        time.sleep(0.3)
+        self.assertIn("MIBR_KIT_BOOT=DONE", r.stdout)
+        self.assertIn("v3", calls)
 
     def test_legacy_kill_switch_is_not_read(self):
         # E4: no second permanent kill switch. A leftover mibr-kit/disabled must not stop the start.

@@ -1,7 +1,7 @@
 # Installed by the MIB Runtime installer. Remove with installer/mibr-uninstall.ksh.
 MIBR_LOAD=1
-[ -r /mnt/app/root/mibr/scripts/boot-guard.ksh ] && { /bin/ksh /mnt/app/root/mibr/scripts/boot-guard.ksh check >/tmp/mibr-boot-guard.log 2>&1 || MIBR_LOAD=0; }
-[ -r /mnt/app/root/mibr/state/boot/disabled ] && MIBR_LOAD=0
+if [ -r /mnt/app/root/mibr/scripts/boot-guard.ksh ]; then /bin/ksh /mnt/app/root/mibr/scripts/boot-guard.ksh check >/tmp/mibr-boot-guard.log 2>&1 || MIBR_LOAD=0
+elif [ -r /mnt/app/root/mibr/state/boot/disabled ]; then MIBR_LOAD=0; fi
 if [ "$MIBR_LOAD" = 1 ]; then
 VMOPTIONS="$VMOPTIONS -Dmibr.control.v3.devtest=1 -Dmibr.control.v3.port=28743 -Dmibr.control.v3.secretFile=/tmp/mibr-v3-hmi.secret"
 BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:$BASE_DIR/lsd/jars/MIBR-NavIgnore.jar"

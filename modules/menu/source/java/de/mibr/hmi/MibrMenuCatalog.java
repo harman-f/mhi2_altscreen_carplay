@@ -2,7 +2,7 @@
 package de.mibr.hmi;
 final class MibrMenuCatalog {
  private MibrMenuCatalog(){}
- static final int CATALOG=2;
+ static final int CATALOG=3;
  static final String[] IDS={
   "viewarea.selected",
   "navigation.surface",
@@ -59,6 +59,7 @@ final class MibrMenuCatalog {
   "sd_log",
   "menu.load",
   "expert.mode",
+  "telemetry",
   "scaling",
   "scaling.main.zoomFactor",
   "scaling.cluster.zoomFactor",
@@ -124,6 +125,7 @@ final class MibrMenuCatalog {
   "toggle",
   "action",
   "list",
+  "toggle",
   "page",
   "list",
   "list",
@@ -189,6 +191,7 @@ final class MibrMenuCatalog {
   "Logs auf SD-Karte",
   "Menü laden",
   "Expertenmodus",
+  "Telemetrie (MQTT)",
   "Skalierung",
   "Zoomfaktor Hauptdisplay",
   "Zoomfaktor Virtual Cockpit",
@@ -254,6 +257,7 @@ final class MibrMenuCatalog {
   "Logs to SD card",
   "Load menu",
   "Expert mode",
+  "Telemetry (MQTT)",
   "Scaling",
   "Main display zoom factor",
   "Virtual Cockpit zoom factor",
@@ -263,6 +267,6 @@ final class MibrMenuCatalog {
   "Diagnostics",
   "Version"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
- static final String BASIC="MIBR_MENU/1\ncatalog=2\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=9907a544\n";
+ static final int[] SINCE={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1};
+ static final String BASIC="MIBR_MENU/1\ncatalog=3\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=9f7871ba\n";
 }

@@ -162,6 +162,43 @@ class ServiceTest(unittest.TestCase):
                          ("on","VERIFIED","1"))
         off=self.req("sdl_set2","SD_LOG_SET",{"value":"off","expected_revision":"1","request_id":"sdl_set2"})
         self.assertEqual((off["fields"]["value"],off["fields"]["revision"]),("off","2"))
+    def test_telemetry_switch_cas_persistence_and_apply_verb(self):
+        """r17: telemetry_enabled is a normal broker switch (default off); TELEMETRY_APPLY only execs mibr-telemetry.ksh apply."""
+        env=self.env
+        t=Path(self.temp.name)
+        env["MIBR_V3_HOST_TELEMETRY_PATH"]=str(t/"persistent"/"telemetry.conf")
+        stub=t/"tele-stub.sh"
+        stub.write_text("#!/bin/sh"+chr(10)+'echo "$*" >> '+str(t/"tele-calls")+chr(10)+'echo MIBR_TELEMETRY_APPLY=START'+chr(10))
+        stub.chmod(0o755)
+        env.update({"MIBR_VIEW_SHELL":shutil.which("bash") or "/bin/sh","MIBR_TELEMETRY_SCRIPT":str(stub)})
+        self.restart_service()
+        self.assertEqual(self.req("tel_cap","CAPABILITIES")["fields"]["telemetry_enabled"],"1")
+        got=self.req("tel_get0","TELEMETRY_GET")
+        self.assertIsNone(got["error"],got)
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"],
+                          got["fields"]["writer"]),("off","DEFAULT","0","ENABLED"))
+        saved=self.req("tel_set1","TELEMETRY_SET",{"value":"on","expected_revision":"0","request_id":"tel_set1"})
+        self.assertIsNone(saved["error"],saved)
+        self.assertEqual((saved["fields"]["value"],saved["fields"]["revision"]),("on","1"))
+        self.assertEqual(Path(env["MIBR_V3_HOST_TELEMETRY_PATH"]).read_text(),"MIBR_TELEMETRY/1"+chr(10)+"revision=1"+chr(10)+"value=on"+chr(10))
+        self.assertEqual(self.req("tel_bad","TELEMETRY_SET",{"value":"yes","expected_revision":"1",
+                         "request_id":"tel_bad"})["error"],"INVALID_REQUEST")
+        self.assertEqual(self.req("tel_stale","TELEMETRY_SET",{"value":"off","expected_revision":"0",
+                         "request_id":"tel_stale"})["error"],"STALE_REVISION")
+        # TELEMETRY_SET alone never runs the script; the apply verb takes no wire arguments and needs the secret
+        self.assertFalse((t/"tele-calls").exists())
+        self.assertEqual(self.req("tel_a1","TELEMETRY_APPLY",{"x":"1"})["error"],"INVALID_REQUEST")
+        self.assertEqual(self.req("tel_a2","TELEMETRY_APPLY",secret="b"*64)["error"],"AUTH_REQUIRED")
+        self.assertFalse((t/"tele-calls").exists())
+        ok=self.req("tel_a3","TELEMETRY_APPLY")
+        self.assertEqual((ok["error"],ok["fields"]["result"]),(None,"ok"))
+        self.assertEqual((t/"tele-calls").read_text().strip(),"apply")
+        self.restart_service()
+        got=self.req("tel_get1","TELEMETRY_GET")
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),("on","VERIFIED","1"))
+        # a script that fails or prints nothing recognizable is TELEMETRY_FAILED
+        stub.write_text("#!/bin/sh"+chr(10)+"exit 3"+chr(10))
+        self.assertEqual(self.req("tel_a4","TELEMETRY_APPLY")["error"],"TELEMETRY_FAILED")
     def test_display_scaling_native_cas_persistence_and_truthful_unknowns(self):
         caps=self.req("scale_cap","CAPABILITIES")["fields"]
         self.assertEqual(caps["scaling"],"1")
@@ -413,6 +450,31 @@ class ServiceTest(unittest.TestCase):
         with self.assertRaises(api.FrameError):api.request("c0","CARPLAY_RECONNECT",None)  # client refuses it too
         got=api.parse(self.wire(b"MIBR/3 c1 CARPLAY_RECONNECT auth="+b"a"*64+b"\n"),is_response=True)
         self.assertEqual(got["error"],"INVALID_REQUEST")
+    def test_bootguard_reset_runs_the_guard_script_and_nothing_else(self):
+        """BOOTGUARD_RESET execs boot-guard.ksh reset (no arguments from the wire) against a temp /mnt/app copy."""
+        t=Path(self.temp.name)
+        app=t/"gapp";boot=app/"root/mibr/state/boot";boot.mkdir(parents=True)
+        (app/"root/mibr/version").mkdir()
+        (boot/"disabled").write_text("manual"+chr(10));(boot/"boot-count").write_text("4"+chr(10))
+        tools=t/"gtools";tools.mkdir()
+        for name,body in (("mount","exit 0"),("sync","exit 0")):
+            (tools/name).write_text("#!/bin/sh"+chr(10)+body+chr(10));(tools/name).chmod(0o755)
+        self.p.terminate();self.p.wait(timeout=5);self.p.stdout.close();self.p.stderr.close()
+        self.env.update({"MIBR_VIEW_SHELL":shutil.which("bash") or "/bin/sh",
+                         "MIBR_GUARD_SCRIPT":str(APP/"modules/broker/runtime/mibr-control/boot-guard.ksh"),
+                         "MIBR_GUARD_APP":str(app),"MIBR_APP_RW_LOCK":str(t/"glease"),
+                         "PATH":str(tools)+os.pathsep+self.env.get("PATH","")})
+        self.start_service()
+        ready=self.p.stdout.readline().strip()
+        self.assertTrue(ready.startswith("MIBR_V3_HOST_SERVICE_PORT="),ready)
+        self.port=int(ready.split("=")[1])
+        self.assertEqual(self.req("g1","BOOTGUARD_RESET",{"x":"1"})["error"],"INVALID_REQUEST")
+        self.assertEqual(self.req("g2","BOOTGUARD_RESET",secret="b"*64)["error"],"AUTH_REQUIRED")
+        self.assertTrue((boot/"disabled").exists())
+        got=self.req("g3","BOOTGUARD_RESET")
+        self.assertEqual((got["error"],got["fields"]["result"]),(None,"ok"))
+        self.assertFalse((boot/"disabled").exists())
+        self.assertEqual((boot/"boot-count").read_text().strip(),"0")
     def test_carplay_pause_through_the_menu_key(self):
         self.durable_service()
         pause=Path(self.temp.name)/"temp"/"mibr-parity-drive.pause"

@@ -310,11 +310,15 @@ static int view_op(void *context,const char *op,const char *key,const char *valu
     int fds[2],status=0,rc=-1,w;pid_t pid;size_t n=0;long long t0;
     const char *script,*shell="/bin/ksh";
     (void)context;
-    if(!out||cap<16||!op||(strcmp(op,"get")&&strcmp(op,"set")&&strcmp(op,"menu")))return -1;
+    /* r15i: no reconnect ops anymore (software USB reconnect removed, see docs/findings r15i). */
+    if(!out||cap<16||!op||(strcmp(op,"get")&&strcmp(op,"set")&&strcmp(op,"menu")&&strcmp(op,"guard")&&strcmp(op,"telemetry")))return -1;
     if(!strcmp(op,"set")&&(!key||!value))return -1;
-    script=!strcmp(op,"menu")?MIBR_SCRIPTS_DIR "/mibr-menu.ksh":MIBR_SCRIPTS_DIR "/mibr-view.ksh";
+    script=!strcmp(op,"menu")?MIBR_SCRIPTS_DIR "/mibr-menu.ksh":!strcmp(op,"guard")?MIBR_SCRIPTS_DIR "/boot-guard.ksh":
+           !strcmp(op,"telemetry")?MIBR_SCRIPTS_DIR "/mibr-telemetry.ksh":MIBR_SCRIPTS_DIR "/mibr-view.ksh";
 #ifdef ALT111_SETTINGS_TEST
-    if(strcmp(op,"menu")&&getenv("MIBR_VIEW_SCRIPT"))script=getenv("MIBR_VIEW_SCRIPT");
+    if(strcmp(op,"menu")&&strcmp(op,"guard")&&strcmp(op,"telemetry")&&getenv("MIBR_VIEW_SCRIPT"))script=getenv("MIBR_VIEW_SCRIPT");
+    if(!strcmp(op,"telemetry")&&getenv("MIBR_TELEMETRY_SCRIPT"))script=getenv("MIBR_TELEMETRY_SCRIPT");
+    if(!strcmp(op,"guard")&&getenv("MIBR_GUARD_SCRIPT"))script=getenv("MIBR_GUARD_SCRIPT");
     if(!strcmp(op,"menu")&&getenv("MIBR_MENU_SCRIPT"))script=getenv("MIBR_MENU_SCRIPT");
     if(getenv("MIBR_VIEW_SHELL"))shell=getenv("MIBR_VIEW_SHELL");
 #endif
@@ -328,6 +332,8 @@ static int view_op(void *context,const char *op,const char *key,const char *valu
         (void)close(fds[1]);
         if(!strcmp(op,"set"))(void)execl(shell,"ksh",script,"set",key,value,(char *)NULL);
         else if(!strcmp(op,"menu"))(void)execl(shell,"ksh",script,"load",(char *)NULL);
+        else if(!strcmp(op,"guard"))(void)execl(shell,"ksh",script,"reset",(char *)NULL);
+        else if(!strcmp(op,"telemetry"))(void)execl(shell,"ksh",script,"apply",(char *)NULL);
         else (void)execl(shell,"ksh",script,"get",(char *)NULL);
         _exit(127);
     }
@@ -363,7 +369,7 @@ static void audit(int role,const char *in,const char *out,unsigned long t0){
     int mutating=0;
     if(op){op=strchr(op+1,' ');
         if(op){op++;
-            mutating=!strncmp(op,"SET",3)||!strncmp(op,"ACTION",6)||!strncmp(op,"REQUEST_STATUS",14)||!strncmp(op,"ENGINE_SET",10)||!strncmp(op,"VIEW_SET",8)||!strncmp(op,"MENU_LOAD",9);}}
+            mutating=!strncmp(op,"SET",3)||!strncmp(op,"ACTION",6)||!strncmp(op,"REQUEST_STATUS",14)||!strncmp(op,"ENGINE_SET",10)||!strncmp(op,"VIEW_SET",8)||!strncmp(op,"MENU_LOAD",9)||!strncmp(op,"BOOTGUARD_RESET",15)||!strncmp(op,"TELEMETRY_APPLY",15);}}
     if(!mutating&&!strstr(out," ERR "))return;
     for(i=0;i<sizeof(req)-1&&in[i]&&in[i]!='\n';i++){req[i]=in[i];}
     req[i]=0;
