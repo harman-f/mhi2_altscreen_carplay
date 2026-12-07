@@ -228,3 +228,11 @@ The source subset under `modules/navigation/source/third_party/luka-rgd` comes f
 `df73e061a29c4d996550716987f42a9243daa09a`. Its GPL-3.0 license and exact file
 provenance are included in that directory. Firmware libraries required for local
 linking are external inputs and are not redistributed by this source publication.
+
+## stb single-header image libraries
+
+`modules/navigation/source/third_party/stb` contains `stb_image.h` (v2.34) and
+`stb_image_write.h` (v1.19) from [nothings/stb](https://github.com/nothings/stb), unmodified.
+Author: Sean Barrett. License: MIT or public domain (Unlicense), at the user's choice; the license
+text is kept at the end of each header. Used by the `mibr-rgi` helper to shrink the now-playing
+cover to a PNG; see `UPSTREAM.md` in that directory.

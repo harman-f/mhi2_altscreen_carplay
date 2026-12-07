@@ -21,6 +21,22 @@ The output manifest covers only these two artifacts.
 The RGD TLV parser is vendored from GPL-3.0 upstream source; see
 [`third_party/luka-rgd/UPSTREAM.md`](third_party/luka-rgd/UPSTREAM.md).
 
+The now-playing cover is decoded and re-encoded with the vendored public-domain stb headers
+(`third_party/stb`, see its `UPSTREAM.md`).
+
+## Wired calls, now playing and cover (mibr-rgi)
+
+Besides route guidance the helper reads the same driver log for iAP2 call state / communications
+updates and now-playing updates and writes `/dev/shmem/mibr-call.state`, `/dev/shmem/mibr-np.state`
+and `/dev/shmem/mibr-np-cover-<crc32>.png` (format v1, `key=value`, one write, last line `end=1`).
+The HMI command file `/dev/shmem/mibr-call.cmd` (`seq=<n> cmd=accept|end|swap id=<uuid>`) is polled
+and sent as AcceptCall/EndCall/SwapCalls. The parts follow the HMI switches
+`features/carplay-calls-cockpit.conf` and `features/carplay-cover-cockpit.conf` (default on,
+`value=off` disables). All iAP2 message and parameter ids in `src/common/mibr_media.h` are protocol
+facts that still have to be verified against a capture; the `libiap2client` artwork calls are used
+with unverified return semantics and their return codes are logged. Host tests:
+`sh tests/run_mibr_media_test.sh`.
+
 ## Build
 
 ```sh

@@ -27,7 +27,7 @@ test "$actual_iap2_sha256" = "$EXPECTED_IAP2_SHA256" || {
 CFLAGS="--target=armv7a-none-eabi -marm -mfloat-abi=softfp -fPIC -Os -std=gnu99 -Wall -Wextra -Werror -DENABLE_LOGGING=0
  -Wno-unused-function -fno-stack-protector -fvisibility=hidden -D__QNX__ -D__QNXNTO__ -D__ARM__ -D__LITTLEENDIAN__
  -nostdinc -isystem $QNX_TARGET/usr/include -isystem $($CLANG -print-resource-dir)/include
- -I$HERE/src/common -I$HERE/third_party/luka-rgd -I$HERE/third_party/luka-rgd/framework"
+ -I$HERE/src/common -I$HERE/third_party -I$HERE/third_party/luka-rgd -I$HERE/third_party/luka-rgd/framework"
 
 mkdir -p "$OUT"
 OBJ=$(mktemp -d "$OUT/.objects.XXXXXX")
@@ -37,6 +37,11 @@ cc "$HERE/src/common/mibr_rgi_wire.c" wire
 cc "$HERE/src/ipod/mibr_rgi_ipod.c" ipod
 cc "$HERE/src/helper/mibr_rgi.c" helper
 cc "$HERE/src/common/mibr_rgi_guidance.c" guidance
+cc "$HERE/src/common/mibr_media.c" media
+cc "$HERE/src/common/mibr_cover.c" cover
+# Vendored public-domain stb headers: third-party code, no warnings as errors; one section per
+# function so --gc-sections drops the unused (floating point) writers.
+"$CLANG" $CFLAGS -w -ffunction-sections -c "$HERE/src/common/mibr_stb_impl.c" -o "$OBJ/stb.o"
 cc "$HERE/third_party/luka-rgd/routeguidance/rgd_tlv.c" rgd_tlv
 "$CLANG" $CFLAGS -fno-builtin -c "$HERE/src/common/mibr_aeabi_mem.c" -o "$OBJ/aeabi.o"
 
@@ -44,9 +49,9 @@ cc "$HERE/third_party/luka-rgd/routeguidance/rgd_tlv.c" rgd_tlv
   -init mibr_rgi_ipod_init -o "$OUT/libmibr_rgi_ipod.so" \
   "$OBJ/ipod.o" "$OBJ/wire.o" "$OBJ/aeabi.o" -L"$SYS/lib" -lc
 
-"$LLD" --image-base=0x100000 --no-rosegment -z norelro -z max-page-size=0x1000 --hash-style=sysv --dynamic-linker /usr/lib/ldqnx.so.2 \
+"$LLD" --image-base=0x100000 --no-rosegment -z norelro -z max-page-size=0x1000 --hash-style=sysv --gc-sections --dynamic-linker /usr/lib/ldqnx.so.2 \
   -o "$OUT/mibr-rgi" "$SYS/lib/crt1.o" "$SYS/lib/crti.o" "$SYS/lib/crtbegin.o" \
-  "$OBJ/helper.o" "$OBJ/guidance.o" "$OBJ/wire.o" "$OBJ/rgd_tlv.o" "$OBJ/aeabi.o" \
+  "$OBJ/helper.o" "$OBJ/guidance.o" "$OBJ/media.o" "$OBJ/cover.o" "$OBJ/stb.o" "$OBJ/wire.o" "$OBJ/rgd_tlv.o" "$OBJ/aeabi.o" \
   -L"$SYS/lib" -lc --allow-shlib-undefined "$IAP2_LIB" "$SYS/lib/crtend.o" "$SYS/lib/crtn.o"
 
 ( cd "$OUT" && sha256sum libmibr_rgi_ipod.so mibr-rgi > SHA256SUMS )

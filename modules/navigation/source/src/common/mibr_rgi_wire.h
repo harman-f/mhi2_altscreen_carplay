@@ -31,15 +31,20 @@ size_t mibr_rgi_start_message(uint8_t *out, size_t cap);
 size_t mibr_rgi_stop_message(uint8_t *out, size_t cap);
 
 /* Incremental reader for the driver's -l log. print_packet writes an unnamed control message as
- * "--?-- [msgid=52xx] CTRL[40 40 .. ..]" (hex may wrap). Feed raw log bytes; each complete 0x52xx
- * message found is passed to the callback as the full control message starting with 0x40 0x40. */
+ * "--?-- [msgid=52xx] CTRL[40 40 .. ..]" (hex may wrap). Feed raw log bytes; each complete message of
+ * a selected group (0x52xx, plus 0x41xx and 0x50xx when selected in .groups) is passed to the callback as the full control message starting with 0x40 0x40. */
 struct mibr_rgi_scan {
     int state;
     unsigned match;
     int nibble;
     size_t len;
+    unsigned groups; /* MIBR_SCAN_*: which message groups are reported; 0 = route guidance only */
+    unsigned idn, idhi;
     uint8_t msg[4096];
 };
+#define MIBR_SCAN_RGI  1u /* 0x52xx */
+#define MIBR_SCAN_CALL 2u /* 0x41xx */
+#define MIBR_SCAN_NP   4u /* 0x50xx */
 typedef void (*mibr_rgi_msg_cb)(void *ctx, const uint8_t *msg, size_t len);
 void mibr_rgi_scan_reset(struct mibr_rgi_scan *s);
 void mibr_rgi_scan_feed(struct mibr_rgi_scan *s, const char *data, size_t n, mibr_rgi_msg_cb cb, void *ctx);

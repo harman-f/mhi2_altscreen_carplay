@@ -55,6 +55,9 @@ public final class MibrCockpitCalls {
     /* read from the BAP / HMI thread: ids of our calls (snapshot) and which of them is ringing */
     private static volatile String[] ourIds = new String[0];
     private static volatile String ringingId = "";
+    /* wired: the wired helper cannot send call commands yet (not in the accessory identification), so the
+     * stock CarPlay button path stays in charge; only the wireless writer executes the command file */
+    private static volatile boolean commandsViaFile;
     private static long cmdSeq = System.currentTimeMillis() / 1000L;
 
     private MibrCockpitCalls() {}
@@ -202,6 +205,7 @@ public final class MibrCockpitCalls {
             if (o == null || !same(o, n) || !table.containsKey(k)) { table.put(k, n); ours.put(k, n); changed = true; }
         }
         ourIds = (String[]) ours.keySet().toArray(new String[0]);
+        commandsViaFile = d != null && "wireless".equals(d.src);
         ringingId = ringing;
         if (d != null && ours.size() > 0) MibrRgiCockpit.ClusterCarPlay.installOnAsl(); /* accept / hang up go to the writer */
         if (changed) {
@@ -241,6 +245,7 @@ public final class MibrCockpitCalls {
 
     /** Accept the ringing call of ours. */
     static boolean accept() {
+        if (!commandsViaFile) return false;
         String id = ringingId;
         if (ourIds.length == 0) return false;
         return command("accept", id);
@@ -248,6 +253,7 @@ public final class MibrCockpitCalls {
 
     /** End a call; uniqueId from CarPlayCall.getUniqueCarPlayCallID(). */
     static boolean end(String uniqueId) {
+        if (!commandsViaFile) return false;
         String[] ids = ourIds;
         if (ids.length == 0) return false;
         if (uniqueId != null && uniqueId.length() > 0) {

@@ -13,17 +13,32 @@
  *    vendored luka-dev parser, merges them and writes the snapshot GUIDANCE for the HMI (one
  *    buffer in one write: renaming fails on /dev/shmem, and the reader checks the first and last
  *    line; heartbeat every second), plus one log line per message to OUT_LOG.
+ * The same log stream also feeds two more snapshots for the HMI (wired CarPlay; names, numbers,
+ * titles and image bytes are never logged):
+ *  - CALL_STATE: iAP2 call state and communications updates merged into a call table, plus the
+ *    command file CALL_CMD (accept / end / swap, each new seq executed once, acknowledged in the
+ *    next CALL_STATE). Switch: features/carplay-calls-cockpit.conf (default on, value=off disables);
+ *  - NP_STATE: the now-playing attributes, plus a cover: when the artwork changes it is fetched from
+ *    the driver with libiap2client, shrunk to 256x256 and written as one PNG named after the CRC-32
+ *    of the original bytes, then the state is rewritten; at most two cover files are kept. Switch:
+ *    features/carplay-cover-cockpit.conf.
+ * Both files are written in one write() with "end=1" as the last line. A new Identification or a
+ * restarted log ends the session: calls and now-playing are cleared, covers deleted, gen increments.
  */
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
+#include <dirent.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
+#include "mibr_cover.h"
+#include "mibr_media.h"
 #include "mibr_rgi_guidance.h"
 #include "mibr_rgi_wire.h"
 #include "../../../../carplay/source/alt111-settings/include/mibr_paths.h"
@@ -33,6 +48,13 @@
 #define READY_FILE  "/dev/shmem/mibr-rgi-ready"
 #define WANT_FILE   "/dev/shmem/mibr-rgi.want"
 #define GUIDANCE    "/dev/shmem/mibr-rgi.guidance"
+#define CALL_STATE  "/dev/shmem/mibr-call.state"
+#define CALL_CMD    "/dev/shmem/mibr-call.cmd"
+#define NP_STATE    "/dev/shmem/mibr-np.state"
+#define COVER_DIR   "/dev/shmem"
+#define COVER_PREFIX "mibr-np-cover-"
+#define CALLS_SWITCH MIBR_CONFIG_DIR "/features/carplay-calls-cockpit.conf"
+#define COVER_SWITCH MIBR_CONFIG_DIR "/features/carplay-cover-cockpit.conf"
 #define IAP2_LOG    "/dev/shmem/iap2.log"
 #define IAP2_DEVICE "/dev/ipod0"
 #define OUT_LOG     "/tmp/mibr-rgi.log"
@@ -42,12 +64,31 @@
 void *iap2_connect(const char *path, int flags);
 int iap2_disconnect(void *dev);
 int iap2_raw_msg_send(void *dev, const void *buf, size_t len);
+/* Signatures from static analysis of libiap2client.so.1; return semantics unverified (byte count or
+ * -1 assumed), so the return codes are logged. */
+int iap2_nowplay_getartwork(void *dev, void *buf, size_t len);
+int iap2_filexfer_read(void *dev, int id, void *buf, size_t len);
+
+struct sw {
+    time_t mtime;
+    int known, off;
+};
 
 struct helper {
     struct mibr_rgi_scan scan;
     unsigned updates, maneuvers, lanes, garbled;
     int wanted;
     struct mibr_rgi_guidance g;
+    struct mibr_calls calls;
+    struct mibr_np np;
+    struct sw calls_sw, cover_sw;
+    int calls_on, cover_on, calls_dirty, np_dirty;
+    unsigned calls_msgs, np_msgs;
+    unsigned long gone_due, art_due;
+    unsigned art_tries;
+    int cmd_baselined;
+    unsigned long cmd_last;
+    char prev_art[48];
 };
 
 static void out(const char *fmt, ...)
@@ -87,11 +128,356 @@ static void write_state(const struct helper *h)
     fclose(f);
 }
 
+static unsigned long now_ms(void);
+
+/* --- calls and now playing -------------------------------------------------------------------- */
+static void on_call_message(struct helper *h, const uint8_t *msg, size_t len)
+{
+    unsigned id = (unsigned)(msg[4] << 8 | msg[5]);
+
+    if (!h->calls_on || (id != MIBR_MSG_CALL_STATE && id != MIBR_MSG_COMMS_UPDATE &&
+                         id != MIBR_MSG_COMMS_UPDATE_ALT)) {
+        return;
+    }
+    h->calls_msgs++;
+    if (mibr_calls_feed(&h->calls, msg, len)) {
+        h->calls.seq++;
+        h->calls_dirty = 1;
+    }
+}
+
+static void on_np_message(struct helper *h, const uint8_t *msg, size_t len)
+{
+    unsigned id = (unsigned)(msg[4] << 8 | msg[5]);
+
+    if (!h->cover_on || id != MIBR_MSG_NOW_PLAYING) {
+        return;
+    }
+    h->np_msgs++;
+    if (mibr_np_feed(&h->np, msg, len)) {
+        h->np.seq++;
+        h->np_dirty = 1;
+    }
+    if (h->np.art_dirty) {
+        h->np.art_dirty = 0;
+        h->art_due = now_ms() + 700ul; /* let the phone finish the track change first */
+        h->art_tries = 0;
+        if (!h->art_due) {
+            h->art_due = 1;
+        }
+    }
+}
+
+/* One write of the whole buffer: renaming fails on /dev/shmem. */
+static int write_file(const char *path, const void *buf, size_t n)
+{
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    ssize_t w;
+
+    if (fd < 0) {
+        return -1;
+    }
+    w = write(fd, buf, n);
+    close(fd);
+    return w == (ssize_t)n ? 0 : -1;
+}
+
+/* A state file that another writer (wireless) owns must not be cleared by this helper. */
+static int foreign_state(const char *path)
+{
+    char buf[1024];
+    ssize_t n;
+    int fd = open(path, O_RDONLY);
+    const char *p;
+
+    if (fd < 0) {
+        return 0;
+    }
+    n = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    if (n <= 0) {
+        return 0;
+    }
+    buf[n] = 0;
+    p = buf;
+    while (p && *p) {
+        if (strncmp(p, "src=", 4) == 0) {
+            const char *v = p + 4;
+            size_t l = strcspn(v, "\r\n");
+
+            return l > 0 && !(l == 5 && strncmp(v, "wired", 5) == 0);
+        }
+        p = strchr(p, '\n');
+        if (p) {
+            p++;
+        }
+    }
+    return 0;
+}
+
+static void write_calls(struct helper *h, int force_even_if_foreign)
+{
+    static char text[MIBR_STATE_CAP];
+    size_t n;
+
+    if (!force_even_if_foreign && foreign_state(CALL_STATE)) {
+        return;
+    }
+    n = mibr_calls_text(&h->calls, text, sizeof(text));
+    if (n && write_file(CALL_STATE, text, n) == 0 && mibr_calls_has_gone(&h->calls) && !h->gone_due) {
+        h->gone_due = now_ms() + 1000ul;
+        if (!h->gone_due) {
+            h->gone_due = 1;
+        }
+    }
+    h->calls_dirty = 0;
+}
+
+static void write_np(struct helper *h, int force_even_if_foreign)
+{
+    static char text[MIBR_STATE_CAP];
+    size_t n;
+
+    if (!force_even_if_foreign && foreign_state(NP_STATE)) {
+        return;
+    }
+    n = mibr_np_text(&h->np, text, sizeof(text));
+    if (n) {
+        (void)write_file(NP_STATE, text, n);
+    }
+    h->np_dirty = 0;
+}
+
+/* Delete cover files except up to two names. */
+static void prune_covers(const char *keep1, const char *keep2)
+{
+    DIR *d = opendir(COVER_DIR);
+    struct dirent *e;
+    char path[sizeof(COVER_DIR) + 64];
+
+    if (!d) {
+        return;
+    }
+    while ((e = readdir(d)) != NULL) {
+        size_t n = strlen(e->d_name);
+
+        if (strncmp(e->d_name, COVER_PREFIX, sizeof(COVER_PREFIX) - 1) != 0 || n < 5 ||
+            strcmp(e->d_name + n - 4, ".png") != 0 || n + sizeof(COVER_DIR) + 2 > sizeof(path)) {
+            continue;
+        }
+        if ((keep1 && strcmp(e->d_name, keep1) == 0) || (keep2 && strcmp(e->d_name, keep2) == 0)) {
+            continue;
+        }
+        snprintf(path, sizeof(path), "%s/%s", COVER_DIR, e->d_name);
+        (void)unlink(path);
+    }
+    closedir(d);
+}
+
+/* Session end or first start: calls=0 and no network, now playing none, no covers; gen increments. */
+static void session_reset(struct helper *h, int started)
+{
+    h->calls.gen++;
+    h->np.gen++;
+    mibr_calls_reset(&h->calls);
+    mibr_np_reset(&h->np);
+    h->calls.seq++;
+    h->np.seq++;
+    h->gone_due = h->art_due = 0;
+    h->art_tries = 0;
+    h->cmd_baselined = 0;
+    h->prev_art[0] = 0;
+    prune_covers(NULL, NULL);
+    if (h->calls_on) {
+        write_calls(h, 0);
+    }
+    if (h->cover_on) {
+        write_np(h, 0);
+    }
+    out("%s: calls and now playing cleared, gen %lu", started ? "start" : "session end", h->calls.gen);
+}
+
+/* "value=off" in the durable switch file, default on; re-read only when the mtime changes. */
+static int switch_on(struct sw *w, const char *path)
+{
+    struct stat st;
+    char buf[128];
+    ssize_t n;
+    int fd;
+
+    if (stat(path, &st) != 0) {
+        w->known = 1;
+        w->mtime = 0;
+        w->off = 0;
+        return 1;
+    }
+    if (!w->known || st.st_mtime != w->mtime) {
+        w->known = 1;
+        w->mtime = st.st_mtime;
+        w->off = 0;
+        fd = open(path, O_RDONLY);
+        if (fd >= 0) {
+            n = read(fd, buf, sizeof(buf) - 2);
+            close(fd);
+            if (n > 0) {
+                buf[n++] = '\n';
+                buf[n] = 0;
+                w->off = strstr(buf, "\nvalue=off\n") != NULL;
+            }
+        }
+    }
+    return !w->off;
+}
+
+static int send_raw(const uint8_t *msg, size_t n)
+{
+    void *dev = iap2_connect(IAP2_DEVICE, 0);
+    int rc, err;
+
+    if (!dev) {
+        return -errno;
+    }
+    rc = iap2_raw_msg_send(dev, msg, n);
+    err = errno;
+    iap2_disconnect(dev);
+    return rc < 0 ? -err : 0;
+}
+
+static void poll_command(struct helper *h)
+{
+    char text[256];
+    struct mibr_cmd_line c;
+    uint8_t msg[128];
+    ssize_t n;
+    size_t m;
+    int fd = open(CALL_CMD, O_RDONLY), rc;
+
+    if (fd < 0) {
+        return;
+    }
+    n = read(fd, text, sizeof(text));
+    close(fd);
+    if (n <= 0 || !mibr_cmd_parse(text, (size_t)n, &c)) {
+        return;
+    }
+    if (!h->cmd_baselined) {
+        h->cmd_baselined = 1; /* a command left from before this start is not executed */
+        h->cmd_last = c.seq;
+        return;
+    }
+    if (c.seq == h->cmd_last) {
+        return;
+    }
+    h->cmd_last = c.seq;
+    m = mibr_cmd_message(&c, msg, sizeof(msg));
+    if (!m) {
+        out("call command seq=%lu: not sendable", c.seq);
+    } else {
+        rc = send_raw(msg, m);
+        out("call command seq=%lu %s: %s (%d)", c.seq,
+            c.cmd == MIBR_CMD_ACCEPT ? "accept" : c.cmd == MIBR_CMD_END ? "end" : "swap",
+            rc == 0 ? "sent" : "failed", rc);
+    }
+    h->calls.ack = (long)c.seq; /* executed once, sent or not */
+    h->calls.seq++;
+    h->calls_dirty = 1;
+}
+
+static void hex8(char *dst, uint32_t v)
+{
+    static const char digits[] = "0123456789abcdef";
+    int i;
+
+    for (i = 7; i >= 0; i--) {
+        dst[i] = digits[v & 15u];
+        v >>= 4;
+    }
+    dst[8] = 0;
+}
+
+/* Fetch the artwork from the driver (getartwork first, the file transfer as fallback), shrink it,
+ * write the PNG, then update the state. Returns 0 when done (also "no artwork"), -1 to retry. */
+static int fetch_cover(struct helper *h)
+{
+    static uint8_t buf[MIBR_COVER_MAX_BYTES + 1u];
+    uint8_t *png = NULL;
+    size_t png_len = 0;
+    unsigned w = 0, hh = 0;
+    void *dev;
+    int n, rc;
+    char crc[12], name[48], path[sizeof(COVER_DIR) + 48];
+    uint32_t c;
+
+    dev = iap2_connect(IAP2_DEVICE, 0);
+    if (!dev) {
+        out("cover: connect failed (%d)", errno);
+        return -1;
+    }
+    n = iap2_nowplay_getartwork(dev, buf, sizeof(buf));
+    out("cover: getartwork rc=%d", n);
+    if ((n <= 0 || (size_t)n > MIBR_COVER_MAX_BYTES) && h->np.art_xfer_id >= 0) {
+        n = iap2_filexfer_read(dev, h->np.art_xfer_id, buf, sizeof(buf));
+        out("cover: filexfer_read id=%d rc=%d", h->np.art_xfer_id, n);
+    }
+    iap2_disconnect(dev);
+    if (n <= 0 || (size_t)n > MIBR_COVER_MAX_BYTES) {
+        return -1;
+    }
+    c = mibr_crc32(buf, (size_t)n);
+    hex8(crc, c);
+    snprintf(name, sizeof(name), COVER_PREFIX "%s.png", crc);
+    snprintf(path, sizeof(path), COVER_DIR "/%s", name);
+    if (strcmp(h->np.art, name) == 0 && access(path, F_OK) == 0) {
+        /* same picture as before (new track of the same album): only the title it belongs to moves */
+        memcpy(h->np.art_title, h->np.title, sizeof(h->np.art_title));
+        h->np.seq++;
+        write_np(h, 0);
+        out("cover: unchanged crc=%s", crc);
+        return 0;
+    }
+    rc = mibr_cover_convert(buf, (size_t)n, &png, &png_len, &w, &hh);
+    if (rc != 0) {
+        out("cover: rejected (%d) bytes=%d", rc, n);
+        return 0; /* the same bytes would be rejected again */
+    }
+    if (write_file(path, png, png_len) != 0) {
+        (void)unlink(path);
+        free(png);
+        out("cover: write failed (%d)", errno);
+        return -1;
+    }
+    free(png);
+    if (h->np.art[0] && strcmp(h->np.art, name) != 0) {
+        memcpy(h->prev_art, h->np.art, sizeof(h->prev_art));
+    }
+    memcpy(h->np.art, name, sizeof(h->np.art));
+    memcpy(h->np.art_crc, crc, sizeof(h->np.art_crc));
+    h->np.art_w = w;
+    h->np.art_h = hh;
+    memcpy(h->np.art_title, h->np.title, sizeof(h->np.art_title));
+    h->np.seq++;
+    write_np(h, 0); /* the PNG is complete before the state names it */
+    prune_covers(h->np.art, h->prev_art[0] ? h->prev_art : NULL);
+    out("cover: written %ux%u png=%u bytes crc=%s", w, hh, (unsigned)png_len, crc);
+    return 0;
+}
+
 static void on_message(void *ctx, const uint8_t *msg, size_t len)
 {
     struct helper *h = ctx;
     unsigned id = (unsigned)(msg[4] << 8 | msg[5]);
 
+    if (msg[4] == 0x41) {
+        on_call_message(h, msg, len);
+        return;
+    }
+    if (msg[4] == 0x50) {
+        on_np_message(h, msg, len);
+        return;
+    }
+    if (!h->wanted) {
+        return;
+    }
     if (id == MIBR_RGI_MSG_UPDATE) {
         rgd_update_t u;
 
@@ -205,7 +591,14 @@ int main(void)
         return 0;
     }
     mibr_rgi_scan_reset(&h.scan);
+    h.scan.groups = MIBR_SCAN_RGI | MIBR_SCAN_CALL | MIBR_SCAN_NP;
     mibr_rgi_guidance_reset(&h.g);
+    h.calls.gen = h.np.gen = (unsigned long)time(NULL); /* new per helper start, then +1 per session */
+    mibr_calls_reset(&h.calls);
+    mibr_np_reset(&h.np);
+    h.calls_on = switch_on(&h.calls_sw, CALLS_SWITCH);
+    h.cover_on = switch_on(&h.cover_sw, COVER_SWITCH);
+    session_reset(&h, 1);
     /* Start reading at the current end: older 0x52xx belong to an earlier connection. */
     if (stat(IAP2_LOG, &st) == 0) {
         offset = st.st_size;
@@ -217,6 +610,8 @@ int main(void)
 
         /* Every Identification rewrites READY_FILE: a new connection needs a new start. */
         if (stat(READY_FILE, &st) == 0 && st.st_mtime != ident_time) {
+            int ident_time_was = ident_time != 0;
+
             if (ident_time) {
                 out("new identification: route guidance restarts");
             }
@@ -225,6 +620,9 @@ int main(void)
             last_send = 0;
             received = 0;
             mibr_rgi_guidance_reset(&h.g);
+            if (ident_time_was) {
+                session_reset(&h, 0); /* a new Identification is a new iAP2 session */
+            }
         }
         if (want != h.wanted) {
             out("CarPlay-Navigation %s by the HMI", want ? "wanted" : "not wanted");
@@ -245,14 +643,15 @@ int main(void)
             ssize_t n;
 
             if (end < offset) {
-                offset = 0; /* log restarted */
+                offset = 0; /* log restarted: mm-ipod restarted, the old session is over */
                 mibr_rgi_scan_reset(&h.scan);
+                session_reset(&h, 0);
             }
             lseek(fd, offset, SEEK_SET);
             while ((n = read(fd, chunk, sizeof(chunk))) > 0) {
                 unsigned before = h.updates + h.maneuvers + h.lanes;
 
-                if (h.wanted) {
+                if (h.wanted || h.calls_on || h.cover_on) {
                     mibr_rgi_scan_feed(&h.scan, chunk, (size_t)n, on_message, &h);
                 }
                 if (!received && h.updates + h.maneuvers + h.lanes != before) {
@@ -273,6 +672,62 @@ int main(void)
                 out("0x5200 attempt %u: %s (%d)", attempts, rc == 0 ? "sent" : "failed", rc);
             }
         }
+        {
+            int calls_now = switch_on(&h.calls_sw, CALLS_SWITCH);
+            int cover_now = switch_on(&h.cover_sw, COVER_SWITCH);
+
+            if (calls_now != h.calls_on) {
+                h.calls_on = calls_now;
+                out("calls switch %s", calls_now ? "on" : "off");
+                h.cmd_baselined = 0;
+                mibr_calls_reset(&h.calls);
+                h.calls.seq++;
+                write_calls(&h, 0); /* off: the HMI ignores the file; on: no stale calls */
+            }
+            if (cover_now != h.cover_on) {
+                h.cover_on = cover_now;
+                out("cover switch %s", cover_now ? "on" : "off");
+                mibr_np_reset(&h.np);
+                h.np.seq++;
+                h.art_due = 0;
+                h.prev_art[0] = 0;
+                prune_covers(NULL, NULL);
+                write_np(&h, 0);
+            }
+        }
+        if (h.calls_on) {
+            poll_command(&h);
+            if (h.gone_due && now >= h.gone_due) {
+                h.gone_due = 0;
+                mibr_calls_commit(&h.calls); /* a disconnected call was shown once */
+                h.calls.seq++;
+                h.calls_dirty = 1;
+            }
+            if (h.calls_dirty) {
+                write_calls(&h, 1);
+            }
+        }
+        if (h.cover_on) {
+            if (h.art_due && now >= h.art_due && h.np.status >= 0) {
+                if (fetch_cover(&h) == 0) {
+                    h.art_due = 0;
+                } else if (++h.art_tries < 3) {
+                    h.art_due = now_ms() + 2000ul;
+                } else {
+                    h.art_due = 0;
+                    out("cover: no artwork after %u tries", h.art_tries);
+                    if (h.np.art[0]) {
+                        h.np.art[0] = h.np.art_crc[0] = h.np.art_title[0] = 0;
+                        h.np.art_w = h.np.art_h = 0;
+                        h.np.seq++;
+                        h.np_dirty = 1;
+                    }
+                }
+            }
+            if (h.np_dirty) {
+                write_np(&h, 1);
+            }
+        }
         if (h.g.seq != written_seq || now - last_state >= 1000ul) {
             write_guidance(&h, received, now / 1000ul);
             written_seq = h.g.seq;
@@ -287,6 +742,7 @@ int main(void)
         (void)send_control(0);
     }
     mibr_rgi_guidance_reset(&h.g);
+    session_reset(&h, 0);
     write_guidance(&h, 0, now_ms() / 1000ul);
     write_state(&h);
     out("helper stopped");
