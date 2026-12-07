@@ -48,11 +48,76 @@ if [ -r "$DEPLOY_MEDIA_FILE" ]; then
 fi
 
 CARPLAY_HOOK=/mnt/app/eso/lib/libmibr_carplay111.so
+# Stock backups are never written to unit flash. New backups go to the backup SD with the location rules of the
+# installer (<SD>/MIBR-Backup/<unit-key>/..., the key comes from the flash pointer state/backup-root). The flash
+# directory below is only READ: backups made by earlier versions stay valid and are found by backup_locate.
 CARPLAY_BACKDIR=/mnt/app/root/mibr-carplay111-backup
+SD_BK_ROOT=${MIBR_SD_ROOT:-/fs/sda0}
+SD_BK_POINTER=${MIBR_BACKUP_POINTER:-$MIBR_ROOT/state/backup-root}
+SD_BK_MOUNT=0
+BACKUP_NAME=smartphone_integrator.json.stock
 DIRECT_FPS_OVERRIDE_FILE=$MIBR_ROOT/config/carplay/mibr-direct-output-fps
 SOURCE_FPS_OVERRIDE_FILE=$MIBR_ROOT/config/carplay/mibr-carplay111-fps
-BACKUP=$CARPLAY_BACKDIR/smartphone_integrator.json.stock
-BACKUP_SHA=$CARPLAY_BACKDIR/smartphone_integrator.json.stock.sha256
+BACKUP=$CARPLAY_BACKDIR/$BACKUP_NAME
+BACKUP_SHA=$CARPLAY_BACKDIR/$BACKUP_NAME.sha256
+
+# sd_backup_resolve SUBDIR: SD_BK_KEY and SD_BK_DIR from the pointer the installer wrote. Fails without a valid pointer.
+sd_backup_resolve(){
+  SD_BK_KEY=
+  [ -r "$SD_BK_POINTER" ] || return 1
+  while IFS= read -r SD_BK_LINE || [ -n "$SD_BK_LINE" ]; do
+    case "$SD_BK_LINE" in key=*) SD_BK_KEY=${SD_BK_LINE#key=}; break ;; esac
+  done < "$SD_BK_POINTER"
+  case "$SD_BK_KEY" in ''|*[!A-Za-z0-9._-]*|.*) SD_BK_KEY=; return 1 ;; esac
+  SD_BK_DIR=$SD_BK_ROOT/MIBR-Backup/$SD_BK_KEY/$1
+  return 0
+}
+
+# sd_backup_writable: the backup SD takes a write; remounted read-write only when it was not (undone by sd_backup_release).
+sd_backup_writable(){
+  SD_BK_PROBE=$SD_BK_ROOT/.mibr-bkprobe.$$
+  if ( echo probe > "$SD_BK_PROBE" ) 2>/dev/null; then rm -f "$SD_BK_PROBE"; return 0; fi
+  rm -f "$SD_BK_PROBE" 2>/dev/null
+  mount -uw "$SD_BK_ROOT" >/dev/null 2>&1 || return 1
+  SD_BK_MOUNT=1
+  ( echo probe > "$SD_BK_PROBE" ) 2>/dev/null || return 1
+  rm -f "$SD_BK_PROBE"
+  return 0
+}
+
+sd_backup_release(){
+  [ "$SD_BK_MOUNT" = 1 ] || return 0
+  sync
+  mount -ur "$SD_BK_ROOT" >/dev/null 2>&1
+  SD_BK_MOUNT=0
+  return 0
+}
+
+# backup_locate: point BACKUP/BACKUP_SHA at an existing stock backup: the flash copy of an earlier version first, then
+# the SD copy of this version, then the stock file the installer adopted onto the SD. Needs hash256 (runtime_init).
+# Nothing found: BACKUP keeps the (absent) flash path and the return value is 1.
+backup_locate(){
+  BACKUP=$CARPLAY_BACKDIR/$BACKUP_NAME
+  BACKUP_SHA=$BACKUP.sha256
+  [ -r "$BACKUP" ] && return 0
+  sd_backup_resolve carplay111 || return 1
+  if [ -r "$SD_BK_DIR/$BACKUP_NAME" ]; then
+    BACKUP=$SD_BK_DIR/$BACKUP_NAME
+    BACKUP_SHA=$BACKUP.sha256
+    return 0
+  fi
+  for SD_BK_F in "$SD_BK_ROOT/MIBR-Backup/$SD_BK_KEY/backup"/*/stock/mnt/system/etc/eso/production/smartphone_integrator.json \
+                 "$SD_BK_ROOT/MIBR-Backup/$SD_BK_KEY/backup"/*/oem/pre/mnt/system/etc/eso/production/smartphone_integrator.json; do
+    [ -r "$SD_BK_F" ] || continue
+    [ "$(hash256 "$SD_BK_F")" = "$EXPECTED_SMARTPHONE" ] || continue
+    BACKUP=$SD_BK_F
+    BACKUP_SHA=
+    return 0
+  done
+  BACKUP=$CARPLAY_BACKDIR/$BACKUP_NAME
+  BACKUP_SHA=$BACKUP.sha256
+  return 1
+}
 
 runtime_find_cmd(){
   CMD=$1
