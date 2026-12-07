@@ -95,7 +95,7 @@ PF_AWK=${WCP_PF_AWK:-$BIN/mibr-wireless-pf.awk}
 PF_ETC=${WCP_PF_ETC:-/etc}
 PF_FILES="pf.conf pf.ecm0.conf pf.mlan0.conf pf.ppp0.conf"
 PF_MARK=MIBR-WIRELESS-PF-BEGIN
-PF_DIR=${WCP_TMP:-/tmp}/mibr-wireless-pf
+PF_DIR=${WCP_PF_DIR:-${WCP_TMP:-/ramdisk}/mibr-wireless-pf}   # /tmp is /dev/shmem on MU1440: no subdirectories
 PF_RULE_PROBE=224.0.0.251
 
 LOCK=$T/mibr-wireless.lock
