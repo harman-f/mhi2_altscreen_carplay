@@ -19,6 +19,14 @@ final class MibrMenuFunctions {
         {"menu.language",new Integer(MibrPopupEditorModel.MENU_LANGUAGE)},
         {"carplay_nav",new Integer(MibrPopupEditorModel.CARPLAY_NAV)},
         {"sd_log",new Integer(MibrPopupEditorModel.SD_LOG)},
+        {"wireless",new Integer(MibrPopupEditorModel.WIRELESS)},
+        {"wireless.usb",new Integer(MibrPopupEditorModel.WL_USB)},
+        {"wireless.auto",new Integer(MibrPopupEditorModel.WL_AUTO)},
+        {"wireless.keys",new Integer(MibrPopupEditorModel.WL_KEYS)},
+        {"wireless.padmode",new Integer(MibrPopupEditorModel.WL_PADMODE)},
+        {"wireless.speed",new Integer(MibrPopupEditorModel.WL_SPEED)},
+        {"wireless.internet",new Integer(MibrPopupEditorModel.WL_INTERNET)},
+        {"wireless.debug",new Integer(MibrPopupEditorModel.WL_DEBUG)},
         {"nav_source",new Integer(MibrPopupEditorModel.NAV_SOURCE)},
         {"nav_display",new Integer(MibrPopupEditorModel.NAV_DISPLAY)},
         {"nav_line",new Integer(MibrPopupEditorModel.NAV_TEXT)},
@@ -32,6 +40,11 @@ final class MibrMenuFunctions {
     };
     private static final String[] SAFE={"safe_voll.","safe_wide.","safe_center."};
     private static final String[] SAFE_FIELDS={"x","y","w","h","reset"};
+
+    /** Entries of an optional module exist only while the module is installed and, below its first row, switched on. */
+    static boolean available(String id){
+        return MibrWirelessMenu.available(id);
+    }
 
     /** The row, or -1 for an ID without a function in this build. */
     static int key(String id){

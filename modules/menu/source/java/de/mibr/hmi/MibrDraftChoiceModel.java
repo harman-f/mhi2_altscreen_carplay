@@ -104,6 +104,20 @@ public final class MibrDraftChoiceModel {
             if ("street".equals(value)) return MibrI18n.pick("Nur Straße","Street only");
             return MibrI18n.pick("Aus","Off");
         }
+        if (index == MibrPopupEditorModel.WL_PADMODE) {
+            return "dpad".equals(value) ? MibrI18n.pick("Richtungstasten (D-Pad)","Direction keys (D-pad)") : MibrI18n.pick("Cursor","Cursor");
+        }
+        if (index == MibrPopupEditorModel.WL_SPEED) {
+            if ("veryslow".equals(value)) return MibrI18n.pick("Sehr langsam","Very slow");
+            if ("slow".equals(value)) return MibrI18n.pick("Langsam","Slow");
+            if ("fast".equals(value)) return MibrI18n.pick("Schnell","Fast");
+            return MibrI18n.pick("Normal","Normal");
+        }
+        if (index == MibrPopupEditorModel.WL_DEBUG) {
+            if ("normal".equals(value)) return MibrI18n.pick("Normal","Normal");
+            if ("intense".equals(value)) return MibrI18n.pick("Intensiv","Intense");
+            return MibrI18n.pick("Aus","Off");
+        }
         if (index == MibrPopupEditorModel.NAV_NIGHT) {
             if ("light".equals(value)) return MibrI18n.pick("Immer hell","Always light");
             if ("dark".equals(value)) return MibrI18n.pick("Immer dunkel","Always dark");

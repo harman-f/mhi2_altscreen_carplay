@@ -118,6 +118,25 @@
       ],
       "build_coverage": "target-specific-incomplete",
       "evidence": "docs/build/MU1440_MENU_RGI_SOURCE.md"
+    },
+    "wireless": {
+      "status": "indexed",
+      "distribution": "profiles/skoda-mu1440-p4526/wireless",
+      "optional": true,
+      "profile_scope": [
+        "skoda-mu1440-p4526"
+      ],
+      "depends_on": [
+        "carplay"
+      ],
+      "source": [
+        "modules/wireless/runtime"
+      ],
+      "runtime": [
+        "modules/wireless/runtime"
+      ],
+      "build_coverage": "skeleton-host-tests-only",
+      "evidence": "docs/installation/WIRELESS_NATIVE_MODULE.md"
     }
   },
   "profiles": [

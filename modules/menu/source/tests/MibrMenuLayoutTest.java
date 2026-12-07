@@ -41,17 +41,49 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         check("cbf43926".equals(MibrMenuLayout.crc32(known,known.length)),"CRC-32 check value");
         byte[] standard=read(System.getProperty("mibr.menu.standard"));
         MibrMenuLayout s=MibrMenuLayout.parse(standard);
-        check(s.skipped==0&&s.root.children.size()==11,"standard menu");
+        check(s.skipped==0&&s.root.children.size()==12,"standard menu");
         check(child(child(s.root,"views"),"calib.image").key==MibrPopupEditorModel.CALIB_IMAGE,"calibration picture in Ansichten");
         check(child(s.root,"version")!=null&&child(child(s.root,"advanced"),"menu.load")!=null,"version on top, menu load in advanced");
         check(!child(child(s.root,"advanced"),"expert.mode").expert,"expert mode row is always visible");
+        /* optional wireless module: its own page in the root menu, hidden while the module is not installed */
+        MibrMenuLayout.Node wl=child(s.root,"wireless_cp");
+        check(wl!=null&&wl.kind==MibrMenuLayout.PAGE&&child(child(s.root,"advanced"),"wireless")==null,"wireless page in the root menu, not in advanced");
+        String[] pageIds={"wireless_status","wireless_conn","wireless_ctl","wireless_net","wireless_diag"};
+        check(wl.children.size()==pageIds.length,"wireless root page holds the five sub-pages");
+        for(int i=0;i<pageIds.length;i++){
+            MibrMenuLayout.Node p=(MibrMenuLayout.Node)wl.children.elementAt(i);
+            check(pageIds[i].equals(p.id)&&p.kind==MibrMenuLayout.PAGE,"sub-page "+pageIds[i]);
+        }
+        String[][] rows={
+            {"wireless.status","wireless.phase","wireless.phone","wireless.channel","wireless.error"},
+            {"wireless","wireless.hint","wireless.usb","wireless.auto","wireless.disconnect","wireless.forget"},
+            {"wireless.keys","wireless.padmode","wireless.speed"},
+            {"wireless.internet"},
+            {"wireless.logs","wireless.debug"}};
+        for(int p=0;p<rows.length;p++){
+            MibrMenuLayout.Node page=child(wl,pageIds[p]);
+            check(page.children.size()==rows[p].length,"rows of "+pageIds[p]);
+            for(int i=0;i<rows[p].length;i++)check(rows[p][i].equals(((MibrMenuLayout.Node)page.children.elementAt(i)).id),"order "+rows[p][i]);
+        }
+        check(child(child(wl,"wireless_conn"),"wireless").key==MibrPopupEditorModel.WIRELESS,"master switch on the connection page");
+        check(child(child(wl,"wireless_status"),"wireless.status").kind==MibrMenuLayout.NOTE&&child(child(wl,"wireless_status"),"wireless.phone").kind==MibrMenuLayout.NOTE,"status rows are notes");
+        check(child(child(wl,"wireless_diag"),"wireless.logs").kind==MibrMenuLayout.ACTION&&child(child(wl,"wireless_conn"),"wireless.disconnect").kind==MibrMenuLayout.ACTION&&
+              child(child(wl,"wireless_conn"),"wireless.forget").kind==MibrMenuLayout.ACTION,"logs/disconnect/forget are actions");
+        check(child(child(wl,"wireless_ctl"),"wireless.padmode").key==MibrPopupEditorModel.WL_PADMODE&&child(child(wl,"wireless_diag"),"wireless.debug").key==MibrPopupEditorModel.WL_DEBUG,"list rows map to keys");
+        check(child(child(s.root,"advanced"),"menu.load").kind==MibrMenuLayout.LOAD,"menu.load stays the load action");
+        check(MibrPopupEditorModel.durable(MibrPopupEditorModel.WIRELESS)==MibrDurableSwitch.WIRELESS&&
+              MibrPopupEditorModel.durableCheck(MibrPopupEditorModel.WIRELESS),"wireless is a durable checkbox");
+        check("WIRELESS".equals(MibrDurableSwitch.WIRELESS.verb)&&"wireless".equals(MibrDurableSwitch.WIRELESS.capability),"wireless verb");
+        check(MibrMenuFunctions.available("expert.mode")&&!MibrMenuFunctions.available("wireless")&&
+              !MibrMenuFunctions.available("wireless.hint")&&!MibrMenuFunctions.available("wireless_cp")&&
+              !MibrMenuFunctions.available("wireless_status")&&!MibrMenuFunctions.available("wireless.status"),"wireless entries need the installed module");
         MibrMenuLayout b=MibrMenuLayout.parse(MibrMenuCatalog.BASIC.getBytes("UTF-8"));
         check(b.root.children.size()==2&&child(b.root,"version")!=null&&child(b.root,"advanced").children.size()==1&&child(child(b.root,"advanced"),"menu.load")!=null,"basic menu holds only version and menu load");
 
         /* every catalog function has a row in this build */
         for(int i=0;i<MibrMenuCatalog.IDS.length;i++){
             String kind=MibrMenuCatalog.KINDS[i];
-            if(!kind.endsWith("page")&&!"hint".equals(kind)&&!"action".equals(kind))
+            if(!kind.endsWith("page")&&!"hint".equals(kind)&&!"action".equals(kind)&&!"status".equals(kind))
                 check(MibrMenuFunctions.key(MibrMenuCatalog.IDS[i])>=0,"function "+MibrMenuCatalog.IDS[i]);
         }
 
@@ -106,6 +138,9 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         /* a function newer than the file is not lost */
         MibrMenuLayout newer=MibrMenuLayout.parse(file("advanced\troot\t-\t\t\n",1));
         check(child(child(newer.root,"advanced"),"calib.image")!=null,"new function appended");
+        MibrMenuLayout.Node lateWl=child(child(newer.root,"advanced"),"wireless_cp");
+        check(lateWl!=null&&child(child(lateWl,"wireless_diag"),"wireless.logs")!=null&&child(child(newer.root,"advanced"),"wireless.logs")==null,
+              "a page of a later catalog brings its rows along instead of spreading them");
 
         /* calibration marker */
         java.io.File marker=java.io.File.createTempFile("mibr-calib",".enabled");

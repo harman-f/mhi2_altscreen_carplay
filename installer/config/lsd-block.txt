@@ -7,4 +7,15 @@ VMOPTIONS="$VMOPTIONS -Dmibr.control.v3.devtest=1 -Dmibr.control.v3.port=28743 -
 BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:$BASE_DIR/lsd/jars/MIBR-NavIgnore.jar"
 BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:$BASE_DIR/lsd/jars/MIBR-CarPlay.jar:$BASE_DIR/lsd/jars/MIBR-Most20FPS.jar:$BASE_DIR/lsd/jars/MIBR-Extender-P1-BootProbe.jar -DextendedStartupSPI.class=de.mibr.extender.MibrStartupHook"
 [ -r /mnt/app/root/mibr/scripts/boot.ksh ] && /bin/ksh /mnt/app/root/mibr/scripts/boot.ksh >/tmp/mibr-boot.log 2>&1
+# Optional wireless module (default off): with its marker on, the HMI jars listed in its jar list join the boot
+# class path. Every step sits in a condition, nothing here can abort lsd.sh.
+MIBRW_ON=
+if [ -r /mnt/app/root/mibr/config/features/mibr-wireless.enabled ]; then read MIBRW_ON < /mnt/app/root/mibr/config/features/mibr-wireless.enabled || :; fi
+if [ "$MIBRW_ON" = 1 ] && [ -r /mnt/app/root/mibr/addons/wireless/config/hmi-jars.list ]; then
+while read MIBRW_J || [ -n "$MIBRW_J" ]; do
+case "$MIBRW_J" in ""|"#"*) continue ;; esac
+case "$BOOTCLASSPATH" in *"$MIBRW_J"*) continue ;; esac
+if [ -r "$MIBRW_J" ]; then BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:$MIBRW_J"; fi
+done < /mnt/app/root/mibr/addons/wireless/config/hmi-jars.list
+fi
 fi

@@ -622,6 +622,12 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
                 try{
                     int key=menu.keyForRow(rank);
                     if(menu.onDiagnostics()||menu.onVersion())return;
+                    String action=menu.actionId(rank);
+                    if(action!=null){
+                        MibrWirelessMenu.perform(action,v3);
+                        menu.refresh();
+                        return;
+                    }
                     if(menu.loadRow(rank)){
                         if(v3!=null)v3.menuLoad();
                         return;

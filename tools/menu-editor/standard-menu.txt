@@ -1,5 +1,5 @@
 MIBR_MENU/1
-catalog=2
+catalog=3
 brand=skoda
 name=Standard
 viewarea.selected	root	-		
@@ -48,6 +48,29 @@ safe_center.w	safe_center	-
 safe_center.h	safe_center	-		
 safe_center.reset	safe_center	-		
 safe_center.hint	safe_center	-		
+wireless_cp	root	-		
+wireless_status	wireless_cp	-		
+wireless.status	wireless_status	-		
+wireless.phase	wireless_status	-		
+wireless.phone	wireless_status	-		
+wireless.channel	wireless_status	-		
+wireless.error	wireless_status	-		
+wireless_conn	wireless_cp	-		
+wireless	wireless_conn	-		
+wireless.hint	wireless_conn	-		
+wireless.usb	wireless_conn	-		
+wireless.auto	wireless_conn	-		
+wireless.disconnect	wireless_conn	-		
+wireless.forget	wireless_conn	-		
+wireless_ctl	wireless_cp	-		
+wireless.keys	wireless_ctl	-		
+wireless.padmode	wireless_ctl	-		
+wireless.speed	wireless_ctl	-		
+wireless_net	wireless_cp	-		
+wireless.internet	wireless_net	-		
+wireless_diag	wireless_cp	-		
+wireless.logs	wireless_diag	-		
+wireless.debug	wireless_diag	-		
 advanced	root	-		
 carplay.enabled	advanced	-		
 maxFPS	advanced	-		
@@ -65,4 +88,4 @@ scaling.main.physicalSize	scaling	-
 scaling.hint	scaling	-		
 diagnostics	advanced	-		
 version	root	-		
-crc32=114d2064
+crc32=0f604345

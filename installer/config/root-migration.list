@@ -35,6 +35,17 @@ altscreen-u2/config/mibr-safe-wide.conf config/cockpit/safe-wide.conf file
 # task M1: boot counter carried verbatim (same single-line format)
 mibr-kit/boot-count state/boot/boot-count file
 
+# optional wireless module menu switch (no legacy file ever existed; the row only gives the broker path its M1 location)
+altscreen-u2/config/mibr-wireless.conf config/features/wireless.conf file
+# options of the wireless menu pages (same: location only)
+altscreen-u2/config/mibr-wireless-usb.conf config/features/wireless-usb.conf file
+altscreen-u2/config/mibr-wireless-auto.conf config/features/wireless-auto.conf file
+altscreen-u2/config/mibr-wireless-keys.conf config/features/wireless-keys.conf file
+altscreen-u2/config/mibr-wireless-padmode.conf config/features/wireless-padmode.conf file
+altscreen-u2/config/mibr-wireless-speed.conf config/features/wireless-speed.conf file
+altscreen-u2/config/mibr-wireless-internet.conf config/features/wireless-internet.conf file
+altscreen-u2/config/mibr-wireless-debug.conf config/features/wireless-debug.conf file
+
 # plan: broker:sd_log (BLOCKED_INPUT reader; location only)
 altscreen-u2/config/mibr-sd-log.conf config/features/sd-log.conf file
 # plan: KEEP_AT_LEGACY cpvc-r5.profile; planned name kept
@@ -87,6 +98,7 @@ mibr-carplay111-bit26.force-on config/features/mibr-carplay111-bit26.force-on pr
 # not_migrated: mibr-isotx2-gate-backup | boot-restore backup directory, stays at its legacy path
 # not_migrated: mibr-isotx2-gate-backup/startup.sh.stock | exact stock preimage for boot restore, stays at its legacy path
 # not_migrated: mibr-pr93-visual-rollback.ksh | test-only script, not state
+# not_migrated: mibr/addons/wireless/bin/mibr-wireless.ksh | control script of the optional wireless module, installed by the package, not state
 # not_migrated: mibr-kit/disabled | kill switch, carried by the dedicated kill-switch step (E4), never copied as data
 # not_migrated: mibr-rgi | RGI payload directory, reinstalled by the package into bin/; its rgi.on switch is mapped separately
 # not_migrated: mibr/config/cockpit/view-profiles.conf | shared view profile, created at its final path by the broker; no legacy source to copy

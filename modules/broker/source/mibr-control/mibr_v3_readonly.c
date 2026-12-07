@@ -426,6 +426,21 @@ int mibr_v3_handle(struct mibr_v3_reader *r,enum mibr_v3_role role,
         }
         response_start(&w,req.rid,"OK");
         field(&w,"result",result);
+    }else if(!strcmp(req.op,"WIRELESS_CTL")){
+        /* Backend-neutral wireless control: only the fixed verbs of mibr-wireless.ksh, nothing else is passed through. */
+        char res[160];const char *verb=NULL;
+        if(role==MIBR_V3_INPUT){error_frame(out,cap,req.rid,"FORBIDDEN");return -1;}
+        if(req.count!=1||strcmp(req.f[0].key,"verb")){error_frame(out,cap,req.rid,"INVALID_REQUEST");return -1;}
+        if(!strcmp(req.f[0].value,"collect-logs")||!strcmp(req.f[0].value,"disconnect")||!strcmp(req.f[0].value,"forget"))
+            verb=req.f[0].value;
+        if(!verb){error_frame(out,cap,req.rid,"INVALID_REQUEST");return -1;}
+        if(!r||!r->view_op){error_frame(out,cap,req.rid,"POLICY_BLOCKED");return -1;}
+        res[0]=0;
+        if(r->view_op(r->view_context,"wireless",verb,NULL,res,sizeof(res))){
+            error_frame(out,cap,req.rid,"WIRELESS_FAILED");return -1;
+        }
+        response_start(&w,req.rid,"OK");
+        field(&w,"result","ok");
     }else if(!strcmp(req.op,"MENU_LANGUAGE_GET")||!strcmp(req.op,"MENU_LANGUAGE_SET")){
         struct mibr_menu_language fresh;
         int set=!strcmp(req.op,"MENU_LANGUAGE_SET");

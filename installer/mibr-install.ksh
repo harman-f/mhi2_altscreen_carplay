@@ -381,6 +381,17 @@ plan_variants(){
   done < "$VAR"
 }
 
+# An OEM variant this installer applied earlier must stay part of the package; dropping it silently would leave
+# the unit pointing at files the new install removes (e.g. the wireless btstack wrapper).
+plan_variant_continuity(){
+  for _rf in "$OWN"/*.owned; do
+    [ -f "$_rf" ] || continue
+    [ "$(getkey "$_rf" kind)" = variant ] || continue
+    _vt=$(getkey "$_rf" target)
+    grep -qF " $_vt " "$W/var.plan" || block "OEM variant $_vt was applied by an earlier install but this package does not ship it: --uninstall first, then install this package"
+  done
+}
+
 legacy_kit_evidence(){
   [ -f "$ROOT/mibr-kit/installed.manifest" ] && return 0
   [ -f "$ROOT/mibr-kit/installed-version.properties" ] && return 0
@@ -472,6 +483,7 @@ plan_apply(){
   say "[4] plan"
   plan_payload
   plan_variants
+  plan_variant_continuity
   plan_lsd
   plan_migration
   plan_space
@@ -1034,6 +1046,11 @@ un_plan(){
 un_apply(){
   mnt_rw "$NEW" || die 12 "cannot remount $APP read-write"
   [ ! -s "$W/un.var" ] || mnt_rw "$SYSTEM/x" || die 12 "cannot remount $SYSTEM read-write"
+  # 0. optional wireless module: stop its runtime and reset its flags/markers while its control script still exists
+  if [ -f "$NEW/addons/wireless/bin/mibr-wireless.ksh" ]; then
+    say "  wireless module: stopping runtime, clearing flags"
+    "$SH_BIN" "$NEW/addons/wireless/bin/mibr-wireless.ksh" off >> "${LOG:-/dev/null}" 2>&1 || warn "wireless module: 'off' reported a failure (flags may remain under /mnt/persist)"
+  fi
   # 1. hook first: the unit stops loading MIBR before anything it needs disappears
   if [ "$UN_LSD" = remove ]; then
     lsd_scan "$W/lsd.un"
@@ -1079,11 +1096,12 @@ un_apply(){
     fi
     rm -f "$_f"
   done
+  rm -f "$NEW/config/features/wireless.conf" "$NEW/config/features/mibr-wireless.enabled"
   rm -f "$NEW/version/install-defaults.receipt" "$NEW/version/install-created.receipt" "$NEW/version/components.manifest" "$NEW/version/installed-version.properties"
   rm -f "$OWN"/*.owned
   rm -f "$PREVMF"
   prune "$OWN"
-  prune "$NEW/bin"; prune "$NEW/scripts"; prune "$NEW/config"
+  prune "$NEW/bin"; prune "$NEW/scripts"; prune "$NEW/config"; prune "$NEW/addons"
   if [ "$PURGE" = 1 ]; then
     rm -rf "$NEW" || die 30 "cannot purge $NEW"
     say "  purged $LNEW (backup and logs removed)"

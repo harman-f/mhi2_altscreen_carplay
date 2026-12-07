@@ -83,6 +83,7 @@ jobs:
           bash -n tools/release/build_hmi_and_package.sh
           python3 -B tools/check_registry.py --check --scan-paths
           python3 -B -m unittest discover -s tests/settings -p 'test_*.py' -v
+          python3 -B -m unittest discover -s tests/wireless -p 'test_*.py' -v
           python3 -B -m unittest discover -s tests/deployment -p 'test_*.py' -v
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mksh

@@ -236,7 +236,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 2,
+"catalog": 3,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -265,6 +265,10 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "hint": {
 "de": "Hinweis: Text ohne Funktion, freier Text",
 "en": "Note: text without a function, free text"
+},
+"status": {
+"de": "Status: Zeile mit einem Wert aus dem Code, nur Anzeige",
+"en": "Status: line with a value computed by the code, display only"
 }
 },
 "functions": [
@@ -693,6 +697,234 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "Applies after reconnect"
 },
 {
+"id": "wireless_cp",
+"parent": "root",
+"kind": "page",
+"since": 3,
+"de": "Wireless CarPlay (Beta)",
+"en": "Wireless CarPlay (Beta)",
+"desc_de": "Eigene Seite des optionalen Wireless-CarPlay-Moduls (nativ). Nur sichtbar, wenn das Modul installiert ist.",
+"desc_en": "Own page of the optional native wireless CarPlay module. Only visible when the module is installed."
+},
+{
+"id": "wireless_status",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 3,
+"de": "Status",
+"en": "Status",
+"desc_de": "Zustand der Wireless-Verbindung: Phase, iPhone, Kanal, letzter Fehler.",
+"desc_en": "State of the wireless connection: phase, iPhone, channel, last error."
+},
+{
+"id": "wireless.status",
+"parent": "wireless_status",
+"kind": "status",
+"since": 3,
+"de": "Status",
+"en": "Status",
+"desc_de": "Gesamtzustand des Moduls: Aus, Neustart nötig, Bereit, Verbunden oder Fehler.",
+"desc_en": "Overall state of the module: off, restart needed, ready, connected or error."
+},
+{
+"id": "wireless.phase",
+"parent": "wireless_status",
+"kind": "status",
+"since": 3,
+"de": "Phase",
+"en": "Phase",
+"desc_de": "Verbindungsphase: Bluetooth, iAP2, WLAN oder Sitzung.",
+"desc_en": "Connection phase: Bluetooth, iAP2, WLAN or session."
+},
+{
+"id": "wireless.phone",
+"parent": "wireless_status",
+"kind": "status",
+"since": 3,
+"de": "iPhone",
+"en": "iPhone",
+"desc_de": "Name des verbundenen iPhones.",
+"desc_en": "Name of the connected iPhone."
+},
+{
+"id": "wireless.channel",
+"parent": "wireless_status",
+"kind": "status",
+"since": 3,
+"de": "Kanal",
+"en": "Channel",
+"desc_de": "WLAN-Kanal der Wireless-Verbindung.",
+"desc_en": "WLAN channel of the wireless connection."
+},
+{
+"id": "wireless.error",
+"parent": "wireless_status",
+"kind": "status",
+"since": 3,
+"de": "Letzter Fehler",
+"en": "Last error",
+"desc_de": "Letzter vom Modul gemeldeter Fehler.",
+"desc_en": "Last error reported by the module."
+},
+{
+"id": "wireless_conn",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 3,
+"de": "Verbindung",
+"en": "Connection",
+"desc_de": "Wireless und USB ein- oder ausschalten, automatisch verbinden, trennen, iPhone vergessen.",
+"desc_en": "Switch wireless and USB on or off, connect automatically, disconnect, forget the iPhone."
+},
+{
+"id": "wireless",
+"parent": "wireless_conn",
+"kind": "toggle",
+"since": 3,
+"de": "Wireless CarPlay",
+"en": "Wireless CarPlay",
+"desc_de": "Schaltet das optionale Wireless-CarPlay-Modul ein oder aus. Wirksam nach Neustart der Unit. Standard: aus.",
+"desc_en": "Switches the optional wireless CarPlay module on or off. Applies after the unit restarts. Default: off."
+},
+{
+"id": "wireless.hint",
+"parent": "wireless_conn",
+"kind": "hint",
+"since": 3,
+"de": "Wirkt nach Neustart",
+"en": "Applies after restart"
+},
+{
+"id": "wireless.usb",
+"parent": "wireless_conn",
+"kind": "toggle",
+"since": 3,
+"de": "USB CarPlay",
+"en": "USB CarPlay",
+"desc_de": "Erlaubt CarPlay weiterhin über USB, solange Wireless aktiv ist.",
+"desc_en": "Keeps CarPlay over USB available while wireless is active."
+},
+{
+"id": "wireless.auto",
+"parent": "wireless_conn",
+"kind": "toggle",
+"since": 3,
+"de": "Automatisch verbinden",
+"en": "Connect automatically",
+"desc_de": "Das gemerkte iPhone verbindet sich selbst, sobald es in Reichweite ist.",
+"desc_en": "The remembered iPhone connects by itself when in range."
+},
+{
+"id": "wireless.disconnect",
+"parent": "wireless_conn",
+"kind": "action",
+"since": 3,
+"de": "Verbindung trennen",
+"en": "Disconnect",
+"desc_de": "Trennt die laufende Wireless-Verbindung. Nur sichtbar, solange verbunden.",
+"desc_en": "Ends the running wireless connection. Only visible while connected."
+},
+{
+"id": "wireless.forget",
+"parent": "wireless_conn",
+"kind": "action",
+"since": 3,
+"de": "Gemerktes iPhone vergessen",
+"en": "Forget remembered iPhone",
+"desc_de": "Vergisst das gemerkte iPhone und seine Kopplung (zweimal tippen).",
+"desc_en": "Forgets the remembered iPhone and its pairing (tap twice)."
+},
+{
+"id": "wireless_ctl",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 3,
+"de": "Bedienung",
+"en": "Operation",
+"desc_de": "Konsolentasten, Touchpad-Modus und Cursor-Geschwindigkeit.",
+"desc_en": "Console keys, touchpad mode and cursor speed."
+},
+{
+"id": "wireless.keys",
+"parent": "wireless_ctl",
+"kind": "toggle",
+"since": 3,
+"de": "Konsolentasten öffnen CarPlay",
+"en": "Console keys open CarPlay",
+"desc_de": "Die Konsolentasten öffnen CarPlay.",
+"desc_en": "The console keys open CarPlay."
+},
+{
+"id": "wireless.padmode",
+"parent": "wireless_ctl",
+"kind": "list",
+"since": 3,
+"de": "Touchpad-Modus",
+"en": "Touchpad mode",
+"desc_de": "Touchpad steuert einen freien Cursor oder wirkt als Richtungstasten (D-Pad).",
+"desc_en": "The touchpad drives a free cursor or acts as direction keys (D-pad)."
+},
+{
+"id": "wireless.speed",
+"parent": "wireless_ctl",
+"kind": "list",
+"since": 3,
+"de": "Cursor-Geschwindigkeit",
+"en": "Cursor speed",
+"desc_de": "Geschwindigkeit des Cursors im Cursor-Modus.",
+"desc_en": "Speed of the cursor in cursor mode."
+},
+{
+"id": "wireless_net",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 3,
+"de": "Netzwerk",
+"en": "Network",
+"desc_de": "Netzwerkoptionen des Car-WLANs.",
+"desc_en": "Network options of the car WLAN."
+},
+{
+"id": "wireless.internet",
+"parent": "wireless_net",
+"kind": "toggle",
+"since": 3,
+"de": "Car-WLAN-Internet",
+"en": "Car WLAN internet",
+"desc_de": "Aus (Standard): Geräte im Car-WLAN erreichen nur die Unit.",
+"desc_en": "Off (default): devices on the car WLAN reach only the unit."
+},
+{
+"id": "wireless_diag",
+"parent": "wireless_cp",
+"kind": "page",
+"since": 3,
+"de": "Diagnose",
+"en": "Diagnostics",
+"desc_de": "Logs sichern und Debug-Stufe wählen.",
+"desc_en": "Save logs and choose the debug level."
+},
+{
+"id": "wireless.logs",
+"parent": "wireless_diag",
+"kind": "action",
+"since": 3,
+"de": "Logs auf SD sammeln",
+"en": "Collect logs to SD",
+"desc_de": "Kopiert die Wireless-Logs auf die SD-Karte.",
+"desc_en": "Copies the wireless logs to the SD card."
+},
+{
+"id": "wireless.debug",
+"parent": "wireless_diag",
+"kind": "list",
+"since": 3,
+"de": "Debug-Stufe",
+"en": "Debug level",
+"desc_de": "Ausführlichkeit der Wireless-Logs.",
+"desc_en": "Verbosity of the wireless logs."
+},
+{
 "id": "advanced",
 "parent": "root",
 "kind": "page",
@@ -856,7 +1088,8 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Installed versions. Cannot be removed."
 }
 ]
-}</script>
+}
+</script>
 <script>
 (function(){
 "use strict";
@@ -1582,9 +1815,9 @@ function renderPreview(host){
   var kids=(cur.c||[]).filter(function(k){return pvExpert||!k.x});
   if(kindOf(cur)==="fixedpage")kids=[];
   kids.forEach(function(k){
-    var kind=kindOf(k),r=el("div","pr"+(kind==="hint"?" h":"")+(pvFocus===k.id?" f":""));
+    var kind=kindOf(k),r=el("div","pr"+(kind==="hint"||kind==="status"?" h":"")+(pvFocus===k.id?" f":""));
     r.appendChild(el("div","lbl",titleOf(k)||"–"));
-    if(kind==="hint"){/* plain text */}
+    if(kind==="hint"||kind==="status"){/* plain text */}
     else if(kind==="toggle"){var on=pvChecked[k.id]!==false;r.appendChild(el("div","cbx"+(on?" on":"")))}
     else if(kind==="list"||kind==="number"){var v=sampleVal(k);if(v)r.appendChild(el("div","val",v));r.appendChild(el("div","tri"))}
     else if(kind==="page"||kind==="fixedpage"){r.appendChild(el("div","pgc"))}

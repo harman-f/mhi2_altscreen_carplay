@@ -210,6 +210,137 @@
       "set_op": "EXPERT_MODE_SET",
       "storage_group": "broker.expert_mode",
       "writer": "broker"
+    },
+    {
+      "id": "wireless",
+      "magic": "MIBR_WIRELESS/1",
+      "format": "cas",
+      "basename": "wireless.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_GET",
+      "set_op": "WIRELESS_SET",
+      "storage_group": "broker.wireless",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_usb",
+      "magic": "MIBR_WIRELESS_USB/1",
+      "format": "cas",
+      "basename": "wireless-usb.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_USB_GET",
+      "set_op": "WIRELESS_USB_SET",
+      "storage_group": "broker.wireless_usb",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_auto",
+      "magic": "MIBR_WIRELESS_AUTO/1",
+      "format": "cas",
+      "basename": "wireless-auto.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_AUTO_GET",
+      "set_op": "WIRELESS_AUTO_SET",
+      "storage_group": "broker.wireless_auto",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_keys",
+      "magic": "MIBR_WIRELESS_KEYS/1",
+      "format": "cas",
+      "basename": "wireless-keys.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_KEYS_GET",
+      "set_op": "WIRELESS_KEYS_SET",
+      "storage_group": "broker.wireless_keys",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_padmode",
+      "magic": "MIBR_WIRELESS_PADMODE/1",
+      "format": "cas",
+      "basename": "wireless-padmode.conf",
+      "type": "enum",
+      "allowed": [
+        "cursor",
+        "dpad"
+      ],
+      "default": "cursor",
+      "get_op": "WIRELESS_PADMODE_GET",
+      "set_op": "WIRELESS_PADMODE_SET",
+      "storage_group": "broker.wireless_padmode",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_speed",
+      "magic": "MIBR_WIRELESS_SPEED/1",
+      "format": "cas",
+      "basename": "wireless-speed.conf",
+      "type": "enum",
+      "allowed": [
+        "veryslow",
+        "slow",
+        "normal",
+        "fast"
+      ],
+      "default": "normal",
+      "get_op": "WIRELESS_SPEED_GET",
+      "set_op": "WIRELESS_SPEED_SET",
+      "storage_group": "broker.wireless_speed",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_internet",
+      "magic": "MIBR_WIRELESS_INTERNET/1",
+      "format": "cas",
+      "basename": "wireless-internet.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_INTERNET_GET",
+      "set_op": "WIRELESS_INTERNET_SET",
+      "storage_group": "broker.wireless_internet",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_debug",
+      "magic": "MIBR_WIRELESS_DEBUG/1",
+      "format": "cas",
+      "basename": "wireless-debug.conf",
+      "type": "enum",
+      "allowed": [
+        "off",
+        "normal",
+        "intense"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_DEBUG_GET",
+      "set_op": "WIRELESS_DEBUG_SET",
+      "storage_group": "broker.wireless_debug",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -1166,6 +1297,102 @@
       }
     },
     {
+      "id": "broker.wireless",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_usb",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-usb.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-usb.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_auto",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-auto.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-auto.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_keys",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-keys.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-keys.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_padmode",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-padmode.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-padmode.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_speed",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-speed.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-speed.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_internet",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-internet.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-internet.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
+      "id": "broker.wireless_debug",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-debug.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-debug.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
       "id": "menu.language",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target_path": "/mnt/app/root/mibr/config/menu/language.conf",
@@ -1973,6 +2200,7 @@
     "/tmp/mibr-altscreen-logs",
     "/tmp/mibr-altscreen-session-rc",
     "/tmp/mibr-app-rw.lock",
+    "/tmp/mibr-boot-probe",
     "/tmp/mibr-calib.enabled",
     "/tmp/mibr-carplay-autodirect",
     "/tmp/mibr-carplay-nav-readonly.conf",
@@ -2070,12 +2298,23 @@
     "/tmp/mibr-vstatus-source.status",
     "/tmp/mibr-vstatus.status",
     "/tmp/mibr-watch.state",
-    "/tmp/mibr-watch.stop"
+    "/tmp/mibr-watch.stop",
+    "/tmp/mibr-wireless-auto-readonly.conf",
+    "/tmp/mibr-wireless-boot.log",
+    "/tmp/mibr-wireless-debug-readonly.conf",
+    "/tmp/mibr-wireless-internet-readonly.conf",
+    "/tmp/mibr-wireless-keys-readonly.conf",
+    "/tmp/mibr-wireless-padmode-readonly.conf",
+    "/tmp/mibr-wireless-readonly.conf",
+    "/tmp/mibr-wireless-speed-readonly.conf",
+    "/tmp/mibr-wireless-usb-readonly.conf",
+    "/tmp/mibr-wireless.status"
   ],
   "deployed_paths": [
     "/mnt/app/root/lib-target",
     "/mnt/app/root/mibr-gen2-reports",
     "/mnt/app/root/mibr-gen2-stage",
+    "/mnt/app/root/mibr/addons/wireless",
     "/mnt/app/root/mibr/bin",
     "/mnt/app/root/mibr/logs",
     "/mnt/app/root/mibr/scripts"

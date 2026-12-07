@@ -41,6 +41,24 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      "MIBR_V3_HOST_SAFE_CENTER_PATH","/tmp/mibr-safe-center-readonly.conf"},
     {"MIBR_EXPERT_MODE/1","on|off","off",MIBR_CONFIG_DIR "/features/expert-mode.conf","EXPERT_MODE_GET","EXPERT_MODE_SET","expert_mode",
      "MIBR_V3_HOST_EXPERT_MODE_PATH","/tmp/mibr-expert-mode-readonly.conf"},
+    /* optional wireless CarPlay module: the choice of the user; the module reads this file at boot (mibr-wireless.ksh) */
+    {"MIBR_WIRELESS/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless.conf","WIRELESS_GET","WIRELESS_SET","wireless",
+     "MIBR_V3_HOST_WIRELESS_PATH","/tmp/mibr-wireless-readonly.conf"},
+    /* options of the wireless menu page; mibr-wireless.ksh renders them into the native receiver policy (modules/wireless/runtime) */
+    {"MIBR_WIRELESS_USB/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-usb.conf","WIRELESS_USB_GET","WIRELESS_USB_SET","wireless_usb",
+     "MIBR_V3_HOST_WIRELESS_USB_PATH","/tmp/mibr-wireless-usb-readonly.conf"},
+    {"MIBR_WIRELESS_AUTO/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-auto.conf","WIRELESS_AUTO_GET","WIRELESS_AUTO_SET","wireless_auto",
+     "MIBR_V3_HOST_WIRELESS_AUTO_PATH","/tmp/mibr-wireless-auto-readonly.conf"},
+    {"MIBR_WIRELESS_KEYS/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-keys.conf","WIRELESS_KEYS_GET","WIRELESS_KEYS_SET","wireless_keys",
+     "MIBR_V3_HOST_WIRELESS_KEYS_PATH","/tmp/mibr-wireless-keys-readonly.conf"},
+    {"MIBR_WIRELESS_PADMODE/1","cursor|dpad","cursor",MIBR_CONFIG_DIR "/features/wireless-padmode.conf","WIRELESS_PADMODE_GET","WIRELESS_PADMODE_SET","wireless_padmode",
+     "MIBR_V3_HOST_WIRELESS_PADMODE_PATH","/tmp/mibr-wireless-padmode-readonly.conf"},
+    {"MIBR_WIRELESS_SPEED/1","veryslow|slow|normal|fast","normal",MIBR_CONFIG_DIR "/features/wireless-speed.conf","WIRELESS_SPEED_GET","WIRELESS_SPEED_SET","wireless_speed",
+     "MIBR_V3_HOST_WIRELESS_SPEED_PATH","/tmp/mibr-wireless-speed-readonly.conf"},
+    {"MIBR_WIRELESS_INTERNET/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-internet.conf","WIRELESS_INTERNET_GET","WIRELESS_INTERNET_SET","wireless_internet",
+     "MIBR_V3_HOST_WIRELESS_INTERNET_PATH","/tmp/mibr-wireless-internet-readonly.conf"},
+    {"MIBR_WIRELESS_DEBUG/1","off|normal|intense","off",MIBR_CONFIG_DIR "/features/wireless-debug.conf","WIRELESS_DEBUG_GET","WIRELESS_DEBUG_SET","wireless_debug",
+     "MIBR_V3_HOST_WIRELESS_DEBUG_PATH","/tmp/mibr-wireless-debug-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

@@ -32,6 +32,54 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.wireless": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_usb": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-usb.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-usb.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_auto": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-auto.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-auto.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_keys": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-keys.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-keys.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_padmode": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-padmode.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-padmode.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_speed": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-speed.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-speed.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_internet": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-internet.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-internet.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.wireless_debug": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-debug.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-debug.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "menu.language": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target": "/mnt/app/root/mibr/config/menu/language.conf",

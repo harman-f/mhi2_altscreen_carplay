@@ -35,8 +35,11 @@ def validate(doc, root=ROOT, check_files=True):
             errors.append(f"{name}: depends_on must be a list")
         if not isinstance(mod.get("source"), list) or not mod["source"]:
             errors.append(f"{name}: source must be a nonempty list")
-        if not isinstance(mod.get("distribution"), str) or not mod["distribution"].startswith("common/"):
+        if not isinstance(mod.get("distribution"), str) or not mod["distribution"].startswith(("common/", "profiles/")):
             errors.append(f"{name}: missing common distribution owner")
+        if mod.get("optional") is not None and (mod["optional"] is not True or not mod.get("profile_scope")
+                                                or not set(mod["profile_scope"]) <= set(doc.get("profiles", []))):
+            errors.append(f"{name}: an optional module needs profile_scope within the declared profiles")
         if not mod.get("build_coverage") or not mod.get("evidence"):
             errors.append(f"{name}: build coverage and evidence are required")
         for field in OWNED_FIELDS:

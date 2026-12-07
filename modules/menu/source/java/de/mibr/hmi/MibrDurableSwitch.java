@@ -58,8 +58,32 @@ final class MibrDurableSwitch {
     /** "Permanent" of the expert mode; "until restart" lives in MibrExpert. */
     static final MibrDurableSwitch EXPERT_MODE=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/expert-mode.conf","MIBR_EXPERT_MODE/1","EXPERT_MODE","expert_mode",ON_OFF,"off");
+    /** Optional wireless CarPlay module: the choice of the user. The module reads this file at boot (mibr-wireless.ksh boot)
+     *  and applies it; "on" takes effect with the next unit restart. */
+    static final MibrDurableSwitch WIRELESS=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless.conf","MIBR_WIRELESS/1","WIRELESS","wireless",ON_OFF,"off");
+    /** Options of the wireless menu page. mibr-wireless.ksh renders them into the policy file of the native receiver
+     *  (policy.conf below /mnt/persist/mibr/wireless) when it starts; they take effect at the next start of the module. */
+    static final MibrDurableSwitch WIRELESS_USB=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-usb.conf","MIBR_WIRELESS_USB/1","WIRELESS_USB","wireless_usb",ON_OFF,"on");
+    static final MibrDurableSwitch WIRELESS_AUTO=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-auto.conf","MIBR_WIRELESS_AUTO/1","WIRELESS_AUTO","wireless_auto",ON_OFF,"on");
+    static final MibrDurableSwitch WIRELESS_KEYS=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-keys.conf","MIBR_WIRELESS_KEYS/1","WIRELESS_KEYS","wireless_keys",ON_OFF,"on");
+    static final MibrDurableSwitch WIRELESS_PADMODE=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-padmode.conf","MIBR_WIRELESS_PADMODE/1","WIRELESS_PADMODE","wireless_padmode",
+        new String[]{"cursor","dpad"},"cursor");
+    static final MibrDurableSwitch WIRELESS_SPEED=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-speed.conf","MIBR_WIRELESS_SPEED/1","WIRELESS_SPEED","wireless_speed",
+        new String[]{"veryslow","slow","normal","fast"},"normal");
+    static final MibrDurableSwitch WIRELESS_INTERNET=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-internet.conf","MIBR_WIRELESS_INTERNET/1","WIRELESS_INTERNET","wireless_internet",ON_OFF,"off");
+    static final MibrDurableSwitch WIRELESS_DEBUG=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-debug.conf","MIBR_WIRELESS_DEBUG/1","WIRELESS_DEBUG","wireless_debug",
+        new String[]{"off","normal","intense"},"off");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
-        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE};
+        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
+        WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG};
 
     final String file,verb,capability;
     private final String magic;
