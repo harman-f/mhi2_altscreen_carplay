@@ -88,17 +88,29 @@ class FlashBackupsToSd(unittest.TestCase):
         r = self.sh(self.common_prefix() + 'backup_locate && echo "$BACKUP"')
         self.assertEqual((r.returncode, r.stdout.strip()), (0, str(d / "smartphone_integrator.json.stock")), r.stderr)
 
-    def test_locate_takes_the_installer_adopted_copy_only_when_it_is_exact_stock(self):
+    def _locate_layout(self, sub):
         self.pointer()
         stock = b"stock smartphone_integrator\n"
-        adopted = self.sd / "MIBR-Backup/UNITKEY1/backup/p1/stock/mnt/system/etc/eso/production"
-        adopted.mkdir(parents=True)
-        (adopted / "smartphone_integrator.json").write_bytes(b"something else\n")
+        d = self.sd / ("MIBR-Backup/UNITKEY1/backup/p1/oem/%s/mnt/system/etc/eso/production" % sub)
+        d.mkdir(parents=True)
+        (d / "smartphone_integrator.json").write_bytes(b"something else\n")
         pre = self.common_prefix() + 'EXPECTED_SMARTPHONE=%s; ' % hashlib.sha256(stock).hexdigest()
         self.assertNotEqual(self.sh(pre + "backup_locate").returncode, 0)
-        (adopted / "smartphone_integrator.json").write_bytes(stock)
+        (d / "smartphone_integrator.json").write_bytes(stock)
         r = self.sh(pre + 'backup_locate && echo "$BACKUP"')
-        self.assertEqual((r.returncode, r.stdout.strip()), (0, str(adopted / "smartphone_integrator.json")), r.stderr)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, str(d / "smartphone_integrator.json")), r.stderr)
+
+    def test_locate_takes_the_pre_install_copy_only_when_it_is_exact_stock(self):
+        self._locate_layout("pre")
+
+    def test_locate_takes_the_adopted_stock_copy_only_when_it_is_exact_stock(self):
+        # installer layout for an already patched file: backup/<id>/oem/stock/<path>, oem/pre holds the patched file
+        self._locate_layout("stock")
+        pre_d = self.sd / "MIBR-Backup/UNITKEY1/backup/p1/oem/pre/mnt/system/etc/eso/production"
+        pre_d.mkdir(parents=True)
+        (pre_d / "smartphone_integrator.json").write_bytes(b"patched\n")
+        r = self.sh(self.common_prefix() + 'EXPECTED_SMARTPHONE=%s; backup_locate && echo "$BACKUP"' % hashlib.sha256(b"stock smartphone_integrator\n").hexdigest())
+        self.assertIn("/oem/stock/", r.stdout)
 
     def test_nothing_found_keeps_the_absent_flash_path(self):
         r = self.sh(self.common_prefix() + 'backup_locate; echo "rc=$?"; [ -r "$BACKUP" ] && echo readable || echo absent')

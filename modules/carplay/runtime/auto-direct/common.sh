@@ -94,7 +94,8 @@ sd_backup_release(){
 }
 
 # backup_locate: point BACKUP/BACKUP_SHA at an existing stock backup: the flash copy of an earlier version first, then
-# the SD copy of this version, then the stock file the installer adopted onto the SD. Needs hash256 (runtime_init).
+# the SD copy of this version, then the verified stock file the installer kept on the SD (backup/<id>/oem/stock/ for an
+# adopted already-patched file, backup/<id>/oem/pre/ when the file was stock before the install). Needs hash256 (runtime_init).
 # Nothing found: BACKUP keeps the (absent) flash path and the return value is 1.
 backup_locate(){
   BACKUP=$CARPLAY_BACKDIR/$BACKUP_NAME
@@ -106,7 +107,7 @@ backup_locate(){
     BACKUP_SHA=$BACKUP.sha256
     return 0
   fi
-  for SD_BK_F in "$SD_BK_ROOT/MIBR-Backup/$SD_BK_KEY/backup"/*/stock/mnt/system/etc/eso/production/smartphone_integrator.json \
+  for SD_BK_F in "$SD_BK_ROOT/MIBR-Backup/$SD_BK_KEY/backup"/*/oem/stock/mnt/system/etc/eso/production/smartphone_integrator.json \
                  "$SD_BK_ROOT/MIBR-Backup/$SD_BK_KEY/backup"/*/oem/pre/mnt/system/etc/eso/production/smartphone_integrator.json; do
     [ -r "$SD_BK_F" ] || continue
     [ "$(hash256 "$SD_BK_F")" = "$EXPECTED_SMARTPHONE" ] || continue
