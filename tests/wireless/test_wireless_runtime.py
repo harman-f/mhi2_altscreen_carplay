@@ -1213,7 +1213,8 @@ class TestSiMode(SiBase):
         super().setUp()
         self.rgi_calls = self.tmp / "rgi.calls"
         self.rgi = self.tmp / "mibr-rgi"
-        put(self.rgi, "#!/bin/sh\necho \"$*\" >> \"%s\"\nexec sleep 60\n" % px(self.rgi_calls), 0o755)
+        self.rgi_env = self.tmp / "rgi.env"
+        put(self.rgi, "#!/bin/sh\necho \"$*\" >> \"%s\"\necho \"LD_LIBRARY_PATH=$LD_LIBRARY_PATH\" > \"%s\"\nexec sleep 60\n" % (px(self.rgi_calls), px(self.rgi_env)), 0o755)
         self.env.update(WCP_RGI=px(self.rgi), WCP_RGI_ENABLE=px(self.feat / "rgi.on"), WCP_SI_WRAPPER=px(SIW))
 
     def start(self):
@@ -1298,6 +1299,33 @@ class TestSiMode(SiBase):
             if os.name == "posix" and Path("/proc").exists():
                 self.fail("sink helper still running")
         self.assertIn("rgi-sink=stopped", self.run_ctl("status").stdout)
+
+    def test_rgi_sink_helper_gets_the_unit_library_path_without_an_inherited_one(self):
+        # SSH / broker environment: no LD_LIBRARY_PATH; libiap2client.so.1 lives in /mnt/app/armle/usr/lib
+        put(self.feat / "rgi.on", "")
+        self.env.pop("LD_LIBRARY_PATH", None)
+        self.start()
+        self.wait_rgi()
+        for _ in range(30):
+            if self.rgi_env.exists() and self.rgi_env.read_text().strip():
+                break
+            time.sleep(0.1)
+        val = self.rgi_env.read_text().strip()
+        self.assertIn("/mnt/app/armle/usr/lib", val.split("=", 1)[1].split(":"))
+        self.assertTrue(val.startswith("LD_LIBRARY_PATH=/mnt/app/root/lib-target:"), val)
+        self.run_ctl("stop")
+
+    def test_rgi_sink_helper_keeps_an_inherited_library_path_behind_the_unit_one(self):
+        put(self.feat / "rgi.on", "")
+        self.env["LD_LIBRARY_PATH"] = "/x/lib"
+        self.start()
+        self.wait_rgi()
+        for _ in range(30):
+            if self.rgi_env.exists() and self.rgi_env.read_text().strip():
+                break
+            time.sleep(0.1)
+        self.assertTrue(self.rgi_env.read_text().strip().endswith(":/x/lib"), self.rgi_env.read_text())
+        self.run_ctl("stop")
 
     def test_rgi_sink_helper_is_not_started_without_the_kit_or_the_binary(self):
         self.start()
