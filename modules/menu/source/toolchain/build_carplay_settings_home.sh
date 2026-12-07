@@ -91,6 +91,8 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrRgiDemo.java" \
  "$SRC/java/de/mibr/hmi/MibrCallRam.java" \
  "$SRC/java/de/mibr/hmi/MibrCockpitCalls.java" \
+ "$SRC/java/de/mibr/hmi/MibrNowPlayingRam.java" \
+ "$SRC/java/de/mibr/hmi/MibrCockpitNowPlaying.java" \
  "$SRC/java/de/mibr/hmi/MibrRgiCockpit.java" \
  "$SRC/java/de/mibr/hmi/MibrHomeCio.java" \
  "$SRC/java/de/mibr/hmi/MibrVisualizationService.java" \
