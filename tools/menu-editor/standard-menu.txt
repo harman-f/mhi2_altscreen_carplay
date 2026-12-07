@@ -100,7 +100,8 @@ network	advanced	-
 telemetry	network	-		
 telemetry.ssh	network	-		
 telemetry.uplink	network	-		
+network.lteopen	network	-		
 google.earth	advanced	-		
 diagnostics	advanced	-		
 version	root	-		
-crc32=65e42710
+crc32=720c91bd

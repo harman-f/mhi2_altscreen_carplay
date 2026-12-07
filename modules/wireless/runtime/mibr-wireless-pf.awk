@@ -12,6 +12,13 @@
 # add:    exactly ONE line may be the stock block rule and no marker may exist yet. Anything else (no match, several
 #         matches, markers already present) ends with exit 1 and the caller writes nothing.
 # remove: exactly ONE well-formed begin..end block must exist; it is dropped, every other line is copied unchanged.
+# Optional -v uplink=1 additionally handles the LTE uplink block: add inserts, between its own begin and end markers,
+#     anchor "mibr_uplink"
+# immediately before the FIRST line whose fields are "anchor dns_data" (exit 1 when there is none, or the markers exist
+# already); remove drops that block as well (exactly one well-formed block). The rules of that anchor are loaded by the
+# caller (pfctl -a mibr_uplink -f). Without uplink=1 the program behaves exactly as described above.
+# With -v wl=0 the uap0 block is left out (add) / not required (remove): used when only the LTE block is wanted (wireless
+# module off). Unset, the wireless block is handled as always.
 # Nothing else is touched. A line ending with CR (CRLF profile) gets the same ending on every inserted line.
 BEGIN {
     if (mode != "add" && mode != "remove") { print "mode must be add or remove" > "/dev/stderr"; exit 2 }
@@ -25,6 +32,12 @@ BEGIN {
     rule[4] = "pass in quick on $wlan_if proto tcp from any to ($wlan_if) port { 6030:6031, 6100, 7000:7001, 7100 } keep state allow-opts queue(video_out, video_ack)"
     rule[5] = "pass in quick on $wlan_if proto udp from any to ($wlan_if) port { 5001, 5020, 5353, 6000:6003, 6010:6011, 6020:6021, 7010:7011, 7070:7071 } keep state allow-opts queue(audio_out, audio_ack)"
     hits = 0; marks = 0; inblock = 0; blocks = 0; bad = 0
+    ubegin = "# MIBR-WIRELESS-UPLINK-BEGIN (LTE uplink anchor for the mibr_uplink rules)"
+    uend = "# MIBR-WIRELESS-UPLINK-END"
+    uline = "anchor \"mibr_uplink\""
+    up = (uplink == 1)
+    wlon = (wl != "0")
+    uhits = 0; umarks = 0; uin = 0; ublocks = 0; ubad = 0
 }
 {
     line = $0
@@ -32,6 +45,31 @@ BEGIN {
     body = line
     if (substr(body, length(body)) == "\r") { cr = "\r"; body = substr(body, 1, length(body) - 1) }
     sub(/[ \t]+$/, "", body)
+    if (up) {
+        if (body == ubegin) {
+            umarks++
+            if (mode == "remove") {
+                if (uin || inblock) ubad = 1
+                uin = 1; ublocks++
+                next
+            }
+        }
+        if (uin) {
+            if (body == uend) { uin = 0; umarks++ }
+            next
+        }
+        if (body == uend) umarks++
+        if (mode == "add" && uhits == 0) {
+            nf = split(body, uf, /[ \t]+/)
+            if (uf[1] == "") { for (k = 1; k < nf; k++) uf[k] = uf[k + 1]; nf-- }
+            if (nf >= 2 && uf[1] == "anchor" && uf[2] == "dns_data") {
+                uhits++
+                print ubegin cr
+                print uline cr
+                print uend cr
+            }
+        }
+    }
     if (body == mbegin) {
         marks++
         if (mode == "remove") {
@@ -45,7 +83,7 @@ BEGIN {
         next
     }
     if (body == mend) marks++
-    if (mode == "add" && body == anchor) {
+    if (wlon && mode == "add" && body == anchor) {
         hits++
         print mbegin cr
         for (i = 1; i <= nrules; i++) print rule[i] cr
@@ -55,8 +93,10 @@ BEGIN {
 }
 END {
     if (mode == "add") {
-        if (hits != 1 || marks != 0) exit 1
+        if ((wlon && hits != 1) || marks != 0) exit 1
+        if (up && (uhits != 1 || umarks != 0)) exit 1
     } else {
-        if (blocks != 1 || marks != 2 || inblock || bad) exit 1
+        if (wlon && (blocks != 1 || marks != 2 || inblock || bad)) exit 1
+        if (up && (ublocks != 1 || umarks != 2 || uin || ubad)) exit 1
     }
 }
