@@ -2,7 +2,7 @@
 package de.mibr.hmi;
 final class MibrMenuCatalog {
  private MibrMenuCatalog(){}
- static final int CATALOG=6;
+ static final int CATALOG=7;
  static final String[] IDS={
   "viewarea.selected",
   "navigation.surface",
@@ -104,7 +104,8 @@ final class MibrMenuCatalog {
   "telemetry.uplink",
   "google.earth",
   "diagnostics",
-  "version"
+  "version",
+  "vehicle.values"
  };
  static final String[] KINDS={
   "list",
@@ -206,6 +207,7 @@ final class MibrMenuCatalog {
   "toggle",
   "list",
   "toggle",
+  "fixedpage",
   "fixedpage",
   "fixedpage"
  };
@@ -310,7 +312,8 @@ final class MibrMenuCatalog {
   "Telemetrie-Verbindung",
   "Google Earth (Satellitenkarte)",
   "Diagnose",
-  "Version"
+  "Version",
+  "Fahrzeugwerte"
  };
  static final String[] EN={
   "View",
@@ -413,7 +416,8 @@ final class MibrMenuCatalog {
   "Telemetry connection",
   "Google Earth (satellite map)",
   "Diagnostics",
-  "Version"
+  "Version",
+  "Vehicle values"
  };
  static final String[] PARENT={
   "root",
@@ -516,8 +520,9 @@ final class MibrMenuCatalog {
   "network",
   "advanced",
   "advanced",
+  "root",
   "root"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,6,1,1};
- static final String BASIC="MIBR_MENU/1\ncatalog=6\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=80f8f6bc\n";
+ static final int[] SINCE={1,1,1,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,6,1,1,7};
+ static final String BASIC="MIBR_MENU/1\ncatalog=7\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=86872242\n";
 }

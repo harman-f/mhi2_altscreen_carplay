@@ -41,7 +41,17 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         check("cbf43926".equals(MibrMenuLayout.crc32(known,known.length)),"CRC-32 check value");
         byte[] standard=read(System.getProperty("mibr.menu.standard"));
         MibrMenuLayout s=MibrMenuLayout.parse(standard);
-        check(s.skipped==0&&s.root.children.size()==13,"standard menu");
+        check(s.skipped==0&&s.root.children.size()==14,"standard menu");
+        /* r18: Fahrzeugwerte is the last row of the main level, a fixed page that takes no entries */
+        MibrMenuLayout.Node vehicle=(MibrMenuLayout.Node)s.root.children.elementAt(13);
+        check("vehicle.values".equals(vehicle.id)&&vehicle.kind==MibrMenuLayout.VEHICLE&&vehicle.opens()&&vehicle.number>=0,"Fahrzeugwerte: last main row, opens a page");
+        check(s.page(vehicle.number)==vehicle&&"Fahrzeugwerte".equals(vehicle.title()),"Fahrzeugwerte page number and title");
+        check("PARENT".equals(refused(file("vehicle.values\troot\t-\t\t\nnav_side\tvehicle.values\t-\t\t\n",7))),"a fixed page takes no children");
+        /* a file of catalog 6 has no Fahrzeugwerte: the page is appended under Erweitert, never lost */
+        MibrMenuLayout four=MibrMenuLayout.parse(file("advanced\troot\t-\t\t\n",6));
+        check(child(child(four.root,"advanced"),"vehicle.values")!=null&&four.skipped==0,"older file: Fahrzeugwerte under Erweitert");
+        MibrMenuLayout five=MibrMenuLayout.parse(file("advanced\troot\t-\t\t\nvehicle.values\troot\tx\t\t\n",7));
+        check(child(five.root,"vehicle.values").expert&&child(child(five.root,"advanced"),"vehicle.values")==null,"expert flag and place from the file are kept");
         check(child(child(s.root,"views"),"calib.image").key==MibrPopupEditorModel.CALIB_IMAGE,"calibration picture in Ansichten");
         check(child(s.root,"version")!=null&&child(child(s.root,"advanced"),"menu.load")!=null,"version on top, menu load in advanced");
         check(!child(child(s.root,"advanced"),"expert.mode").expert,"expert mode row is always visible");

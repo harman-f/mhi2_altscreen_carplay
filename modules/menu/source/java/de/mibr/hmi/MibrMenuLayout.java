@@ -21,6 +21,8 @@ final class MibrMenuLayout {
     static final int SLIDER=6;
     /** Action row with its own function (wireless page); "menu.load" stays LOAD. Taps are handled by id. */
     static final int ACTION=7;
+    /** r18: fixed page "Fahrzeugwerte" (live DSI values as text rows, see MibrVehicleValues). */
+    static final int VEHICLE=8;
 
     static final class Node {
         final String id;
@@ -33,7 +35,7 @@ final class MibrMenuLayout {
             this.id=id;this.kind=kind;this.key=key;this.number=number;this.expert=expert;this.parent=parent;this.de=de;this.en=en;
         }
         String title(){return MibrI18n.pick(de,en);}
-        boolean opens(){return kind==PAGE||kind==DIAGNOSTICS||kind==VERSION;}
+        boolean opens(){return kind==PAGE||kind==DIAGNOSTICS||kind==VERSION||kind==VEHICLE;}
     }
 
     final Node root;
@@ -110,13 +112,13 @@ final class MibrMenuLayout {
     }
     private static int kindOf(String catalogKind,String id){
         if("page".equals(catalogKind))return PAGE;
-        if("fixedpage".equals(catalogKind))return "version".equals(id)?VERSION:DIAGNOSTICS;
+        if("fixedpage".equals(catalogKind))return "version".equals(id)?VERSION:"vehicle.values".equals(id)?VEHICLE:DIAGNOSTICS;
         if("hint".equals(catalogKind)||"status".equals(catalogKind))return NOTE;
         if("action".equals(catalogKind))return "menu.load".equals(id)?LOAD:ACTION;
         return KEY;
     }
     private Node node(String id,int kind,int key,boolean expert,Node parent,String de,String en){
-        Node n=new Node(id,kind,key,kind==PAGE||kind==DIAGNOSTICS||kind==VERSION?pages.size():-1,expert,parent,de,en);
+        Node n=new Node(id,kind,key,kind==PAGE||kind==DIAGNOSTICS||kind==VERSION||kind==VEHICLE?pages.size():-1,expert,parent,de,en);
         if(n.number>=0)pages.addElement(n);
         if(expert)anyExpert=true;
         parent.children.addElement(n);
