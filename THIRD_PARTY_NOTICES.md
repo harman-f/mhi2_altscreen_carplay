@@ -228,3 +228,17 @@ The source subset under `modules/navigation/source/third_party/luka-rgd` comes f
 `df73e061a29c4d996550716987f42a9243daa09a`. Its GPL-3.0 license and exact file
 provenance are included in that directory. Firmware libraries required for local
 linking are external inputs and are not redistributed by this source publication.
+
+## CarPlay UpMix hook (modules/audio)
+
+The hook in `modules/audio/source/upmix` is built from two public GPL-3.0-or-later sources, both pinned and neither
+redistributed as a whole:
+
+- [luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi), commit
+  `a63d54741839c7d30d32dd4e149f693856bcb0db` (`hook/`, `tests/mocks/`; Copyright (c) 2026 LuKa (@LuKa_dev), GPL-3.0-or-later):
+  fetched at build time by `tools/fetch_audio_upmix_upstream.sh` and patched, not stored in this repository.
+- [yety-ua/mhi2-k3346-carplay-audio-upmix](https://github.com/yety-ua/mhi2-k3346-carplay-audio-upmix), commit
+  `feb077310a10ce9aef357ebb6467c549eca972ee` (GPL-3.0-or-later): NVIDIA PCM sink, QSA shim and stock-bridge sources are
+  included with changes, with their notices kept; see `modules/audio/NOTICE.md`.
+
+No firmware file or binary is included; the stock `libairplay.so` appears only as a SHA-256 and code-anchor fingerprints.

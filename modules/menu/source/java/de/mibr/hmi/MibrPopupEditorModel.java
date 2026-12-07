@@ -28,7 +28,9 @@ public final class MibrPopupEditorModel {
         /** Expertenmodus: off, session (RAM), on (broker EXPERT_MODE). */
         EXPERT_MODE = SAFE_END,
         /** Kalibrierbild: RAM checkbox like the demo route. */
-        CALIB_IMAGE = SAFE_END + 1, VIRTUAL_END = SAFE_END + 2;
+        CALIB_IMAGE = SAFE_END + 1,
+        /** CarPlay UpMix: off, normal, intense (broker AUDIO_UPMIX). */
+        AUDIO_UPMIX = SAFE_END + 2, VIRTUAL_END = SAFE_END + 3;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -45,6 +47,7 @@ public final class MibrPopupEditorModel {
         if(index==NAV_LANES)return MibrDurableSwitch.NAV_LANES;
         if(index==NAV_NIGHT)return MibrDurableSwitch.NAV_NIGHT;
         if(index==EXPERT_MODE)return MibrDurableSwitch.EXPERT_MODE;
+        if(index==AUDIO_UPMIX)return MibrDurableSwitch.AUDIO_UPMIX;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;

@@ -118,6 +118,30 @@
       ],
       "build_coverage": "target-specific-incomplete",
       "evidence": "docs/build/MU1440_MENU_RGI_SOURCE.md"
+    },
+    "audio": {
+      "status": "indexed",
+      "distribution": "common/audio",
+      "depends_on": [
+        "broker",
+        "menu"
+      ],
+      "source": [
+        "modules/audio/source/upmix"
+      ],
+      "runtime": [
+        "modules/audio/runtime/upmix"
+      ],
+      "build_scripts": [
+        "tools/build_audio_upmix.sh",
+        "tools/fetch_audio_upmix_upstream.sh",
+        "tools/stage_audio_upmix_kit.sh"
+      ],
+      "outputs": [
+        "libmhi2_audio_hook.so"
+      ],
+      "build_coverage": "partial",
+      "evidence": "modules/audio/README.md"
     }
   },
   "profiles": [

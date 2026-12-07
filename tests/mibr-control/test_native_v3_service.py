@@ -25,7 +25,8 @@ class ServiceTest(unittest.TestCase):
              "MIBR_V3_HOST_SCALING_PATH":str(base/"persistent"/"display-scaling.conf"),
              "MIBR_V3_HOST_SCALING_STATUS_PATH":str(base/"scaling.status"),
              "MIBR_V3_HOST_CARPLAY_NAV_PATH":str(base/"persistent"/"mibr-carplay-nav.conf"),
-             "MIBR_V3_HOST_SD_LOG_PATH":str(base/"persistent"/"mibr-sd-log.conf")}
+             "MIBR_V3_HOST_SD_LOG_PATH":str(base/"persistent"/"mibr-sd-log.conf"),
+             "MIBR_V3_HOST_AUDIO_UPMIX_PATH":str(base/"persistent"/"mibr-audio-upmix.conf")}
         self.env=env
         self.start_service()
         ready=self.p.stdout.readline().strip()
@@ -162,6 +163,19 @@ class ServiceTest(unittest.TestCase):
                          ("on","VERIFIED","1"))
         off=self.req("sdl_set2","SD_LOG_SET",{"value":"off","expected_revision":"1","request_id":"sdl_set2"})
         self.assertEqual((off["fields"]["value"],off["fields"]["revision"]),("off","2"))
+    def test_audio_upmix_switch_cas_persistence(self):
+        # the audio hook in dio_manager reads this exact file format (value=<level> line) read only
+        self.assertEqual(self.req("aud_cap","CAPABILITIES")["fields"]["audio_upmix"],"1")
+        got=self.req("aud_get0","AUDIO_UPMIX_GET")
+        self.assertIsNone(got["error"],got)
+        self.assertEqual((got["fields"]["value"],got["fields"]["stored"]),("off","DEFAULT"))
+        saved=self.req("aud_set1","AUDIO_UPMIX_SET",{"value":"intense","expected_revision":"0","request_id":"aud_set1"})
+        self.assertIsNone(saved["error"],saved)
+        self.assertEqual((saved["fields"]["value"],saved["fields"]["revision"]),("intense","1"))
+        path=Path(self.env["MIBR_V3_HOST_AUDIO_UPMIX_PATH"])
+        self.assertEqual(path.read_text(),"MIBR_AUDIO_UPMIX/1\nrevision=1\nvalue=intense\n")
+        self.assertEqual(self.req("aud_bad","AUDIO_UPMIX_SET",{"value":"loud","expected_revision":"1",
+                         "request_id":"aud_bad"})["error"],"INVALID_REQUEST")
     def test_display_scaling_native_cas_persistence_and_truthful_unknowns(self):
         caps=self.req("scale_cap","CAPABILITIES")["fields"]
         self.assertEqual(caps["scaling"],"1")

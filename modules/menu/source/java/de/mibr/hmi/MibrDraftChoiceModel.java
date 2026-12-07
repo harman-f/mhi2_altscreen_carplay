@@ -109,6 +109,11 @@ public final class MibrDraftChoiceModel {
             if ("dark".equals(value)) return MibrI18n.pick("Immer dunkel","Always dark");
             return MibrI18n.pick("Automatisch","Automatic");
         }
+        if (index == MibrPopupEditorModel.AUDIO_UPMIX) {
+            if ("normal".equals(value)) return MibrI18n.pick("Normal","Normal");
+            if ("intense".equals(value)) return MibrI18n.pick("Intensiv","Intense");
+            return MibrI18n.pick("Aus","Off");
+        }
         if (index == MibrPopupEditorModel.EXPERT_MODE) {
             if ("session".equals(value)) return MibrI18n.pick("Bis Neustart","Until restart");
             if ("on".equals(value)) return MibrI18n.pick("Dauerhaft","Permanent");

@@ -210,6 +210,23 @@
       "set_op": "EXPERT_MODE_SET",
       "storage_group": "broker.expert_mode",
       "writer": "broker"
+    },
+    {
+      "id": "audio_upmix",
+      "magic": "MIBR_AUDIO_UPMIX/1",
+      "format": "cas",
+      "basename": "audio-upmix.conf",
+      "type": "enum",
+      "allowed": [
+        "off",
+        "normal",
+        "intense"
+      ],
+      "default": "off",
+      "get_op": "AUDIO_UPMIX_GET",
+      "set_op": "AUDIO_UPMIX_SET",
+      "storage_group": "broker.audio_upmix",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -1166,6 +1183,18 @@
       }
     },
     {
+      "id": "broker.audio_upmix",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-audio-upmix.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/audio-upmix.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
       "id": "menu.language",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target_path": "/mnt/app/root/mibr/config/menu/language.conf",
@@ -1973,6 +2002,7 @@
     "/tmp/mibr-altscreen-logs",
     "/tmp/mibr-altscreen-session-rc",
     "/tmp/mibr-app-rw.lock",
+    "/tmp/mibr-audio-upmix-readonly.conf",
     "/tmp/mibr-boot-probe",
     "/tmp/mibr-calib.enabled",
     "/tmp/mibr-carplay-autodirect",

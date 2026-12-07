@@ -32,6 +32,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.audio_upmix": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-audio-upmix.conf",
+      "target": "/mnt/app/root/mibr/config/features/audio-upmix.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "menu.language": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target": "/mnt/app/root/mibr/config/menu/language.conf",

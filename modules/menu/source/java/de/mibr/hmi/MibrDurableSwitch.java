@@ -58,8 +58,12 @@ final class MibrDurableSwitch {
     /** "Permanent" of the expert mode; "until restart" lives in MibrExpert. */
     static final MibrDurableSwitch EXPERT_MODE=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/expert-mode.conf","MIBR_EXPERT_MODE/1","EXPERT_MODE","expert_mode",ON_OFF,"off");
+    /** CarPlay UpMix level (off, normal, intense); the audio hook in dio_manager reads the same file, read only. */
+    static final MibrDurableSwitch AUDIO_UPMIX=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/audio-upmix.conf","MIBR_AUDIO_UPMIX/1","AUDIO_UPMIX","audio_upmix",
+        new String[]{"off","normal","intense"},"off");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
-        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE};
+        SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,AUDIO_UPMIX};
 
     final String file,verb,capability;
     private final String magic;
