@@ -29,6 +29,9 @@ final class MibrCallRam {
 
     static MibrCallRam parse(String text) {
         if (text == null || text.length() == 0 || text.length() > 8192) return null;
+        /* complete-write marker: the writer cannot rename on /dev/shmem, it writes the whole buffer in one
+         * write with "end=1" as the last line; anything else is a torn or partial read */
+        if (!text.endsWith("end=1\n") && !text.endsWith("end=1\r\n")) return null;
         MibrCallRam r = new MibrCallRam();
         boolean v1 = false, haveSeq = false, haveCalls = false;
         String[] id = new String[MAX_CALLS], number = new String[MAX_CALLS], name = new String[MAX_CALLS];
