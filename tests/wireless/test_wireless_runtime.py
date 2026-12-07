@@ -31,7 +31,7 @@ SIW = RT / "mibr-wireless-si.ksh"
 SHA = shutil.which("sha256sum")
 OPTS = {"usb": ("on", ("on", "off")), "auto": ("on", ("on", "off")), "keys": ("on", ("on", "off")),
         "padmode": ("cursor", ("cursor", "dpad")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
-        "internet": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "debug": ("off", ("off", "normal", "intense"))}
+        "internet": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "debug": ("off", ("off", "normal", "intense"))}
 
 
 def px(path):
@@ -273,6 +273,27 @@ class TestSwitchAndPolicy(Base):
         self.run_ctl("set", "speed", "fast")
         self.run_ctl("start")
         self.assertEqual(self.policy()["cursor_speed"], "3")
+
+    def test_altscreen_option_is_off_by_default_and_reaches_the_policy(self):
+        self.arm_switch()
+        self.assertEqual(self.policy()["wireless_altscreen"], "0")
+        self.assertIn("option.altscreen=off", self.run_ctl("status").stdout)
+        self.assertEqual(self.run_ctl("set", "altscreen", "on").returncode, 0)
+        self.run_ctl("start")
+        self.assertEqual(self.policy()["wireless_altscreen"], "1")
+        self.assertIn("option.altscreen=on", self.run_ctl("status").stdout)
+        self.assertEqual(self.run_ctl("set", "altscreen", "off").returncode, 0)
+        self.run_ctl("start")
+        self.assertEqual(self.policy()["wireless_altscreen"], "0")
+
+    def test_altscreen_option_does_not_change_other_policy_keys(self):
+        self.arm_switch()
+        before = self.policy()
+        self.run_ctl("set", "altscreen", "on")
+        self.run_ctl("start")
+        after = self.policy()
+        after.pop("wireless_altscreen"); before.pop("wireless_altscreen")
+        self.assertEqual(before, after)
 
     def test_set_refuses_unknown_options_and_values_without_writing(self):
         for args in (("nosuch", "on"), ("usb", "maybe"), ("speed", "on"), ("padmode", "on"), ("debug", "loud"), ("usb", ""), ("", "on"), ("usb",)):

@@ -41,6 +41,10 @@
 #   client channel" below; policy key wifi_follow_client
 #   rearm on|off (default on): which patched smartphone_integrator the SI mode uses, with (on) or without (off) the stock USB
 #   re-arm behaviour; policy key si_usb_rearm, read by mibr-wireless-si.ksh (effective with the next SI start)
+#   altscreen on|off (default off): request the cockpit AltScreen (CarPlay card in the Virtual Cockpit) for the WIRELESS session;
+#   policy key wireless_altscreen. Only a request: the shell renders it, the payload (SI adapter / hook) decides whether it
+#   can honour it. Off = the wireless child is configured exactly as before (staged enablement, see
+#   docs/installation/WIRELESS_ALTSCREEN_STAGES.md). SSH only (no menu row yet)
 # They are rendered into $PERSIST/policy.conf (keys of the CarPlay settings model: last_used, wireless_carplay,
 # usb_carplay, auto_connect, console_keys, touchpad_mode, cursor_speed, wifi_internet, wifi_follow_client, debug_level) every time the
 # module is switched on or started. last_used is owned by the daemon and survives a re-render.
@@ -134,6 +138,7 @@ opt_def(){
         internet) OPT_FILE=wireless-internet.conf; OPT_MAGIC=MIBR_WIRELESS_INTERNET/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
         follow) OPT_FILE=wireless-follow.conf; OPT_MAGIC=MIBR_WIRELESS_FOLLOW/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         rearm) OPT_FILE=wireless-rearm.conf; OPT_MAGIC=MIBR_WIRELESS_REARM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
+        altscreen) OPT_FILE=wireless-altscreen.conf; OPT_MAGIC=MIBR_WIRELESS_ALTSCREEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
         debug) OPT_FILE=wireless-debug.conf; OPT_MAGIC=MIBR_WIRELESS_DEBUG/1; OPT_ALLOWED="off normal intense"; OPT_DEFAULT=off ;;
         *) return 1 ;;
     esac
@@ -367,6 +372,7 @@ render_policy(){
       echo "wifi_internet=$(b01 "$(opt_get internet)")"
       echo "wifi_follow_client=$(b01 "$(opt_get follow)")"
       echo "si_usb_rearm=$(b01 "$(opt_get rearm)")"
+      echo "wireless_altscreen=$(b01 "$(opt_get altscreen)")"
       echo "debug_level=$_di"; } > "$POLICY.tmp.$$" 2>/dev/null && mv -f "$POLICY.tmp.$$" "$POLICY" 2>/dev/null \
         || { rm -f "$POLICY.tmp.$$" 2>/dev/null; return 1; }
     return 0
@@ -874,7 +880,7 @@ do_status(){
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on"; else echo "wireless=off"; fi
     echo "backend=$BACKEND capabilities=$BACKEND_CAPS"
-    for _o in usb auto keys padmode speed internet follow rearm debug; do echo "option.$_o=$(opt_get $_o)"; done
+    for _o in usb auto keys padmode speed internet follow rearm altscreen debug; do echo "option.$_o=$(opt_get $_o)"; done
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
     else
