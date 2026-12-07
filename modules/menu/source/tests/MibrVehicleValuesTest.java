@@ -2,8 +2,9 @@ package de.mibr.hmi;
 
 /**
  * Vehicle values page, host part: dash for missing/invalid values, view option state 0/1/unknown, valid flag of the
- * callback, rounding and decimal separator, Min/Max since opening and after reset, gear text, temperature unit,
- * status line. No DSI types involved (MibrVehicleSource only forwards plain numbers).
+ * callback, rounding and decimal separator, Min/Max since opening and after reset, gear text, datapool
+ * temperatures (unit, valid flag), HighFrequent staleness, diagnostic lines, status line. No DSI types involved
+ * (MibrVehicleSource only forwards plain numbers).
  */
 public final class MibrVehicleValuesTest {
     private static int checks;
@@ -16,7 +17,6 @@ public final class MibrVehicleValuesTest {
         v.highOptions(state, state, state, state, state, state, state, state);
         v.midOptions(state, state);
         v.semiOptions(state);
-        v.kombiOptions(state, state);
     }
 
     public static void main(String[] args) {
@@ -76,7 +76,7 @@ public final class MibrVehicleValuesTest {
         eq(r[9], "Lateral acceleration: 0.00 g  ·  Min -0.80  ·  Max 0.50", "lat g min/max");
 
         /* reset: Min/Max start again from the value on screen */
-        v.resetMinMax();
+        v.resetMinMax(1600L);
         r = v.rows(1600L);
         eq(r[0], "Engine speed: 2000 1/min  ·  Min 2000  ·  Max 2000", "reset reseeds from the shown value");
         v.highFrequent(1, 1700L, 2500, 0f, 0f, 1.1f, 20f, 50, 5, 30f, 1, 0);
@@ -136,28 +136,27 @@ public final class MibrVehicleValuesTest {
         v.semiStatic(1, 2310L, 0);
         eq(v.rows(2310L)[6], "Engine power max. (vehicle data): " + MibrVehicleValues.DASH, "rated 0 is unknown");
 
-        /* oil / coolant: needs result, own value state and view option; Fahrenheit -> Celsius */
-        v.temperature(MibrVehicleValues.OIL, 1, 2400L, 1, 95.4f, 0);
-        check(v.rows(2400L)[10].startsWith("Oil temperature: " + MibrVehicleValues.DASH), "oil option unknown");
-        v.kombiOptions(OK, 0);
-        v.temperature(MibrVehicleValues.OIL, 1, 2410L, 1, 95.4f, 0);
+        /* oil / coolant from the factory datapool: valid flag decides, Fahrenheit -> Celsius, no DSI option involved */
+        eq(v.rows(2400L)[10], "Oil temperature: " + MibrVehicleValues.DASH, "oil: nothing read yet");
+        v.datapool(MibrVehicleValues.OIL, MibrVehicleValues.DP_OK, 95, 0);
         eq(v.rows(2410L)[10], "Oil temperature: 95 °C  ·  Min 95  ·  Max 95", "oil Celsius");
-        v.temperature(MibrVehicleValues.OIL, 1, 2420L, 1, 212f, 1);
+        v.datapool(MibrVehicleValues.OIL, MibrVehicleValues.DP_OK, 212, 1);
         eq(v.rows(2420L)[10], "Oil temperature: 100 °C  ·  Min 95  ·  Max 100", "oil Fahrenheit converted");
-        v.temperature(MibrVehicleValues.OIL, 1, 2430L, 0, 110f, 0);
-        check(v.rows(2430L)[10].startsWith("Oil temperature: " + MibrVehicleValues.DASH), "BC value state not valid");
-        v.temperature(MibrVehicleValues.OIL, 2, 2440L, 1, 110f, 0);
-        check(v.rows(2440L)[10].startsWith("Oil temperature: " + MibrVehicleValues.DASH), "callback result invalid");
-        v.temperature(MibrVehicleValues.COOLANT, 1, 2450L, 1, 90f, 0);
-        check(v.rows(2450L)[11].startsWith("Coolant temperature: " + MibrVehicleValues.DASH), "coolant option state 0 -> dash, never oil");
-        v.kombiOptions(OK, OK);
-        v.temperature(MibrVehicleValues.COOLANT, 1, 2460L, 1, 90f, 0);
+        v.datapool(MibrVehicleValues.OIL, MibrVehicleValues.DP_INVALID, 150, 0);
+        eq(v.rows(2430L)[10], "Oil temperature: " + MibrVehicleValues.DASH + "  ·  Min 95  ·  Max 100", "factory valid=false: dash, the clamped value is never shown");
+        v.datapool(MibrVehicleValues.OIL, MibrVehicleValues.DP_NONE, 0, 0);
+        check(v.rows(2440L)[10].startsWith("Oil temperature: " + MibrVehicleValues.DASH), "datapool not readable: dash");
+        v.datapool(MibrVehicleValues.COOLANT, MibrVehicleValues.DP_OK, 90, 0);
         eq(v.rows(2460L)[11], "Coolant temperature: 90 °C  ·  Min 90  ·  Max 90", "coolant");
-        v.temperature(MibrVehicleValues.OIL, 1, 2470L, 1, 400f, 0);
+        check(v.rows(2460L)[10].startsWith("Oil temperature: " + MibrVehicleValues.DASH), "coolant never fills the oil row");
+        v.datapool(MibrVehicleValues.OIL, MibrVehicleValues.DP_OK, 400, 0);
         check(v.rows(2470L)[10].startsWith("Oil temperature: " + MibrVehicleValues.DASH), "400 C is implausible");
+        v.datapool(7, MibrVehicleValues.DP_OK, 50, 0);
+        check(v.rows(2470L)[0].startsWith("Engine speed:"), "unknown channel ignored");
 
         /* status: stale data, failure, detach, reopen clears Min/Max and dynamic values but keeps the rated power */
-        check(v.rows(2470L + MibrVehicleValues.STALE_MS + 1L)[12].endsWith("no data"), "stale -> no data");
+        v.datapool(MibrVehicleValues.OIL, MibrVehicleValues.DP_OK, 90, 0);
+        check(v.rows(2470L + MibrVehicleValues.STALE_MS + 1L)[12].endsWith("no data"), "stale -> no data (a datapool read is no DSI data)");
         v.failed("java.lang.IllegalStateException");
         eq(v.rows(2500L)[12], "Source: DSI  ·  error (java.lang.IllegalStateException)", "failure line");
         v.open();
@@ -174,6 +173,50 @@ public final class MibrVehicleValuesTest {
         k.open();
         eq(k.rows(2L)[6], "Engine power max. (vehicle data): 140 kW", "reopen keeps the rated power");
 
+        /* gegenprobe time window: no HighFrequent event for > HF_STALE_MS -> dash instead of the old number */
+        MibrVehicleValues w = new MibrVehicleValues();
+        w.attached(true);
+        allOptions(w, OK);
+        w.highFrequent(1, 10000L, 2450, 3.0f, 0.5f, 1.42f, 85f, 200, 40, 87f, 1, 0);
+        w.midFrequent(1, 10000L, 4, 4);
+        w.datapool(MibrVehicleValues.OIL, MibrVehicleValues.DP_OK, 95, 0);
+        r = w.rows(10000L + MibrVehicleValues.HF_STALE_MS);
+        eq(r[0], "Engine speed: 2450 1/min  ·  Min 2450  ·  Max 2450", "exactly at the window edge: still shown");
+        r = w.rows(10000L + MibrVehicleValues.HF_STALE_MS + 1L);
+        eq(r[0], "Engine speed: " + MibrVehicleValues.DASH + "  ·  Min 2450  ·  Max 2450", "stale rpm: dash, Min/Max kept");
+        for (int i : new int[] { 1, 3, 4, 5, 7, 8, 9 })
+            check(r[i].indexOf(": " + MibrVehicleValues.DASH) > 0, "stale high frequent row " + i + ": " + r[i]);
+        eq(r[2], "Gear: D 4", "mid frequent gear is not subject to the HighFrequent window");
+        eq(r[10], "Oil temperature: 95 °C  ·  Min 95  ·  Max 95", "datapool oil is not subject to the HighFrequent window");
+        w.highFrequent(1, 20000L, 3000, 0f, 0f, 1.1f, 20f, 50, 5, 30f, 1, 0);
+        check(w.rows(20100L)[0].startsWith("Engine speed: 3000 1/min"), "a new event makes the value current again");
+        w.resetMinMax(20100L + MibrVehicleValues.HF_STALE_MS + 5L);
+        check(w.rows(30000L)[0].equals("Engine speed: " + MibrVehicleValues.DASH), "reset does not reseed from a stale value");
+        MibrVehicleValues none = new MibrVehicleValues();
+        none.highOptions(OK, OK, OK, OK, OK, OK, OK, OK);
+        eq(none.rows(5L)[0], "Engine speed: " + MibrVehicleValues.DASH, "no HighFrequent event ever: dash");
+
+        /* diagnostic lines: event counters since opening, view option states, datapool read state */
+        MibrVehicleValues d = new MibrVehicleValues();
+        String[] dr = d.rows(1L);
+        eq(dr[13], "DSI HF 0 · MF 0 · SS 0 · Gear-1 · Oil dp:n/a Clt dp:n/a", "diag: nothing received");
+        eq(dr[14], "VO rpm-1 v-1 bst-1 kW-1 Nm-1 lg-1 qg-1 ped-1", "diag: options not received are -1");
+        d.highOptions(2, 2, 1, 2, 0, 2, 2, 2);
+        d.midOptions(2, 2);
+        d.highFrequent(1, 100L, 1000, 0f, 0f, 1f, 1f, 1, 1, 1f, 1, 0);
+        d.highFrequent(1, 110L, 1000, 0f, 0f, 1f, 1f, 1, 1, 1f, 1, 0);
+        d.highFrequent(2, 120L, 1000, 0f, 0f, 1f, 1f, 1, 1, 1f, 1, 0);
+        d.midFrequent(1, 120L, 1, 4);
+        d.semiStatic(1, 120L, 100);
+        d.datapool(MibrVehicleValues.OIL, MibrVehicleValues.DP_OK, 90, 0);
+        d.datapool(MibrVehicleValues.COOLANT, MibrVehicleValues.DP_INVALID, 0, 0);
+        dr = d.rows(130L);
+        eq(dr[13], "DSI HF 3 · MF 1 · SS 1 · Gear2 · Oil dp:ok Clt dp:" + MibrVehicleValues.DASH, "diag: counters and datapool state");
+        eq(dr[14], "VO rpm2 v2 bst1 kW2 Nm0 lg2 qg2 ped2", "diag: view option states");
+        check(dr[13].length() <= 60 && dr[14].length() <= 60, "diag lines stay short");
+        d.open();
+        eq(d.rows(140L)[13], "DSI HF 0 · MF 0 · SS 0 · Gear2 · Oil dp:n/a Clt dp:n/a", "diag counters restart when the page opens");
+
         /* German: decimal comma, German labels */
         MibrI18n.forced = "de_DE";
         MibrVehicleValues g = new MibrVehicleValues();
@@ -183,6 +226,7 @@ public final class MibrVehicleValuesTest {
         r = g.rows(20L);
         eq(r[4], "Ladedruck (absolut): 1,50 bar  ·  Min 1,50  ·  Max 1,50", "German decimal comma");
         eq(r[12], "Quelle: DSI  ·  Aktualisierung 0,5 s", "German status");
+        check(g.rows(20L)[13].indexOf("Gang-1") > 0 && g.rows(20L)[13].indexOf("Öl dp:") > 0, "German diag labels");
         eq(MibrVehicleValues.actionLabel(), "Min/Max zurücksetzen", "German action");
         MibrI18n.forced = "en_GB";
         eq(MibrVehicleValues.actionLabel(), "Reset min/max", "English action");

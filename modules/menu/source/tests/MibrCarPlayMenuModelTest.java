@@ -276,9 +276,9 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         menu.select(11);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Fahrzeugwerte".equals(view.title) && menu.onVehicle(), "Fahrzeugwerte page");
         check(!menu.onDiagnostics() && !menu.onVersion(), "vehicle page is neither Diagnose nor Version");
-        check(view.rows.length == MibrVehicleValues.ROWS + 1, "Fahrzeugwerte: 12 values, status line, action");
+        check(view.rows.length == MibrVehicleValues.ROWS + 1, "Fahrzeugwerte: 12 values, status line, two diagnostic lines, action");
         check("Drehzahl: \u2013".equals(view.rows[0]) && "Ladedruck (absolut): \u2013".equals(view.rows[4]), "no data: dashes, never invented values");
-        check(view.rows[MibrVehicleValues.ROWS - 1].indexOf("keine Daten") > 0 && "Min/Max zurücksetzen".equals(view.rows[MibrVehicleValues.ROWS]), "status line and action row");
+        check(view.rows[MibrVehicleValues.ROWS - 3].indexOf("keine Daten") > 0 && "Min/Max zurücksetzen".equals(view.rows[MibrVehicleValues.ROWS]), "status line and action row");
         check(menu.keyForRow(0) == -1 && menu.groupForRow(0) == -1 && !menu.loadRow(0), "value rows open nothing");
         MibrI18n.forced = "en_GB";
         menu.refresh();

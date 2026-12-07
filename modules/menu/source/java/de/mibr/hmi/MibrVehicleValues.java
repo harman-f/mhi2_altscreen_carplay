@@ -21,7 +21,13 @@ package de.mibr.hmi;
  * - longitudinalAcceleration: m/s2, divided by 9.81 to g (as the stock G-meter does).
  *   lateralAcceleration: used directly as g (as the stock G-meter does); LAT_DIVISOR is the one place to change
  *   this if a vehicle comparison shows m/s2.
- * - oil and coolant temperature: CarBCTemperature with its own unit field; Fahrenheit is converted to Celsius.
+ * - oil and coolant temperature: NOT taken from DSI here (no own DSICarKombi registration, so the factory on-board
+ *   computer listener cannot be disturbed). MibrVehicleSource reads, read-only, the integer/boolean values the
+ *   factory on-board computer already publishes in the ASL datapool (value, valid flag, unit 0 = Celsius / 1 =
+ *   Fahrenheit; Fahrenheit is converted to Celsius). The factory clamps to 50..150 Celsius (oil) / 50..130
+ *   Celsius (coolant) and sets "valid" to false outside, which is the dash here, never a clamped number.
+ * - freshness: when no DynamicVehicleInfoHighFrequent event arrived for HF_STALE_MS, the high frequent values
+ *   (rpm, speed, boost, power, torque, accelerations, pedal) show the dash instead of the old number.
  * Source 1.2 style (J9): no generics, StringBuffer, no String.format.
  */
 final class MibrVehicleValues {
@@ -29,6 +35,8 @@ final class MibrVehicleValues {
     static final long REFRESH_MS = 500L;
     /** No callback for this long: the status line says "no data". */
     static final long STALE_MS = 5000L;
+    /** No HighFrequent event for this long: the high frequent values are stale and show the dash. */
+    static final long HF_STALE_MS = 3000L;
     static final String DASH = "–";
 
     /** CarConstants.VIEWOPTIONSTATE_NORMAL_OPERATION. Everything else (0 not existing, 1 not accessible) is no value. */
@@ -59,14 +67,23 @@ final class MibrVehicleValues {
     private final boolean[] seen = new boolean[CHANNELS];
     private final double[] min = new double[CHANNELS];
     private final double[] max = new double[CHANNELS];
+    private final int[] dp = new int[2];
     private int speedUnit;
     private long lastData;
+    private long lastHigh;
+    private int countHigh, countMid, countSemi;
     private boolean attached;
     private String failure;
 
     MibrVehicleValues() {
         for (int i = 0; i < CHANNELS; i++) option[i] = UNSET;
+        option[OIL] = VIEW_OK;      /* datapool channels: the factory's own valid flag decides, no view option here */
+        option[COOLANT] = VIEW_OK;
+        dp[0] = dp[1] = DP_NONE;
     }
+
+    /** Datapool read state of oil / coolant: not read yet or no access, factory says not valid, valid. */
+    static final int DP_NONE = 0, DP_INVALID = 1, DP_OK = 2;
 
     static MibrVehicleValues shared() { return SHARED; }
 
@@ -80,14 +97,21 @@ final class MibrVehicleValues {
             seen[i] = false;
         }
         lastData = 0L;
+        lastHigh = 0L;
+        countHigh = 0;
+        countMid = 0;
+        countSemi = 0;
+        dp[0] = dp[1] = DP_NONE;
         failure = null;
     }
 
     /** Min/Max start again from the value on screen (if it is valid), otherwise from the next sample. */
-    synchronized void resetMinMax() {
+    void resetMinMax() { resetMinMax(System.currentTimeMillis()); }
+
+    synchronized void resetMinMax(long at) {
         for (int i = 0; i < CHANNELS; i++) {
             seen[i] = false;
-            if (TRACKED[i] && valid(i)) track(i, now[i]);
+            if (TRACKED[i] && valid(i, at)) track(i, now[i]);
         }
     }
 
@@ -103,9 +127,23 @@ final class MibrVehicleValues {
         return raw[ch] && option[ch] == VIEW_OK;
     }
 
+    private static boolean highChannel(int ch) {
+        return ch == RPM || ch == SPEED || ch == BOOST || ch == POWER || ch == TORQUE || ch == LONG_G
+            || ch == LAT_G || ch == PEDAL;
+    }
+
+    /** valid(ch) and, for the high frequent channels, an event within HF_STALE_MS before at. */
+    private boolean valid(int ch, long at) {
+        if (!valid(ch)) return false;
+        return !highChannel(ch) || (lastHigh != 0L && at - lastHigh <= HF_STALE_MS);
+    }
+
     private void put(int ch, boolean ok, double v, long at) {
         lastData = at;
-        raw[ch] = ok && v == v && v >= LOW[ch] && v <= HIGH[ch];
+        store(ch, ok, v);
+    }
+
+    private void store(int ch, boolean ok, double v) {        raw[ch] = ok && v == v && v >= LOW[ch] && v <= HIGH[ch];
         if (!raw[ch]) return;
         now[ch] = v;
         if (TRACKED[ch] && option[ch] == VIEW_OK) track(ch, v);
@@ -133,6 +171,8 @@ final class MibrVehicleValues {
     synchronized void highFrequent(int result, long at, int rpm, float lng, float lat, float absBoost, float power,
                                    int torque, int pedal, float speed, int speedState, int unit) {
         boolean ok = result == RESULT_VALID;
+        countHigh++;
+        lastHigh = at;
         put(RPM, ok, rpm, at);
         put(LONG_G, ok, lng / LONG_DIVISOR, at);
         put(LAT_G, ok, lat / LAT_DIVISOR, at);
@@ -150,6 +190,7 @@ final class MibrVehicleValues {
     /** DynamicVehicleInfoMidFrequent (attribute 15): currentGear and automaticGearShiftTransMode. */
     synchronized void midFrequent(int result, long at, int gear, int mode) {
         boolean ok = result == RESULT_VALID;
+        countMid++;
         put(GEAR, ok, gear, at);
         put(MODE, ok, mode, at);
     }
@@ -159,18 +200,22 @@ final class MibrVehicleValues {
 
     /** SemiStaticVehicleData (attribute 17): the rated maximum power; 0 or less means "not known". */
     synchronized void semiStatic(int result, long at, int maxPower) {
+        countSemi++;
         put(RATED, result == RESULT_VALID, maxPower, at);
     }
 
-    /** BCViewOptions (DSICarKombi attribute 4): oilTemperatureValue and coolantTemperature. */
-    synchronized void kombiOptions(int oil, int coolant) { setOption(OIL, oil); setOption(COOLANT, coolant); }
-
-    /** DSICarKombi attributes 64 (oil) and 63 (coolant). unit: CarConstants.TEMPERATUREUNIT_C 0 / _F 1. */
-    synchronized void temperature(int ch, int result, long at, int state, float value, int unit) {
+    /**
+     * Oil (ch OIL) or coolant (ch COOLANT) as published by the factory on-board computer in the ASL datapool,
+     * read by MibrVehicleSource. status: DP_NONE (datapool not readable), DP_INVALID (factory valid flag false) or
+     * DP_OK (valid; value as the factory stores it, unit 0 = Celsius, 1 = Fahrenheit). Does not count as a DSI
+     * callback for the status line.
+     */
+    synchronized void datapool(int ch, int status, int value, int unit) {
         if (ch != OIL && ch != COOLANT) return;
+        dp[ch - OIL] = status;
         double c = value;
         if (unit == 1) c = (c - 32.0) * 5.0 / 9.0;
-        put(ch, result == RESULT_VALID && state == STATE_VALID, c, at);
+        store(ch, status == DP_OK, c);
     }
 
     /**
@@ -212,9 +257,9 @@ final class MibrVehicleValues {
 
     private static String num(double v, int decimals) { return fmt(v, decimals, MibrI18n.german()); }
 
-    private String line(String label, int ch, int decimals, String unit) {
+    private String line(String label, int ch, int decimals, String unit, long at) {
         StringBuffer b = new StringBuffer(label).append(": ");
-        if (valid(ch)) b.append(num(now[ch], decimals)).append(' ').append(unit); else b.append(DASH);
+        if (valid(ch, at)) b.append(num(now[ch], decimals)).append(' ').append(unit); else b.append(DASH);
         if (TRACKED[ch] && seen[ch])
             b.append("  ·  Min ").append(num(min[ch], decimals)).append("  ·  Max ").append(num(max[ch], decimals));
         return b.toString();
@@ -250,26 +295,50 @@ final class MibrVehicleValues {
         return head + MibrI18n.pick("Aktualisierung ", "refresh ") + num(REFRESH_MS / 1000.0, 1) + " s";
     }
 
-    static final int ROWS = 13;
+    /** 12 value rows, the status line and the two diagnostic lines. */
+    static final int ROWS = 15;
 
-    /** The 13 value/status rows, in display order (the action row is added by the menu). */
+    private String dpText(int ch) {
+        int d = dp[ch - OIL];
+        return d == DP_OK ? "ok" : d == DP_INVALID ? DASH : "n/a";
+    }
+
+    /**
+     * Two raw-state lines for the vehicle test: event counters since the page was opened (HF high, MF mid, SS
+     * semi-static), the gear view option state, the datapool read state of oil / coolant (ok, dash = factory says
+     * not valid, n/a = datapool not readable) and the high frequent view option states (-1 = not received yet).
+     */
+    private String[] diag() {
+        String[] d = new String[2];
+        d[0] = "DSI HF " + countHigh + " · MF " + countMid + " · SS " + countSemi + " · "
+            + MibrI18n.pick("Gang", "Gear") + option[GEAR] + " · " + MibrI18n.pick("Öl", "Oil") + " dp:" + dpText(OIL)
+            + " " + MibrI18n.pick("Kü", "Clt") + " dp:" + dpText(COOLANT);
+        d[1] = "VO rpm" + option[RPM] + " v" + option[SPEED] + " bst" + option[BOOST] + " kW" + option[POWER]
+            + " Nm" + option[TORQUE] + " lg" + option[LONG_G] + " qg" + option[LAT_G] + " ped" + option[PEDAL];
+        return d;
+    }
+
+    /** The 15 value/status/diagnostic rows, in display order (the action row is added by the menu). */
     synchronized String[] rows(long at) {
         String[] out = new String[ROWS];
-        out[0] = line(MibrI18n.pick("Drehzahl", "Engine speed"), RPM, 0, "1/min");
-        out[1] = MibrI18n.pick("Geschwindigkeit", "Speed") + ": " + (valid(SPEED)
+        out[0] = line(MibrI18n.pick("Drehzahl", "Engine speed"), RPM, 0, "1/min", at);
+        out[1] = MibrI18n.pick("Geschwindigkeit", "Speed") + ": " + (valid(SPEED, at)
             ? num(now[SPEED], 0) + (speedUnit == 1 ? " mph" : " km/h") : DASH);
         out[2] = MibrI18n.pick("Gang", "Gear") + ": " + gearText();
-        out[3] = MibrI18n.pick("Gaspedal", "Accelerator") + ": " + (valid(PEDAL) ? num(now[PEDAL], 0) + " %" : DASH);
-        out[4] = line(MibrI18n.pick("Ladedruck (absolut)", "Boost (absolute)"), BOOST, 2, "bar");
-        out[5] = line(MibrI18n.pick("Leistung", "Power"), POWER, 0, "kW");
+        out[3] = MibrI18n.pick("Gaspedal", "Accelerator") + ": " + (valid(PEDAL, at) ? num(now[PEDAL], 0) + " %" : DASH);
+        out[4] = line(MibrI18n.pick("Ladedruck (absolut)", "Boost (absolute)"), BOOST, 2, "bar", at);
+        out[5] = line(MibrI18n.pick("Leistung", "Power"), POWER, 0, "kW", at);
         out[6] = MibrI18n.pick("Motorleistung max. (Fahrzeugdaten)", "Engine power max. (vehicle data)") + ": "
             + (valid(RATED) ? num(now[RATED], 0) + " kW" : DASH);
-        out[7] = line(MibrI18n.pick("Drehmoment", "Torque"), TORQUE, 0, "Nm");
-        out[8] = line(MibrI18n.pick("Längsbeschleunigung", "Longitudinal acceleration"), LONG_G, 2, "g");
-        out[9] = line(MibrI18n.pick("Querbeschleunigung", "Lateral acceleration"), LAT_G, 2, "g");
-        out[10] = line(MibrI18n.pick("Öltemperatur", "Oil temperature"), OIL, 0, "°C");
-        out[11] = line(MibrI18n.pick("Kühlmitteltemperatur", "Coolant temperature"), COOLANT, 0, "°C");
+        out[7] = line(MibrI18n.pick("Drehmoment", "Torque"), TORQUE, 0, "Nm", at);
+        out[8] = line(MibrI18n.pick("Längsbeschleunigung", "Longitudinal acceleration"), LONG_G, 2, "g", at);
+        out[9] = line(MibrI18n.pick("Querbeschleunigung", "Lateral acceleration"), LAT_G, 2, "g", at);
+        out[10] = line(MibrI18n.pick("Öltemperatur", "Oil temperature"), OIL, 0, "°C", at);
+        out[11] = line(MibrI18n.pick("Kühlmitteltemperatur", "Coolant temperature"), COOLANT, 0, "°C", at);
         out[12] = status(at);
+        String[] d = diag();
+        out[13] = d[0];
+        out[14] = d[1];
         return out;
     }
 
