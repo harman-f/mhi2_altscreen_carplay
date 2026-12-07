@@ -29,7 +29,7 @@ import org.dsi.ifc.carplay.TelephonyState;
  * id that is not ours, means DSICarplay works and we remove what we injected and stay out of the way.
  *
  * Accept / hang up: when one of our calls is concerned the command goes to the writer via
- * /dev/shmem/mibr-call.cmd instead of the stock CarPlay HID telephone button, which our iAP2 writer
+ * /dev/shmem/mibr-call.cmd (one line, written in one write) instead of the stock CarPlay HID telephone button, which our iAP2 writer
  * cannot see; see MibrRgiCockpit.ClusterCarPlay. Every ASL write runs on the ASL thread, every failure is
  * swallowed, no names or numbers are logged.
  */
@@ -263,12 +263,11 @@ public final class MibrCockpitCalls {
         try {
             cmdSeq++;
             String line = "seq=" + cmdSeq + " cmd=" + cmd + " id=" + (id == null ? "" : id) + "\n";
-            File tmp = new File(CMD + ".tmp");
-            out = new FileOutputStream(tmp);
+            /* File.renameTo fails on this QNX/J9: write the small final file directly in one write. */
+            out = new FileOutputStream(CMD);
             out.write(line.getBytes("UTF-8"));
             out.close();
             out = null;
-            if (!tmp.renameTo(new File(CMD))) { log("command rename failed"); return false; }
             log("command " + cmd + " seq=" + cmdSeq);
             return true;
         } catch (Throwable t) {

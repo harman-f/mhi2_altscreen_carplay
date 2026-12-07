@@ -40,6 +40,9 @@ final class MibrNowPlayingRam {
 
     static MibrNowPlayingRam parse(String text) {
         if (text == null || text.length() == 0 || text.length() > MAX_BYTES) return null;
+        /* complete-write marker: the writer cannot rename on /dev/shmem, it writes the whole buffer in one
+         * write with "end=1" as the last line; anything else is a torn or partial read */
+        if (!text.endsWith("end=1\n") && !text.endsWith("end=1\r\n")) return null;
         MibrNowPlayingRam r = new MibrNowPlayingRam();
         boolean v1 = false, haveSeq = false, haveState = false;
         int pos = 0, n = text.length();
