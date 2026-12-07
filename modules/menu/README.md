@@ -19,7 +19,7 @@ The menu module owns its Java adapter source, build scripts, tests, and owned sc
 
 The repository contains project-owned menu code and a neutral editor preview. Exact J9 rebuild inputs include external OEM/SDK material; some OEM-derived assets are excluded. Menu source/build evidence does not establish cross-profile appearance or vehicle acceptance.
 
-## Vehicle values page (catalog 5)
+## Vehicle values page (catalog 7)
 
 The fixed menu page "Fahrzeugwerte" / "Vehicle values" (`vehicle.values`, last entry of the main level in the standard menu, removable like any entry) shows measured vehicle values as text with numbers: engine speed, speed, gear, accelerator position, absolute boost pressure, power and rated power, torque, longitudinal and lateral acceleration, oil and coolant temperature. Min/Max of engine speed, boost, power, torque, both accelerations, oil and coolant temperature run since the page was opened; the last row "Min/Max zurücksetzen" starts them again.
 

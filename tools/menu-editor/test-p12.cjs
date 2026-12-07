@@ -1,4 +1,4 @@
-// P0.12 vehicle values page (catalog 5): embedded catalogs equal function-catalog.json, the standard menu ends with
+// P0.12 vehicle values page (catalog 7): embedded catalogs equal function-catalog.json, the standard menu ends with
 // the "Fahrzeugwerte" link, the menu preview opens the page with labels and dashes only (no invented values).
 // npm install --no-save --no-package-lock jsdom@24
 // node tools/menu-editor/test-p12.cjs
@@ -9,13 +9,13 @@ const {TextEncoder,TextDecoder}=require("node:util");
 const {JSDOM,VirtualConsole}=require("jsdom");
 const read=f=>fs.readFileSync(path.join(__dirname,f),"utf8");
 const catalog=JSON.parse(read("function-catalog.json"));
-assert.equal(catalog.catalog,5,"catalog 5");
+assert.equal(catalog.catalog,7,"catalog 7");
 const entry=catalog.functions.find(f=>f.id==="vehicle.values");
-assert.ok(entry&&entry.kind==="fixedpage"&&entry.parent==="root"&&entry.since===5,"vehicle.values: fixed page on the root level, since 5");
+assert.ok(entry&&entry.kind==="fixedpage"&&entry.parent==="root"&&entry.since===7,"vehicle.values: fixed page on the root level, since 7");
 assert.equal(entry.de,"Fahrzeugwerte");assert.equal(entry.en,"Vehicle values");
 assert.equal(catalog.functions.at(-1).id,"vehicle.values","last catalog entry: the standard menu ends with it");
 const std=read("standard-menu.txt").split("\n").filter(Boolean);
-assert.equal(std[1],"catalog=5");
+assert.equal(std[1],"catalog=7");
 assert.equal(std.at(-2),"vehicle.values\troot\t-\t\t","standard menu: Fahrzeugwerte at the end of the main level");
 for(const f of ["mibr-menu-editor.html","mibr-menu-editor-nav-views-mockup.html"]){
   const m=read(f).match(/<script type="application\/json" id="catalogData">([\s\S]*?)<\/script>/);
