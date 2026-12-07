@@ -90,6 +90,8 @@ STOCK_SI=${WCP_STOCK_SI:-/mnt/app/eso/bin/apps/smartphone_integrator}
 RGI=${WCP_RGI:-$MIBR_ROOT/bin/mibr-rgi}
 RGI_ENABLE=${WCP_RGI_ENABLE:-$FEAT/rgi.on}
 PFCTL=${WCP_PFCTL:-/mnt/app/armle/sbin/pfctl}
+WIFI_MARKER=${WCP_WIFI_MARKER:-$T/carplay_wifi_control.pending}
+UAPUTL=${WCP_UAPUTL:-/mnt/app/armle/sbin/uaputl}
 AWKBIN=${WCP_AWK:-/mnt/app/armle/usr/bin/awk}
 PF_AWK=${WCP_PF_AWK:-$BIN/mibr-wireless-pf.awk}
 PF_ETC=${WCP_PF_ETC:-/etc}
@@ -553,6 +555,23 @@ wireless_ap_env(){
     [ -s "$APENV" ] || { AP_ERR=AP_CONFIG_INVALID; return 1; }
     return 0
 }
+# wifi_marker_recover: the daemon wraps every uaputl call in a pending marker ($WIFI_MARKER, "... daemon pid=<n>; recover HU
+# before clearing"). A daemon killed in the middle of a call leaves it behind, and every later daemon then refuses to take the
+# marker (the Bluetooth graft aborts at the first bridge connect). A marker whose pid is gone is cleared only when uaputl
+# answers a harmless query ("Querying custom IE successful"); a live pid or an unhealthy uaputl leaves it alone.
+wifi_marker_recover(){
+    [ -e "$WIFI_MARKER" ] || return 0
+    _wc=; read _wc < "$WIFI_MARKER" 2>/dev/null
+    case "$_wc" in *pid=*) _wp=${_wc##*pid=}; _wp=${_wp%%[!0-9]*} ;; *) _wp= ;; esac
+    if [ -n "$_wp" ] && kill -0 "$_wp" 2>/dev/null; then note "wifi marker: held by live pid $_wp; left alone"; return 0; fi
+    _wo=$("$UAPUTL" -i uap0 sys_cfg_custom_ie 2>&1)
+    case "$_wo" in
+        *"Querying custom IE successful"*) rm -f "$WIFI_MARKER" 2>/dev/null; note "wifi marker: stale (pid ${_wp:-unknown} dead), uaputl healthy, cleared" ;;
+        *) note "wifi marker: stale but uaputl not healthy; kept" ;;
+    esac
+    return 0
+}
+
 # start_runtime: foreground part of start-bg. Render the policy (creates the 0700 directory), verify the payload, fetch the
 # hotspot parameters (wireless-autoconf), then "wireless-dio-ctl start". Any failure leaves the unit stock, with an error in the
 # status file.
@@ -563,6 +582,7 @@ start_runtime(){
     wr_begin "$PERSIST_MNT" "$PERSIST_MNT" || { wr_end; write_status error "" PERSIST_NOT_WRITABLE; rm -f "$LOCK"; return 1; }
     render_policy; _rc=$?
     wr_end
+    wifi_marker_recover
     [ "$_rc" -eq 0 ] || { write_status error "" POLICY_WRITE_FAILED; rm -f "$LOCK"; return 1; }
     note "policy rendered"
     if ! verify_payload; then
@@ -601,6 +621,7 @@ stop_runtime(){
     rgi_sink_stop
     dio_stop
     pf_restore
+    wifi_marker_recover
     rm -f "$LOCK" 2>/dev/null
     write_status stopped
 }

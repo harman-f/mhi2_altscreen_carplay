@@ -757,6 +757,73 @@ class TestRuntime(Base):
         self.assertEqual((self.persist / ("peers/peer-" + "a" * 40)).read_text(), "p" + NL)
 
 
+class TestWifiMarkerRecover(Base):
+    """A daemon killed during a uaputl call leaves carplay_wifi_control.pending behind (see the runtime README)."""
+    def setUp(self):
+        super().setUp()
+        self.marker_f = self.t / "carplay_wifi_control.pending"
+        self.uaputl = self.tmp / "uaputl"
+        self.env["WCP_UAPUTL"] = px(self.uaputl)
+
+    def fake_uaputl(self, healthy):
+        out = "Querying custom IE successful" if healthy else "ERR:Cannot open uap0"
+        put(self.uaputl, "#!/bin/sh" + NL + 'echo "$*" >> %s/uaputl.calls' % px(self.tmp) + NL + "echo '%s'" % out + NL, 0o755)
+
+    def dead_pid(self):
+        r = subprocess.run([BASH, "-c", "sleep 0 & echo $!; wait"], capture_output=True, text=True)
+        return int(r.stdout.split()[0])
+
+    def pending(self, pid):
+        put(self.marker_f, "uaputl pending, daemon pid=%d; recover HU before clearing" % pid + NL)
+
+    def log(self):
+        f = self.t / "mibr-wireless.log"
+        return f.read_text() if f.exists() else ""
+
+    def test_dead_pid_and_healthy_uaputl_clears_the_marker_on_stop(self):
+        self.fake_uaputl(True)
+        pid = self.dead_pid()
+        self.pending(pid)
+        self.assertEqual(self.run_ctl("stop").returncode, 0)
+        self.assertFalse(self.marker_f.exists())
+        self.assertIn("wifi marker: stale (pid %d dead), uaputl healthy, cleared" % pid, self.log())
+        self.assertIn("-i uap0 sys_cfg_custom_ie", (self.tmp / "uaputl.calls").read_text())
+
+    def test_dead_pid_and_healthy_uaputl_clears_the_marker_before_start(self):
+        self.make_payload()
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)
+        self.assertEqual(self.run_ctl("reconcile").returncode, 0)
+        self.fake_uaputl(True)
+        self.pending(self.dead_pid())
+        self.assertEqual(self.run_ctl("start").returncode, 0)
+        self.assertFalse(self.marker_f.exists())
+
+    def test_live_pid_keeps_the_marker(self):
+        self.fake_uaputl(True)
+        # the pid must be one the (msys) shell itself sees, so the sleeper is started by it
+        live = subprocess.Popen([BASH, "-c", "sleep 30 & echo $!; wait"], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(live.kill)
+        live.pid = int(live.stdout.readline())
+        self.addCleanup(lambda: subprocess.run([BASH, "-c", "kill %d" % live.pid]))
+        self.pending(live.pid)
+        self.assertEqual(self.run_ctl("stop").returncode, 0)
+        self.assertTrue(self.marker_f.exists())
+        self.assertIn("held by live pid %d" % live.pid, self.log())
+        self.assertFalse((self.tmp / "uaputl.calls").exists())
+
+    def test_dead_pid_but_uaputl_error_keeps_the_marker(self):
+        self.fake_uaputl(False)
+        self.pending(self.dead_pid())
+        self.assertEqual(self.run_ctl("stop").returncode, 0)
+        self.assertTrue(self.marker_f.exists())
+        self.assertIn("wifi marker: stale but uaputl not healthy; kept", self.log())
+
+    def test_no_marker_means_no_uaputl_call(self):
+        self.fake_uaputl(True)
+        self.assertEqual(self.run_ctl("stop").returncode, 0)
+        self.assertFalse((self.tmp / "uaputl.calls").exists())
+
+
 PF_AWK = RT / "mibr-wireless-pf.awk"
 ANCHOR = "block in quick on $wlan_if from any to ($wlan_if)"
 MARK = "MIBR-WIRELESS-PF-BEGIN"

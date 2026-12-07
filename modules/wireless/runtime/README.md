@@ -71,3 +71,18 @@ Never auto-enabled; an install leaves marker and switch absent. The scripts foll
 `printf`, no GNU-only options) and are gated by `tools/check_mu1440_target_shell.py`. Only processes started by the script
 (own pid files) are signalled. Persistent writes remount only the filesystem they need and restore it. Emergency off:
 `mibr-wireless.ksh off`, or the MIBR kill switch (`state/boot/disabled`), which stops everything including `boot.ksh`.
+
+## Stale Wi-Fi control marker (`/tmp/carplay_wifi_control.pending`)
+
+Cause: the Rust `wireless-daemon` wraps every `uaputl` call in this marker (content
+`uaputl pending, daemon pid=<n>; recover HU before clearing`). If `off`/`stop` kills the daemon during such a call, the
+marker stays. Every later daemon then aborts at the first bridge connect of the Bluetooth graft with `cannot acquire
+/tmp/carplay_wifi_control.pending: File exists`, nothing is logged, and wireless pairing is refused.
+
+Recovery (`wifi_marker_recover`, run before the runtime starts and after it is stopped; path `WCP_WIFI_MARKER`, tool
+`WCP_UAPUTL`): the pid is read from the marker. A live pid leaves it alone. A dead pid clears it only if
+`uaputl -i uap0 sys_cfg_custom_ie` prints `Querying custom IE successful`; otherwise it is kept (`note` in the log either way).
+
+Known upstream point (LuKa daemon): on an error in `main()` the process hangs instead of exiting, because dropping the
+`ReceiverWorker` joins a worker that `settings_client` keeps alive through its `policy_sender`. Hence no log line and no
+exit; not fixed here.
