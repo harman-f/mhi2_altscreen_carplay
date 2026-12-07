@@ -385,7 +385,7 @@ render_policy(){
     chmod 700 "$PERSIST" "$PEERDIR" 2>/dev/null || note "policy: chmod 0700 of the pairing directories failed"
     { echo "# rendered by mibr-wireless.ksh from the menu options; last_used belongs to the daemon"
       echo "last_used=$_last"
-      printf '%s\n' "$_known" | while IFS= read -r _kn; do
+      echo "$_known" | while IFS= read -r _kn; do
           case "$_kn" in ''|*[!A-Za-z0-9_.:-]*) continue ;; esac
           [ ${#_kn} -le 64 ] && echo "known=$_kn"
       done
