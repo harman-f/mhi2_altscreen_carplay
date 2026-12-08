@@ -95,6 +95,8 @@ public final class MibrHomeCio {
         try { MibrCockpitCalls.start(); } catch (Throwable ignored) { }
         // CarPlay title, artist and cover in the cockpit media tab from the RAM now-playing file (switch default on, inert without the file).
         try { MibrCockpitNowPlaying.start(); } catch (Throwable ignored) { }
+        // The car's own phone in the cockpit and on the internal SIM while CarPlay is connected (switch default vehicle).
+        try { MibrNativePhone.start(); } catch (Throwable ignored) { }
         MibrServiceHealth.markHmiUp();
     }
 
