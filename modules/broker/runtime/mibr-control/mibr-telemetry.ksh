@@ -79,8 +79,8 @@ sdlog_on(){
     while IFS= read -r l; do [ "$l" = "value=on" ] && return 0; done < "$SDLOGSW"
     return 1
 }
-# Change signature of the request file (content checksum + size/time listing; no awk/date on the target).
-optsig(){ ck=$(cksum < "$OPTNEW" 2>/dev/null); ls=$(ls -l "$OPTNEW" 2>/dev/null); echo "$ck|$ls"; }
+# Change signature of the request file: its whole content joined into one string (shell builtins only; no cksum/awk/date on the target).
+optsig(){ osg=; while IFS= read -r ol; do osg="$osg$ol|"; done < "$OPTNEW" 2>/dev/null; }
 # Pending options request from the menu: only a MIBR_OPTIONS/1 file is taken; a wrong one is dropped, a failed SD write keeps it.
 apply_options(){
     [ -s "$OPTNEW" ] || return 1
@@ -217,7 +217,7 @@ do_worker(){
         while kill -0 "$cp" 2>/dev/null; do
             sleep 1
             if [ -s "$OPTNEW" ]; then
-                sg=$(optsig)
+                optsig; sg=$osg
                 if [ "$sg" != "$optlast" ]; then
                     optlast=$sg; optsince=$SECONDS
                 elif [ "$reload" = 0 ] && [ $((SECONDS - optsince)) -ge "$OPTDEBOUNCE" ] && apply_options; then
