@@ -9,11 +9,20 @@ package de.mibr.hmi;
  * multiple of 10), date_mode (3 = no date, 0 = with date), year (2000..2099) / month / day for date_mode 0, optional
  * run_time_min (10..60), optional start_mode (heat|vent). Unknown keys are ignored. With enabled=0 only seq and
  * enabled are required (a cancel must never fail on a missing time).
+ *
+ * One attempt has two phases. Phase 1 writes run time / start mode (if requested) and then timer 1 (last). Phase 2
+ * (setActiveTimer(1)) follows once the timer 1 feedback equals the request (earliest ECHO_MIN_MS, latest ECHO_MAX_MS
+ * after phase 1). When timer 1 already matches and only active timer != 1, an attempt is phase 2 alone. If active_timer
+ * is not 1 CONFIRM_MS after phase 2 the attempt ends with reason activate_ignored (then retry / failed as before).
  */
 final class MibrAuxHeaterPlanLogic {
     static final String MAGIC = "MIBR_AUXHEATER_PLAN/1";
     static final long CONFIRM_MS = 20000L;
     static final long MIN_GAP_MS = 10000L;
+    /** Phase 2 (activate timer 1) earliest this long after phase 1 and only with a matching timer 1 echo ... */
+    static final long ECHO_MIN_MS = 2000L;
+    /** ... and at the latest this long after phase 1 even without one (reason timer1_echo_timeout). */
+    static final long ECHO_MAX_MS = 10000L;
     static final long FEEDBACK_WAIT_MS = 30000L;
     static final int MAX_WRITES = 3;
     static final int DATE_NONE = 3, DATE_SET = 0;
@@ -130,6 +139,10 @@ final class MibrAuxHeaterPlanLogic {
     private long seq = -1;
     private String status, reason;
     private int writes;
+    /** 0 = no attempt running, 1 = timer 1 written (waiting for the echo), 2 = activate sent. */
+    private int phase;
+    private long phase1At;
+    private String lastFail;
     private long started, lastWriteAt;
     /** Survives reset(): the 10 s minimum between two write sequences is global. */
     private long lastGlobalWrite = -1;
@@ -140,23 +153,38 @@ final class MibrAuxHeaterPlanLogic {
     /** null until the first request was seen. */
     String status() { return status; }
     String reason() { return reason; }
+    /** timer | activate | done, or null without a request. */
+    String phase() {
+        if (cur == null) return null;
+        if (done) return "done";
+        return phase == 2 || (phase == 0 && !cur.enabled && writes > 0) ? "activate" : "timer";
+    }
     int writeSequences() { return writeSequences; }
 
     /** Switch off / telemetry off: forget the request so a retained one is checked again when switched on. */
     void reset() {
-        lastText = null; cur = null; done = false; haveSeq = false; seq = -1; status = null; reason = null; writes = 0;
+        lastText = null; cur = null; done = false; haveSeq = false; seq = -1; status = null; reason = null; writes = 0; phase = 0; lastFail = null;
     }
 
     private void set(String s, String r) { status = s; reason = r; }
 
-    private static boolean matches(Request q, Port p) {
+    /** Timer 1 feedback equals the requested time (the echo of phase 1). */
+    private static boolean timerMatches(Request q, Port p) {
         int[] t = p.timer1();
-        if (t == null || t.length != 6 || p.activeTimer() != 1) return false;
+        if (t == null || t.length != 6) return false;
         if (t[0] != q.hour || t[1] != q.minute || t[2] != q.dateMode) return false;
         if (q.dateMode == DATE_SET && (t[3] != q.year || t[4] != q.month || t[5] != q.day)) return false;
+        return true;
+    }
+
+    private static boolean optionsMatch(Request q, Port p) {
         if (q.runTime >= 0 && p.runningTime() >= 0 && p.runningTime() != q.runTime) return false;
         if (q.startMode >= 0 && p.startMode() >= 0 && p.startMode() != q.startMode) return false;
         return true;
+    }
+
+    private static boolean matches(Request q, Port p) {
+        return p.activeTimer() == 1 && timerMatches(q, p) && optionsMatch(q, p);
     }
 
     /** One poll (every 5 s). text = content of the request file or null when absent. May throw what the Port throws. */
@@ -170,7 +198,7 @@ final class MibrAuxHeaterPlanLogic {
                 }
             } else if (!haveSeq || r.seq != seq) {
                 seq = r.seq; haveSeq = true; cur = r; done = false;
-                writes = 0; started = now; lastWriteAt = -1;
+                writes = 0; phase = 0; lastFail = null; started = now; lastWriteAt = -1;
                 set("pending", "queued");
             }
         }
@@ -190,20 +218,49 @@ final class MibrAuxHeaterPlanLogic {
                 if (a > 1) { finish("timer1_not_active"); return; }
             }
         }
+        if (cur.enabled && phase == 1) {
+            boolean echo = timerMatches(cur, port);
+            if (echo && now - phase1At >= ECHO_MIN_MS) { activate(now, port, "written_" + writes); return; }
+            if (now - phase1At >= ECHO_MAX_MS) { activate(now, port, "timer1_echo_timeout"); return; }
+            set("pending", "waiting_timer1_echo");
+            return;
+        }
         if (writes > 0 && now - lastWriteAt < CONFIRM_MS) { set("pending", "confirming"); return; }
-        if (writes >= MAX_WRITES) { done = true; set("failed", "no_confirmation"); return; }
-        if (lastGlobalWrite >= 0 && now - lastGlobalWrite < MIN_GAP_MS) { set("pending", "rate_limit"); return; }
+        if (writes > 0 && cur.enabled) {
+            lastFail = port.activeTimer() != 1 ? "activate_ignored" : "no_confirmation";
+            phase = 0;
+        }
+        if (writes >= MAX_WRITES) {
+            done = true; set("failed", lastFail != null ? lastFail : "no_confirmation"); return;
+        }
+        if (lastGlobalWrite >= 0 && now - lastGlobalWrite < MIN_GAP_MS) {
+            set("pending", "rate_limit"); return;
+        }
         if (cur.enabled) {
-            port.writeTimer1(cur.hour, cur.minute, cur.dateMode, cur.year, cur.month, cur.day);
-            port.writeActiveTimer(1);
-            if (cur.runTime >= 0) port.writeRunningTime(cur.runTime);
-            if (cur.startMode >= 0) port.writeStartMode(cur.startMode);
+            if (timerMatches(cur, port) && optionsMatch(cur, port)) {
+                /* timer 1 is already right, only the activation is missing: phase 2 alone */
+                port.writeActiveTimer(1);
+                phase = 2;
+            } else {
+                if (cur.runTime >= 0) port.writeRunningTime(cur.runTime);
+                if (cur.startMode >= 0) port.writeStartMode(cur.startMode);
+                port.writeTimer1(cur.hour, cur.minute, cur.dateMode, cur.year, cur.month, cur.day);
+                phase = 1; phase1At = now;
+            }
         } else {
             port.writeActiveTimer(0);
         }
         writes++; writeSequences++;
         lastWriteAt = now; lastGlobalWrite = now;
         set("pending", "written_" + writes);
+    }
+
+    /** Phase 2 of an attempt. lastWriteAt (= start of the 20 s activation confirmation) moves to now. */
+    private void activate(long now, Port port, String why) {
+        port.writeActiveTimer(1);
+        phase = 2;
+        lastWriteAt = now; lastGlobalWrite = now;
+        set("pending", why);
     }
 
     private void finish(String why) { done = true; set("applied", why); }

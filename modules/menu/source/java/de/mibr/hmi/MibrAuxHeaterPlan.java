@@ -70,7 +70,7 @@ final class MibrAuxHeaterPlan implements MibrAuxHeaterPlanLogic.Port {
             String req = readFile(REQUEST, 1024);
             if (req != null && req.length() >= 1024) req = "too_large\n";
             logic.poll(now, req, this);
-            if (logic.status() != null) state.plan(logic.seq(), logic.status(), logic.reason());
+            if (logic.status() != null) state.plan(logic.seq(), logic.status(), logic.reason(), logic.phase());
         } catch (Throwable t) {
             dead = true;
             heater = null;

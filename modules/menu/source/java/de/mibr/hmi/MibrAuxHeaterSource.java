@@ -72,6 +72,7 @@ public final class MibrAuxHeaterSource {
     void startMode(int v, int r) { try { state.startMode(v, r); } catch (Throwable t) { fail(t); } }
     void timer(int n, int[] v, int r) { try { state.timer(n, v, r); } catch (Throwable t) { fail(t); } }
     void errorReason(int[] v, int r) { try { state.errorReason(v, r); } catch (Throwable t) { fail(t); } }
+    void asyncError(int code, int requestId) { try { state.asyncError(code, requestId); } catch (Throwable t) { fail(t); } }
     void fail(Throwable t) { failure = t.getClass().getName(); }
 
     private void status(String text, int attempts) {
