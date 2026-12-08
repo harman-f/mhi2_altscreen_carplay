@@ -59,7 +59,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/tests/MibrDurableRevisionTest.java" \
   "$MODULE/tests/MibrDropdownFrameTest.java" \
   "$MODULE/tests/MibrMenuRestoredNoticeTest.java"   "$MODULE/tests/MibrSafeSliderTest.java"   "$MODULE/tests/MibrSafeRevisionTest.java" \
-  "$MODULE/tests/MibrWirelessMenuTest.java" "$MODULE/tests/MibrGoogleEarthRowTest.java" "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java" "$MODULE/tests/MibrFuelPopupGateTest.java" "$MODULE/java/de/mibr/hmi/MibrTrafficStatus.java" "$MODULE/tests/MibrTrafficStatusTest.java" "$MODULE/java/de/mibr/hmi/MibrSmJournalLog.java" "$MODULE/java/de/mibr/hmi/MibrSmJournalSink.java" "$MODULE/tests/MibrSmJournalLogTest.java"
+  "$MODULE/tests/MibrWirelessMenuTest.java" "$MODULE/tests/MibrGoogleEarthRowTest.java" "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java" "$MODULE/tests/MibrFuelPopupGateTest.java" "$MODULE/java/de/mibr/hmi/MibrTrafficStatus.java" "$MODULE/java/de/mibr/hmi/MibrTrafficOptions.java" "$MODULE/tests/MibrTrafficOptionsTest.java" "$MODULE/tests/MibrTrafficStatusTest.java" "$MODULE/java/de/mibr/hmi/MibrSmJournalLog.java" "$MODULE/java/de/mibr/hmi/MibrSmJournalSink.java" "$MODULE/tests/MibrSmJournalLogTest.java"
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrViewStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrComfortStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrVehicleValuesTest
@@ -84,4 +84,5 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrGoogleEarthRowTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrFuelPopupGateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrTrafficStatusTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrTrafficOptionsTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrSmJournalLogTest

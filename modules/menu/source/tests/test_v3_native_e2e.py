@@ -17,7 +17,7 @@ JAVA = APP / "java/de/mibr/hmi"
 BIN = os.environ.get("MIBR_V3_NATIVE_SERVICE_BIN")
 CLI = os.environ.get("MIBR_PINNED_ALT111_CLI")
 SOURCES = ("MibrSettingsCatalog", "MibrMenuDefinition", "MibrI18n", "MibrDraftChoiceModel",
-           "MibrPopupEditorModel", "MibrScalingState", "MibrV3Protocol", "MibrV3Client", "MibrV3Session", "MibrWirelessMenu", "MibrTrafficStatus", "MibrWirelessStatus", "MibrBootGuardStatus")
+           "MibrPopupEditorModel", "MibrScalingState", "MibrV3Protocol", "MibrV3Client", "MibrV3Session", "MibrWirelessMenu", "MibrTrafficStatus", "MibrTrafficOptions", "MibrWirelessStatus", "MibrBootGuardStatus")
 
 
 @unittest.skipUnless(BIN and CLI and shutil.which("javac"), "needs native host service, CLI and javac")

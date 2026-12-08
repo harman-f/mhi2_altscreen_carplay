@@ -201,6 +201,10 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
             }else if(index==MibrPopupEditorModel.MENU_LANGUAGE){
                 String wish=drafts.draft(index);drafts.discardDraft(index);
                 if(wish!=null)v3.menuLanguageSet(wish);
+            }else if(MibrTrafficOptions.slot(index)>=0){
+                // traffic limits: options.conf request for the telemetry supervisor, no broker round trip
+                String wish=drafts.draft(index);drafts.discardDraft(index);
+                if(wish!=null)MibrTrafficOptions.set(index,wish);
             }else if(MibrPopupEditorModel.durable(index)!=null){
                 String wish=drafts.draft(index);drafts.discardDraft(index);
                 if(wish!=null)v3.durableSet(index,wish);
@@ -582,6 +586,7 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
         if(key==MibrPopupEditorModel.EXPERT_MODE)drafts.readback(key,MibrExpert.choice());
         else if(key==MibrPopupEditorModel.ENGINE)drafts.readback(key,MibrEngineState.engine());
         else if(key==MibrPopupEditorModel.MENU_LANGUAGE)drafts.readback(key,MibrI18n.menuOverride());
+        else if(MibrTrafficOptions.slot(key)>=0)drafts.readback(key,MibrTrafficOptions.value(key));
         else if(key==MibrPopupEditorModel.CARPLAY_NAV)drafts.readback(key,MibrDurableSwitch.CARPLAY_NAV.revision()!=null?
             MibrDurableSwitch.CARPLAY_NAV.value():MibrDurableSwitch.CARPLAY_NAV.persistedOn()?"on":"off");
         else if(key==MibrPopupEditorModel.NAV_DEMO)drafts.readback(key,MibrRgiCockpit.demoRequested()?"on":"off");

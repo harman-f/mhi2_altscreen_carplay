@@ -61,7 +61,10 @@ public final class MibrPopupEditorModel {
         /** Erweitert: fuel prices in the navigation (broker NAV_FUELPRICES_*, values on/off, default off; row only with the gate JAR). */
         NAV_FUELPRICES = SAFE_END + 27, 
         /** Erweitert: Street View (broker GOOGLE_STREETVIEW_*, values on/off, default off; row only with the gate JAR). */
-        GOOGLE_STREETVIEW = SAFE_END + 28, VIRTUAL_END = SAFE_END + 29;
+        GOOGLE_STREETVIEW = SAFE_END + 28,
+        /** Netzwerk page: live traffic limits in options.conf (MibrTrafficOptions, no broker): interval, daily, monthly, MB, TFP profile. */
+        NET_TR_INTERVAL = SAFE_END + 29, NET_TR_DAILY = SAFE_END + 30, NET_TR_MONTHLY = SAFE_END + 31, NET_TR_MB = SAFE_END + 32,
+        NET_TR_PROFILE = SAFE_END + 33, VIRTUAL_END = SAFE_END + 34;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -183,6 +186,7 @@ public final class MibrPopupEditorModel {
         if(isScaling(index))return !MibrScalingState.writable(index);
         // No writable UI without a separately verified MIBR/3 language store
         if(index==MENU_LANGUAGE)return !MibrI18n.menuWritable();
+        if(MibrTrafficOptions.slot(index)>=0)return !MibrTrafficOptions.available();
         if(durable(index)!=null)return !durable(index).writable();
         if(!visible(index) || isVirtual(index))return false;
         String key=MibrSettingsCatalog.KEYS[index];

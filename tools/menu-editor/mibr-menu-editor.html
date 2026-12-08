@@ -1280,6 +1280,61 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Why live traffic is not fetching right now: none, daily or monthly limit, key rejected, HERE rate limit, no key, clock not set or off."
 },
 {
+"id": "traffic.interval",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Abrufintervall",
+"en": "Traffic: fetch interval",
+"values": "5, 7, 10, 15, 20, 30, 45, 60 Min.",
+"desc_de": "Wie oft der Live-Verkehr bei HERE abgefragt wird (Minuten). Wird in options.conf auf der SD-Karte gespeichert; die Telemetrie startet danach selbst neu. Erscheint nur bei eingeschalteter Telemetrie. Standard: 7.",
+"desc_en": "How often live traffic is fetched from HERE (minutes). Stored in options.conf on the SD card; telemetry restarts itself afterwards. Only shown while telemetry is on. Default: 7."
+},
+{
+"id": "traffic.daily",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Tageslimit",
+"en": "Traffic: daily limit",
+"values": "10, 50, 100, 200, 300, 400, 500",
+"desc_de": "Höchstzahl HERE-Anfragen pro Tag (UTC), 10 bis 500. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Standard: 400.",
+"desc_en": "Maximum HERE requests per day (UTC), 10 to 500. Stored in options.conf; telemetry restarts itself afterwards. Default: 400."
+},
+{
+"id": "traffic.monthly",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Monatslimit",
+"en": "Traffic: monthly limit",
+"values": "100, 500, 1000, 1500, 2000, 2400, 2500",
+"desc_de": "Höchstzahl HERE-Anfragen pro Monat (UTC), 100 bis 2500. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Standard: 2400.",
+"desc_en": "Maximum HERE requests per month (UTC), 100 to 2500. Stored in options.conf; telemetry restarts itself afterwards. Default: 2400."
+},
+{
+"id": "traffic.mb",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Datenlimit pro Tag",
+"en": "Traffic: daily data limit",
+"values": "5, 10, 20, 30, 50, 100, 200, 500 MB",
+"desc_de": "Höchstes Datenvolumen pro Tag für den Live-Verkehr in MB, 5 bis 500. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Standard: 30.",
+"desc_en": "Maximum data volume per day for live traffic in MB, 5 to 500. Stored in options.conf; telemetry restarts itself afterwards. Default: 30."
+},
+{
+"id": "traffic.profile",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Flussprofil",
+"en": "Traffic: flow profile",
+"values": "b (Standard), a, ab, sec, los",
+"desc_de": "Testoption für den Verkehrsfluss (TFP): Profil b, a, ab, sec oder los. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Standard: b.",
+"desc_en": "Test option for traffic flow (TFP): profile b, a, ab, sec or los. Stored in options.conf; telemetry restarts itself afterwards. Default: b."
+},
+{
 "id": "scaling",
 "parent": "carplay_cp",
 "kind": "page",

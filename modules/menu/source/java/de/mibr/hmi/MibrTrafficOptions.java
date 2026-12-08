@@ -1,0 +1,160 @@
+package de.mibr.hmi;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.util.zip.CRC32;
+
+/**
+ * Live traffic limits in the in-car menu (Netzwerk page): interval, daily and monthly request limit, daily MB limit, TFP profile.
+ *
+ * The values live in /fs/sda0/mibr-config/options.conf (MIBR_OPTIONS/1, key=value, last line crc32=hhhhhhhh over everything before it,
+ * the same file the HTML configurator exports); the telemetry service mibmqtt reads it only at its start.
+ * The HMI never writes the SD card (it may be mounted read-only): set() builds the complete new file (other lines kept, key replaced
+ * or appended, crc32 recomputed) and puts it into the RAM request file /tmp/mibr-traffic-options.new. The telemetry supervisor
+ * (mibr-telemetry.ksh) copies it to options.conf with the SD card remounted writable and restarts mibmqtt without counting a crash.
+ * The rows exist only while the telemetry switch is on and its SD directory is there (without the supervisor nobody would apply the request).
+ * Java 1.2 syntax, everything bounded, errors swallowed.
+ */
+final class MibrTrafficOptions {
+    static String requestPath="/tmp/mibr-traffic-options.new";
+    static final String[] KEYS={"telemetry_traffic_interval_min","telemetry_traffic_daily","telemetry_traffic_monthly","telemetry_traffic_mb","telemetry_traffic_tfp_profile"};
+    static final String[] DEFAULTS={"7","400","2400","30","b"};
+    static final String[][] OPTIONS={
+        {"5","7","10","15","20","30","45","60"},
+        {"10","50","100","200","300","400","500"},
+        {"100","500","1000","1500","2000","2400","2500"},
+        {"5","10","20","30","50","100","200","500"},
+        {"b","a","ab","sec","los"}};
+    private static final int FILE_MAX=16384;
+    /** Host tests: 1 = rows available, 0 = not, -1 = the real switch and directory. */
+    static int availableOverride=-1;
+
+    private MibrTrafficOptions(){}
+
+    /** 0..4 for the five rows, else -1. */
+    static int slot(int key){
+        int s=key-MibrPopupEditorModel.NET_TR_INTERVAL;
+        return s>=0&&s<KEYS.length?s:-1;
+    }
+    static boolean isRow(String id){
+        return "traffic.interval".equals(id)||"traffic.daily".equals(id)||"traffic.monthly".equals(id)||"traffic.mb".equals(id)||"traffic.profile".equals(id);
+    }
+    /** Rows are offered while the supervisor that applies them is on. */
+    static boolean available(){
+        if(availableOverride>=0)return availableOverride==1;
+        return MibrTrafficStatus.dirExists()&&"on".equals(MibrDurableSwitch.TELEMETRY.persistedValue());
+    }
+    static String[] options(int key){
+        int s=slot(key);
+        return s<0?new String[0]:OPTIONS[s];
+    }
+    static String defaultValue(int key){
+        int s=slot(key);
+        return s<0?null:DEFAULTS[s];
+    }
+
+    /** Shown value: a request not yet applied wins, else options.conf, else the default; a value that is not valid is the default. */
+    static String value(int key){
+        int s=slot(key);
+        if(s<0)return null;
+        try{
+            String text=read(requestPath);
+            if(text==null||!text.startsWith("MIBR_OPTIONS/1"))text=read(MibrTrafficStatus.optionsPath);
+            String v=lineValue(text,KEYS[s]);
+            if(v==null)return DEFAULTS[s];
+            if(s==4)return known(OPTIONS[4],v)?v:DEFAULTS[4];
+            for(int i=0;i<v.length();i++)if(v.charAt(i)<'0'||v.charAt(i)>'9')return DEFAULTS[s];
+            return v.length()>0&&v.length()<=9?String.valueOf(Long.parseLong(v)):DEFAULTS[s];
+        }catch(Throwable t){
+            return DEFAULTS[s];
+        }
+    }
+    private static boolean known(String[] list,String v){
+        for(int i=0;i<list.length;i++)if(list[i].equals(v))return true;
+        return false;
+    }
+    /** Value of "key=" in a MIBR_OPTIONS/1 text, or null. */
+    static String lineValue(String text,String key){
+        if(text==null||!text.startsWith("MIBR_OPTIONS/1"))return null;
+        int pos=text.indexOf('\n');
+        while(pos>=0&&pos<text.length()){
+            int end=text.indexOf('\n',pos+1);
+            if(end<0)end=text.length();
+            String line=text.substring(pos+1,end).trim();
+            pos=end<text.length()?end:-1;
+            if(line.startsWith(key+"="))return line.substring(key.length()+1).trim();
+        }
+        return null;
+    }
+
+    /** The options.conf text with key=value set: other lines kept, crc32 line recomputed ("MIBR_OPTIONS/1" base when nothing usable). */
+    static String build(String base,String key,String value){
+        StringBuffer b=new StringBuffer();
+        boolean done=false;
+        if(base==null||!base.startsWith("MIBR_OPTIONS/1"))base="MIBR_OPTIONS/1\nversion=1\n";
+        int pos=0;
+        while(pos<base.length()){
+            int end=base.indexOf('\n',pos);
+            if(end<0)end=base.length();
+            String line=base.substring(pos,end);
+            if(line.endsWith("\r"))line=line.substring(0,line.length()-1);
+            pos=end+1;
+            if(line.length()==0||line.startsWith("crc32="))continue;
+            if(line.startsWith(key+"=")){
+                if(!done)b.append(key).append('=').append(value).append('\n');
+                done=true;
+                continue;
+            }
+            b.append(line).append('\n');
+        }
+        if(!done)b.append(key).append('=').append(value).append('\n');
+        String body=b.toString();
+        CRC32 crc=new CRC32();
+        try{crc.update(body.getBytes("UTF-8"));}catch(Throwable t){return null;}
+        String hex=Long.toHexString(crc.getValue());
+        while(hex.length()<8)hex="0"+hex;
+        return body+"crc32="+hex+"\n";
+    }
+
+    /** Queue a new value for the supervisor. False when the wish is not one of the row's choices or the request cannot be written. */
+    static boolean set(int key,String wish){
+        int s=slot(key);
+        if(s<0||wish==null||!known(OPTIONS[s],wish)||!available())return false;
+        FileOutputStream out=null;
+        try{
+            String base=read(requestPath);
+            if(base==null||!base.startsWith("MIBR_OPTIONS/1"))base=read(MibrTrafficStatus.optionsPath);
+            String text=build(base,KEYS[s],wish);
+            if(text==null||text.length()>FILE_MAX)return false;
+            File tmp=new File(requestPath+".tmp"),req=new File(requestPath);
+            out=new FileOutputStream(tmp);
+            out.write(text.getBytes("UTF-8"));
+            out.close();out=null;
+            if(req.exists())req.delete();
+            return tmp.renameTo(req);
+        }catch(Throwable t){
+            return false;
+        }finally{
+            if(out!=null)try{out.close();}catch(Throwable ignored){}
+        }
+    }
+
+    private static String read(String path){
+        FileInputStream in=null;
+        try{
+            File f=new File(path);
+            long len=f.length();
+            if(!f.isFile()||len<=0L||len>FILE_MAX)return null;
+            byte[] b=new byte[(int)len];
+            in=new FileInputStream(f);
+            int n=0,k;
+            while(n<b.length&&(k=in.read(b,n,b.length-n))>0)n+=k;
+            return new String(b,0,n,"UTF-8");
+        }catch(Throwable t){
+            return null;
+        }finally{
+            if(in!=null)try{in.close();}catch(Throwable ignored){}
+        }
+    }
+}

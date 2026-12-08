@@ -35,6 +35,7 @@ final class MibrTrafficStatus {
         return "traffic.today".equals(id)||"traffic.month".equals(id)||"traffic.pause".equals(id);
     }
     /** The usage rows exist while the telemetry service directory is on the SD card. */
+    static boolean dirExists(){return new File(dir).isDirectory();}
     static boolean available(String id){
         return isRow(id)&&new File(dir).isDirectory();
     }

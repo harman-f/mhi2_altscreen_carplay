@@ -109,10 +109,15 @@ telemetry.traffic.tfp	network	-
 traffic.today	network	-		
 traffic.month	network	-		
 traffic.pause	network	-		
+traffic.interval	network	-		
+traffic.daily	network	-		
+traffic.monthly	network	-		
+traffic.mb	network	-		
+traffic.profile	network	-		
 google.earth	advanced	-		
 nav.fuelprices	advanced	-		
 google.streetview	advanced	-		
 diagnostics	advanced	-		
 version	root	-		
 vehicle.values	root	-		
-crc32=e7e46322
+crc32=14092c69
