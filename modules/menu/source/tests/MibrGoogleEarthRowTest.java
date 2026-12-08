@@ -35,6 +35,38 @@ public final class MibrGoogleEarthRowTest {
         boolean known = false;
         for (int i = 0; i < MibrMenuCatalog.IDS.length; i++) if ("google.earth".equals(MibrMenuCatalog.IDS[i])) known = true;
         check(known, "catalog row");
+        // effective state while the switch file is missing (display only): Earth = presence file, SSH = telemetry.json
+        String savedPresence = MibrDurableSwitch.earthPresence, savedJson = MibrDurableSwitch.telemetryJson;
+        File presence = File.createTempFile("google_earth_enabled", ".flag");
+        MibrDurableSwitch.earthPresence = presence.getPath();
+        MibrDurableSwitch e = MibrDurableSwitch.GOOGLE_EARTH;
+        e.readback("off", "0", true, "DEFAULT");
+        check("on".equals(e.value()), "no switch file but the gate's presence file: shown on");
+        e.readback("off", "0", true, "VERIFIED");
+        check("off".equals(e.value()), "a stored off wins over the presence file");
+        check("on".equals(e.persistedValue()), "no broker session, no switch file, presence file: on");
+        presence.delete();
+        e.readback("off", "0", true, "DEFAULT");
+        check("off".equals(e.value()) && "off".equals(e.persistedValue()), "neither file: off");
+        MibrDurableSwitch.earthPresence = savedPresence;
+        check(MibrDurableSwitch.sshFromJson("{\"ssh_forward\": {\"enabled\": true, \"port\": 22}}").equals("on")
+              && MibrDurableSwitch.sshFromJson("{\"ssh_forward\":{\"enabled\":false}}").equals("off")
+              && MibrDurableSwitch.sshFromJson("{\"ssh_forward\":{\"port\":22},\"x\":{\"enabled\":true}}") == null
+              && MibrDurableSwitch.sshFromJson("{\"a\":1}") == null && MibrDurableSwitch.sshFromJson(null) == null, "ssh_forward.enabled parser");
+        File json = File.createTempFile("telemetry", ".json");
+        FileOutputStream jo = new FileOutputStream(json);
+        jo.write("{\"ssh_forward\":{\"enabled\":true}}".getBytes("US-ASCII"));
+        jo.close();
+        MibrDurableSwitch.telemetryJson = json.getPath();
+        MibrDurableSwitch s = MibrDurableSwitch.TELEMETRY_SSH;
+        s.readback("off", "0", true, "DEFAULT");
+        check("on".equals(s.value()), "ssh switch file missing, telemetry.json says on: shown on");
+        s.readback("off", "3", true, "VERIFIED");
+        check("off".equals(s.value()), "ssh switch file present: its value wins");
+        json.delete();
+        s.readback("off", "0", true, "DEFAULT");
+        check("off".equals(s.value()), "no json: default");
+        MibrDurableSwitch.telemetryJson = savedJson;
         System.out.println("GOOGLE_EARTH_ROW_TEST=PASS");
     }
 }

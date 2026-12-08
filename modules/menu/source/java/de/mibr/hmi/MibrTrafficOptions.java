@@ -18,14 +18,17 @@ import java.util.zip.CRC32;
  */
 final class MibrTrafficOptions {
     static String requestPath="/tmp/mibr-traffic-options.new";
-    static final String[] KEYS={"telemetry_traffic_interval_min","telemetry_traffic_daily","telemetry_traffic_monthly","telemetry_traffic_mb","telemetry_traffic_tfp_profile"};
-    static final String[] DEFAULTS={"7","400","2400","30","b"};
+    static final String[] KEYS={"telemetry_traffic_interval_min","telemetry_traffic_daily","telemetry_traffic_monthly","telemetry_traffic_mb","telemetry_traffic_tfp_profile","telemetry_fuel_type","telemetry_streetview_radius_m","telemetry_traffic_incidents_every"};
+    static final String[] DEFAULTS={"7","400","2400","30","b","e10","150","3"};
     static final String[][] OPTIONS={
         {"5","7","10","15","20","30","45","60"},
         {"10","50","100","200","300","400","500"},
         {"100","500","1000","1500","2000","2400","2500"},
         {"5","10","20","30","50","100","200","500"},
-        {"b","a","ab","sec","los"}};
+        {"b","a","ab","sec","los"},
+        {"e10","e5","diesel"},
+        {"20","50","100","150","200","300","400","500"},
+        {"0","1","2","3","4","5","6"}};
     private static final int FILE_MAX=16384;
     /** Host tests: 1 = rows available, 0 = not, -1 = the real switch and directory. */
     static int availableOverride=-1;
@@ -38,7 +41,8 @@ final class MibrTrafficOptions {
         return s>=0&&s<KEYS.length?s:-1;
     }
     static boolean isRow(String id){
-        return "traffic.interval".equals(id)||"traffic.daily".equals(id)||"traffic.monthly".equals(id)||"traffic.mb".equals(id)||"traffic.profile".equals(id);
+        return "traffic.interval".equals(id)||"traffic.daily".equals(id)||"traffic.monthly".equals(id)||"traffic.mb".equals(id)||"traffic.profile".equals(id)
+            ||"fuel.type".equals(id)||"streetview.radius".equals(id)||"traffic.incidents".equals(id);
     }
     /** Rows are offered while the supervisor that applies them is on. */
     static boolean available(){
@@ -63,9 +67,12 @@ final class MibrTrafficOptions {
             if(text==null||!text.startsWith("MIBR_OPTIONS/1"))text=read(MibrTrafficStatus.optionsPath);
             String v=lineValue(text,KEYS[s]);
             if(v==null)return DEFAULTS[s];
-            if(s==4)return known(OPTIONS[4],v)?v:DEFAULTS[4];
+            if(s==4||s==5)return known(OPTIONS[s],v)?v:DEFAULTS[s];
             for(int i=0;i<v.length();i++)if(v.charAt(i)<'0'||v.charAt(i)>'9')return DEFAULTS[s];
-            return v.length()>0&&v.length()<=9?String.valueOf(Long.parseLong(v)):DEFAULTS[s];
+            if(v.length()==0||v.length()>9)return DEFAULTS[s];
+            long n=Long.parseLong(v);
+            if(s==6&&(n<20L||n>500L)||s==7&&n>6L)return DEFAULTS[s];
+            return String.valueOf(n);
         }catch(Throwable t){
             return DEFAULTS[s];
         }

@@ -212,15 +212,19 @@ final class MibrDurableSwitch {
     synchronized void loading(){writer=false;revision=null;message=null;}
     synchronized void failed(String why){writer=false;revision=null;message=why;}
     synchronized void saving(){writer=false;message=MibrI18n.pick("Speichern...","Saving...");}
-    synchronized void readback(String v,String rev,boolean canWrite){
+    synchronized void readback(String v,String rev,boolean canWrite){readback(v,rev,canWrite,"VERIFIED");}
+    /** stored = the broker's DEFAULT/VERIFIED; DEFAULT means the switch file is missing: then the effective state wins (see fileMissingValue). */
+    synchronized void readback(String v,String rev,boolean canWrite,String stored){
         if(!valid(v)||rev==null||rev.length()==0)throw new IllegalArgumentException(verb+"_READBACK_INVALID");
         if(!canonicalRevision(rev,0,rev.length()))throw new IllegalArgumentException(verb+"_REVISION_INVALID");
+        if("DEFAULT".equals(stored)){String eff=fileMissingValue();if(eff!=null)v=eff;}
         value=v;revision=rev;writer=canWrite;message=null;
         fileStamp=-1L; // readers of the file look again at once
     }
 
     /** Durable value as the broker wrote it; re-read only when the file changed. */
     synchronized String persistedValue(){
+        if(profileKey==null&&!new File(file).exists()){String eff=fileMissingValue();if(eff!=null)return eff;}
         if(profileKey!=null){
             String body=MibrViewProfile.body(profileFile);
             if(body!=null){
@@ -256,6 +260,54 @@ final class MibrDurableSwitch {
             if(in!=null)try{in.close();}catch(Throwable ignored){}
         }
         return fileValue;
+    }
+    /** Presence file that is the real gate of Google Earth (the broker mirrors the switch into it); host tests reassign. */
+    static String earthPresence="/mnt/app/root/mibr/state/google_earth_enabled";
+    /** Config of the telemetry service on the SD card; its ssh_forward.enabled is in force while telemetry-ssh.conf is missing. */
+    static String telemetryJson="/fs/sda0/mib-telemetry/telemetry.json";
+    /**
+     * Value that is really in force while this switch's own file is missing, or null when the default is the truth. Display only,
+     * nothing is written: Google Earth = the presence file the gate reads; SSH via tailnet = ssh_forward.enabled of telemetry.json.
+     */
+    String fileMissingValue(){
+        try{
+            if(this==GOOGLE_EARTH)return new File(earthPresence).exists()?"on":null;
+            if(this==TELEMETRY_SSH)return sshFromJson(readSmall(telemetryJson));
+        }catch(Throwable t){}
+        return null;
+    }
+    /** "on"/"off" from the ssh_forward block ("enabled": true|false) of a telemetry.json text, else null (not stated or unreadable). */
+    static String sshFromJson(String text){
+        if(text==null)return null;
+        int at=text.indexOf("\"ssh_forward\"");
+        if(at<0)return null;
+        int en=text.indexOf("\"enabled\"",at);
+        int close=text.indexOf('}',at);
+        if(en<0||close>=0&&en>close)return null;
+        int c=text.indexOf(':',en);
+        if(c<0)return null;
+        int i=c+1;
+        while(i<text.length()&&(text.charAt(i)==' '||text.charAt(i)=='\t'||text.charAt(i)=='\r'||text.charAt(i)=='\n'))i++;
+        if(text.startsWith("true",i))return "on";
+        if(text.startsWith("false",i))return "off";
+        return null;
+    }
+    private static String readSmall(String path){
+        FileInputStream in=null;
+        try{
+            File f=new File(path);
+            long len=f.length();
+            if(!f.isFile()||len<=0L||len>65536L)return null;
+            byte[] b=new byte[(int)len];
+            in=new FileInputStream(f);
+            int n=0,k;
+            while(n<b.length&&(k=in.read(b,n,b.length-n))>0)n+=k;
+            return new String(b,0,n,"UTF-8");
+        }catch(Throwable t){
+            return null;
+        }finally{
+            if(in!=null)try{in.close();}catch(Throwable ignored){}
+        }
     }
     boolean persistedOn(){return "on".equals(persistedValue());}
 

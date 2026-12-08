@@ -62,6 +62,9 @@ final class MibrMenuFunctions {
         {"traffic.monthly",new Integer(MibrPopupEditorModel.NET_TR_MONTHLY)},
         {"traffic.mb",new Integer(MibrPopupEditorModel.NET_TR_MB)},
         {"traffic.profile",new Integer(MibrPopupEditorModel.NET_TR_PROFILE)},
+        {"fuel.type",new Integer(MibrPopupEditorModel.NET_TR_FUEL)},
+        {"streetview.radius",new Integer(MibrPopupEditorModel.NET_TR_SVRADIUS)},
+        {"traffic.incidents",new Integer(MibrPopupEditorModel.NET_TR_INCIDENTS)},
         {"calib.image",new Integer(MibrPopupEditorModel.CALIB_IMAGE)},
     };
     /** The optional Google Earth module: its gate JAR in the HMI jar directory; without it the row does not exist (the path is only reassigned by host tests). */
@@ -74,6 +77,8 @@ final class MibrMenuFunctions {
         if("google.earth".equals(id))return new java.io.File(googleEarthGate).exists();
         // the two Gate v2d switches only mean something with the gate JAR (it reads their files)
         if("nav.fuelprices".equals(id)||"google.streetview".equals(id))return new java.io.File(googleEarthGate).exists();
+        // fuel type and Street View radius only act with the gate JAR (fuel prices / Street View proxy), like their switches
+        if("fuel.type".equals(id)||"streetview.radius".equals(id))return new java.io.File(googleEarthGate).exists()&&MibrTrafficOptions.available();
         if(MibrTrafficOptions.isRow(id))return MibrTrafficOptions.available();
         if(MibrTrafficStatus.isRow(id))return MibrTrafficStatus.available(id);
         return MibrWirelessMenu.available(id);

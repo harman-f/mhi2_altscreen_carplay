@@ -2893,7 +2893,8 @@
     "/mnt/app/root/mibr/addons/wireless",
     "/mnt/app/root/mibr/bin",
     "/mnt/app/root/mibr/logs",
-    "/mnt/app/root/mibr/scripts"
+    "/mnt/app/root/mibr/scripts",
+    "/mnt/app/root/mibr/state/google_earth_enabled"
   ],
   "path_templates": [
     "/mnt/app/root/mibr/config/cockpit/%s.conf"

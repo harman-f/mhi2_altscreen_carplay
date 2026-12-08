@@ -64,7 +64,9 @@ public final class MibrPopupEditorModel {
         GOOGLE_STREETVIEW = SAFE_END + 28,
         /** Netzwerk page: live traffic limits in options.conf (MibrTrafficOptions, no broker): interval, daily, monthly, MB, TFP profile. */
         NET_TR_INTERVAL = SAFE_END + 29, NET_TR_DAILY = SAFE_END + 30, NET_TR_MONTHLY = SAFE_END + 31, NET_TR_MB = SAFE_END + 32,
-        NET_TR_PROFILE = SAFE_END + 33, VIRTUAL_END = SAFE_END + 34;
+        NET_TR_PROFILE = SAFE_END + 33,
+        /** Netzwerk/Erweitert: options.conf rows of the same mechanism: fuel type (e10|e5|diesel), Street View radius (m), traffic incidents every Nth fetch (0..6). */
+        NET_TR_FUEL = SAFE_END + 34, NET_TR_SVRADIUS = SAFE_END + 35, NET_TR_INCIDENTS = SAFE_END + 36, VIRTUAL_END = SAFE_END + 37;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */

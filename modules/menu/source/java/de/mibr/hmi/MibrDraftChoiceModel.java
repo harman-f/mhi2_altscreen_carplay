@@ -135,6 +135,9 @@ public final class MibrDraftChoiceModel {
         if (MibrTrafficOptions.slot(index) >= 0) {
             if (index == MibrPopupEditorModel.NET_TR_INTERVAL) return value + MibrI18n.pick(" Min."," min");
             if (index == MibrPopupEditorModel.NET_TR_MB) return value + " MB";
+            if (index == MibrPopupEditorModel.NET_TR_FUEL) return "e5".equals(value) ? "E5" : "diesel".equals(value) ? "Diesel" : "E10";
+            if (index == MibrPopupEditorModel.NET_TR_SVRADIUS) return value + " m";
+            if (index == MibrPopupEditorModel.NET_TR_INCIDENTS) return "0".equals(value) ? MibrI18n.pick("Aus","Off") : "1".equals(value) ? MibrI18n.pick("Jeder Abruf","Every fetch") : MibrI18n.pick("Jeder " + value + ". Abruf","Every " + value + " fetches");
             if (index == MibrPopupEditorModel.NET_TR_PROFILE) return "a".equals(value) ? "a" : "ab".equals(value) ? "ab" : "sec".equals(value) ? MibrI18n.pick("sec (Abschnittsbyte)","sec (section byte)") : "los".equals(value) ? MibrI18n.pick("los (Klasse aus jamFactor)","los (class from jamFactor)") : MibrI18n.pick("b (Standard)","b (default)");
             return value + MibrI18n.pick(" Anfragen"," requests");
         }

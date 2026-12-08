@@ -369,11 +369,13 @@ final class MibrV3Session {
         final int version=epoch;
         issue(id(),sw.verb+"_GET",new String[0],new String[0],new MibrV3Client.Listener(){
             public void onReply(final MibrV3Protocol.Frame f,final String error){relay(version,new Runnable(){public void run(){
-                if(error!=null)sw.failed(MibrI18n.pick("Nicht lesbar","Unable to read"));
-                try{
+                if(error!=null){
+                    /* beta7: a refused or lost request is "unable to read" (with the broker's error code), not an invalid reply */
+                    sw.failed(MibrI18n.pick("Nicht lesbar: ","Unable to read: ")+(error.length()>24?error.substring(0,24):error));
+                }else try{
                     String[] reply=MibrV3Protocol.durableSwitch(f,sw);
-                    sw.readback(reply[0],reply[1],"ENABLED".equals(reply[2]));
-                    drafts.readback(key,reply[0]);
+                    sw.readback(reply[0],reply[1],"ENABLED".equals(reply[2]),reply[3]);
+                    drafts.readback(key,sw.value());
                 }catch(Throwable failure){sw.failed(MibrI18n.pick("Antwort ungültig","Invalid response"));}
                 // r15f: after a STALE_REVISION the newest wish goes out with the revision just read
                 if(sw.values==null&&sw.resendAfterRead){
@@ -419,8 +421,8 @@ final class MibrV3Session {
                     String[] reply=MibrV3Protocol.durableSwitch(f,sw);
                     if(!wanted.equals(reply[0])||!"VERIFIED".equals(reply[3]))
                         throw new IllegalArgumentException(sw.verb+"_SAVE_UNVERIFIED");
-                    sw.readback(reply[0],reply[1],"ENABLED".equals(reply[2]));
-                    drafts.readback(key,reply[0]);
+                    sw.readback(reply[0],reply[1],"ENABLED".equals(reply[2]),reply[3]);
+                    drafts.readback(key,sw.value());
                     MibrDurableSwitch.sharedRevision(sw,reply[1]);
                     synchronized(sw){sw.staleRetry=false;}
                     saved=true;

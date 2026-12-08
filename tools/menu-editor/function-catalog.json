@@ -1099,6 +1099,39 @@
 "desc_en": "Test option for traffic flow (TFP): profile b, a, ab, sec or los. Stored in options.conf; telemetry restarts itself afterwards. Default: b."
 },
 {
+"id": "traffic.incidents",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Ereignisse (Unfall, Baustelle)",
+"en": "Traffic: incidents (accident, roadworks)",
+"values": "Aus, 1, 2, 3, 4, 5, 6",
+"desc_de": "Ereignisse mit Ursache (Unfall, Baustelle, Sperrung) holt die Telemetrie in jedem N-ten Verkehrsabruf (1 bis 6, Aus = nie). Jeder Abruf zählt zum Tages- und Monatslimit. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Standard: 3.",
+"desc_en": "Incidents with a cause (accident, roadworks, closure) are fetched by telemetry in every Nth traffic fetch (1 to 6, Off = never). Every fetch counts toward the daily and monthly limit. Stored in options.conf; telemetry restarts itself afterwards. Default: 3."
+},
+{
+"id": "fuel.type",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Kraftstoffsorte",
+"en": "Fuel type",
+"values": "E10 (Standard), E5, Diesel",
+"desc_de": "Welche Sorte die Spritpreise in der Navigation zeigen. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Erscheint nur mit dem Google-Earth-Modul und eingeschalteter Telemetrie. Standard: E10.",
+"desc_en": "Which fuel the navigation fuel prices show. Stored in options.conf; telemetry restarts itself afterwards. Only shown with the Google Earth module and telemetry on. Default: E10."
+},
+{
+"id": "streetview.radius",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Street View: Suchradius",
+"en": "Street View: search radius",
+"values": "20, 50, 100, 150, 200, 300, 400, 500 m",
+"desc_de": "Suchradius in Metern um die Kartenposition für das Street-View-Bild, 20 bis 500. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Erscheint nur mit dem Google-Earth-Modul und eingeschalteter Telemetrie. Standard: 150.",
+"desc_en": "Search radius in meters around the map position for the Street View image, 20 to 500. Stored in options.conf; telemetry restarts itself afterwards. Only shown with the Google Earth module and telemetry on. Default: 150."
+},
+{
 "id": "scaling",
 "parent": "carplay_cp",
 "kind": "page",

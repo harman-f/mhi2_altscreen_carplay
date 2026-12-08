@@ -46,10 +46,11 @@ public final class MibrTrafficOptionsTest {
         MibrTrafficOptions.requestPath=req.getPath();
         req.getParentFile().mkdirs();
         int I=MibrPopupEditorModel.NET_TR_INTERVAL,D=MibrPopupEditorModel.NET_TR_DAILY,M=MibrPopupEditorModel.NET_TR_MONTHLY,
-            B=MibrPopupEditorModel.NET_TR_MB,P=MibrPopupEditorModel.NET_TR_PROFILE;
+            B=MibrPopupEditorModel.NET_TR_MB,P=MibrPopupEditorModel.NET_TR_PROFILE,
+            F=MibrPopupEditorModel.NET_TR_FUEL,R=MibrPopupEditorModel.NET_TR_SVRADIUS,N=MibrPopupEditorModel.NET_TR_INCIDENTS;
 
         // rows, keys, choices
-        check(MibrTrafficOptions.slot(I)==0&&MibrTrafficOptions.slot(P)==4&&MibrTrafficOptions.slot(P+1)==-1&&MibrTrafficOptions.slot(I-1)==-1,"slots");
+        check(MibrTrafficOptions.slot(I)==0&&MibrTrafficOptions.slot(P)==4&&MibrTrafficOptions.slot(F)==5&&MibrTrafficOptions.slot(R)==6&&MibrTrafficOptions.slot(N)==7&&MibrTrafficOptions.slot(N+1)==-1&&MibrTrafficOptions.slot(I-1)==-1,"slots");
         check(MibrMenuFunctions.key("traffic.interval")==I&&MibrMenuFunctions.key("traffic.daily")==D&&MibrMenuFunctions.key("traffic.monthly")==M
               &&MibrMenuFunctions.key("traffic.mb")==B&&MibrMenuFunctions.key("traffic.profile")==P,"catalog ids map to the virtual keys");
         check(MibrPopupEditorModel.isVirtual(P)&&MibrPopupEditorModel.durable(P)==null&&!new MibrPopupEditorModel().directToggle(P),"dropdown rows, no durable switch");
@@ -58,7 +59,7 @@ public final class MibrTrafficOptionsTest {
         check(opts.length==7&&"10".equals(opts[0])&&"400".equals(opts[5])&&"500".equals(opts[6]),"daily choices");
         check(MibrTrafficOptions.options(I)[1].equals("7")&&MibrTrafficOptions.options(M)[5].equals("2400")&&MibrTrafficOptions.options(B)[3].equals("30")
               &&MibrTrafficOptions.options(P).length==5,"default values are choices");
-        for(int k=I;k<=P;k++){
+        for(int k=I;k<=N;k++){
             String[] o=MibrTrafficOptions.options(k);
             boolean hasDefault=false;
             for(int i=0;i<o.length;i++)if(o[i].equals(MibrTrafficOptions.defaultValue(k)))hasDefault=true;
@@ -66,6 +67,24 @@ public final class MibrTrafficOptionsTest {
         }
         check("5 Min.".equals(new MibrDraftChoiceModel(I).labelFor("5"))&&"30 MB".equals(new MibrDraftChoiceModel(B).labelFor("30"))
               &&"400 Anfragen".equals(dm.labelFor("400"))&&"b (Standard)".equals(new MibrDraftChoiceModel(P).labelFor("b")),"labels");
+
+        check(MibrMenuFunctions.key("fuel.type")==F&&MibrMenuFunctions.key("streetview.radius")==R&&MibrMenuFunctions.key("traffic.incidents")==N,"new catalog ids map to the virtual keys");
+        check("E10".equals(new MibrDraftChoiceModel(F).labelFor("e10"))&&"E5".equals(new MibrDraftChoiceModel(F).labelFor("e5"))&&"Diesel".equals(new MibrDraftChoiceModel(F).labelFor("diesel"))
+              &&"150 m".equals(new MibrDraftChoiceModel(R).labelFor("150"))&&"Aus".equals(new MibrDraftChoiceModel(N).labelFor("0"))&&"Jeder 3. Abruf".equals(new MibrDraftChoiceModel(N).labelFor("3")),"new labels");
+        check("e10".equals(MibrTrafficOptions.defaultValue(F))&&"150".equals(MibrTrafficOptions.defaultValue(R))&&"3".equals(MibrTrafficOptions.defaultValue(N))
+              &&"e10".equals(MibrTrafficOptions.value(F))&&"150".equals(MibrTrafficOptions.value(R))&&"3".equals(MibrTrafficOptions.value(N)),"new rows: defaults");
+        check(MibrTrafficOptions.isRow("fuel.type")&&MibrTrafficOptions.isRow("streetview.radius")&&MibrTrafficOptions.isRow("traffic.incidents"),"new row ids");
+        // fuel type and radius need the gate JAR as well as telemetry; incidents only telemetry
+        String savedGate=MibrMenuFunctions.googleEarthGate;
+        MibrMenuFunctions.googleEarthGate=new File(base,"no-gate.jar").getPath();
+        MibrTrafficOptions.availableOverride=1;
+        check(!MibrMenuFunctions.available("fuel.type")&&!MibrMenuFunctions.available("streetview.radius")&&MibrMenuFunctions.available("traffic.incidents"),"fuel/radius hidden without the gate JAR");
+        File gate=new File(base,"gate.jar");write(gate,"x");
+        MibrMenuFunctions.googleEarthGate=gate.getPath();
+        check(MibrMenuFunctions.available("fuel.type")&&MibrMenuFunctions.available("streetview.radius"),"fuel/radius offered with the gate JAR");
+        MibrTrafficOptions.availableOverride=0;
+        check(!MibrMenuFunctions.available("fuel.type")&&!MibrMenuFunctions.available("traffic.incidents"),"all hidden while telemetry is off");
+        MibrMenuFunctions.googleEarthGate=savedGate;
 
         // availability follows the telemetry switch and directory; gated otherwise
         MibrTrafficOptions.availableOverride=0;
@@ -96,6 +115,18 @@ public final class MibrTrafficOptionsTest {
         req.delete();
         write(opt,t2);
         check("100".equals(MibrTrafficOptions.value(D))&&"15".equals(MibrTrafficOptions.value(I)),"applied values read from options.conf");
+
+        // new keys: set / value / junk
+        check(MibrTrafficOptions.set(F,"diesel")&&MibrTrafficOptions.set(R,"300")&&MibrTrafficOptions.set(N,"0")&&!MibrTrafficOptions.set(F,"super")&&!MibrTrafficOptions.set(R,"10")&&!MibrTrafficOptions.set(N,"7"),"new rows: valid wishes accepted, others refused");
+        String t5=read(req);
+        check(t5.indexOf("telemetry_fuel_type=diesel\n")>0&&t5.indexOf("telemetry_streetview_radius_m=300\n")>0&&t5.indexOf("telemetry_traffic_incidents_every=0\n")>0&&crcOk(t5),"new keys in the request: "+t5);
+        check("diesel".equals(MibrTrafficOptions.value(F))&&"300".equals(MibrTrafficOptions.value(R))&&"0".equals(MibrTrafficOptions.value(N)),"new values shown");
+        req.delete();
+        write(opt,"MIBR_OPTIONS/1\nversion=1\ntelemetry_fuel_type=zzz\ntelemetry_streetview_radius_m=900\ntelemetry_traffic_incidents_every=9\ncrc32=00000000\n");
+        check("e10".equals(MibrTrafficOptions.value(F))&&"150".equals(MibrTrafficOptions.value(R))&&"3".equals(MibrTrafficOptions.value(N)),"new keys: junk falls back to the default");
+        write(opt,"MIBR_OPTIONS/1\nversion=1\ntelemetry_streetview_radius_m=175\ncrc32=00000000\n");
+        check("175".equals(MibrTrafficOptions.value(R)),"in-range radius from the configurator is shown as is");
+        opt.delete();
 
         // no usable file: a fresh MIBR_OPTIONS/1 with only this key
         opt.delete();

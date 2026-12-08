@@ -116,6 +116,9 @@ final class MibrMenuCatalog {
   "traffic.monthly",
   "traffic.mb",
   "traffic.profile",
+  "traffic.incidents",
+  "fuel.type",
+  "streetview.radius",
   "google.earth",
   "nav.fuelprices",
   "google.streetview",
@@ -231,6 +234,9 @@ final class MibrMenuCatalog {
   "status",
   "status",
   "status",
+  "list",
+  "list",
+  "list",
   "list",
   "list",
   "list",
@@ -356,6 +362,9 @@ final class MibrMenuCatalog {
   "Verkehr: Monatslimit",
   "Verkehr: Datenlimit pro Tag",
   "Verkehr: Flussprofil",
+  "Verkehr: Ereignisse (Unfall, Baustelle)",
+  "Kraftstoffsorte",
+  "Street View: Suchradius",
   "Google Earth (Satellitenkarte)",
   "Spritpreise (Navigation)",
   "Street View",
@@ -476,6 +485,9 @@ final class MibrMenuCatalog {
   "Traffic: monthly limit",
   "Traffic: daily data limit",
   "Traffic: flow profile",
+  "Traffic: incidents (accident, roadworks)",
+  "Fuel type",
+  "Street View: search radius",
   "Google Earth (satellite map)",
   "Fuel prices (navigation)",
   "Street View",
@@ -596,6 +608,9 @@ final class MibrMenuCatalog {
   "network",
   "network",
   "network",
+  "network",
+  "network",
+  "network",
   "advanced",
   "advanced",
   "advanced",
@@ -603,6 +618,6 @@ final class MibrMenuCatalog {
   "root",
   "root"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,7,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,8,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,7,8,8,8,8,8,8,8,8,8,8,6,8,8,1,1,7};
+ static final int[] SINCE={1,1,1,1,1,1,1,7,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,8,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,7,8,8,8,8,8,8,8,8,8,8,8,8,8,6,8,8,1,1,7};
  static final String BASIC="MIBR_MENU/1\ncatalog=8\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=a606ab48\n";
 }

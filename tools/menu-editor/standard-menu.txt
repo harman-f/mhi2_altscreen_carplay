@@ -114,10 +114,13 @@ traffic.daily	network	-
 traffic.monthly	network	-		
 traffic.mb	network	-		
 traffic.profile	network	-		
+traffic.incidents	network	-		
+fuel.type	network	-		
+streetview.radius	network	-		
 google.earth	advanced	-		
 nav.fuelprices	advanced	-		
 google.streetview	advanced	-		
 diagnostics	advanced	-		
 version	root	-		
 vehicle.values	root	-		
-crc32=14092c69
+crc32=4a10605f
