@@ -37,6 +37,7 @@ BROKER_GROUPS = {
     "sd_log": "features",
     "vehicle_data": "features",
     "expert_mode": "features",
+    "audio_upmix": "features",
     "wireless": "features",
     "wireless_usb": "features",
     "wireless_auto": "features",

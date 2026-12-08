@@ -35,6 +35,10 @@ class MenuRowsConsistency(unittest.TestCase):
         f = [x for x in self.catalog["functions"] if x["id"] == "vehicle.values"]
         self.assertEqual(len(f), 1)
         self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"]), ("root", "fixedpage", 7))
+    def test_audio_upmix_row(self):
+        f = [x for x in self.catalog["functions"] if x["id"] == "audio.upmix"]
+        self.assertEqual(len(f), 1)
+        self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"]), ("root", "list", 7))
 
     def test_configurator_embeds_the_same_catalog(self):
         for html in ("mibr-menu-editor.html", "mibr-menu-editor-nav-views-mockup.html"):

@@ -552,6 +552,23 @@
       "set_op": "AUXHEATER_PLAN_SET",
       "storage_group": "broker.auxheater_plan",
       "writer": "broker"
+    },
+    {
+      "id": "audio_upmix",
+      "magic": "MIBR_AUDIO_UPMIX/1",
+      "format": "cas",
+      "basename": "audio-upmix.conf",
+      "type": "enum",
+      "allowed": [
+        "off",
+        "normal",
+        "intense"
+      ],
+      "default": "off",
+      "get_op": "AUDIO_UPMIX_GET",
+      "set_op": "AUDIO_UPMIX_SET",
+      "storage_group": "broker.audio_upmix",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -2511,6 +2528,18 @@
         "format": "source",
         "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
       }
+    },
+    {
+      "id": "broker.audio_upmix",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-audio-upmix.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/audio-upmix.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
     }
   ],
   "oem_paths": [
@@ -2705,7 +2734,8 @@
     "/tmp/mibr-telemetry.stop",
     "/tmp/mibr-comfort-source.status",
     "/tmp/mibr-vdata-comfort.vss",
-    "/tmp/mibr-vdata-comfort.vss.tmp"
+    "/tmp/mibr-vdata-comfort.vss.tmp",
+    "/tmp/mibr-audio-upmix-readonly.conf"
   ],
   "deployed_paths": [
     "/mnt/app/root/lib-target",

@@ -186,7 +186,7 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==34u);
+    assert(MIBR_SWITCH_COUNT==35u);
     assert(!strcmp(mibr_switch_defs[32].capability,"auxheater_plan")&&!strcmp(mibr_switch_defs[32].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/auxheater-plan.conf"));
     assert(mibr_switch_for_op("AUXHEATER_PLAN_SET",&set)==&mibr_switch_defs[32]&&set==1);
@@ -195,6 +195,10 @@ int main(void){
     assert(!strcmp(mibr_switch_defs[33].path,"/mnt/app/root/mibr/config/features/wireless-lteopen.conf"));
     assert(mibr_switch_for_op("WIRELESS_LTEOPEN_SET",&set)==&mibr_switch_defs[33]&&set==1);
     assert(mibr_switch_for_op("WIRELESS_LTEOPEN_GET",&set)==&mibr_switch_defs[33]&&set==0);
+    assert(!strcmp(mibr_switch_defs[34].capability,"audio_upmix")&&!strcmp(mibr_switch_defs[34].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[34].path,"/mnt/app/root/mibr/config/features/audio-upmix.conf"));
+    assert(mibr_switch_for_op("AUDIO_UPMIX_SET",&set)==&mibr_switch_defs[34]&&set==1);
+    assert(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)==&mibr_switch_defs[34]&&set==0);
     assert(!strcmp(mibr_switch_defs[31].capability,"google_earth_enabled")&&!strcmp(mibr_switch_defs[31].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[31].path,"/mnt/app/root/mibr/config/features/google-earth.conf"));
     assert(mibr_switch_for_op("GOOGLE_EARTH_SET",&set)==&mibr_switch_defs[31]&&set==1);
@@ -216,6 +220,9 @@ int main(void){
     assert(!strcmp(mibr_switch_defs[27].capability,"telemetry_enabled"));
     assert(mibr_switch_for_op("TELEMETRY_SET",&set)==&mibr_switch_defs[27]&&set==1);
     assert(mibr_switch_for_op("TELEMETRY_GET",&set)==&mibr_switch_defs[27]&&set==0);
+    assert(mibr_switch_for_op("AUDIO_UPMIX_SET",&set)&&set==1&&!strcmp(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)->default_value,"off"));
+    assert(!strcmp(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)->path,"/mnt/app/root/mibr/config/features/audio-upmix.conf"));
+    assert(mibr_switch_valid(mibr_switch_for_op("AUDIO_UPMIX_GET",&set),"intense")&&!mibr_switch_valid(mibr_switch_for_op("AUDIO_UPMIX_GET",&set),"loud"));
     assert(!strcmp(mibr_switch_defs[2].default_value,"dist"));
     assert(mibr_switch_valid(&mibr_switch_defs[2],"street")&&!mibr_switch_valid(&mibr_switch_defs[2],"both"));
     assert(!mibr_switch_valid(&mibr_switch_defs[0],"street"));

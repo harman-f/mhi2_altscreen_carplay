@@ -9,6 +9,7 @@ navigation.speedLimit	root	-
 navigation.compass	root	-		
 navigation.maneuver	root	-		
 carplay_nav	root	-		
+audio.upmix	root	-		
 vehicle_data	root	-		
 nav_hints	root	-		
 nav_source	nav_hints	-		
@@ -106,4 +107,4 @@ google.earth	advanced	-
 diagnostics	advanced	-		
 version	root	-		
 vehicle.values	root	-		
-crc32=1f490310
+crc32=abde4261

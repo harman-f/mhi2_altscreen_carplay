@@ -45,6 +45,7 @@ final class MibrMenuFunctions {
         {"nav_lanes",new Integer(MibrPopupEditorModel.NAV_LANES)},
         {"nav_night",new Integer(MibrPopupEditorModel.NAV_NIGHT)},
         {"nav_demo",new Integer(MibrPopupEditorModel.NAV_DEMO)},
+        {"audio.upmix",new Integer(MibrPopupEditorModel.AUDIO_UPMIX)},
         {"expert.mode",new Integer(MibrPopupEditorModel.EXPERT_MODE)},
         {"telemetry",new Integer(MibrPopupEditorModel.TELEMETRY)},
         {"network.lteopen",new Integer(MibrPopupEditorModel.NET_LTEOPEN)},

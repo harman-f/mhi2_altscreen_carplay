@@ -5,7 +5,7 @@
 ## Reading this matrix
 
 - **Default** means the value used when no higher-priority stored/temporary override applies. The 48 CarPlay settings come from [`settings/registry.json`](../../settings/registry.json) and use resolution order `temp > persistent > profile > compiled`. The actual active CarPlay preset and effective runtime value must be read from the target; this file does **not** declare which preset the new installer selects.
-- Broker-owned navigation/other switches are a separate set of 13 durable values, defined in [`mibr_durable_switch.c`](../../modules/broker/source/mibr-control/mibr_durable_switch.c). A valid `mibr-platform-defaults.conf` entry may override their compiled default; an existing user-written switch file may then provide a different active value.
+- Broker-owned navigation/other switches are a separate set of 14 durable values, defined in [`mibr_durable_switch.c`](../../modules/broker/source/mibr-control/mibr_durable_switch.c). A valid `mibr-platform-defaults.conf` entry may override their compiled default; an existing user-written switch file may then provide a different active value.
 - **Apply** indicates the code's declared activation boundary, not proof that an operation is already effective on a vehicle. `session`, `reconnect`, `unit_reboot`, `presentation` and `live` must not be collapsed into a generic on/off claim. **RO** means read-only in the menu metadata.
 - **Menu presence is not enablement.** The layout in [`standard-menu.txt`](../../tools/menu-editor/standard-menu.txt) controls order/visibility; it does not set the CarPlay or broker values. The checked-in standard menu currently has `brand=skoda`; brand-specific SEAT menu output still belongs to the future package assembly.
 
@@ -62,7 +62,7 @@
 | `presentation.suggested_urls` | `maps:/car/instrumentcluster/map` | `maps:/car/instrumentcluster\|maps:/car/instrumentcluster/map\|maps:/car/instrumentcluster/instructioncard` | `maps:/car/instrumentcluster/map` | `reconnect` | `developer` | `mibr-carplay111-ui-urls.conf / urls` |
 | `legacy.autodirect` | `0` | `0` | `0` | `session` | `developer` (RO) | `mibr-carplay-autodirect` |
 
-## B. MIBR broker — all 13 durable switches
+## B. MIBR broker — all 14 durable switches
 
 The compiled fallback values below are **shared source defaults**, not a claim that they override per-platform settings or an existing vehicle configuration. For firmware-dependent defaults the intended override location is `/mnt/app/root/mibr/config/platform/defaults.conf` (`capability=value`). The stored broker values belong to their owner-specific `mibr/config/` group paths after the M1 root migration. Older basenames in the table indicate legacy physical formats, not a second active writer.
 
@@ -82,12 +82,13 @@ The compiled fallback values below are **shared source defaults**, not a claim t
 | `safe_wide` | `Rectangle x,y,w,h` | `200,58,590,248` | `mibr-safe-wide.conf` |
 | `safe_center` | `Rectangle x,y,w,h` | `370,58,256,248` | `mibr-safe-center.conf` |
 | `expert_mode` | `on\|off` | `off` | `mibr-expert-mode.conf` |
+| `audio_upmix` | `off\|normal\|intense` | `off` | none (new in the MIBR layout: `config/features/audio-upmix.conf`) |
 
 **Navigation distinction:** `carplay.enabled=1` enables the auxiliary CarPlay display in the registry, while the independent `carplay_nav=off` is the default for **phone-sourced route arrows**. Their presentation options (`nav_source=auto`, `nav_display=side`, `nav_side=on`, `nav_lanes=on`) are preconfigured but cannot cause phone-route arrows to become active by themselves.
 
 ## C. Menu entries without an independent default in A or B
 
-These entries exist in the checked-in standard menu but do **not** have a one-to-one identical ID in the 48-setting registry or 13-switch broker table. Some are aliases or subcontrols of those registered settings (for example `expert.mode` corresponds to the broker's `expert_mode` capability); others are pages, actions, transient view controls or OEM/platform-dependent widgets. Do not infer `on`/`off` from their presence. Review the relevant HMI/owner implementation before claiming a default for any such control.
+These entries exist in the checked-in standard menu but do **not** have a one-to-one identical ID in the 48-setting registry or 14-switch broker table. Some are aliases or subcontrols of those registered settings (for example `expert.mode` corresponds to the broker's `expert_mode` capability); others are pages, actions, transient view controls or OEM/platform-dependent widgets. Do not infer `on`/`off` from their presence. Review the relevant HMI/owner implementation before claiming a default for any such control.
 
 | Menu ID | Catalog type | Default status |
 | --- | --- | --- |

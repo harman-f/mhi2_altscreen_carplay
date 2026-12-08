@@ -94,6 +94,8 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      * loaded while LTE (ecm0) is the uplink (RAM only), see modules/wireless/runtime. Applied by the module's watcher / next boot. */
     {"MIBR_WIRELESS_LTEOPEN/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-lteopen.conf","WIRELESS_LTEOPEN_GET","WIRELESS_LTEOPEN_SET","wireless_lteopen",
      "MIBR_V3_HOST_WIRELESS_LTEOPEN_PATH","/tmp/mibr-wireless-lteopen-readonly.conf"},
+    {"MIBR_AUDIO_UPMIX/1","off|normal|intense","off",MIBR_CONFIG_DIR "/features/audio-upmix.conf","AUDIO_UPMIX_GET","AUDIO_UPMIX_SET","audio_upmix",
+     "MIBR_V3_HOST_AUDIO_UPMIX_PATH","/tmp/mibr-audio-upmix-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

@@ -66,6 +66,8 @@ altscreen-u2/config/mibr-telemetry-uplink.conf config/features/telemetry-uplink.
 altscreen-u2/config/mibr-google-earth.conf config/features/google-earth.conf file
 # beta5: aux heater planning switch (new; legacy row only for the storage tools)
 altscreen-u2/config/mibr-auxheater-plan.conf config/features/auxheater-plan.conf file
+# new durable switch (CarPlay UpMix): no earlier file exists on units; the row only gives the switch a legacy path name
+altscreen-u2/config/mibr-audio-upmix.conf config/features/audio-upmix.conf file
 # plan: KEEP_AT_LEGACY cpvc-r5.profile; planned name kept
 altscreen-u2/config/cpvc-r5.profile config/cockpit/cpvc-r5.profile file
 # zoom boot autostart (cpvc_config.sh ZOOM_AUTOSTART=$BASE/config/cockpit/cpvc-r5-zoom.autostart); added 2026-11-05

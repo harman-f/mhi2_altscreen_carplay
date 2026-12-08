@@ -84,30 +84,34 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         menu.open();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "main list");
         check("CarPlay-Einstellungen".equals(view.title), "main list title");
-        // 6 root settings + CarPlay-Navigation + Fahrzeugdaten checkboxes + Pfeile + Ansichten + CarPlay page + Erweitert + Version + Fahrzeugwerte.
+        // 6 root settings + CarPlay-Navigation + CarPlay UpMix value row + Fahrzeugdaten checkbox + Pfeile + Ansichten + CarPlay page + Erweitert + Version + Fahrzeugwerte.
         // The Wireless page is absent here: it exists only while the wireless module is installed.
-        check(view.rows.length == 14, "main list has 14 rows");
+        check(view.rows.length == 15, "main list has 15 rows");
         String[] expected = {"Ansicht", "Kartenanzeige", "Ankunftszeit", "Tempolimit", "Kompass",
-            "Abbiegehinweis", "CarPlay-Navigation", "Fahrzeugdaten ans iPhone", "Pfeile im Cockpit", "Ansichten", "CarPlay", "Erweitert", "Version", "Fahrzeugwerte"};
+            "Abbiegehinweis", "CarPlay-Navigation", "CarPlay UpMix", "Fahrzeugdaten ans iPhone", "Pfeile im Cockpit", "Ansichten", "CarPlay", "Erweitert", "Version", "Fahrzeugwerte"};
         for (int i = 0; i < expected.length; i++)
             check(expected[i].equals(view.rows[i]), "main row " + i + " " + expected[i]);
         check(menu.keyForRow(0) == index("viewarea.selected") && menu.keyForRow(5) == index("navigation.maneuver"),
               "root rows map to settings");
-        check(menu.keyForRow(7) == MibrPopupEditorModel.VEHICLE_DATA && menu.groupForRow(7) == -1,
+        check(menu.keyForRow(7) == MibrPopupEditorModel.AUDIO_UPMIX && menu.groupForRow(7) == -1,
+              "CarPlay UpMix is a value row (virtual key)");
+        check(menu.keyForRow(8) == MibrPopupEditorModel.VEHICLE_DATA && menu.groupForRow(8) == -1,
               "Fahrzeugdaten ans iPhone is a checkbox key");
-        check(menu.keyForRow(8) == -1 && menu.groupForRow(8) == 0 && menu.keyForRow(9) == -1 && menu.groupForRow(9) == 1 && menu.keyForRow(10) == -1 && menu.groupForRow(10) == 2
-              && menu.keyForRow(11) == -1 && menu.groupForRow(11) == 13 && menu.keyForRow(12) == -1 && menu.groupForRow(12) == 16
-              && menu.keyForRow(13) == -1 && menu.groupForRow(13) == 17,
+        check(menu.keyForRow(9) == -1 && menu.groupForRow(9) == 0 && menu.keyForRow(10) == -1 && menu.groupForRow(10) == 1 && menu.keyForRow(11) == -1 && menu.groupForRow(11) == 2
+              && menu.keyForRow(12) == -1 && menu.groupForRow(12) == 13 && menu.keyForRow(13) == -1 && menu.groupForRow(13) == 16
+              && menu.keyForRow(14) == -1 && menu.groupForRow(14) == 17,
               "Pfeile, Ansichten, CarPlay, Erweitert, Version and Fahrzeugwerte links are never keys");
         for (int row = 0; row < 6; row++)
             count += visitSetting(menu, view, visited, row, MibrCarPlayMenuModel.CATEGORIES);
         // r56: the Ansichten submenu holds the six view rows (virtual keys, no registry keys)
         check(menu.keyForRow(6) == MibrPopupEditorModel.CARPLAY_NAV && menu.groupForRow(6) == -1, "CarPlay-Navigation is the checkbox key");
         menu.select(6);
-        check(view.screen == MibrCarPlayMenuModel.CATEGORIES && view.rows.length == 14, "the checkbox row opens no page");
+        check(view.screen == MibrCarPlayMenuModel.CATEGORIES && view.rows.length == 15, "the checkbox row opens no page");
         menu.select(7);
-        check(view.screen == MibrCarPlayMenuModel.CATEGORIES && view.rows.length == 14, "the Fahrzeugdaten checkbox opens no page");
+        check(view.screen == MibrCarPlayMenuModel.CATEGORIES && view.rows.length == 15, "the CarPlay UpMix value row opens no page");
         menu.select(8);
+        check(view.screen == MibrCarPlayMenuModel.CATEGORIES && view.rows.length == 15, "the Fahrzeugdaten checkbox opens no page");
+        menu.select(9);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Pfeile im Cockpit".equals(view.title), "Pfeile im Cockpit");
         String[] arrows = {"Quelle", "Anzeige", "Text über der Karte", "Unten", "Seitenstraßen", "Spurempfehlung", "Karte Tag/Nacht", "Demo-Route"};
         check(view.rows.length == arrows.length, "eight rows");
@@ -121,7 +125,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(view.screen == MibrCarPlayMenuModel.ITEMS, "select() on the value row opens no page");
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "back to the main list");
-        menu.select(9);
+        menu.select(10);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Ansichten".equals(view.title), "Ansichten");
         String[] views = {"Bildbereich folgt Cockpit-Ansicht", "Cockpit-Ansicht jetzt", "Resync-Ansicht (Langdruck rechts)",
             "Bildbereich bei Voll", "Bildbereich bei Wide", "Bildbereich bei Center", "Sporttacho vorhanden"};
@@ -139,7 +143,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "Ansichten back to the main list");
         // CarPlay page: the two cockpit adapters are always there; the wireless rows need the installed module (absent in this host test).
-        menu.select(10);
+        menu.select(11);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "CarPlay".equals(view.title) && view.rows.length == 6, "CarPlay page");
         check("Anrufe im Cockpit".equals(view.rows[0]) && "Titel und Cover im Cockpit".equals(view.rows[1]) && "Safe Area Voll".equals(view.rows[2])
               && "Safe Area Wide".equals(view.rows[3]) && "Safe Area Center".equals(view.rows[4]) && "Skalierung".equals(view.rows[5]), "CarPlay rows");
@@ -155,7 +159,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check("CarPlay".equals(view.title), "safe area backs to the CarPlay page");
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "CarPlay back to the main list");
-        menu.select(11);
+        menu.select(12);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Erweitert".equals(view.title), "Erweitert");
         // Google Earth (only with its gate JAR) and the wireless rows are absent in this host test; Skalierung moved to the CarPlay page.
         String[] advanced = {"CarPlay im Cockpit", "Bildrate", "Quellversion", "Motorart", "Menüsprache", "Logs auf SD-Karte", "Menü laden: aus Datei", "Expertenmodus", "Netzwerk", "Diagnose"};
@@ -248,7 +252,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         // Skalierung lives on the CarPlay page since catalog 6 (reached from the main list, not from Erweitert).
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "Erweitert back to main list");
-        menu.select(10);
+        menu.select(11);
         check(menu.keyForRow(5) == -1 && menu.groupForRow(5) == 6, "Skalierung link is a page, not a registry key");
         menu.select(5);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Skalierung".equals(view.title) && view.rows.length == 5, "Skalierung has four controls and one read-only notice (r14c: no apply row)");
@@ -268,7 +272,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         menu.back();check("CarPlay".equals(view.title), "Scaling back to the CarPlay page");
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "CarPlay back to main list");
-        menu.select(11);
+        menu.select(12);
         check(menu.keyForRow(9) == -1 && menu.groupForRow(9) == 15, "Diagnose link is the last Erweitert row");
         menu.select(9);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Diagnose".equals(view.title) && view.rows.length == 7,
@@ -278,13 +282,13 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Erweitert".equals(view.title), "Diagnose back to Erweitert");
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "Erweitert back to main list");
-        menu.select(12);
+        menu.select(13);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Version".equals(view.title) && menu.onVersion(), "Version read-only metadata page");
         check(view.rows.length > 0 && (view.rows[0].indexOf("No installed version metadata") >= 0 || view.rows[0].indexOf("Versionsdaten nicht installiert") >= 0), "Version page reports unknown when receipt is absent");
         menu.back();
         // r18: Fahrzeugwerte: a fixed page at the end of the main list; its rows are live values, the last one the action.
         MibrVehicleValues.shared().open();
-        menu.select(13);
+        menu.select(14);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Fahrzeugwerte".equals(view.title) && menu.onVehicle(), "Fahrzeugwerte page");
         check(!menu.onDiagnostics() && !menu.onVersion(), "vehicle page is neither Diagnose nor Version");
         check(view.rows.length == MibrVehicleValues.ROWS + 1, "Fahrzeugwerte: 12 values, status line, two diagnostic lines, action");
@@ -310,7 +314,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check("hidden".equals(MibrSettingsCatalog.UI_SECTIONS[index("navigation.url")]), "URL hidden");
         check(MibrMenuDefinition.NATIVE_UI_KEYS.length == 11, "native scope=ui keeps 11 rows");
         // Snapshot/restore through the nested Diagnose screen.
-        menu.select(11); menu.select(9);
+        menu.select(12); menu.select(9);
         MibrCarPlayMenuModel.Snapshot diag = menu.snapshot();
         menu.back(); menu.select(1);
         MibrCarPlayMenuModel.Snapshot fpsDetail = menu.snapshot();
@@ -323,11 +327,11 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(menu.screen() == MibrCarPlayMenuModel.DETAIL && menu.selected() == index("maxFPS"), "restore detail");
         menu.back();
         check(menu.screen() == MibrCarPlayMenuModel.ITEMS && menu.group() == 13, "detail backs to Erweitert");
-        for (int i = 0; i < 3; i++) { menu.close(); menu.open(); check(view.rows.length == 14, "reopen"); }
+        for (int i = 0; i < 3; i++) { menu.close(); menu.open(); check(view.rows.length == 15, "reopen"); }
         MibrI18n.forced = "en_GB";
         menu.refresh();
         check("CarPlay settings".equals(view.title) && "View".equals(view.rows[0]) &&
-              "CarPlay navigation".equals(view.rows[6]) && "Views".equals(view.rows[9]) && "CarPlay".equals(view.rows[10]) && "Advanced".equals(view.rows[11]), "English main list");
+              "CarPlay navigation".equals(view.rows[6]) && "Views".equals(view.rows[10]) && "CarPlay".equals(view.rows[11]) && "Advanced".equals(view.rows[12]), "English main list");
         MibrI18n.forced = null;
         menu.refresh();
         check("CarPlay settings".equals(view.title), "unreadable language falls back to English");
