@@ -12,7 +12,9 @@ import java.io.FileOutputStream;
  * Keys: on, state (raw int), remaining_min, run_time_min, active_timer (0..3), timerN_hour / _minute / _date_mode
  * (3 = no date, 0 = with date) and, only with a date, timerN_year / _month / _day (N = 1..3), start_mode
  * (heat|vent|unknown; DSI default start mode 2 = heating, 1 = ventilation), plan_seq / plan_status / plan_reason
- * (receipt of MibrAuxHeaterPlan, only once it reported; status off|pending|applied|rejected|failed), error
+ * (receipt of MibrAuxHeaterPlan, only once it reported; status off|pending|applied|rejected|failed), plan_phase
+ * (timer|activate|done, when known), plan_last_error (<requestId>:<code> of the last DSI asyncException, kept until the
+ * next successful applied; OEM request ids: 1005 Timer1, 1004 ActiveTimer, 1001 RunningTime, 1009 DefaultStartMode), error
  * (none|battery_low|fuel_low|battery_and_fuel_low|defect|max_time, same priority as the OEM ASL error-reason mapping).
  */
 final class MibrAuxHeaterState {
@@ -35,7 +37,7 @@ final class MibrAuxHeaterState {
     private boolean dirty, renameBroken;
     private boolean havePlan;
     private long planSeq = -1;
-    private String planStatus, planReason;
+    private String planStatus, planReason, planPhase, planLastError;
 
     MibrAuxHeaterState(String outPath) { out = outPath; }
 
@@ -121,10 +123,22 @@ final class MibrAuxHeaterState {
     synchronized int peekStart() { return haveStart ? start : -1; }
 
     /** Receipt of the planner: plan_seq (omitted when seq < 0), plan_status, plan_reason. Marks dirty on change only. */
-    synchronized void plan(long seq, String status, String reason) {
+    synchronized void plan(long seq, String status, String reason) { plan(seq, status, reason, null); }
+
+    synchronized void plan(long seq, String status, String reason, String phase) {
         if (status == null) return;
-        if (!havePlan || seq != planSeq || !status.equals(planStatus) || !reason.equals(planReason)) dirty = true;
-        havePlan = true; planSeq = seq; planStatus = status; planReason = reason;
+        boolean enteredApplied = "applied".equals(status) && (!havePlan || !"applied".equals(planStatus) || seq != planSeq);
+        if (!havePlan || seq != planSeq || !status.equals(planStatus) || !reason.equals(planReason)
+            || (phase == null ? planPhase != null : !phase.equals(planPhase))) dirty = true;
+        if (enteredApplied && planLastError != null) { planLastError = null; dirty = true; }
+        havePlan = true; planSeq = seq; planStatus = status; planReason = reason; planPhase = phase;
+    }
+
+    /** DSI asyncException of a set request: plan_last_error=<requestId>:<code>. */
+    synchronized void asyncError(int code, int requestId) {
+        events++;
+        String next = requestId + ":" + code;
+        if (!next.equals(planLastError)) { planLastError = next; dirty = true; }
     }
 
     synchronized int events() { return events; }
@@ -158,7 +172,9 @@ final class MibrAuxHeaterState {
             if (planSeq >= 0) b.append("plan_seq=").append(planSeq).append('\n');
             b.append("plan_status=").append(planStatus).append('\n');
             b.append("plan_reason=").append(planReason).append('\n');
+            if (planPhase != null) b.append("plan_phase=").append(planPhase).append('\n');
         }
+        if (planLastError != null) b.append("plan_last_error=").append(planLastError).append('\n');
         if (b.length() == 0) return null;
         b.append("seq=").append(seq + 1).append('\n');
         b.append("updated_ms=").append(nowMs).append('\n');

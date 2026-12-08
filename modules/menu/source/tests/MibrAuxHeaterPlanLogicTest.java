@@ -89,18 +89,23 @@ public final class MibrAuxHeaterPlanLogicTest {
         f.active = 0;
         f.timer = new int[] { 6, 0, 3, 2255, 255, 255 };
         l.poll(5000L, req(2, ON730), f);
-        check("T1(7,30,3,2255,255,255)A(1)".equals(f.log.toString()) && "written_1".equals(l.reason()) && l.seq() == 2,
-              "writes timer 1 then activates it: " + f.log);
+        check("T1(7,30,3,2255,255,255)".equals(f.log.toString()) && "written_1".equals(l.reason()) && l.seq() == 2 &&
+              "timer".equals(l.phase()), "phase 1 writes only timer 1: " + f.log);
         check(l.writeSequences() == 1, "one write sequence");
+        l.poll(10000L, req(2, ON730), f);
+        check("T1(7,30,3,2255,255,255)".equals(f.log.toString()) && "waiting_timer1_echo".equals(l.reason()), "no echo, not yet 10 s");
+        l.poll(15000L, req(2, ON730), f);
+        check("T1(7,30,3,2255,255,255)A(1)".equals(f.log.toString()) && "timer1_echo_timeout".equals(l.reason()) &&
+              "activate".equals(l.phase()) && l.writeSequences() == 1, "phase 2 after the 10 s echo timeout: " + f.log);
 
         /* confirmation: values do not match yet -> confirming, no second write inside 20 s */
-        l.poll(15000L, req(2, ON730), f);
         l.poll(24000L, req(2, ON730), f);
         check("confirming".equals(l.reason()) && l.writeSequences() == 1, "no rewrite inside 20 s");
         /* feedback arrives */
         f.timer = new int[] { 7, 30, 3, 2255, 255, 255 }; f.active = 1;
         l.poll(26000L, req(2, ON730), f);
-        check("applied".equals(l.status()) && "confirmed".equals(l.reason()) && l.writeSequences() == 1, "applied after feedback");
+        check("applied".equals(l.status()) && "confirmed".equals(l.reason()) && l.writeSequences() == 1 &&
+              "done".equals(l.phase()), "applied after feedback");
         /* the retained message arrives again: nothing happens */
         f.log.setLength(0);
         l.poll(31000L, req(2, ON730), f);
@@ -115,14 +120,18 @@ public final class MibrAuxHeaterPlanLogicTest {
         check("applied".equals(l.status()) && "already_set".equals(l.reason()) && f.log.length() == 0, "idempotent, no write");
         /* a changed request with a new seq writes (no earlier write sequence in this run) */
         l.poll(2000L, req(4, "enabled=1\nhour=8\nminute=0\ndate_mode=3\n"), f);
-        check(f.log.toString().startsWith("T1(8,0,3,2255,255,255)A(1)") && l.writeSequences() == 1, "new seq writes: " + f.log);
+        check("T1(8,0,3,2255,255,255)".equals(f.log.toString()) && l.writeSequences() == 1, "new seq writes: " + f.log);
         /* optional run time and start mode */
         l = new MibrAuxHeaterPlanLogic();
         f = new Fake(); f.follow = true; f.active = 0;
         l.poll(0L, req(5, ON730 + "run_time_min=30\nstart_mode=heat\n"), f);
-        check("T1(7,30,3,2255,255,255)A(1)R(30)S(2)".equals(f.log.toString()), "optional writes: " + f.log);
+        check("R(30)S(2)T1(7,30,3,2255,255,255)".equals(f.log.toString()), "run time and start mode before timer 1: " + f.log);
+        l.poll(1000L, req(5, ON730 + "run_time_min=30\nstart_mode=heat\n"), f);
+        check("R(30)S(2)T1(7,30,3,2255,255,255)".equals(f.log.toString()), "echo seen but not yet 2 s after phase 1");
         l.poll(5000L, req(5, ON730 + "run_time_min=30\nstart_mode=heat\n"), f);
-        check("applied".equals(l.status()), "followed feedback confirms at once");
+        check("R(30)S(2)T1(7,30,3,2255,255,255)A(1)".equals(f.log.toString()) && "written_1".equals(l.reason()), "phase 2 after the echo: " + f.log);
+        l.poll(10000L, req(5, ON730 + "run_time_min=30\nstart_mode=heat\n"), f);
+        check("applied".equals(l.status()), "followed feedback confirms");
         /* dated timer: year/month/day are compared */
         String dated = "enabled=1\nhour=6\nminute=10\ndate_mode=0\nyear=2027\nmonth=1\nday=9\n";
         f.log.setLength(0);
@@ -130,28 +139,71 @@ public final class MibrAuxHeaterPlanLogicTest {
         l.poll(40000L, req(6, dated), f);
         check(f.log.toString().startsWith("T1(6,10,0,2027,1,9)"), "different day is not a match: " + f.log);
 
-        /* ---- retry -> failed: 3 write sequences, 20 s apart, then failed ---- */
+        /* ---- retry -> failed: 3 attempts (phase 1 + phase 2 each), activate_ignored, then failed ---- */
         l = new MibrAuxHeaterPlanLogic();
         f = new Fake(); f.active = 0; f.timer = new int[] { 6, 0, 3, 2255, 255, 255 };
         String q = req(9, ON730);
         l.poll(0L, q, f);
-        check(l.writeSequences() == 1, "attempt 1");
-        l.poll(19000L, q, f);
-        check(l.writeSequences() == 1, "still confirming at 19 s");
-        l.poll(20000L, q, f);
-        check(l.writeSequences() == 2, "attempt 2 after 20 s");
+        check(l.writeSequences() == 1 && "T1(7,30,3,2255,255,255)".equals(f.log.toString()), "attempt 1, phase 1");
+        l.poll(10000L, q, f);
+        check(f.log.toString().endsWith("A(1)") && l.writeSequences() == 1, "attempt 1, phase 2 (echo timeout)");
+        l.poll(29000L, q, f);
+        check(l.writeSequences() == 1 && "confirming".equals(l.reason()), "still confirming at 19 s after phase 2");
+        l.poll(30000L, q, f);
+        check(l.writeSequences() == 2 && f.log.toString().endsWith("A(1)T1(7,30,3,2255,255,255)"), "attempt 2 after activate_ignored: " + f.log);
         l.poll(40000L, q, f);
-        check(l.writeSequences() == 3 && "pending".equals(l.status()), "attempt 3");
-        l.poll(59000L, q, f);
-        check("pending".equals(l.status()) && l.writeSequences() == 3, "waiting for the last confirmation");
         l.poll(60000L, q, f);
-        check("failed".equals(l.status()) && "no_confirmation".equals(l.reason()) && l.writeSequences() == 3, "failed after 3 attempts");
+        check(l.writeSequences() == 3 && "pending".equals(l.status()), "attempt 3");
+        l.poll(70000L, q, f);
+        l.poll(89000L, q, f);
+        check("pending".equals(l.status()) && l.writeSequences() == 3, "waiting for the last confirmation");
+        l.poll(90000L, q, f);
+        check("failed".equals(l.status()) && "activate_ignored".equals(l.reason()) && l.writeSequences() == 3 &&
+              "done".equals(l.phase()), "failed after 3 attempts: " + l.reason());
         l.poll(200000L, q, f);
         check("failed".equals(l.status()) && l.writeSequences() == 3, "failed is final for this seq");
-        /* a new seq starts again, but the global 10 s gap holds */
+        /* a new seq starts again */
         f.log.setLength(0);
-        l.poll(61000L, req(10, ON730), f);
+        l.poll(201000L, req(10, ON730), f);
         check(l.writeSequences() == 4 && "written_1".equals(l.reason()), "new seq after failed starts afresh");
+
+        /* activate_ignored is visible between the attempts is not needed; but the reason of a final failure with a
+           timer that never echoed and an active timer that stays 0 is activate_ignored (above). Echo seen, active
+           timer ignored: */
+        l = new MibrAuxHeaterPlanLogic();
+        f = new Fake(); f.active = 0; f.timer = new int[] { 6, 0, 3, 2255, 255, 255 };
+        l.poll(0L, req(13, ON730), f);
+        f.timer = new int[] { 7, 30, 3, 2255, 255, 255 };
+        l.poll(5000L, req(13, ON730), f);
+        check("T1(7,30,3,2255,255,255)A(1)".equals(f.log.toString()) && "written_1".equals(l.reason()), "echo then phase 2: " + f.log);
+        l.poll(24000L, req(13, ON730), f);
+        check(l.writeSequences() == 1 && "confirming".equals(l.reason()), "inside 20 s after phase 2");
+        f.log.setLength(0);
+        l.poll(25000L, req(13, ON730), f);
+        check("A(1)".equals(f.log.toString()) && l.writeSequences() == 2, "timer 1 now matches: retry is phase 2 alone: " + f.log);
+        l.poll(45000L, req(13, ON730), f);
+        l.poll(65000L, req(13, ON730), f);
+        check("failed".equals(l.status()) && "activate_ignored".equals(l.reason()) && l.writeSequences() == 3, "ignored activation ends failed");
+
+        /* ---- timer 1 already right, only the active timer differs: phase 2 alone, no timer 1 write ---- */
+        l = new MibrAuxHeaterPlanLogic();
+        f = new Fake(); f.active = 0; f.timer = new int[] { 7, 30, 3, 2255, 255, 255 };
+        l.poll(0L, req(14, ON730), f);
+        check("A(1)".equals(f.log.toString()) && l.writeSequences() == 1 && "activate".equals(l.phase()), "only active timer: " + f.log);
+        f.active = 1;
+        l.poll(5000L, req(14, ON730), f);
+        check("applied".equals(l.status()) && "confirmed".equals(l.reason()), "confirmed");
+        /* dated: echo must match year/month/day too, otherwise phase 1 is written */
+        l = new MibrAuxHeaterPlanLogic();
+        f = new Fake(); f.active = 0; f.timer = new int[] { 6, 10, 0, 2027, 1, 8 };
+        l.poll(0L, req(15, dated), f);
+        check("T1(6,10,0,2027,1,9)".equals(f.log.toString()), "other day: timer 1 written first: " + f.log);
+        f.timer = new int[] { 6, 10, 0, 2027, 1, 8 };
+        l.poll(5000L, req(15, dated), f);
+        check("T1(6,10,0,2027,1,9)".equals(f.log.toString()), "echo with the old day does not release phase 2");
+        f.timer = new int[] { 6, 10, 0, 2027, 1, 9 };
+        l.poll(10000L, req(15, dated), f);
+        check("T1(6,10,0,2027,1,9)A(1)".equals(f.log.toString()) && "written_1".equals(l.reason()), "echo with the right day releases phase 2");
 
         /* global gap between two different sequences */
         l = new MibrAuxHeaterPlanLogic();
@@ -212,6 +264,15 @@ public final class MibrAuxHeaterPlanLogicTest {
         s.activeTimer(1, 1);
         s.timer(1, new int[] { 7, 30, 3, 2255, 255, 255 }, 1);
         check(s.peekActive() == 1 && s.peekTimer(1)[1] == 30 && s.peekTimer(2) == null && s.peekRunning() == -1, "peek");
+        /* plan_phase and plan_last_error */
+        s.plan(8L, "pending", "written_1", "activate");
+        check(s.render(3L).indexOf("plan_reason=written_1\nplan_phase=activate\n") > 0, "plan_phase line");
+        s.asyncError(5, 1004);
+        check(s.render(4L).indexOf("plan_last_error=1004:5\n") > 0, "plan_last_error written");
+        s.plan(8L, "pending", "confirming", "activate");
+        check(s.render(5L).indexOf("plan_last_error=1004:5\n") > 0, "error stays while pending");
+        s.plan(8L, "applied", "confirmed", "done");
+        check(s.render(6L).indexOf("plan_last_error") < 0, "cleared by the next applied");
         new java.io.File(out.getPath()).delete();
         dir.delete();
         System.out.println("MibrAuxHeaterPlanLogicTest OK");

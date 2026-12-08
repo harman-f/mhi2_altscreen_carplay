@@ -41,6 +41,10 @@ final class MibrAuxHeaterAdapter implements DSICarAuxHeaterCoolerListener {
                 v.maxOperationTime ? 1 : 0 }, r);
         } catch (Throwable t) { sink.fail(t); }
     }
+    /** Failed set request (e.g. 1005 = Timer1, 1004 = ActiveTimer): only code and requestId are kept (diagnosis). */
+    public void asyncException(int code, String message, int requestId) {
+        try { sink.asyncError(code, requestId); } catch (Throwable t) { sink.fail(t); }
+    }
     private void timer(int n, AuxHeaterCoolerTimer v, int r) {
         try {
             if (v == null) sink.timer(n, null, r);
@@ -60,5 +64,4 @@ final class MibrAuxHeaterAdapter implements DSICarAuxHeaterCoolerListener {
     public void updateAuxHeaterCoolerUnlockClimating(int p0, int p1) { }
     public void updateAuxHeaterCoolerTargetTemperature(org.dsi.ifc.global.CarBCTemperature p0, int p1) { }
     public void updateAuxHeaterCoolerAirQuality(boolean p0, boolean p1, int p2) { }
-    public void asyncException(int code, String message, int requestId) { }
 }

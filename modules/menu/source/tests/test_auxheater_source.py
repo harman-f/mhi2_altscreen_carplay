@@ -67,7 +67,9 @@ class AuxHeaterSourceReadOnly(unittest.TestCase):
         self.assertEqual(len(methods), 23)
         self.assertEqual(len(set(methods)), 23)
         stubs = re.findall(r"public void (\w+)\([^)]*\) \{ \}", src)
-        self.assertEqual(len(stubs), 13)  # 12 interface stubs + asyncException
+        self.assertEqual(len(stubs), 12)  # 12 empty interface stubs; asyncException forwards code + requestId
+        self.assertNotIn("asyncException", stubs)
+        self.assertRegex(src, r"public void asyncException\(int code, String message, int requestId\) \{\s*try \{ sink\.asyncError\(code, requestId\)")
         for real in ("updateAuxHeaterCoolerState", "updateAuxHeaterCoolerOnOff", "updateAuxHeaterCoolerErrorReason",
                      "updateAuxHeaterCoolerTimer1", "updateAuxHeaterCoolerDefaultStartMode"):
             self.assertIn(real, methods)
