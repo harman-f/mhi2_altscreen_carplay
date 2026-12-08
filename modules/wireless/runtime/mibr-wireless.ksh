@@ -1,5 +1,5 @@
 #!/bin/ksh
-# mibr-wireless.ksh on | off | status | boot | reconcile | start | start-bg | stop | pf-watch | disconnect | forget
+# mibr-wireless.ksh on | off | remove | status | boot | reconcile | start | start-bg | stop | pf-watch | disconnect | forget
 #                   | enable | disable | set <opt> <value> | collect-logs <dir> [<mount>] | selftest
 # Control script of the optional native wireless CarPlay module (installed with the regular MIBR package).
 # Default OFF: without the feature marker nothing runs and nothing is changed (stock behaviour).
@@ -572,18 +572,32 @@ status_sync(){
         [ "$_sfs" = error ] || { note "status: chain not running"; write_status error "" DIO_STOPPED; }
         return 0
     fi
-    [ -x "$AWKBIN" ] || return 0   # no awk: the file is left as it is
+    # beta5 car test: the file stayed starting/bluetooth while the log said "generation 3: Streaming". The awk pass of that version
+    # is gone: no dependency on awk (library path of a detached watcher, awk build) - grep picks the stage lines, ksh reads them.
     _sst=starting; _sph=bluetooth; _spk=; _sch=
     if [ -r "$DIOLOG" ]; then
-        _sr=$("$AWKBIN" '
-            /\[wireless-recovery\] generation [0-9]+: Streaming/ { st = "connected"; ph = "streaming"; next }
-            /\[wireless-recovery\] generation [0-9]+: Connecting/ { st = "starting"; ph = "session"; next }
-            /\[wireless-recovery\] generation [0-9]+: (Waiting|Draining|Ended|Restarted|Blocked|Unknown)/ { st = "ready"; ph = ""; next }
-            /\[iap-tunnel\] authenticated/ { if (st != "connected") { st = "starting"; ph = "iap2" } }
-            /wireless ready/ { if (st != "connected") { st = "ready"; ph = "" } }
-            /WiFi config \(ch=[0-9]+\)/ { i = index($0, "(ch="); c = substr($0, i + 4); sub(/[^0-9].*/, "", c); ch = c }
-            /peer=bt:[0-9A-Fa-f:]+/ { i = index($0, "peer=bt:"); pk = substr($0, i + 8, 17) }
-            END { print st "|" ph "|" pk "|" ch }' "$DIOLOG" 2>/dev/null)
+        _sfl2=$STATUSF.lines.$$
+        grep -E '\[wireless-recovery\] generation [0-9]+: |\[iap-tunnel\] authenticated|wireless ready|WiFi config \(ch=[0-9]+\)|peer=bt:[0-9A-Fa-f:]+' "$DIOLOG" > "$_sfl2" 2>/dev/null
+        _sx=; _sy=; _sch=; _spk=
+        while IFS= read -r _ll || [ -n "$_ll" ]; do
+            case "$_ll" in
+                *"[wireless-recovery] generation "[0-9]*": Streaming"*) _sx=connected; _sy=streaming; continue ;;
+                *"[wireless-recovery] generation "[0-9]*": Connecting"*) _sx=starting; _sy=session; continue ;;
+                *"[wireless-recovery] generation "[0-9]*": "[WDERBU]*) _sx=ready; _sy=; continue ;;
+                *"[iap-tunnel] authenticated"*) [ "$_sx" = connected ] || { _sx=starting; _sy=iap2; } ;;
+                *"wireless ready"*) [ "$_sx" = connected ] || { _sx=ready; _sy=; } ;;
+            esac
+            case "$_ll" in
+                *"WiFi config (ch="[0-9]*)
+                    _c=${_ll#*"(ch="}; _c=${_c%%[!0-9]*}; _sch=$_c ;;
+            esac
+            case "$_ll" in
+                *"peer=bt:"[0-9A-Fa-f]*)
+                    _c=${_ll#*"peer=bt:"}; _c=${_c%%[!0-9A-Fa-f:]*}; _spk=${_c%"${_c#?????????????????}"} ;;
+            esac
+        done < "$_sfl2"
+        rm -f "$_sfl2" 2>/dev/null
+        _sr="$_sx|$_sy|$_spk|$_sch"
         _sx=${_sr%%|*}; _sr=${_sr#*|}
         _sy=${_sr%%|*}; _sr=${_sr#*|}
         _spk=${_sr%%|*}; _sch=${_sr#*|}
@@ -605,6 +619,7 @@ status_sync(){
     else
         _sch=
     fi
+    [ "$_sfs" = "$_sst" ] || note "status: ${_sfs:-none} -> $_sst${_sph:+ ($_sph)}"
     write_status "$_sst" "$_sph" "" "$_sname" "$_sch"
     return 0
 }
@@ -621,7 +636,7 @@ pf_watch_loop(){
         sleep "$SW_INT" &
         _sp=$!; wait "$_sp"; _sp=
         [ "$(pid_of "$PFWPID")" = "$_me" ] || break
-        pf_wl_wanted && status_sync
+        if pf_wl_wanted; then status_sync; rgi_respawn_check; fi
         _tick=$((_tick+1)); [ "$_tick" -ge "$_per" ] || continue
         _tick=0
         if pf_wl_wanted; then follow_tick; fi
@@ -749,14 +764,58 @@ fps_disarm(){
 # guidance kit is enabled (config/features/rgi.on) and the helper is installed, and stops only that helper.
 RGI_LIBPATH=/mnt/app/root/lib-target:/eso/lib:/mnt/app/usr/lib:/mnt/app/armle/lib:/mnt/app/armle/lib/dll:/mnt/app/armle/usr/lib
 rgi_running(){ alive "$RGIPID" mibr-rgi; }
+# rgi_run: the detached helper entry (subcommand rgi-run). It writes its own pid (so the pid file names the process that really
+# lives, whichever way it was launched), takes the unit library path and replaces itself with the helper. Assignments are made
+# and exported explicitly: "VAR=x exec cmd" is not relied on in the QNX ksh.
+rgi_run(){
+    trap '' HUP
+    echo $$ > "$RGIPID" 2>/dev/null
+    LD_PRELOAD=
+    LD_LIBRARY_PATH=$RGI_LIBPATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+    export LD_PRELOAD LD_LIBRARY_PATH
+    exec "$RGI" --sink </dev/null >/dev/null 2>&1
+}
+# rgi_launch: beta5 on the car: started from an SSH session as a plain background child, the helper was gone seconds later
+# (a manual start with all redirections survived). Now "on -d" (QNX: detached from the controlling terminal, session-independent;
+# same call as start-bg) when /bin/on exists, else a double fork. The launched shell (rgi-run) writes the pid file.
+rgi_launch(){
+    rm -f "$RGIPID" 2>/dev/null
+    if [ -x "$ON" ]; then
+        LD_PRELOAD= "$ON" -d "$SHELLX" "$SELF" rgi-run </dev/null >/dev/null 2>&1 && return 0
+        note "rgi sink: on -d failed, double fork"
+    fi
+    ( LD_PRELOAD= "$SHELLX" "$SELF" rgi-run </dev/null >/dev/null 2>&1 & ) </dev/null >/dev/null 2>&1
+    return 0
+}
 rgi_sink_start(){
     [ -f "$RGI_ENABLE" ] && [ -x "$RGI" ] || { note "rgi sink: not started (kit disabled or helper missing)"; return 0; }
     if rgi_running; then note "rgi sink: already running"; return 0; fi
-    rm -f "$RGIPID" 2>/dev/null
-    # the helper needs libiap2client.so.1 from /mnt/app/armle/usr/lib; an SSH or broker caller may have no library path
-    ( trap '' HUP; LD_PRELOAD= LD_LIBRARY_PATH=$RGI_LIBPATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} exec "$RGI" --sink </dev/null >/dev/null 2>&1 ) &
-    echo $! > "$RGIPID" 2>/dev/null
-    note "rgi sink: started pid=$(pid_of "$RGIPID")"
+    rgi_launch
+    # the helper must be there a moment later and still there two seconds on (it was gone seconds after launch on the car)
+    _rn=0; _ok=0
+    while [ "$_rn" -lt 6 ]; do
+        sleep 1; _rn=$((_rn+1))
+        if rgi_running; then sleep 2; if rgi_running; then _ok=1; fi; break; fi
+    done
+    if [ "$_ok" = 1 ]; then note "rgi sink: started pid=$(pid_of "$RGIPID")"
+    else note "rgi sink: start failed (not alive after launch)"; fi
+    return 0
+}
+# rgi_respawn_check: called by the pf-watch loop. The helper is restarted when the kit is on, the module is on, the chain lives and
+# no start/stop is in progress. At most one try per RGI_RESPAWN_MIN seconds (default 30); after 5 failures in a row one per 5 minutes.
+RGI_RESP_AT=; RGI_RESP_FAILS=0
+rgi_respawn_check(){
+    [ -f "$RGI_ENABLE" ] && [ -x "$RGI" ] || return 0
+    if rgi_running; then RGI_RESP_FAILS=0; return 0; fi
+    dio_running || return 0
+    [ -e "$LOCK" ] && alive "$LOCK" && return 0
+    _gap=${WCP_RGI_RESPAWN_MIN:-30}
+    [ "$RGI_RESP_FAILS" -ge 5 ] && _gap=$((_gap * 10))
+    if [ -n "$RGI_RESP_AT" ] && [ $((SECONDS - RGI_RESP_AT)) -lt "$_gap" ]; then return 0; fi
+    RGI_RESP_AT=$SECONDS
+    note "rgi sink: helper not running while the chain lives, restarting (try $((RGI_RESP_FAILS+1)))"
+    rgi_sink_start
+    if rgi_running; then RGI_RESP_FAILS=0; else RGI_RESP_FAILS=$((RGI_RESP_FAILS+1)); fi
     return 0
 }
 rgi_sink_stop(){
@@ -1031,6 +1090,7 @@ start_runtime(){
     return 0
 }
 stop_runtime(){
+    pf_watch_stop   # first: the watcher must not restart the helper (or anything else) while the chain is taken down
     zoom_disarm
     fps_disarm
     rgi_sink_stop
@@ -1078,6 +1138,15 @@ do_off(){
     do_set off || return $?
     lte_boot
     say "WIRELESS=OFF"
+    return 0
+}
+# do_remove: full shutdown for the uninstaller: wireless off AND the LTE opening out (no lte_boot, watcher stopped, stock pf).
+do_remove(){
+    do_set off || return $?
+    pf_watch_stop
+    pf_stock_back
+    rm -f "$PFAPPLIED" 2>/dev/null
+    say "WIRELESS=REMOVED"
     return 0
 }
 
@@ -1275,9 +1344,11 @@ case "$1" in
         say "WIRELESS=START_BG"; exit 0 ;;
     stop) stop_runtime; exit 0 ;;
     pf-watch) pf_watch_loop ;;
+    rgi-run) rgi_run ;;
     status) do_status; exit 0 ;;
     on|enable) do_on; exit $? ;;
     off|disable) do_off; exit $? ;;
+    remove) do_remove; exit $? ;;
     reconcile) do_reconcile; exit $? ;;
     boot) do_boot; exit $? ;;
     selftest) do_selftest; exit $? ;;
