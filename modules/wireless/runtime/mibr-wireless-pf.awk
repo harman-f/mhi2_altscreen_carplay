@@ -17,6 +17,11 @@
 # immediately before the FIRST line whose fields are "anchor dns_data" (exit 1 when there is none, or the markers exist
 # already); remove drops that block as well (exactly one well-formed block). The rules of that anchor are loaded by the
 # caller (pfctl -a mibr_uplink -f). Without uplink=1 the program behaves exactly as described above.
+# Optional -v wlan=1 handles a third block the same way (option wlansim): between its own begin and end markers
+#     anchor "mibr_wlan"
+# directly after the uplink block, before the same first "anchor dns_data" line (exit 1 without one, markers present on
+# add, not exactly one block on remove). The rules of that anchor (route-to mlan0) are loaded by the caller
+# (pfctl -a mibr_wlan -f). Without wlan=1 nothing of this exists and the output is byte-identical.
 # With -v wl=0 the uap0 block is left out (add) / not required (remove): used when only the LTE block is wanted (wireless
 # module off). Unset, the wireless block is handled as always.
 # Nothing else is touched. A line ending with CR (CRLF profile) gets the same ending on every inserted line.
@@ -36,6 +41,11 @@ BEGIN {
     uend = "# MIBR-WIRELESS-UPLINK-END"
     uline = "anchor \"mibr_uplink\""
     up = (uplink == 1)
+    wbegin = "# MIBR-WIRELESS-WLANSIM-BEGIN (WLAN alongside SIM anchor for the mibr_wlan rules)"
+    wend = "# MIBR-WIRELESS-WLANSIM-END"
+    wline = "anchor \"mibr_wlan\""
+    wn = (wlan == 1)
+    whits = 0; wmarks = 0; win = 0; wblocks = 0; wbad = 0
     wlon = (wl != "0")
     uhits = 0; umarks = 0; uin = 0; ublocks = 0; ubad = 0
 }
@@ -45,12 +55,20 @@ BEGIN {
     body = line
     if (substr(body, length(body)) == "\r") { cr = "\r"; body = substr(body, 1, length(body) - 1) }
     sub(/[ \t]+$/, "", body)
-    if (up) {
-        if (body == ubegin) {
+    if (up || wn) {
+        if (up && body == ubegin) {
             umarks++
             if (mode == "remove") {
-                if (uin || inblock) ubad = 1
+                if (uin || win || inblock) ubad = 1
                 uin = 1; ublocks++
+                next
+            }
+        }
+        if (wn && body == wbegin) {
+            wmarks++
+            if (mode == "remove") {
+                if (uin || win || inblock) wbad = 1
+                win = 1; wblocks++
                 next
             }
         }
@@ -58,15 +76,28 @@ BEGIN {
             if (body == uend) { uin = 0; umarks++ }
             next
         }
-        if (body == uend) umarks++
-        if (mode == "add" && uhits == 0) {
+        if (win) {
+            if (body == wend) { win = 0; wmarks++ }
+            next
+        }
+        if (up && body == uend) umarks++
+        if (wn && body == wend) wmarks++
+        if (mode == "add" && uhits == 0 && whits == 0) {
             nf = split(body, uf, /[ \t]+/)
             if (uf[1] == "") { for (k = 1; k < nf; k++) uf[k] = uf[k + 1]; nf-- }
             if (nf >= 2 && uf[1] == "anchor" && uf[2] == "dns_data") {
-                uhits++
-                print ubegin cr
-                print uline cr
-                print uend cr
+                if (up) {
+                    uhits++
+                    print ubegin cr
+                    print uline cr
+                    print uend cr
+                }
+                if (wn) {
+                    whits++
+                    print wbegin cr
+                    print wline cr
+                    print wend cr
+                }
             }
         }
     }
@@ -95,8 +126,10 @@ END {
     if (mode == "add") {
         if ((wlon && hits != 1) || marks != 0) exit 1
         if (up && (uhits != 1 || umarks != 0)) exit 1
+        if (wn && (whits != 1 || wmarks != 0)) exit 1
     } else {
         if (wlon && (blocks != 1 || marks != 2 || inblock || bad)) exit 1
         if (up && (ublocks != 1 || umarks != 2 || uin || ubad)) exit 1
+        if (wn && (wblocks != 1 || wmarks != 2 || win || wbad)) exit 1
     }
 }

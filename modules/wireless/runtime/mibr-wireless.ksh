@@ -58,6 +58,12 @@
 #   transform also inserts the line  anchor "mibr_uplink"  before the first "anchor dns_data" line of the live profile and the
 #   rules (DNS, HTTP/HTTPS, WireGuard/STUN ports, out on ecm0, keep state) are loaded into that anchor, RAM only, see "packet
 #   filter" below. Independent of the wireless switch: the pf-watch watcher also runs for this option alone.
+#   wlansim on|off (default off): "WLAN alongside SIM". While the SIM link (ecm0, real IPv4) is up the OEM removes the home network from
+#   wpa_supplicant. On: per pf-watch tick the first network block of /ramdisk/wpa_supplicant.conf is added with wpa_cli (ssid is logged,
+#   the psk never), dhcp.client -i mlan0 -R -n gives mlan0 an address (default route and resolver stay), and the anchor mibr_wlan
+#   (reference inserted by the pf transform, -v wlan=1) holds  pass out quick on ecm0 route-to (mlan0 GW) from (mlan0) to any keep state.
+#   When ecm0 loses its address, the option goes off, or the module stops, network/dhcp client/anchor are removed again. RAM state only
+#   ($T, $PF_DIR); uap0 is never touched. See wlan_tick.
 #   ViewAreas, display scaling and the KEY40/44 view daemon need no switch: they read the shared MIBR config and state files.
 # They are rendered into $PERSIST/policy.conf (keys of the CarPlay settings model: last_used, wireless_carplay,
 # usb_carplay, auto_connect, console_keys, touchpad_mode, cursor_speed, wifi_internet, wifi_follow_client, debug_level) every time the
@@ -121,6 +127,12 @@ PF_DIR=${WCP_PF_DIR:-${WCP_TMP:-/ramdisk}/mibr-wireless-pf}   # /tmp is /dev/shm
 PF_RULE_PROBE=224.0.0.251
 PF_UP_ANCHOR=mibr_uplink
 PF_UP_RULES=$PF_DIR/mibr_uplink.rules
+PF_WL_ANCHOR=mibr_wlan
+PF_WL_RULES=$PF_DIR/mibr_wlan.rules
+WPA_CLI=${WCP_WPA_CLI:-wpa_cli}                       # option wlansim: the unit's wpa_supplicant client (output lines carry a "HH:MM:SS.mmm: " prefix)
+DHCPC=${WCP_DHCP_CLIENT:-dhcp.client}
+NETSTAT=${WCP_NETSTAT:-netstat}
+WPA_CONF=${WCP_WPA_CONF:-/ramdisk/wpa_supplicant.conf}   # OEM-written, read only (first network block)
 PFW_INT=${WCP_PFW_INTERVAL:-20}
 SW_INT=${WCP_STATUS_INTERVAL:-5}                      # status refresh step of the watcher (the menu trusts a file only while it is younger than 20 s)
 DIOLOG=${WCP_DIO_LOG:-$T/mibr-wireless-dio.log}       # log of the payload chain (the daemon writes its session lines here), RAM
@@ -136,6 +148,8 @@ DIOPID=${WCP_DIO_PID:-$T/mibr-wireless-dio.pid}
 RGIPID=${WCP_RGI_PID:-$T/mibr-wireless-rgi.pid}
 PFWPID=${WCP_PFW_PID:-$T/mibr-wireless-pfwatch.pid}
 PFAPPLIED=$T/mibr-wireless-pf.applied
+WLSID=$T/mibr-wireless-wlansim.id                       # wpa_supplicant network id added by this script (RAM)
+WLSDHCP=$T/mibr-wireless-wlansim-dhcp.pid               # our dhcp.client (RAM)
 ZOOMFLAG=$T/mibr-wireless-zoom.armed     # exists only while THIS script created $ZOOM_MARK
 FPSFLAG=$T/mibr-wireless-fps.armed       # exists only while THIS script created $HOOK_ENV
 DIOWAIT=${WCP_DIO_STOP_WAIT:-40}
@@ -160,6 +174,7 @@ opt_def(){
         speed) OPT_FILE=wireless-speed.conf; OPT_MAGIC=MIBR_WIRELESS_SPEED/1; OPT_ALLOWED="veryslow slow normal fast"; OPT_DEFAULT=normal ;;
         internet) OPT_FILE=wireless-internet.conf; OPT_MAGIC=MIBR_WIRELESS_INTERNET/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
         lteopen) OPT_FILE=wireless-lteopen.conf; OPT_MAGIC=MIBR_WIRELESS_LTEOPEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
+        wlansim) OPT_FILE=wireless-wlansim.conf; OPT_MAGIC=MIBR_WIRELESS_WLANSIM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
         follow) OPT_FILE=wireless-follow.conf; OPT_MAGIC=MIBR_WIRELESS_FOLLOW/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         rearm) OPT_FILE=wireless-rearm.conf; OPT_MAGIC=MIBR_WIRELESS_REARM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         altscreen) OPT_FILE=wireless-altscreen.conf; OPT_MAGIC=MIBR_WIRELESS_ALTSCREEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
@@ -439,14 +454,16 @@ pf_profile(){
 # pf_wl_wanted: the wireless module is on (uap0 allowances). pf_up_wanted PROFILE: the LTE option is on and the profile has the
 # OEM anchor the reference goes in front of (a profile without it stays untouched). pf_wanted: either of the two.
 pf_wl_wanted(){ marker_on "$M_A"; }
-pf_up_wanted(){
-    [ "$(opt_get lteopen)" = on ] || return 1
+pf_dns_ok(){
     [ -n "$1" ] && [ -r "$PF_ETC/$1" ] || return 1
     grep -Eq '^[[:space:]]*anchor[[:space:]]+dns_data([[:space:]]|$)' "$PF_ETC/$1" 2>/dev/null
 }
-pf_wanted(){ pf_wl_wanted || pf_up_wanted "$(pf_profile)"; }
-# pf_opt_wanted: either option is on at all (decides whether the watcher runs; pf_wanted decides whether there is anything to load).
-pf_opt_wanted(){ pf_wl_wanted || [ "$(opt_get lteopen)" = on ]; }
+pf_up_wanted(){ [ "$(opt_get lteopen)" = on ] || return 1; pf_dns_ok "$1"; }
+# pf_wlan_wanted PROFILE: option wlansim is on and the profile has the OEM anchor (reference mibr_wlan goes in front of it).
+pf_wlan_wanted(){ [ "$(opt_get wlansim)" = on ] || return 1; pf_dns_ok "$1"; }
+pf_wanted(){ _pwp=$(pf_profile); pf_wl_wanted || pf_up_wanted "$_pwp" || pf_wlan_wanted "$_pwp"; }
+# pf_opt_wanted: any of the options is on at all (decides whether the watcher runs; pf_wanted decides whether there is anything to load).
+pf_opt_wanted(){ pf_wl_wanted || [ "$(opt_get lteopen)" = on ] || [ "$(opt_get wlansim)" = on ]; }
 # pf_main_ok PROFILE: the loaded main ruleset holds what is wanted: the uap0 rules when the module is on, the anchor
 # reference exactly when the LTE option applies.
 pf_main_ok(){
@@ -454,6 +471,8 @@ pf_main_ok(){
     if pf_wl_wanted; then case "$_mr" in *"$PF_RULE_PROBE"*) ;; *) return 1 ;; esac; fi
     case "$_mr" in *"anchor \"$PF_UP_ANCHOR\""*) _mu=1 ;; *) _mu=0 ;; esac
     if pf_up_wanted "$1"; then [ "$_mu" = 1 ] || return 1; else [ "$_mu" = 0 ] || return 1; fi
+    case "$_mr" in *"anchor \"$PF_WL_ANCHOR\""*) _mw=1 ;; *) _mw=0 ;; esac
+    if pf_wlan_wanted "$1"; then [ "$_mw" = 1 ] || return 1; else [ "$_mw" = 0 ] || return 1; fi
     return 0
 }
 # pf_up_live: the anchor holds the rules (a profile reload by the OEM leaves the reference out and the anchor empty).
@@ -468,7 +487,7 @@ pf_rules_live(){
 # pf_ours_present: anything of ours is in the live ruleset (either marker).
 pf_ours_present(){
     _po=$("$PFCTL" -s rules 2>/dev/null)
-    case "$_po" in *"$PF_RULE_PROBE"*|*"anchor \"$PF_UP_ANCHOR\""*) return 0 ;; esac
+    case "$_po" in *"$PF_RULE_PROBE"*|*"anchor \"$PF_UP_ANCHOR\""*|*"anchor \"$PF_WL_ANCHOR\""*) return 0 ;; esac
     return 1
 }
 # pf_load_uplink: the four rules of the anchor (DNS, web, tailnet/STUN, tailnet direct from source port 41641), written to RAM, syntax checked, loaded.
@@ -490,6 +509,7 @@ pf_load_profile(){
     [ -r "$PF_ETC/$_pl" ] || { PF_RESULT=PF_PROFILE_MISSING; return 1; }
     _pv=
     if pf_up_wanted "$_pl"; then _pv="-v uplink=1"; fi
+    if pf_wlan_wanted "$_pl"; then _pv="$_pv -v wlan=1"; fi
     if pf_wl_wanted; then _pw=; else _pw="-v wl=0"; fi
     "$AWKBIN" -v mode=add $_pv $_pw -f "$PF_AWK" "$PF_ETC/$_pl" > "$PF_DIR/$_pl.new" 2>/dev/null || { PF_RESULT=PF_PATTERN_MISMATCH; return 1; }
     # the syntax check is done on the live profile only: the other profiles name interfaces that need not exist now
@@ -529,6 +549,7 @@ pf_apply(){
     _pc=$(pf_profile); [ -n "$_pc" ] || _pc=pf.conf
     "$PFCTL" -f "$PF_ETC/$_pc" >/dev/null 2>&1
     "$PFCTL" -a "$PF_UP_ANCHOR" -F rules >/dev/null 2>&1
+    "$PFCTL" -a "$PF_WL_ANCHOR" -F rules >/dev/null 2>&1
     PF_RESULT=PF_NOT_EFFECTIVE; return 1
 }
 # pf_watch_*: background watcher (subcommand pf-watch). Detached like wireless-dio-ctl; one instance (pid file + kill -0).
@@ -641,6 +662,7 @@ pf_watch_loop(){
         _tick=0
         if pf_wl_wanted; then follow_tick; fi
         pf_tools_ok || continue
+        wlan_tick
         if ! pf_opt_wanted; then
             # both options off (the menu wrote the switch files): stock again, then the watcher ends (a later "on" takes effect
             # with the next boot or "set lteopen on", like every wireless option)
@@ -669,6 +691,7 @@ pf_stock_back(){
     _pa=$(pf_profile); [ -n "$_pa" ] || _pa=pf.conf
     if "$PFCTL" -f "$PF_ETC/$_pa" >/dev/null 2>&1; then
         "$PFCTL" -a "$PF_UP_ANCHOR" -F rules >/dev/null 2>&1
+        "$PFCTL" -a "$PF_WL_ANCHOR" -F rules >/dev/null 2>&1
         PF_RESULT=PF_RESTORED; note "pf: $PF_RESULT"
     else PF_RESULT=PF_RESTORE_FAILED; note "pf: $PF_RESULT (the next stock profile load is stock)"; return 1; fi
     return 0
@@ -677,15 +700,125 @@ pf_stock_back(){
 pf_restore(){
     PF_RESULT=
     pf_watch_stop
+    wlan_release
     [ -f "$PFAPPLIED" ] || return 0
     rm -f "$PFAPPLIED" 2>/dev/null
     pf_stock_back
 }
 # lte_boot: the LTE option alone (wireless off): apply and keep the watcher. Silent no-op while the option is off.
 lte_boot(){
-    [ "$(opt_get lteopen)" = on ] || return 0
+    [ "$(opt_get lteopen)" = on ] || [ "$(opt_get wlansim)" = on ] || return 0
     if pf_apply; then note "pf: $PF_RESULT"; else note "pf: $PF_RESULT (LTE internet for nav/Earth not opened)"; fi
     pf_watch_start
+    return 0
+}
+
+# ---- option wlansim: WLAN (mlan0) alongside the SIM (ecm0) ----
+# Proven on the unit 2026-12-08: with LTE up the OEM connectionmanager removes the home network from wpa_supplicant and the HMI
+# refuses WLAN; a network added by hand (first block of the OEM-written $WPA_CONF) connects and stays, dhcp.client -R -n gives
+# an address without touching the default route (ecm0) or /tmp/dhcp.resolv.conf. Rules of the anchor mibr_wlan send traffic
+# that binds to the mlan0 address out through mlan0. Per pf-watch tick (wlan_tick): add network, start dhcp, load anchor;
+# hand everything back (wlan_release) when the SIM address goes, the option goes off, or the module stops. Never touches uap0.
+# wpa_cli prefixes every output line with a timestamp: wpa_out strips it. The psk is passed to wpa_cli only, never logged.
+wpa_out(){ "$WPA_CLI" -i mlan0 "$@" 2>/dev/null | "$AWKBIN" '{ sub(/^[0-9:.]+: */, ""); print }'; }
+wpa_state(){ wpa_out status | "$AWKBIN" -F'wpa_state=' 'NF>1 { print $2; exit }'; }
+# if_addr IF: first usable IPv4 address of the interface (empty if none; 0.0.0.0 is the not yet configured state of dhcp.client)
+if_addr(){ "$IFCONFIG" "$1" 2>/dev/null | "$AWKBIN" '$1=="inet" && $2!="0.0.0.0" { print $2; exit }'; }
+# ecm_real: the SIM link has a real address (10.64.64.64 is the placeholder of the modem link)
+ecm_real(){ _ea=$(if_addr ecm0); [ -n "$_ea" ] && [ "$_ea" != 10.64.64.64 ]; }
+wl_netpresent(){ [ -n "$1" ] && wpa_out list_networks | "$AWKBIN" -v id="$1" '$1==id { f=1 } END { exit !f }'; }
+# wl_gateway: default route via mlan0 (netstat -rn) when there is one; the DHCP client with -R sets none, so otherwise the .1 of the
+# /24 of mlan0 (the router of the proven setup 192.168.20.1; the lease file is not known on the unit)
+wl_gateway(){
+    _wg=$("$NETSTAT" -rn 2>/dev/null | "$AWKBIN" '$1=="default" && $NF=="mlan0" { print $2; exit }')
+    if [ -z "$_wg" ]; then
+        _wa=$(if_addr mlan0)
+        case "$_wa" in *.*.*.*) _wm=$("$IFCONFIG" mlan0 2>/dev/null | "$AWKBIN" '$1=="inet" && $2!="0.0.0.0" { for (i = 3; i < NF; i++) if ($i == "netmask") { print $(i+1); exit } }')
+            case "$_wm" in 0xffffff00|255.255.255.0) _wg=${_wa%.*}.1 ;; esac ;;
+        esac
+    fi
+    case "$_wg" in [0-9]*.[0-9]*.[0-9]*.[0-9]*) echo "$_wg" ;; *) echo ;; esac
+}
+# wl_conf_field NAME: value of NAME in the first network block of $WPA_CONF, quotes kept as in the file
+wl_conf_field(){
+    "$AWKBIN" -v k="$1" '/^[ \t]*network[ \t]*=/ { b++ } b==1 { l=$0; sub(/\r$/, "", l); if (match(l, "^[ \t]*" k "[ \t]*=")) { v=substr(l, RLENGTH+1); sub(/[ \t]+$/, "", v); print v; exit } }' "$WPA_CONF" 2>/dev/null
+}
+wl_add_network(){
+    [ -r "$WPA_CONF" ] || { note "wlansim: $WPA_CONF not readable"; return 1; }
+    _ws=$(wl_conf_field ssid); _wp=$(wl_conf_field psk); _wk=$(wl_conf_field key_mgmt)
+    [ -n "$_ws" ] || { note "wlansim: no ssid in the first network block"; return 1; }
+    _wi=$(wpa_out add_network | "$AWKBIN" '/^[0-9]+$/ { print; exit }')
+    [ -n "$_wi" ] || { note "wlansim: add_network failed"; return 1; }
+    echo "$_wi" > "$WLSID" 2>/dev/null
+    "$WPA_CLI" -i mlan0 set_network "$_wi" ssid "$_ws" >/dev/null 2>&1 || note "wlansim: set ssid failed"
+    if [ -n "$_wp" ]; then "$WPA_CLI" -i mlan0 set_network "$_wi" psk "$_wp" >/dev/null 2>&1 || note "wlansim: set psk failed"; fi
+    if [ -n "$_wk" ]; then "$WPA_CLI" -i mlan0 set_network "$_wi" key_mgmt "$_wk" >/dev/null 2>&1 || note "wlansim: set key_mgmt failed"; fi
+    "$WPA_CLI" -i mlan0 enable_network "$_wi" >/dev/null 2>&1 || note "wlansim: enable failed"
+    "$WPA_CLI" -i mlan0 select_network "$_wi" >/dev/null 2>&1 || note "wlansim: select failed"
+    note "wlansim: network $_wi added ssid=$_ws"
+    return 0
+}
+wl_dhcp_start(){
+    ( trap '' HUP; LD_PRELOAD= exec "$DHCPC" -i mlan0 -R -n </dev/null >/dev/null 2>&1 ) &
+    echo $! > "$WLSDHCP" 2>/dev/null
+    note "wlansim: dhcp.client started pid=$(pid_of "$WLSDHCP")"
+}
+wl_flush(){ [ -x "$PFCTL" ] && "$PFCTL" -a "$PF_WL_ANCHOR" -F rules >/dev/null 2>&1; return 0; }
+# wl_rules_load GW: route-to rule (checked, loaded) into the anchor
+wl_rules_load(){
+    mkdir -p "$PF_DIR" 2>/dev/null && chmod 700 "$PF_DIR" 2>/dev/null || return 1
+    echo "pass out quick on ecm0 route-to (mlan0 $1) from (mlan0) to any keep state" > "$PF_WL_RULES" 2>/dev/null || return 1
+    "$PFCTL" -nf "$PF_WL_RULES" >/dev/null 2>&1 || { note "wlansim: rules syntax check failed"; return 1; }
+    "$PFCTL" -a "$PF_WL_ANCHOR" -f "$PF_WL_RULES" >/dev/null 2>&1 || { note "wlansim: rules load failed"; return 1; }
+    return 0
+}
+# wlan_release: hand mlan0 back to the OEM (only what this script created; silent no-op without state)
+wlan_release(){
+    _wid=$(pid_of "$WLSID"); _wdp=$(pid_of "$WLSDHCP")
+    [ -n "$_wid" ] || [ -n "$_wdp" ] || [ -e "$WLSID" ] || return 0
+    if [ -n "$_wid" ]; then "$WPA_CLI" -i mlan0 remove_network "$_wid" >/dev/null 2>&1; fi
+    rm -f "$WLSID" 2>/dev/null
+    [ -n "$_wdp" ] && stop_pid "$WLSDHCP"
+    wl_flush
+    note "wlansim: released (network removed, dhcp.client stopped, anchor flushed)"
+    return 0
+}
+# wlan_tick: one step of the state machine; a no-op (no command at all) with the option off and nothing of ours around
+wlan_tick(){
+    if [ "$(opt_get wlansim)" != on ]; then wlan_release; return 0; fi
+    _wid=$(pid_of "$WLSID")
+    if ! ecm_real; then
+        wlan_release   # SIM gone: the OEM takes WLAN itself
+        return 0
+    fi
+    _wst=$(wpa_state)
+    if [ -n "$_wid" ] && ! wl_netpresent "$_wid"; then
+        # removed by somebody else: start over (the dhcp client of that association goes too)
+        note "wlansim: network $_wid vanished"
+        wlan_release; _wid=
+    fi
+    if [ -z "$_wid" ]; then
+        # a) only while the OEM has not associated by itself
+        [ "$_wst" = COMPLETED ] && return 0
+        wl_add_network
+        return 0
+    fi
+    [ "$_wst" = COMPLETED ] || { wl_flush; return 0; }
+    _wa=$(if_addr mlan0)
+    if [ -z "$_wa" ]; then
+        # b) associated, no address
+        alive "$WLSDHCP" || wl_dhcp_start
+        wl_flush
+        return 0
+    fi
+    # c) address and gateway: anchor rules (the reference is in the main ruleset when the profile allows it)
+    _wgw=$(wl_gateway)
+    [ -n "$_wgw" ] || return 0
+    pf_tools_ok || return 0
+    case "$("$PFCTL" -s rules 2>/dev/null)" in *"anchor \"$PF_WL_ANCHOR\""*) ;; *) return 0 ;; esac
+    if ! "$PFCTL" -a "$PF_WL_ANCHOR" -s rules 2>/dev/null | grep -q "mlan0 $_wgw"; then
+        if wl_rules_load "$_wgw"; then note "wlansim: anchor loaded mlan0=$_wa gw=$_wgw"; fi
+    fi
     return 0
 }
 
@@ -1190,7 +1323,7 @@ do_status(){
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on"; else echo "wireless=off"; fi
     echo "backend=$BACKEND capabilities=$BACKEND_CAPS"
-    for _o in usb auto keys padmode speed internet lteopen follow rearm altscreen zoom fps debug; do echo "option.$_o=$(opt_get $_o)"; done
+    for _o in usb auto keys padmode speed internet lteopen wlansim follow rearm altscreen zoom fps debug; do echo "option.$_o=$(opt_get $_o)"; done
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
     else
@@ -1232,7 +1365,8 @@ do_setopt(){
     # start renders it
     if [ "$_r" -eq 0 ] && { [ "$1" = fps ] || [ "$1" = altscreen ]; } && [ -e "$FPSFLAG" ]; then fps_arm; fi
     # the LTE option: the running watcher follows within PFW_INT seconds; apply at once, or start the watcher
-    if [ "$_r" -eq 0 ] && [ "$1" = lteopen ]; then
+    if [ "$_r" -eq 0 ] && { [ "$1" = lteopen ] || [ "$1" = wlansim ]; }; then
+        [ "$1" = wlansim ] && [ "$2" = off ] && wlan_release
         if pf_opt_wanted; then pf_apply >/dev/null; pf_watch_start; else pf_restore; fi
     fi
     [ "$_r" -eq 0 ] && { say "SET=OK $1=$2"; return 0; }

@@ -111,6 +111,10 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* beta6 Erweitert: Street View (Gate v2d MibrStreetViewGate / MibrServiceGate read this file: line 1 magic, value=on). Default off. */
     {"MIBR_STREETVIEW/1","on|off","off",MIBR_CONFIG_DIR "/features/google-streetview.conf","GOOGLE_STREETVIEW_GET","GOOGLE_STREETVIEW_SET","google_streetview",
      "MIBR_V3_HOST_GOOGLE_STREETVIEW_PATH","/tmp/mibr-google-streetview-readonly.conf"},
+    /* Netzwerk page: "WLAN alongside SIM" (default off). mibr-wireless.ksh reads the file; on = mlan0 joins the home network while the SIM
+     * link (ecm0) is up and the pf anchor mibr_wlan routes mlan0-sourced traffic out through mlan0 (RAM only), see modules/wireless/runtime. */
+    {"MIBR_WIRELESS_WLANSIM/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-wlansim.conf","WIRELESS_WLANSIM_GET","WIRELESS_WLANSIM_SET","wireless_wlansim",
+     "MIBR_V3_HOST_WIRELESS_WLANSIM_PATH","/tmp/mibr-wireless-wlansim-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

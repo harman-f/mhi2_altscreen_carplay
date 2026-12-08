@@ -407,6 +407,22 @@
       "writer": "broker"
     },
     {
+      "id": "wireless_wlansim",
+      "magic": "MIBR_WIRELESS_WLANSIM/1",
+      "format": "cas",
+      "basename": "wireless-wlansim.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_WLANSIM_GET",
+      "set_op": "WIRELESS_WLANSIM_SET",
+      "storage_group": "broker.wireless_wlansim",
+      "writer": "broker"
+    },
+    {
       "id": "wireless_fps",
       "magic": "MIBR_WIRELESS_FPS/1",
       "format": "cas",
@@ -2514,6 +2530,18 @@
       }
     },
     {
+      "id": "broker.wireless_wlansim",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-wlansim.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-wlansim.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (optional wireless module; read by modules/wireless/runtime/mibr-wireless.ksh)"
+      }
+    },
+    {
       "id": "broker.wireless_fps",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-fps.conf",
       "target_path": "/mnt/app/root/mibr/config/features/wireless-fps.conf",
@@ -2856,6 +2884,7 @@
     "/tmp/mibr-wireless-internet-readonly.conf",
     "/tmp/mibr-wireless-keys-readonly.conf",
     "/tmp/mibr-wireless-lteopen-readonly.conf",
+    "/tmp/mibr-wireless-wlansim-readonly.conf",
     "/tmp/mibr-wireless-padmode-readonly.conf",
     "/tmp/mibr-wireless-readonly.conf",
     "/tmp/mibr-wireless-speed-readonly.conf",

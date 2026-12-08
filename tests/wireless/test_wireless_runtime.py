@@ -31,7 +31,7 @@ SIW = RT / "mibr-wireless-si.ksh"
 SHA = shutil.which("sha256sum")
 OPTS = {"usb": ("on", ("on", "off")), "auto": ("on", ("on", "off")), "keys": ("on", ("on", "off")),
         "padmode": ("cursor", ("cursor", "dpad")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
-        "internet": ("off", ("on", "off")), "lteopen": ("on", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "fps": ("30", ("30", "60")), "debug": ("off", ("off", "normal", "intense"))}
+        "internet": ("off", ("on", "off")), "lteopen": ("on", ("on", "off")), "wlansim": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "fps": ("30", ("30", "60")), "debug": ("off", ("off", "normal", "intense"))}
 
 
 def px(path):
@@ -914,16 +914,64 @@ UP_RULES = ["pass out quick on ecm0 proto { tcp, udp } from (ecm0) to any port 5
             "pass out quick on ecm0 proto udp from (ecm0) to any port { 3478, 41641 } keep state",
             "pass out quick on ecm0 proto udp from (ecm0) port 41641 to any keep state"]
 
+FAKE_WPA_CLI = r"""#!/bin/sh
+# wpa_cli stand-in: every output line carries the unit's timestamp prefix. State in $FAKE_NET.
+N="$FAKE_NET"
+echo "$*" >> "$N/wpa.calls"
+[ "$1" = -i ] && shift 2
+TS="00:43:45.248: "
+case "$1" in
+status) echo "${TS}bssid=6c:63:f8:16:2a:ce"; echo "ssid=Home"; echo "wpa_state=$(cat "$N/wpa_state" 2>/dev/null || echo DISCONNECTED)" ;;
+list_networks) echo "${TS}network id / ssid / bssid / flags"; for i in $(cat "$N/networks" 2>/dev/null); do printf '%s\tHome\tany\t[CURRENT]\n' "$i"; done ;;
+add_network) i=$(cat "$N/nextid" 2>/dev/null || echo 0); echo $((i+1)) > "$N/nextid"; echo "$i" >> "$N/networks"; echo "${TS}$i" ;;
+remove_network) grep -vx "$2" "$N/networks" > "$N/networks.new"; mv "$N/networks.new" "$N/networks"; echo "${TS}OK" ;;
+*) echo "${TS}OK" ;;
+esac
+exit 0
+"""
+FAKE_NET_IFCONFIG = r"""#!/bin/sh
+echo "$*" >> "$FAKE_NET/ifconfig.calls"
+a=$(cat "$FAKE_NET/$1" 2>/dev/null)
+echo "$1: flags=8843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> mtu 1500"
+echo "	address: 44:e4:ee:12:d9:24"
+[ -z "$a" ] || echo "	inet $a netmask 0xffffff00 broadcast 192.168.20.255"
+exit 0
+"""
+FAKE_NETSTAT = r"""#!/bin/sh
+echo "Destination Gateway Flags Refs Use Mtu Interface"
+echo "default            10.76.8.217        UG          9    67903      -  ecm0"
+[ -f "$FAKE_NET/mlan0gw" ] && echo "default            $(cat "$FAKE_NET/mlan0gw")        UG          9    1      -  mlan0"
+exit 0
+"""
+FAKE_DHCPC = r"""#!/bin/sh
+echo "$*" >> "$FAKE_NET/dhcp.calls"
+exec sleep 60
+"""
+WPA_CONF = """ctrl_interface=/var/run/wpa_supplicant
+network={
+\tssid="HomeNet"
+\tpsk="s3cr3t-PSK-value"
+\tkey_mgmt=WPA-PSK
+}
+network={
+\tssid="OtherNet"
+\tpsk="other-secret"
+\tkey_mgmt=WPA-PSK
+}
+"""
+PSK_WORDS = ("s3cr3t-PSK-value", "other-secret")
+
 
 FAKE_PFCTL = r"""#!/bin/sh
 S="$FAKE_PF_STATE"
 echo "$*" >> "$S/calls"
 if [ "$1" = -a ]; then
+    AF="$S/anchor"; [ "$2" = mibr_uplink ] || AF="$S/anchor.$2"
     case "$3 $4" in
-    "-s rules") cat "$S/anchor" 2>/dev/null; exit 0 ;;
+    "-s rules") cat "$AF" 2>/dev/null; exit 0 ;;
     "-nf "*) exit $(cat "$S/nrc" 2>/dev/null || echo 0) ;;
-    "-f "*) cp "$4" "$S/anchor"; exit 0 ;;
-    "-F rules") rm -f "$S/anchor"; exit 0 ;;
+    "-f "*) cp "$4" "$AF"; exit 0 ;;
+    "-F rules") rm -f "$AF"; exit 0 ;;
     esac
     exit 1
 fi
@@ -1215,6 +1263,220 @@ class TestPacketFilter(Base):
         self.assertNotIn("224.0.0.251", live)
         self.assertEqual(self.anchor_rules(), UP_RULES)
         self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
+
+    # ---- option wlansim (WLAN alongside the SIM) ----
+    def wl_setup(self, wlansim="on", ecm="203.0.113.7", wpa="DISCONNECTED", mlan="", lte="off"):
+        self.net = self.tmp / "net"
+        self.net.mkdir(exist_ok=True)
+        for n, v in (("ecm0", ecm), ("mlan0", mlan), ("wpa_state", wpa)):
+            put(self.net / n, v + NL if v else "")
+        put(self.net / "networks", "")
+        put(self.stubs / "wpa_cli", FAKE_WPA_CLI, 0o755)
+        put(self.stubs / "ifconfig", FAKE_NET_IFCONFIG, 0o755)
+        put(self.stubs / "netstat", FAKE_NETSTAT, 0o755)
+        put(self.stubs / "dhcp.client", FAKE_DHCPC, 0o755)
+        put(self.tmp / "wpa_supplicant.conf", WPA_CONF)
+        self.env.update(FAKE_NET=px(self.net), WCP_WPA_CLI=px(self.stubs / "wpa_cli"), WCP_IFCONFIG=px(self.stubs / "ifconfig"),
+                        WCP_NETSTAT=px(self.stubs / "netstat"), WCP_DHCP_CLIENT=px(self.stubs / "dhcp.client"),
+                        WCP_WPA_CONF=px(self.tmp / "wpa_supplicant.conf"))
+        self.use_dns_profile(lte=lte)
+        put(self.feat / "wireless-wlansim.conf", "MIBR_WIRELESS_WLANSIM/1" + NL + "revision=1" + NL + "value=" + wlansim + NL)
+        self.addCleanup(self.kill_dhcp)
+
+    def kill_dhcp(self):
+        try:
+            pid = int((self.t / "mibr-wireless-wlansim-dhcp.pid").read_text().split()[0])
+            subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+        except (OSError, ValueError, IndexError):
+            pass
+
+    def netfile(self, name, text=None):
+        f = self.net / name
+        if text is None:
+            return f.read_text() if f.exists() else ""
+        put(f, text)
+
+    def wpa_calls(self):
+        return self.netfile("wpa.calls").splitlines()
+
+    def wl_anchor(self):
+        f = self.pfs / "anchor.mibr_wlan"
+        return f.read_text().splitlines() if f.exists() else []
+
+    def wl_boot(self):
+        self.assertEqual(self.run_ctl("boot").returncode, 0)
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
+
+    def test_wlansim_default_off_makes_no_calls_at_all(self):
+        self.wl_setup(wlansim="off", lte="on")
+        os.unlink(self.feat / "wireless-wlansim.conf")  # no switch file: the compiled default is off
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log(), 30))
+        time.sleep(3)
+        self.assertEqual(self.wpa_calls(), [])
+        self.assertEqual(self.netfile("ifconfig.calls"), "")
+        self.assertEqual(self.netfile("dhcp.calls"), "")
+        self.assertNotIn("mibr_wlan", (self.pfs / "live").read_text())
+        self.assertNotIn("mibr_wlan", "\n".join(self.pfcalls()))
+
+    def test_wlansim_adds_the_first_network_block_once_without_logging_the_psk(self):
+        self.wl_setup()
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: any(c.endswith("select_network 0") for c in self.wpa_calls()), 30), self.wpa_calls())
+        time.sleep(3)  # further ticks must not add again while our network exists
+        calls = self.wpa_calls()
+        self.assertEqual([c for c in calls if "add_network" in c], ["-i mlan0 add_network"])
+        self.assertIn('-i mlan0 set_network 0 ssid "HomeNet"', calls)
+        self.assertIn('-i mlan0 set_network 0 psk "s3cr3t-PSK-value"', calls)
+        self.assertIn("-i mlan0 set_network 0 key_mgmt WPA-PSK", calls)
+        self.assertIn("-i mlan0 enable_network 0", calls)
+        self.assertFalse(any("OtherNet" in c or "other-secret" in c for c in calls))
+        self.assertEqual((self.t / "mibr-wireless-wlansim.id").read_text().strip(), "0")  # id parsed from the timestamp-prefixed answer
+        log = self.log()
+        self.assertIn('wlansim: network 0 added ssid="HomeNet"', log)
+        for w in PSK_WORDS:
+            self.assertNotIn(w, log)
+            for f in self.t.iterdir():
+                if f.is_file() and f.name != "mibr-wireless-wlansim.id":
+                    self.assertNotIn(w, f.read_text(errors="ignore"), f.name)
+        self.assertEqual(self.netfile("dhcp.calls"), "")  # not associated yet
+
+    def wl_adds_nothing(self, ecm, wpa):
+        self.wl_setup(ecm=ecm, wpa=wpa)
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log(), 30))
+        time.sleep(3)
+        self.assertFalse(any("add_network" in c for c in self.wpa_calls()), self.wpa_calls())
+
+    def test_wlansim_adds_nothing_without_an_sim_address(self):
+        self.wl_adds_nothing("", "DISCONNECTED")
+
+    def test_wlansim_adds_nothing_with_the_modem_placeholder_address(self):
+        self.wl_adds_nothing("10.64.64.64", "DISCONNECTED")
+
+    def test_wlansim_adds_nothing_when_already_associated(self):
+        self.wl_adds_nothing("203.0.113.7", "COMPLETED")
+
+    def test_wlansim_starts_dhcp_once_when_associated_without_address(self):
+        self.wl_setup()
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "0", 30))
+        self.netfile("wpa_state", "COMPLETED" + NL)
+        self.assertTrue(self.wait_for(lambda: self.netfile("dhcp.calls") != "", 30))
+        time.sleep(3)
+        self.assertEqual(self.netfile("dhcp.calls").splitlines(), ["-i mlan0 -R -n"])  # -n: the LTE resolver stays
+        self.assertTrue((self.t / "mibr-wireless-wlansim-dhcp.pid").read_text().strip().isdigit())
+
+    def test_wlansim_loads_the_route_to_anchor_with_reference_before_dns_data(self):
+        self.wl_setup()
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "0", 30))
+        self.netfile("wpa_state", "COMPLETED" + NL)
+        self.netfile("mlan0", "192.168.20.68" + NL)
+        self.assertTrue(self.wait_for(lambda: self.wl_anchor() != [], 30), self.pfcalls() + [self.log()])
+        self.assertEqual(self.wl_anchor(), ["pass out quick on ecm0 route-to (mlan0 192.168.20.1) from (mlan0) to any keep state"])
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_wlan"', live)
+        self.assertLess(live.index('anchor "mibr_wlan"'), live.index("anchor dns_data"))
+        self.assertNotIn('anchor "mibr_uplink"', live)  # lteopen is off here
+        self.assertIn("-a mibr_wlan -f", "\n".join(self.pfcalls()))
+        self.assertTrue(any("-nf" in c and "mibr_wlan.rules" in c for c in self.pfcalls()))
+        self.assertEqual(self.etc_bytes(), {n: stock_profile_dns(n, self.EOL).encode() for n in PF_NAMES})
+        self.assertIn("wlansim: anchor loaded", self.log())
+        # a known default route via mlan0 wins over the guess
+        self.netfile("mlan0gw", "192.168.20.254" + NL)
+        self.assertTrue(self.wait_for(lambda: self.wl_anchor() and "192.168.20.254" in self.wl_anchor()[0], 30), self.wl_anchor())
+
+    def test_wlansim_coexists_with_the_lte_anchor(self):
+        self.wl_setup(lte="on")
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30))
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertIn('anchor "mibr_wlan"', live)
+        self.assertLess(live.index('anchor "mibr_uplink"'), live.index('anchor "mibr_wlan"'))
+        self.assertLess(live.index('anchor "mibr_wlan"'), live.index("anchor dns_data"))
+
+    def wl_connected(self):
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "0", 30))
+        self.netfile("wpa_state", "COMPLETED" + NL)
+        self.assertTrue(self.wait_for(lambda: self.netfile("dhcp.calls") != "", 30))
+        self.netfile("mlan0", "192.168.20.68" + NL)
+        self.assertTrue(self.wait_for(lambda: self.wl_anchor() != [], 30))
+        return int((self.t / "mibr-wireless-wlansim-dhcp.pid").read_text().split()[0])
+
+    def assert_handed_back(self, dpid):
+        self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "", 30), self.wpa_calls())
+        self.assertIn("-i mlan0 remove_network 0", self.wpa_calls())
+        self.assertTrue(self.wait_for(lambda: not self.pid_alive(dpid), 30))
+        self.assertTrue(self.wait_for(lambda: "wlansim: released" in self.log(), 30), self.log())  # the last step of the release
+        self.assertEqual(self.wl_anchor(), [])
+        self.assertFalse((self.t / "mibr-wireless-wlansim.id").exists())
+        self.assertFalse((self.t / "mibr-wireless-wlansim-dhcp.pid").exists())
+
+    def test_wlansim_hands_back_when_the_sim_address_goes(self):
+        self.wl_setup()
+        dpid = self.wl_connected()
+        self.netfile("ecm0", "")
+        self.assert_handed_back(dpid)
+        self.assertFalse(any("uap0" in c or "uaputl" in c for c in self.wpa_calls()))
+
+    def test_wlansim_hands_back_when_the_option_goes_off(self):
+        self.wl_setup()
+        dpid = self.wl_connected()
+        r = self.run_ctl("set", "wlansim", "off")
+        self.assertIn("SET=OK wlansim=off", r.stdout)
+        self.assert_handed_back(dpid)
+        self.assertTrue(self.wait_for(lambda: not self.pid_alive(self.watcher_pid()) if self.watcher_pid() else True, 30))
+        self.assertNotIn("mibr_wlan", (self.pfs / "live").read_text())
+
+    def test_wlansim_off_with_lteopen_on_keeps_lte_but_drops_the_wlan_reference(self):
+        self.wl_setup(lte="on")
+        dpid = self.wl_connected()
+        self.run_ctl("set", "wlansim", "off")
+        self.assert_handed_back(dpid)
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertNotIn("mibr_wlan", live)
+
+    def test_wlansim_hands_back_when_the_module_stops(self):
+        self.wl_setup()
+        dpid = self.wl_connected()
+        self.run_ctl("stop")
+        self.assert_handed_back(dpid)
+        self.assertNotIn("mibr_wlan", (self.pfs / "live").read_text())
+
+    def test_wlansim_set_verb_accepts_the_option(self):
+        self.wl_setup(wlansim="off")
+        self.assertIn("option.wlansim=off", self.run_ctl("status").stdout)
+        self.assertIn("SET=OK wlansim=on", self.run_ctl("set", "wlansim", "on").stdout)
+        self.assertIn("option.wlansim=on", self.run_ctl("status").stdout)
+        self.assertIn("SET=USAGE", self.run_ctl("set", "wlansim", "maybe").stdout)
+
+    def awk_run(self, text, *flags):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "p"
+            f.write_text(text)
+            return subprocess.run([AWK, *flags, "-f", str(PF_AWK), str(f)], capture_output=True, text=True)
+
+    def test_awk_wlan_block_roundtrip_and_unset_output_is_unchanged(self):
+        stock = stock_profile_dns("pf.ecm0.conf")
+        base = self.awk_run(stock, "-v", "mode=add", "-v", "uplink=1")
+        both = self.awk_run(stock, "-v", "mode=add", "-v", "uplink=1", "-v", "wlan=1")
+        self.assertEqual(both.returncode, 0)
+        self.assertIn('anchor "mibr_wlan"', both.stdout)
+        self.assertNotIn("mibr_wlan", base.stdout)
+        self.assertNotIn("MIBR-WIRELESS-WLANSIM", base.stdout)
+        back = self.awk_run(both.stdout, "-v", "mode=remove", "-v", "uplink=1", "-v", "wlan=1")
+        self.assertEqual((back.returncode, back.stdout), (0, stock))
+        only = self.awk_run(stock, "-v", "mode=add", "-v", "wl=0", "-v", "wlan=1")
+        self.assertEqual(only.returncode, 0)
+        self.assertNotIn("224.0.0.251", only.stdout)
+        self.assertEqual(self.awk_run(only.stdout, "-v", "mode=remove", "-v", "wl=0", "-v", "wlan=1").stdout, stock)
+        self.assertEqual(self.awk_run(stock_profile("pf.ecm0.conf"), "-v", "mode=add", "-v", "wlan=1").returncode, 1)  # no dns_data
+        self.assertEqual(self.awk_run(both.stdout, "-v", "mode=add", "-v", "uplink=1", "-v", "wlan=1").returncode, 1)  # markers exist
+        self.assertEqual(self.awk_run(stock, "-v", "mode=remove", "-v", "wlan=1").returncode, 1)  # no block to remove
 
     def test_restore_follows_a_profile_that_changed_in_the_meantime(self):
         self.start_now()

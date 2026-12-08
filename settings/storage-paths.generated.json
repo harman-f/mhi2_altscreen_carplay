@@ -476,6 +476,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.wireless_wlansim": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-wlansim.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-wlansim.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "broker.wireless_fps": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-fps.conf",
       "target": "/mnt/app/root/mibr/config/features/wireless-fps.conf",

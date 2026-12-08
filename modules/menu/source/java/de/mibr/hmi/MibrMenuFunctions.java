@@ -49,6 +49,7 @@ final class MibrMenuFunctions {
         {"expert.mode",new Integer(MibrPopupEditorModel.EXPERT_MODE)},
         {"telemetry",new Integer(MibrPopupEditorModel.TELEMETRY)},
         {"network.lteopen",new Integer(MibrPopupEditorModel.NET_LTEOPEN)},
+        {"network.wlansim",new Integer(MibrPopupEditorModel.NET_WLANSIM)},
         {"telemetry.ssh",new Integer(MibrPopupEditorModel.TELEMETRY_SSH)},
         {"telemetry.uplink",new Integer(MibrPopupEditorModel.TELEMETRY_UPLINK)},
         {"auxheater.plan",new Integer(MibrPopupEditorModel.AUXHEATER_PLAN)},

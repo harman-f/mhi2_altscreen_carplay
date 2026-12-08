@@ -1,5 +1,5 @@
 MIBR_MENU/1
-catalog=8
+catalog=9
 brand=skoda
 name=Standard
 viewarea.selected	root	-		
@@ -104,6 +104,7 @@ telemetry.ssh	network	-
 telemetry.uplink	network	-		
 auxheater.plan	network	-		
 network.lteopen	network	-		
+network.wlansim	network	-		
 telemetry.traffic	network	-		
 telemetry.traffic.tfp	network	-		
 traffic.today	network	-		
@@ -123,4 +124,4 @@ google.streetview	advanced	-
 diagnostics	advanced	-		
 version	root	-		
 vehicle.values	root	-		
-crc32=4a10605f
+crc32=99fbfeca

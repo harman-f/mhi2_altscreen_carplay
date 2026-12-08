@@ -186,7 +186,7 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==40u);
+    assert(MIBR_SWITCH_COUNT==41u);
     assert(!strcmp(mibr_switch_defs[32].capability,"auxheater_plan")&&!strcmp(mibr_switch_defs[32].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/auxheater-plan.conf"));
     assert(mibr_switch_for_op("AUXHEATER_PLAN_SET",&set)==&mibr_switch_defs[32]&&set==1);
@@ -224,6 +224,10 @@ int main(void){
     assert(mibr_switch_for_op("GOOGLE_STREETVIEW_SET",&set)==&mibr_switch_defs[39]&&set==1);
     assert(mibr_switch_for_op("GOOGLE_STREETVIEW_GET",&set)==&mibr_switch_defs[39]&&set==0);
     assert(mibr_switch_valid(&mibr_switch_defs[39],"off")&&!mibr_switch_valid(&mibr_switch_defs[39],"bogus"));
+    assert(!strcmp(mibr_switch_defs[40].capability,"wireless_wlansim")&&!strcmp(mibr_switch_defs[40].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[40].path,"/mnt/app/root/mibr/config/features/wireless-wlansim.conf"));
+    assert(mibr_switch_for_op("WIRELESS_WLANSIM_SET",&set)==&mibr_switch_defs[40]&&set==1);
+    assert(mibr_switch_for_op("WIRELESS_WLANSIM_GET",&set)==&mibr_switch_defs[40]&&set==0);
     assert(!strcmp(mibr_switch_defs[31].capability,"google_earth_enabled")&&!strcmp(mibr_switch_defs[31].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[31].path,"/mnt/app/root/mibr/config/features/google-earth.conf"));
     assert(mibr_switch_for_op("GOOGLE_EARTH_SET",&set)==&mibr_switch_defs[31]&&set==1);

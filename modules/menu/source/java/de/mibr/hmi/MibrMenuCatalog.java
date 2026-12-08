@@ -2,7 +2,7 @@
 package de.mibr.hmi;
 final class MibrMenuCatalog {
  private MibrMenuCatalog(){}
- static final int CATALOG=8;
+ static final int CATALOG=9;
  static final String[] IDS={
   "viewarea.selected",
   "navigation.surface",
@@ -106,6 +106,7 @@ final class MibrMenuCatalog {
   "telemetry.uplink",
   "auxheater.plan",
   "network.lteopen",
+  "network.wlansim",
   "telemetry.traffic",
   "telemetry.traffic.tfp",
   "traffic.today",
@@ -231,6 +232,7 @@ final class MibrMenuCatalog {
   "toggle",
   "toggle",
   "toggle",
+  "toggle",
   "status",
   "status",
   "status",
@@ -352,6 +354,7 @@ final class MibrMenuCatalog {
   "Telemetrie-Verbindung",
   "Standheizung aus HA planen",
   "Internet über LTE für Navi/Earth",
+  "WLAN parallel zur SIM",
   "Live-Verkehr (HERE)",
   "Verkehrsfluss (TFP)",
   "Heute",
@@ -475,6 +478,7 @@ final class MibrMenuCatalog {
   "Telemetry connection",
   "Plan aux heater from HA",
   "Internet via LTE for nav/Earth",
+  "WLAN alongside SIM",
   "Live traffic (HERE)",
   "Traffic flow (TFP)",
   "Today",
@@ -611,6 +615,7 @@ final class MibrMenuCatalog {
   "network",
   "network",
   "network",
+  "network",
   "advanced",
   "advanced",
   "advanced",
@@ -618,6 +623,6 @@ final class MibrMenuCatalog {
   "root",
   "root"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,7,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,8,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,7,8,8,8,8,8,8,8,8,8,8,8,8,8,6,8,8,1,1,7};
- static final String BASIC="MIBR_MENU/1\ncatalog=8\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=a606ab48\n";
+ static final int[] SINCE={1,1,1,1,1,1,1,7,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,8,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,7,9,8,8,8,8,8,8,8,8,8,8,8,8,8,6,8,8,1,1,7};
+ static final String BASIC="MIBR_MENU/1\ncatalog=9\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=a0797fb6\n";
 }

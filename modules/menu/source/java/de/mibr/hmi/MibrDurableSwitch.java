@@ -144,11 +144,14 @@ final class MibrDurableSwitch {
     /** Erweitert: Street View gate (Gate JAR v2d reads this file). Default off; only effective with the optional gate JAR and the Google Earth map. */
     static final MibrDurableSwitch GOOGLE_STREETVIEW=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/google-streetview.conf","MIBR_STREETVIEW/1","GOOGLE_STREETVIEW","google_streetview",ON_OFF,"off");
+    /** Netzwerk page: "WLAN parallel zur SIM" (mibr-wireless.ksh option wlansim, pf anchor mibr_wlan, RAM only). Default off. */
+    static final MibrDurableSwitch WIRELESS_WLANSIM=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-wlansim.conf","MIBR_WIRELESS_WLANSIM/1","WIRELESS_WLANSIM","wireless_wlansim",ON_OFF,"off");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
         SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
         WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG,
         WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT,
-        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX,COCKPIT_PHONE_MODE,TELEMETRY_TRAFFIC,TELEMETRY_TRAFFIC_TFP,NAV_FUELPRICES,GOOGLE_STREETVIEW};
+        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX,COCKPIT_PHONE_MODE,TELEMETRY_TRAFFIC,TELEMETRY_TRAFFIC_TFP,NAV_FUELPRICES,GOOGLE_STREETVIEW,WIRELESS_WLANSIM};
 
     final String file,verb,capability;
     private final String magic;

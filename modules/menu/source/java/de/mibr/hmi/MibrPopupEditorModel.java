@@ -66,7 +66,9 @@ public final class MibrPopupEditorModel {
         NET_TR_INTERVAL = SAFE_END + 29, NET_TR_DAILY = SAFE_END + 30, NET_TR_MONTHLY = SAFE_END + 31, NET_TR_MB = SAFE_END + 32,
         NET_TR_PROFILE = SAFE_END + 33,
         /** Netzwerk/Erweitert: options.conf rows of the same mechanism: fuel type (e10|e5|diesel), Street View radius (m), traffic incidents every Nth fetch (0..6). */
-        NET_TR_FUEL = SAFE_END + 34, NET_TR_SVRADIUS = SAFE_END + 35, NET_TR_INCIDENTS = SAFE_END + 36, VIRTUAL_END = SAFE_END + 37;
+        NET_TR_FUEL = SAFE_END + 34, NET_TR_SVRADIUS = SAFE_END + 35, NET_TR_INCIDENTS = SAFE_END + 36,
+        /** Netzwerk page: WLAN alongside SIM (broker WIRELESS_WLANSIM_*, values on/off, default off). */
+        NET_WLANSIM = SAFE_END + 37, VIRTUAL_END = SAFE_END + 38;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -104,6 +106,7 @@ public final class MibrPopupEditorModel {
         if(index==GOOGLE_EARTH)return MibrDurableSwitch.GOOGLE_EARTH;
         if(index==AUXHEATER_PLAN)return MibrDurableSwitch.AUXHEATER_PLAN;
         if(index==NET_LTEOPEN)return MibrDurableSwitch.WIRELESS_LTEOPEN;
+        if(index==NET_WLANSIM)return MibrDurableSwitch.WIRELESS_WLANSIM;
         if(index==AUDIO_UPMIX)return MibrDurableSwitch.AUDIO_UPMIX;
         if(index==CP_PHONE)return MibrDurableSwitch.COCKPIT_PHONE_MODE;
         if(index==NET_TRAFFIC)return MibrDurableSwitch.TELEMETRY_TRAFFIC;
@@ -124,7 +127,7 @@ public final class MibrPopupEditorModel {
     static boolean durableCheck(int index) {
         return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS||
             index==WL_USB||index==WL_AUTO||index==WL_KEYS||index==WL_INTERNET||index==WL_FOLLOW||index==WL_ALTSCREEN||
-            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH||index==AUXHEATER_PLAN||index==NET_LTEOPEN||index==NET_TRAFFIC||index==NET_TRAFFIC_TFP||index==NAV_FUELPRICES||index==GOOGLE_STREETVIEW;
+            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH||index==AUXHEATER_PLAN||index==NET_LTEOPEN||index==NET_TRAFFIC||index==NET_TRAFFIC_TFP||index==NAV_FUELPRICES||index==GOOGLE_STREETVIEW||index==NET_WLANSIM;
     }
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }
