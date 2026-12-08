@@ -139,6 +139,7 @@ final class MibrWirelessStatus {
         if("iap2".equals(p))return "iAP2";
         if("wlan".equals(p))return "WLAN";
         if("session".equals(p))return MibrI18n.pick("Sitzung","Session");
+        if("streaming".equals(p))return "Streaming";
         return "-";
     }
     /** Name of the connected iPhone, "-" when none is connected. */

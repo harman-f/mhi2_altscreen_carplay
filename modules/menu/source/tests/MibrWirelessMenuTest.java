@@ -77,6 +77,8 @@ public final class MibrWirelessMenuTest {
         check("Verbunden".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())), "connected text");
         check(": Sitzung".equals(MibrWirelessMenu.suffix("wireless.phase")) && ": Anna's iPhone".equals(MibrWirelessMenu.suffix("wireless.phone"))
             && ": 11".equals(MibrWirelessMenu.suffix("wireless.channel")) && ": -".equals(MibrWirelessMenu.suffix("wireless.error")), "connected rows");
+        status(st, "connected", "streaming", "iPhone ..C3:F8", all, "6", "");
+        check(": Streaming".equals(MibrWirelessMenu.suffix("wireless.phase")) && ": iPhone ..C3:F8".equals(MibrWirelessMenu.suffix("wireless.phone")) && ": 6".equals(MibrWirelessMenu.suffix("wireless.channel")), "streaming phase of a connected session");
         status(st, "connected", "bluetooth", "Name\u0001With\u001bControl", all, "11", "");
         check(": NameWithControl".equals(MibrWirelessMenu.suffix("wireless.phone")), "control characters never reach the menu");
         status(st, "connected", "iap2", "", all, "11", "");

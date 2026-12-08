@@ -27,7 +27,7 @@
 # restart whichever of the two runs first.
 #
 # CONTRACT (all the menu and the broker know): the verbs above ("enable" / "disable" are aliases of "on" / "off"), plus the status file /tmp/mibr-wireless.status with
-#   state=starting|ready|connected|error|stopped   phase=bluetooth|iap2|wlan|session|   phone=<name>   channel=<n>
+#   state=starting|ready|connected|error|stopped   phase=bluetooth|iap2|wlan|session|streaming|   phone=<name>   channel=<n>
 #   receiver_pid=<pid>   backend=native   capabilities=<comma list>   last_error=<token>
 # written as tmp + rename (the daemon may update it the same way). Capabilities: policy, forget, logs are implemented; disconnect, keys, touchpad, cursor_speed,
 # hotspot_internet are reserved for the runtime and are reported only once it does them.
@@ -122,6 +122,9 @@ PF_RULE_PROBE=224.0.0.251
 PF_UP_ANCHOR=mibr_uplink
 PF_UP_RULES=$PF_DIR/mibr_uplink.rules
 PFW_INT=${WCP_PFW_INTERVAL:-20}
+SW_INT=${WCP_STATUS_INTERVAL:-5}                      # status refresh step of the watcher (the menu trusts a file only while it is younger than 20 s)
+DIOLOG=${WCP_DIO_LOG:-$T/mibr-wireless-dio.log}       # log of the payload chain (the daemon writes its session lines here), RAM
+PEERNAMES=${WCP_PEER_NAMES:-$PERSIST/wireless_peer_names.conf}   # daemon: bt:<MAC><TAB><phone name>
 HOOK_ENV=${WCP_HOOK_ENV:-/tmp/mibr-wireless.env}   # read by the wireless hook (whitelisted names only), always RAM, not $T
 ZOOM_MARK=${WCP_ZOOM_MARK:-/tmp/mibr-alt111-zoom-v1.enabled}    # opt-in marker of libmibr_carplay111 (always RAM, not $T)
 
@@ -532,7 +535,6 @@ pf_apply(){
 pf_watch_running(){ alive "$PFWPID"; }
 pf_tools_ok(){ [ -x "$PFCTL" ] && [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ]; }
 pf_watch_start(){
-    pf_tools_ok || { [ "$(opt_get follow)" = on ] && [ -x "$UAPUTL" ]; } || return 0
     if pf_watch_running; then return 0; fi
     rm -f "$PFWPID" 2>/dev/null
     ( trap '' HUP; LD_PRELOAD= exec "$SHELLX" "$SELF" pf-watch </dev/null >/dev/null 2>&1 ) &
@@ -546,15 +548,82 @@ pf_watch_stop(){
     note "pf-watch: stopped"
     return 0
 }
+# status_sync: keeps the status file true while the chain lives (the payload daemon only logs, it does not write the file).
+# One awk pass over the chain log ($DIOLOG) gives the last known session stage; the file is rewritten (tmp + rename) every
+# step so its mtime stays fresh for the menu. Mapping, last matching line wins:
+#   "generation N: Streaming"                      -> state=connected phase=streaming
+#   "generation N: Connecting"                     -> state=starting  phase=session
+#   "generation N: Waiting|Draining|Ended|..."     -> state=ready
+#   "[iap-tunnel] authenticated"                   -> state=starting  phase=iap2 (never downgrades connected)
+#   "... wireless ready"                           -> state=ready (never downgrades connected)
+# phone: name from the daemon's peer-name store for the peer of the session (peer=bt:<MAC> of the bridge line, else last_used);
+# without a stored name "iPhone ..XX:XX" (last two address bytes only). channel: "WiFi config (ch=N)" of the iAP2 answer,
+# else the uap0 channel. A dead chain becomes error DIO_STOPPED (and recovers when the chain is back); "stopped" is final.
+status_sync(){
+    _sfs=; _sfe=
+    if [ -r "$STATUSF" ]; then
+        while IFS= read -r _sfl || [ -n "$_sfl" ]; do
+            case "$_sfl" in state=*) _sfs=${_sfl#state=} ;; last_error=*) _sfe=${_sfl#last_error=} ;; esac
+        done < "$STATUSF"
+    fi
+    [ "$_sfs" = stopped ] && return 0
+    [ "$_sfs" = error ] && [ -n "$_sfe" ] && [ "$_sfe" != DIO_STOPPED ] && return 0
+    if ! dio_running; then
+        [ "$_sfs" = error ] || { note "status: chain not running"; write_status error "" DIO_STOPPED; }
+        return 0
+    fi
+    [ -x "$AWKBIN" ] || return 0   # no awk: the file is left as it is
+    _sst=starting; _sph=bluetooth; _spk=; _sch=
+    if [ -r "$DIOLOG" ]; then
+        _sr=$("$AWKBIN" '
+            /\[wireless-recovery\] generation [0-9]+: Streaming/ { st = "connected"; ph = "streaming"; next }
+            /\[wireless-recovery\] generation [0-9]+: Connecting/ { st = "starting"; ph = "session"; next }
+            /\[wireless-recovery\] generation [0-9]+: (Waiting|Draining|Ended|Restarted|Blocked|Unknown)/ { st = "ready"; ph = ""; next }
+            /\[iap-tunnel\] authenticated/ { if (st != "connected") { st = "starting"; ph = "iap2" } }
+            /wireless ready/ { if (st != "connected") { st = "ready"; ph = "" } }
+            /WiFi config \(ch=[0-9]+\)/ { i = index($0, "(ch="); c = substr($0, i + 4); sub(/[^0-9].*/, "", c); ch = c }
+            /peer=bt:[0-9A-Fa-f:]+/ { i = index($0, "peer=bt:"); pk = substr($0, i + 8, 17) }
+            END { print st "|" ph "|" pk "|" ch }' "$DIOLOG" 2>/dev/null)
+        _sx=${_sr%%|*}; _sr=${_sr#*|}
+        _sy=${_sr%%|*}; _sr=${_sr#*|}
+        _spk=${_sr%%|*}; _sch=${_sr#*|}
+        if [ -n "$_sx" ]; then _sst=$_sx; _sph=$_sy; fi
+    fi
+    _sname=
+    if [ "$_sst" = connected ]; then
+        [ -n "$_spk" ] || { _spk=$(policy_get last_used); _spk=${_spk#bt:}; }
+        if [ -n "$_spk" ] && [ -r "$PEERNAMES" ]; then
+            while IFS= read -r _nl || [ -n "$_nl" ]; do
+                case "$_nl" in
+                    "bt:$_spk"?*) _nn=${_nl#*"	"}; [ "$_nn" != "$_nl" ] && _sname=$_nn ;;
+                esac
+            done < "$PEERNAMES"
+        fi
+        if [ -z "$_sname" ] && [ -n "$_spk" ]; then _sname="iPhone ..${_spk#*:*:*:*:}"; fi
+        case "$_sch" in *[!0-9]*) _sch= ;; esac
+        if [ -z "$_sch" ] && [ -x "$UAPUTL" ] && uap_info && [ "$UAP_STATE" = started ]; then _sch=$UAP_CHAN; fi
+    else
+        _sch=
+    fi
+    write_status "$_sst" "$_sph" "" "$_sname" "$_sch"
+    return 0
+}
 # pf_watch_loop: ends by itself when the pid file no longer names this process. It runs while the wireless module OR the LTE option
 # is on; with both off it puts the stock ruleset back and ends. Logs only on a state change.
 pf_watch_loop(){
-    _me=$$; _sp=; _last=
+    _me=$$; _sp=; _last=; _tick=0
+    case "$SW_INT" in ""|*[!0-9]*|0) SW_INT=5 ;; esac
+    case "$PFW_INT" in ""|*[!0-9]*|0) PFW_INT=20 ;; esac
+    [ "$PFW_INT" -lt "$SW_INT" ] && SW_INT=$PFW_INT
+    _per=$((PFW_INT / SW_INT)); [ "$_per" -ge 1 ] || _per=1
     trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null; exit 0' TERM INT
     while :; do
-        sleep "$PFW_INT" &
+        sleep "$SW_INT" &
         _sp=$!; wait "$_sp"; _sp=
         [ "$(pid_of "$PFWPID")" = "$_me" ] || break
+        pf_wl_wanted && status_sync
+        _tick=$((_tick+1)); [ "$_tick" -ge "$_per" ] || continue
+        _tick=0
         if pf_wl_wanted; then follow_tick; fi
         pf_tools_ok || continue
         if ! pf_opt_wanted; then
@@ -942,6 +1011,8 @@ start_runtime(){
     if si_decide; then note "si mode: armed ($SI_WHY): the unit's SI launches the wireless child, no standalone dio_manager"
     else note "si mode: stock ($SI_WHY): standalone owner chain"; fi
     if pf_apply; then note "pf: $PF_RESULT"; else note "pf: $PF_RESULT (stock firewall kept; the phone may not reach the receiver)"; fi
+    # the session lines of an earlier run must not be read as the state of this one
+    [ -f "$DIOLOG" ] && mv -f "$DIOLOG" "$DIOLOG.prev" 2>/dev/null
     if dio_start; then _dr=0; else _dr=$?; fi
     case $_dr in
         0) ;;
