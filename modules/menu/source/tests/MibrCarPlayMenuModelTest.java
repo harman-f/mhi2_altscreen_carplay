@@ -224,7 +224,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
               "Telemetrie (MQTT)".equals(view.rows[0]) && "SSH über Tailnet".equals(view.rows[1]) &&
               "Telemetrie-Verbindung".equals(view.rows[2]) && "Standheizung aus HA planen".equals(view.rows[3]) &&
               "Internet über LTE für Navi/Earth".equals(view.rows[4]) &&
-              "Live-Verkehr (HERE)".equals(view.rows[5]) && "Verkehrsfluss (TFP)".equals(view.rows[6]) && "WLAN parallel zur SIM".equals(view.rows[7]),
+              "WLAN parallel zur SIM".equals(view.rows[5]) && "Live-Verkehr (HERE)".equals(view.rows[6]) && "Verkehrsfluss (TFP)".equals(view.rows[7]),
               "Netzwerk page holds the telemetry, SSH, connection, aux heater plan, LTE internet, traffic and WLAN alongside SIM rows");
         check(menu.keyForRow(0) == MibrPopupEditorModel.TELEMETRY && menu.groupForRow(0) == -1 &&
               editor.directToggle(MibrPopupEditorModel.TELEMETRY) && editor.liveViewGated(MibrPopupEditorModel.TELEMETRY) &&
