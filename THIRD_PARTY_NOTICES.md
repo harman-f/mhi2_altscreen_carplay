@@ -243,3 +243,17 @@ that directory's `UPSTREAM.md`.
 The optional wireless module expects a payload (daemon, hook, patched OEM program copies) that is not part of this repository.
 Apple SDK material, MFi data, FDK-AAC and OEM firmware are not redistributed here. Credits and licenses of the projects it builds
 on are tabulated in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).
+
+## CarPlay UpMix hook (modules/audio)
+
+The hook in `modules/audio/source/upmix` is built from two public GPL-3.0-or-later sources, both pinned and neither
+redistributed as a whole:
+
+- [luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi), commit
+  `a63d54741839c7d30d32dd4e149f693856bcb0db` (`hook/`, `tests/mocks/`; Copyright (c) 2026 LuKa (@LuKa_dev), GPL-3.0-or-later):
+  fetched at build time by `tools/fetch_audio_upmix_upstream.sh` and patched, not stored in this repository.
+- [yety-ua/mhi2-k3346-carplay-audio-upmix](https://github.com/yety-ua/mhi2-k3346-carplay-audio-upmix), commit
+  `feb077310a10ce9aef357ebb6467c549eca972ee` (GPL-3.0-or-later): NVIDIA PCM sink, QSA shim and stock-bridge sources are
+  included with changes, with their notices kept; see `modules/audio/NOTICE.md`.
+
+No firmware file or binary is included; the stock `libairplay.so` appears only as a SHA-256 and code-anchor fingerprints.

@@ -236,7 +236,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 6,
+"catalog": 7,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -338,6 +338,17 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "warn": true,
 "desc_de": "Holt die Abbiegedaten vom iPhone. Aus: keine Pfeile aus der iPhone-Route im Cockpit.",
 "desc_en": "Fetches turn data from the iPhone. Off: no arrows from the iPhone route in the cockpit."
+},
+{
+"id": "audio.upmix",
+"parent": "root",
+"kind": "list",
+"since": 7,
+"de": "CarPlay UpMix",
+"en": "CarPlay UpMix",
+"values": "Aus, Normal, Intensiv",
+"desc_de": "Wandelt CarPlay-Stereo auf die Surround-Lautsprecher um. Gilt ab der nächsten Wiedergabe (Pause und Play). Setzt den installierten UpMix-Hook voraus, sonst ohne Wirkung.",
+"desc_en": "Upmixes CarPlay stereo to the surround speakers. Applies from the next playback (pause and play). Needs the installed UpMix hook, otherwise it has no effect."
 },
 {
 "id": "vehicle_data",

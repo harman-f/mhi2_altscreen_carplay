@@ -1,5 +1,5 @@
 MIBR_MENU/1
-catalog=6
+catalog=7
 brand=skoda
 name=Standard
 viewarea.selected	root	-		
@@ -9,6 +9,7 @@ navigation.speedLimit	root	-
 navigation.compass	root	-		
 navigation.maneuver	root	-		
 carplay_nav	root	-		
+audio.upmix	root	-		
 vehicle_data	root	-		
 nav_hints	root	-		
 nav_source	nav_hints	-		
@@ -103,4 +104,4 @@ telemetry.uplink	network	-
 google.earth	advanced	-		
 diagnostics	advanced	-		
 version	root	-		
-crc32=65e42710
+crc32=baad3860

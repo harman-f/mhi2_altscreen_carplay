@@ -511,6 +511,12 @@
       "target": "/mnt/app/root/mibr/config/features/telemetry-uplink.conf",
       "format": "cas",
       "writer": "broker"
+    },
+    "broker.audio_upmix": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-audio-upmix.conf",
+      "target": "/mnt/app/root/mibr/config/features/audio-upmix.conf",
+      "format": "cas",
+      "writer": "broker"
     }
   }
 }

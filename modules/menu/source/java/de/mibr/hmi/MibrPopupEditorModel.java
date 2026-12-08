@@ -46,7 +46,8 @@ public final class MibrPopupEditorModel {
         VEHICLE_DATA = SAFE_END + 19,
         /** beta4: Google Earth (satellite map) checkbox under Erweitert; broker GOOGLE_EARTH_*, takes effect after a full restart. */
         GOOGLE_EARTH = SAFE_END + 20,
-        VIRTUAL_END = SAFE_END + 21;
+        /** CarPlay UpMix: off, normal, intense (broker AUDIO_UPMIX). */
+        AUDIO_UPMIX = SAFE_END + 21, VIRTUAL_END = SAFE_END + 22;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -82,6 +83,7 @@ public final class MibrPopupEditorModel {
         if(index==TELEMETRY_UPLINK)return MibrDurableSwitch.TELEMETRY_UPLINK;
         if(index==VEHICLE_DATA)return MibrDurableSwitch.VEHICLE_DATA;
         if(index==GOOGLE_EARTH)return MibrDurableSwitch.GOOGLE_EARTH;
+        if(index==AUDIO_UPMIX)return MibrDurableSwitch.AUDIO_UPMIX;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;

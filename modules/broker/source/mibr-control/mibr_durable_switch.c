@@ -87,6 +87,8 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      * that file); legacy_set mirrors the value into it (create on, remove off). Default off. Takes effect after a full restart. */
     {"MIBR_GOOGLE_EARTH/1","on|off","off",MIBR_CONFIG_DIR "/features/google-earth.conf","GOOGLE_EARTH_GET","GOOGLE_EARTH_SET","google_earth_enabled",
      "MIBR_V3_HOST_GOOGLE_EARTH_PATH","/tmp/mibr-google-earth-readonly.conf"},
+    {"MIBR_AUDIO_UPMIX/1","off|normal|intense","off",MIBR_CONFIG_DIR "/features/audio-upmix.conf","AUDIO_UPMIX_GET","AUDIO_UPMIX_SET","audio_upmix",
+     "MIBR_V3_HOST_AUDIO_UPMIX_PATH","/tmp/mibr-audio-upmix-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

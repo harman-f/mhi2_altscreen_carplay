@@ -45,6 +45,16 @@ GPL-3.0 code taken from luka-dev is distributed here under its own GPL-3.0 terms
 files carry no "or later" grant, so binaries that link them are distributed under GPL-3.0 (compatible with this project's
 GPL-3.0-or-later license).
 
+The CarPlay UpMix hook (`modules/audio`) builds on Luka's hook framework and SCENE-based stereo upmix in
+`mib2q-carplay-rgi` (GPL-3.0-or-later), pinned at commit `a63d54741839c7d30d32dd4e149f693856bcb0db`.
+
+## yety-ua
+
+Thanks to **yety-ua** for [mhi2-k3346-carplay-audio-upmix](https://github.com/yety-ua/mhi2-k3346-carplay-audio-upmix)
+(GPL-3.0-or-later), pinned at `feb077310a10ce9aef357ebb6467c549eca972ee`: the NVIDIA PCM sink, the QSA shim and the
+stock-bridge approach that make the upmix reachable on a unit whose amplifier is fed through `libnvaudio` instead of QSA.
+The CarPlay UpMix hook in `modules/audio` adapts these parts with changes.
+
 ## OneB1t
 
 Thanks to **OneB1t** and contributors to:

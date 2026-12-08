@@ -96,8 +96,8 @@ public final class MibrSafeSliderTest implements MibrCarPlayMenuModel.View {
         useStandardFile();
         MibrSafeArea.sliderRows=false;
         MibrCarPlayMenuModel menu=new MibrCarPlayMenuModel(view);
-        // Since catalog 6 the safe area pages hang below the CarPlay page (main row 10: Voll 2, Wide 3, Center 4).
-        menu.open();menu.select(10);menu.select(3);
+        // Since catalog 6 the safe area pages hang below the CarPlay page (main row 11: Voll 2, Wide 3, Center 4).
+        menu.open();menu.select(11);menu.select(3);
         check("Safe Area Wide".equals(view.title)&&view.rows.length==6,"fallback: the pre-r15 safe page "+view.title+" "+view.rows.length+" "+(view.rows.length>0?view.rows[0]:""));
         for(int r=0;r<6;r++)check(menu.sliderKeyForRow(r)==-1,"fallback: no slider rows");
         check(menu.safeEdgePage(),"safe page detected for the lazy slider resolve");
@@ -133,7 +133,7 @@ public final class MibrSafeSliderTest implements MibrCarPlayMenuModel.View {
         check(MibrSafeArea.sliderPlan(true,1,false)==MibrSafeArea.PLAN_RERENDER,"became READY after the rows were computed: render once more");
         check(MibrSafeArea.sliderPlan(true,1,true)==MibrSafeArea.PLAN_LAYOUT,"rows built with sliders shown: lay out (no loop, also when collapsed)");
         // (a) READY at entry: the first layout already has the toggle rows
-        menu.back();menu.open();menu.select(10);menu.select(2);
+        menu.back();menu.open();menu.select(11);menu.select(2);
         check("Safe Area Voll".equals(view.title)&&view.rows.length==6&&menu.builtWithSliders()&&menu.safeToggleRow(0),"READY at entry: first layout has toggles");
         // (b) READY after the first layout: one refresh re-renders
         menu.back();MibrSafeArea.sliderRows=false;menu.select(4);
