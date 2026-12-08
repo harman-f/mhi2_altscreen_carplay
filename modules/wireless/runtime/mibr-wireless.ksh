@@ -468,12 +468,14 @@ pf_ours_present(){
     case "$_po" in *"$PF_RULE_PROBE"*|*"anchor \"$PF_UP_ANCHOR\""*) return 0 ;; esac
     return 1
 }
-# pf_load_uplink: the three rules of the anchor (DNS, web, tailnet/STUN), written to RAM, syntax checked, loaded.
+# pf_load_uplink: the four rules of the anchor (DNS, web, tailnet/STUN, tailnet direct from source port 41641), written to RAM, syntax checked, loaded.
 pf_load_uplink(){
     {
         echo 'pass out quick on ecm0 proto { tcp, udp } from (ecm0) to any port 53 keep state'
         echo 'pass out quick on ecm0 proto tcp from (ecm0) to any port { 80, 443 } keep state'
         echo 'pass out quick on ecm0 proto udp from (ecm0) to any port { 3478, 41641 } keep state'
+        # Tailscale sends direct pings from the fixed source port 41641 to arbitrary mapped destination ports (EHOSTUNREACH -> DERP without this).
+        echo 'pass out quick on ecm0 proto udp from (ecm0) port 41641 to any keep state'
     } > "$PF_UP_RULES" 2>/dev/null || { PF_RESULT=PF_UPLINK_WRITE_FAILED; return 1; }
     "$PFCTL" -nf "$PF_UP_RULES" >/dev/null 2>&1 || { PF_RESULT=PF_UPLINK_SYNTAX_FAILED; return 1; }
     "$PFCTL" -a "$PF_UP_ANCHOR" -f "$PF_UP_RULES" >/dev/null 2>&1 || { PF_RESULT=PF_UPLINK_LOAD_FAILED; return 1; }

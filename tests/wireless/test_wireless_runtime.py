@@ -911,7 +911,8 @@ def stock_profile_dns(name, eol="\n"):
 UP_MARK = "MIBR-WIRELESS-UPLINK-BEGIN"
 UP_RULES = ["pass out quick on ecm0 proto { tcp, udp } from (ecm0) to any port 53 keep state",
             "pass out quick on ecm0 proto tcp from (ecm0) to any port { 80, 443 } keep state",
-            "pass out quick on ecm0 proto udp from (ecm0) to any port { 3478, 41641 } keep state"]
+            "pass out quick on ecm0 proto udp from (ecm0) to any port { 3478, 41641 } keep state",
+            "pass out quick on ecm0 proto udp from (ecm0) port 41641 to any keep state"]
 
 
 FAKE_PFCTL = r"""#!/bin/sh
