@@ -20,6 +20,7 @@ def replace_once(text, old, new, label):
 DEFAULT_PROFILE = "skoda-mu1440-p4526"
 PROFILES_DIR = Path(__file__).resolve().parents[2] / "profiles"
 FUEL_WARNING_PATH = "de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/PoiTargetFuelWarning.java"
+WLAN_MAIN_PATH = "de/vw/mib/asl/internal/connectivity/StateWLANMain.java"
 _CACHE = {}
 
 
@@ -78,6 +79,28 @@ def patch_fuel_warning(text, anchors=None):
     return apply_anchor_set(text, anchors["fuel_warning"], "FUEL_WARNING_ALREADY_PATCHED")
 
 
+def patch_wlan_main(text, anchors=None):
+    """Optional input (profiles with a wlan_main section): the stock WLAN menu keeps the client role with a SIM
+    when the wlansim option is on. Each anchor must occur exactly "expected_count" times (default 1); a bare
+    isSimOrSurfstickInserted() call outside the anchors would stay ungated silently, so the call count is checked too."""
+    anchors = anchors or load_anchors()
+    if "wlan_main" not in anchors:
+        raise ValueError("WLAN_MAIN_NOT_DEFINED_FOR_PROFILE")
+    spec = anchors["wlan_main"]
+    expected = spec.get("expected_count", 1)
+    for marker in spec["already_patched_markers"]:
+        if marker in text:
+            raise ValueError("WLAN_MAIN_ALREADY_PATCHED")
+    for edit in spec["edits"]:
+        count = text.count(edit["old"])
+        if count != expected:
+            raise ValueError(edit["label"] + "_ANCHOR_COUNT=" + str(count) + " (expected " + str(expected) + ")")
+        text = text.replace(edit["old"], edit["new"])
+    if text.count("isSimOrSurfstickInserted()") != expected:
+        raise ValueError("WLAN_MAIN_SIM_CALL_COUNT=" + str(text.count("isSimOrSurfstickInserted()")))
+    return text
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activator", required=True, type=Path,
@@ -86,6 +109,8 @@ def main():
                         help="local source for the target WidgetFactoryImpl")
     parser.add_argument("--fuel-warning", type=Path, default=None,
                         help="optional local source for PoiTargetFuelWarning (fuel-popup gate)")
+    parser.add_argument("--wlan-main", type=Path, default=None,
+                        help="optional local source for StateWLANMain (wlansim gate, stock WLAN menu)")
     parser.add_argument("--out-dir", required=True, type=Path,
                         help="private generated-source directory")
     parser.add_argument("--profile", default=DEFAULT_PROFILE,
@@ -100,6 +125,9 @@ def main():
         fuel = None
         if args.fuel_warning is not None:
             fuel = patch_fuel_warning(args.fuel_warning.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)
+        wlan = None
+        if args.wlan_main is not None:
+            wlan = patch_wlan_main(args.wlan_main.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)
         a_path = args.out_dir / "de/vw/mib/cio/internal/Activator.java"
         w_path = args.out_dir / "generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java"
         a_path.parent.mkdir(parents=True, exist_ok=True)
@@ -110,7 +138,11 @@ def main():
             f_path = args.out_dir / FUEL_WARNING_PATH
             f_path.parent.mkdir(parents=True, exist_ok=True)
             f_path.write_text(fuel, encoding="utf-8", newline="\n")
-        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(3 if fuel is not None else 2) + " outputs=private-build-only")
+        if wlan is not None:
+            wl_path = args.out_dir / WLAN_MAIN_PATH
+            wl_path.parent.mkdir(parents=True, exist_ok=True)
+            wl_path.write_text(wlan, encoding="utf-8", newline="\n")
+        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(2 + (fuel is not None) + (wlan is not None)) + " outputs=private-build-only")
         return 0
     except (OSError, UnicodeError, ValueError) as error:
         raise SystemExit(str(error))

@@ -77,5 +77,18 @@
       }
     ]
   },
+  "wlan_main": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrWlanSimGate"
+    ],
+    "expected_count": 2,
+    "edits": [
+      {
+        "label": "WLAN_MAIN_SIM_ROLE_GATE",
+        "old": "if (ASLWLANData.isSimOrSurfstickInserted()) {\n                this.setRoleAP();\n            }",
+        "new": "if (ASLWLANData.isSimOrSurfstickInserted() && !de.mibr.hmi.MibrWlanSimGate.allowClientWithSim()) {\n                this.setRoleAP();\n            }"
+      }
+    ]
+  },
   "adapter_from": []
 }

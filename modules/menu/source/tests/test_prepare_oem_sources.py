@@ -64,6 +64,18 @@ class PrepareOemSourcesTest(unittest.TestCase):
                 "    this.bundleContext.addServiceListener(this, string);\n"
                 "        ServiceReference[] serviceReferenceArray = this.bundleContext.getServiceReferences(null, string);\n", ""))
 
+    def test_wlan_main_gate_two_anchors(self):
+        site = "if (ASLWLANData.isSimOrSurfstickInserted()) {\n                this.setRoleAP();\n            }"
+        text = "class S {\n void a() {\n  " + site + "\n }\n void b() {\n  " + site + "\n }\n}\n"
+        patched = prepare_oem_sources.patch_wlan_main(text)
+        self.assertEqual(patched.count("de.mibr.hmi.MibrWlanSimGate.allowClientWithSim()"), 2)
+        with self.assertRaisesRegex(ValueError, "WLAN_MAIN_ALREADY_PATCHED"):
+            prepare_oem_sources.patch_wlan_main(patched)
+        with self.assertRaisesRegex(ValueError, "ANCHOR_COUNT=1"):
+            prepare_oem_sources.patch_wlan_main(text.replace(site, "x", 1))
+        with self.assertRaisesRegex(ValueError, "SIM_CALL_COUNT=3"):
+            prepare_oem_sources.patch_wlan_main(text + "boolean c = ASLWLANData.isSimOrSurfstickInserted();\n")
+
     def test_fuel_warning_applied_once(self):
         patched = prepare_oem_sources.patch_fuel_warning(FUEL_WARNING)
         self.assertEqual(patched.count("de.mibr.hmi.MibrFuelPopupGate.suppress()"), 1)
