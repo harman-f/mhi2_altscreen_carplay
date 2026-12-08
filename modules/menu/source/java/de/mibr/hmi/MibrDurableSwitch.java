@@ -27,6 +27,11 @@ final class MibrDurableSwitch {
      *  now-playing file exists. Not in ALL (no broker verb yet), like CARPLAY_CALLS. */
     static final MibrDurableSwitch CARPLAY_COVER_COCKPIT=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/carplay-cover-cockpit.conf","MIBR_CARPLAY_COVER/1","CARPLAY_COVER","carplay_cover_cockpit",ON_OFF,"on");
+    /** Which phone the cockpit shows while CarPlay is connected (MibrNativePhone): the car's own phone or the CarPlay one.
+     *  Not in ALL (no broker verb yet), like CARPLAY_CALLS; the file is read-only from here. */
+    static final MibrDurableSwitch COCKPIT_PHONE_MODE=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/cockpit-phone.conf","MIBR_COCKPIT_PHONE/1","COCKPIT_PHONE","cockpit_phone_mode",
+        new String[]{"vehicle","carplay"},"vehicle");
     /** "Diagnostic logs on SD card"; the cockpit supervisor script reads the same file. */
     static final MibrDurableSwitch SD_LOG=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/sd-log.conf","MIBR_SD_LOG/1","SD_LOG","sd_log",ON_OFF,"off");
