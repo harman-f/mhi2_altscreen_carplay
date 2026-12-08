@@ -23,7 +23,7 @@ class MenuRowsConsistency(unittest.TestCase):
         self.configurator_only = {f["id"] for f in self.catalog["functions"] if f.get("configurator_only")}
 
     def test_one_catalog_number_and_unique_ids(self):
-        self.assertEqual(self.catalog["catalog"], 8)
+        self.assertEqual(self.catalog["catalog"], 9)
         self.assertEqual(len(self.ids), len(set(self.ids)))
         self.assertTrue(all(f.get("since", 0) <= self.catalog["catalog"] for f in self.catalog["functions"]))
 
