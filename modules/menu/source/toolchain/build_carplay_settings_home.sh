@@ -84,6 +84,7 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrVstatusSource.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortState.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortAdapter.java" \
+ "$SRC/java/de/mibr/hmi/MibrDsiTap.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortSource.java" \
  "$SRC/java/de/mibr/hmi/MibrVehicleValues.java" \
  "$SRC/java/de/mibr/hmi/MibrVehicleAdapter.java" \

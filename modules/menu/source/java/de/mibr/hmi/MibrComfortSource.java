@@ -8,6 +8,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import org.dsi.ifc.base.DSIListener;
 import org.dsi.ifc.carcomfort.DSICarComfort;
+import org.dsi.ifc.carcomfort.DoorLockingLockStatus;
+import org.dsi.ifc.carcomfort.DoorLockingWindowStatus;
 
 /**
  * READ-ONLY HMI-side source of the door-lock and window status (DSICarComfort attributes DOORLOCKINGLOCKSTATUS 7 and
@@ -17,6 +19,11 @@ import org.dsi.ifc.carcomfort.DSICarComfort;
  * /tmp/mibr-vdata-comfort.vss (MibrComfortState), counters to the status file next to it.
  * Fail closed: any exception clears the notification, ends the listener for this boot (state=failed) and never reaches
  * the HMI.
+ *
+ * Read paths (status file line path=): "listener" (our own DSIListener called back) or, while the listener stayed
+ * silent, "datapool" (MibrDsiTap replays the newest values the stock DSI proxy holds for the service; read-only,
+ * no second subscription is involved). dp= lists the attribute ids the datapool holds, so a silent unit can be told
+ * apart from a server that never sends these attributes.
  */
 public final class MibrComfortSource {
     private static final String SWITCH = "/mnt/app/root/mibr/config/features/telemetry.conf";
@@ -27,6 +34,9 @@ public final class MibrComfortSource {
 
     private final MibrComfortState state = new MibrComfortState(OUT);
     private volatile String failure;
+    private volatile long listenerEvents;
+    private long tapFeeds;
+    private final MibrDsiTap tap = new MibrDsiTap(DSICarComfort.class);
 
     private MibrComfortSource() { }
 
@@ -57,19 +67,36 @@ public final class MibrComfortSource {
     }
 
     /* ---- callbacks from MibrComfortAdapter (any thread); tiny, never throw ---- */
-    void lockStatus(int[] v, int result) { try { state.lockStatus(v, result); } catch (Throwable t) { fail(t); } }
-    void windowStatus(int[] v, int result) { try { state.windowStatus(v, result); } catch (Throwable t) { fail(t); } }
+    void lockStatus(int[] v, int result) { listenerEvents++; try { state.lockStatus(v, result); } catch (Throwable t) { fail(t); } }
+    void windowStatus(int[] v, int result) { listenerEvents++; try { state.windowStatus(v, result); } catch (Throwable t) { fail(t); } }
     void fail(Throwable t) { failure = t.getClass().getName(); }
 
-    private void status(String text, int attempts) {
+    private void status(String text, int attempts, boolean attached) {
         FileOutputStream out = null;
         try {
-            String s = "state=" + text + "\nattempts=" + attempts + "\n" + state.counters();
+            String s = "state=" + text + "\nattempts=" + attempts + "\n" + state.counters() + "path=" + MibrDsiTap.path(attached, listenerEvents, tapFeeds)
+                + "\nlistener_events=" + listenerEvents + "\ntap_feeds=" + tapFeeds + "\ndp=" + tap.present()
+                + (tap.error() != null ? "\ntap_error=" + tap.error() : "") + "\n";
             out = new FileOutputStream(STATUS);
             out.write(s.getBytes("US-ASCII"));
         } catch (Throwable ignored) {
         } finally {
             if (out != null) try { out.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    /** Only while the own listener never called back: replay what the stock proxy holds for the two attributes. */
+    private void feedFromDatapool(MibrComfortAdapter listener) {
+        if (listenerEvents > 0) return;
+        Object[] a = tap.readNew(ATTRS[0]);
+        if (a != null && a.length > 0) {
+            tapFeeds++;
+            listener.updateDoorLockingLockStatus(a[0] instanceof DoorLockingLockStatus ? (DoorLockingLockStatus) a[0] : null, MibrDsiTap.validity(a));
+        }
+        a = tap.readNew(ATTRS[1]);
+        if (a != null && a.length > 0) {
+            tapFeeds++;
+            listener.updateDoorLockingWindowStatus(a[0] instanceof DoorLockingWindowStatus ? (DoorLockingWindowStatus) a[0] : null, MibrDsiTap.validity(a));
         }
     }
 
@@ -101,17 +128,18 @@ public final class MibrComfortSource {
                             }
                         }
                     }
+                    if (comfort != null) feedFromDatapool(listener);
                     state.publishIfDue(false, System.currentTimeMillis());
                     text = comfort != null ? "attached" : "waiting";
                 }
-                if (!text.equals(last) || ++tick >= 10) { status(text, attempts); last = text; tick = 0; }
+                if (!text.equals(last) || ++tick >= 10) { status(text, attempts, comfort != null); last = text; tick = 0; }
                 Thread.sleep(comfort != null ? 1000L : 3000L);
             }
         } catch (InterruptedException e) {
             return;
         } catch (Throwable t) {
             try { if (comfort != null) comfort.clearNotification(ATTRS, (DSIListener) listener); } catch (Throwable ignored) { }
-            status("failed\nerror=" + t.getClass().getName(), attempts);
+            status("failed\nerror=" + t.getClass().getName(), attempts, false);
         }
     }
 }
