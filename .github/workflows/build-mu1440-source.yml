@@ -166,6 +166,7 @@ jobs:
             modules.menu.source.tests.test_native_rows_callbacks
           python3 -B -m unittest discover -s modules/menu/source/tests -p 'test_*.py' -v
           bash modules/menu/source/tests/run_view_model_test.sh
+          sh modules/navigation/source/tests/run_vs_log_test.sh
           python3 -B modules/menu/source/generate_catalog.py \
             --registry settings/registry.json \
             --menu modules/menu/source/menu-definition.json \

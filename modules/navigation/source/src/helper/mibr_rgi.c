@@ -12,7 +12,9 @@
  *  - it follows the driver log /dev/shmem/iap2.log, decodes 0x5201/0x5202/0x5204 with the
  *    vendored luka-dev parser, merges them and writes the snapshot GUIDANCE for the HMI (one
  *    buffer in one write: renaming fails on /dev/shmem, and the reader checks the first and last
- *    line; heartbeat every second), plus one log line per message to OUT_LOG.
+ *    line; heartbeat every second), plus one log line per message to OUT_LOG;
+ *  - it also reads the phone's VehicleStatus subscription (0xA100/0xA102) and PowerUpdate (0xAE01)
+ *    from the same log (mibr_vs_log.c) and adds vs_want, batt_level and batt_chg to the snapshot.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -26,6 +28,7 @@
 
 #include "mibr_rgi_guidance.h"
 #include "mibr_rgi_wire.h"
+#include "mibr_vs_log.h"
 #include "../../../../carplay/source/alt111-settings/include/mibr_paths.h"
 #include "routeguidance/rgd_tlv.h"
 
@@ -45,6 +48,7 @@ int iap2_raw_msg_send(void *dev, const void *buf, size_t len);
 
 struct helper {
     struct mibr_rgi_scan scan;
+    struct mibr_vs_log vs;
     unsigned updates, maneuvers, lanes, garbled;
     int wanted;
     struct mibr_rgi_guidance g;
@@ -206,6 +210,7 @@ int main(void)
     }
     mibr_rgi_scan_reset(&h.scan);
     mibr_rgi_guidance_reset(&h.g);
+    mibr_vs_log_reset(&h.vs);
     /* Start reading at the current end: older 0x52xx belong to an earlier connection. */
     if (stat(IAP2_LOG, &st) == 0) {
         offset = st.st_size;
@@ -225,6 +230,7 @@ int main(void)
             last_send = 0;
             received = 0;
             mibr_rgi_guidance_reset(&h.g);
+            mibr_vs_log_reset(&h.vs); /* new connection: the phone subscribes again */
         }
         if (want != h.wanted) {
             out("CarPlay-Navigation %s by the HMI", want ? "wanted" : "not wanted");
@@ -247,13 +253,23 @@ int main(void)
             if (end < offset) {
                 offset = 0; /* log restarted */
                 mibr_rgi_scan_reset(&h.scan);
+                mibr_vs_log_restart(&h.vs);
             }
             lseek(fd, offset, SEEK_SET);
             while ((n = read(fd, chunk, sizeof(chunk))) > 0) {
                 unsigned before = h.updates + h.maneuvers + h.lanes;
 
+                int vs_want = h.vs.want, vs_level = h.vs.batt_level, vs_chg = h.vs.batt_chg;
+
                 if (h.wanted) {
                     mibr_rgi_scan_feed(&h.scan, chunk, (size_t)n, on_message, &h);
+                }
+                mibr_vs_log_feed(&h.vs, chunk, (size_t)n);
+                if (h.vs.want != vs_want) {
+                    out("vehicle status want=0x%x", (unsigned)h.vs.want);
+                }
+                if (h.vs.batt_level != vs_level || h.vs.batt_chg != vs_chg) {
+                    out("battery level=%d charging=%d", h.vs.batt_level, h.vs.batt_chg);
                 }
                 if (!received && h.updates + h.maneuvers + h.lanes != before) {
                     received = 1;
@@ -273,6 +289,7 @@ int main(void)
                 out("0x5200 attempt %u: %s (%d)", attempts, rc == 0 ? "sent" : "failed", rc);
             }
         }
+        mibr_rgi_guidance_vehicle(&h.g, h.vs.want, h.vs.batt_level, h.vs.batt_chg);
         if (h.g.seq != written_seq || now - last_state >= 1000ul) {
             write_guidance(&h, received, now / 1000ul);
             written_seq = h.g.seq;
@@ -287,6 +304,7 @@ int main(void)
         (void)send_control(0);
     }
     mibr_rgi_guidance_reset(&h.g);
+    mibr_vs_log_reset(&h.vs);
     write_guidance(&h, 0, now_ms() / 1000ul);
     write_state(&h);
     out("helper stopped");

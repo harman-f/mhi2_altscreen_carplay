@@ -14,6 +14,8 @@ final class MibrRgiGuidance {
     boolean receiving;
     /** VehicleStatus subscription mask of the phone (iAP2 0xA100): 0x01 range, 0x02 outside temperature, 0x04 range warning; 0 or absent = none. */
     int vehicleStatusWant;
+    /** Phone battery (iAP2 0xAE01 PowerUpdate): charge level and charging state, -1 = unknown or absent. */
+    int battLevel = -1, battChg = -1;
     int routeState = -1;
     int maneuverIndex = -1;
     int type = -1, angle = MibrRgiManeuvers.UNKNOWN_ANGLE;
@@ -65,6 +67,8 @@ final class MibrRgiGuidance {
                 else if(k.equals("hb"))g.heartbeat=v;
                 else if(k.equals("vs_want"))g.vehicleStatusWant=hex(v);
                 else if(k.equals("receiving"))g.receiving="1".equals(v);
+                else if(k.equals("batt_level"))g.battLevel=Integer.parseInt(v);
+                else if(k.equals("batt_chg"))g.battChg=Integer.parseInt(v);
                 else if(k.equals("route_state"))g.routeState=Integer.parseInt(v);
                 else if(k.equals("dist_man"))g.distanceToManeuver=Long.parseLong(v);
                 else if(k.equals("dist_rem"))g.distanceRemaining=Long.parseLong(v);
