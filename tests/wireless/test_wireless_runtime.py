@@ -1725,6 +1725,66 @@ class TestSiMode(SiBase):
         self.assertTrue(self.rgi_env.read_text().strip().endswith(":/x/lib"), self.rgi_env.read_text())
         self.run_ctl("stop")
 
+    def fake_on(self):
+        # QNX "on -d CMD...": returns at once, the command runs detached
+        on = self.tmp / "on"
+        self.on_calls = self.tmp / "on.calls"
+        script = ("#!/bin/sh", 'echo "$*" >> "%s"' % px(self.on_calls), "shift", '"$@" </dev/null >/dev/null 2>&1 &', "exit 0", "")
+        put(on, "\n".join(script), 0o755)
+        self.env["WCP_ON"] = px(on)
+
+    def test_rgi_sink_helper_is_launched_detached_with_on_d_and_names_its_own_pid(self):
+        put(self.feat / "rgi.on", "")
+        self.fake_on()
+        self.start()
+        self.wait_rgi()
+        calls = [c for c in self.on_calls.read_text().splitlines() if c.endswith("rgi-run")]
+        self.assertEqual(len(calls), 1, calls)
+        self.assertTrue(calls[0].startswith("-d "), calls)
+        self.assertEqual(self.rgi_calls.read_text().split(), ["--sink"])
+        pid = int((self.t / "mibr-wireless-rgi.pid").read_text())
+        self.assertIn("rgi-sink=running pid=%d" % pid, self.run_ctl("status").stdout)
+        self.assertIn("rgi sink: started pid=%d" % pid, self.log())
+        self.run_ctl("stop")
+
+    def test_rgi_sink_failed_launch_is_logged(self):
+        put(self.feat / "rgi.on", "")
+        put(self.rgi, "#!/bin/sh\nexit 1\n", 0o755)   # helper dies at once, like the beta5 car run
+        self.start()
+        self.assertIn("rgi sink: start failed", self.log())
+
+    def test_the_watcher_restarts_a_dead_rgi_helper_while_the_chain_lives_and_not_after_stop(self):
+        put(self.feat / "rgi.on", "")
+        self.env.update(WCP_PFW_INTERVAL="1", WCP_STATUS_INTERVAL="1", WCP_RGI_RESPAWN_MIN="1")
+        self.start()
+        self.wait_rgi()
+        pidf = self.t / "mibr-wireless-rgi.pid"
+        pid1 = int(pidf.read_text())
+        holder = subprocess.Popen([BASH, "-c", "sleep 120 & echo $!; wait"], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(holder.kill)
+        put(self.t / "mibr-wireless-dio.pid", "%d\n" % int(holder.stdout.readline()))
+        subprocess.run([BASH, "-c", "kill -9 %d" % pid1], capture_output=True)
+        def respawned():
+            try:
+                p = int(pidf.read_text())
+            except (OSError, ValueError):
+                return False
+            return p != pid1 and Path("/proc/%d" % p).exists() if os.name == "posix" and Path("/proc").exists() else p != pid1
+        self.assertTrue(self.wait_for(respawned, 40), self.log())
+        self.assertIn("helper not running while the chain lives, restarting", self.log())
+        self.run_ctl("stop")
+        self.assertFalse(pidf.exists())
+        time.sleep(3)
+        self.assertFalse(pidf.exists())
+
+    def wait_for(self, cond, secs=20):
+        end = time.time() + secs
+        while time.time() < end:
+            if cond():
+                return True
+            time.sleep(0.2)
+        return cond()
+
     def test_rgi_sink_helper_is_not_started_without_the_kit_or_the_binary(self):
         self.start()
         self.assertFalse(self.rgi_calls.exists())
@@ -2010,6 +2070,25 @@ class TestStatusSync(Base):
         st = self.status()
         self.assertEqual((st["phase"], st["phone"], st["channel"]), ("streaming", "Mathias iPhone", "6"))
         self.assertEqual(st["receiver_pid"], (self.t / "mibr-wireless-dio.pid").read_text().strip())
+
+    def test_status_follows_the_log_without_any_awk(self):
+        # beta5 car: file stayed starting/bluetooth while the log held "generation 3: Streaming"; no dependency on awk now
+        self.env["WCP_AWK"] = px(self.tmp / "no-awk")
+        self.start_now()
+        self.log_add("[iap-tunnel] authenticated gen=0x40000001; subscribing NowPlaying/Telephony/Power (RGD/PASCD via hook)",
+                     "[wireless-recovery] generation 3: Streaming",
+                     "[bridge] disconnecting BT RFCOMM gen=3 peer=bt:17:68:25:CC:C3:F8 (Wi-Fi iAPChannel authenticated + Streaming)")
+        self.assertTrue(self.wait_state("connected"), self.status())
+        self.assertEqual(self.status()["phase"], "streaming")
+        self.assertIn("status: starting -> connected (streaming)", (self.t / "mibr-wireless.log").read_text())
+
+    def test_status_survives_a_broken_awk_binary(self):
+        bad = self.tmp / "bad-awk"
+        put(bad, "#!/bin/sh\nexit 2\n", 0o755)
+        self.env["WCP_AWK"] = px(bad)
+        self.start_now()
+        self.log_add("[wireless-recovery] generation 3: Streaming")
+        self.assertTrue(self.wait_state("connected"), self.status())
 
     def test_unnamed_phone_shows_only_the_last_address_bytes(self):
         self.start_now()
