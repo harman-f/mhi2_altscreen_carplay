@@ -147,6 +147,7 @@ LOGF=$T/mibr-wireless.log
 DIOPID=${WCP_DIO_PID:-$T/mibr-wireless-dio.pid}
 RGIPID=${WCP_RGI_PID:-$T/mibr-wireless-rgi.pid}
 PFWPID=${WCP_PFW_PID:-$T/mibr-wireless-pfwatch.pid}
+SWPID=${WCP_SW_PID:-$T/mibr-wireless-statuswatch.pid}   # beta8: own status writer, independent of the pf-watch loop
 PFAPPLIED=$T/mibr-wireless-pf.applied
 WLSID=$T/mibr-wireless-wlansim.id                       # wpa_supplicant network id added by this script (RAM)
 WLSDHCP=$T/mibr-wireless-wlansim-dhcp.pid               # our dhcp.client (RAM)
@@ -569,6 +570,42 @@ pf_watch_stop(){
     note "pf-watch: stopped"
     return 0
 }
+# beta8 status-watch: the status writer runs in its OWN detached loop (subcommand status-watch, pid file $SWPID). Before, it was
+# one step of the pf-watch loop behind pf_wl_wanted and in front of pfctl/awk/uaputl/chain-restart work, so a slow or blocked
+# step there (or a watcher that was not the one named by $PFWPID) froze the file at starting/bluetooth. Every start and every
+# state change is logged ("status: ..."), and the loop leaves a "status-watch: started/ended" trace.
+status_watch_running(){ alive "$SWPID"; }
+status_watch_start(){
+    if status_watch_running; then return 0; fi
+    rm -f "$SWPID" 2>/dev/null
+    ( trap '' HUP; LD_PRELOAD= exec "$SHELLX" "$SELF" status-watch </dev/null >/dev/null 2>&1 ) &
+    echo $! > "$SWPID" 2>/dev/null
+    note "status-watch: started pid=$(pid_of "$SWPID")"
+    return 0
+}
+status_watch_stop(){
+    [ -e "$SWPID" ] || return 0
+    stop_pid "$SWPID"
+    note "status-watch: stopped"
+    return 0
+}
+# status_watch_loop: ends by itself when the pid file no longer names this process or the module is off.
+status_watch_loop(){
+    _me=$$; _sp=
+    case "$SW_INT" in ""|*[!0-9]*|0) SW_INT=5 ;; esac
+    trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null; exit 0' TERM INT
+    note "status-watch: running pid=$_me interval=$SW_INT"
+    while :; do
+        status_sync
+        sleep "$SW_INT" &
+        _sp=$!; wait "$_sp"; _sp=
+        [ "$(pid_of "$SWPID")" = "$_me" ] || break
+        pf_wl_wanted || break
+    done
+    note "status-watch: ended"
+    [ "$(pid_of "$SWPID")" = "$_me" ] && rm -f "$SWPID" 2>/dev/null
+    exit 0
+}
 # status_sync: keeps the status file true while the chain lives (the payload daemon only logs, it does not write the file).
 # One awk pass over the chain log ($DIOLOG) gives the last known session stage; the file is rewritten (tmp + rename) every
 # step so its mtime stays fresh for the menu. Mapping, last matching line wins:
@@ -657,7 +694,7 @@ pf_watch_loop(){
         sleep "$SW_INT" &
         _sp=$!; wait "$_sp"; _sp=
         [ "$(pid_of "$PFWPID")" = "$_me" ] || break
-        if pf_wl_wanted; then status_sync; rgi_respawn_check; fi
+        if pf_wl_wanted; then rgi_respawn_check; fi
         _tick=$((_tick+1)); [ "$_tick" -ge "$_per" ] || continue
         _tick=0
         if pf_wl_wanted; then follow_tick; fi
@@ -1213,6 +1250,7 @@ start_runtime(){
     esac
     rgi_sink_start
     pf_watch_start
+    status_watch_start
     zoom_arm
     fps_arm
     if stock_btstack_ok; then note "btstack: stock hash matches, patched copy usable"; else note "btstack: stock hash differs, wrapper keeps stock"; fi
@@ -1223,6 +1261,7 @@ start_runtime(){
     return 0
 }
 stop_runtime(){
+    status_watch_stop
     pf_watch_stop   # first: the watcher must not restart the helper (or anything else) while the chain is taken down
     zoom_disarm
     fps_disarm
@@ -1343,6 +1382,7 @@ do_status(){
     if [ -x "$PFCTL" ] && pf_ours_present; then echo "pf=allowances"; else echo "pf=stock"; fi
     if [ -f "$UAPSAVED" ]; then echo "uap-follow=changed"; else echo "uap-follow=untouched"; fi
     if pf_watch_running; then echo "pf-watch=running pid=$(pid_of "$PFWPID")"; else echo "pf-watch=stopped"; fi
+    if status_watch_running; then echo "status-watch=running pid=$(pid_of "$SWPID")"; else echo "status-watch=stopped"; fi
     if [ -x "$BTSTACK_PATCHED" ]; then echo "btstack-patched=present"; else echo "btstack-patched=missing"; fi
     if payload_present; then echo "payload=present"; else echo "payload=absent"; fi
     _pn=0
@@ -1478,6 +1518,7 @@ case "$1" in
         say "WIRELESS=START_BG"; exit 0 ;;
     stop) stop_runtime; exit 0 ;;
     pf-watch) pf_watch_loop ;;
+    status-watch) status_watch_loop ;;
     rgi-run) rgi_run ;;
     status) do_status; exit 0 ;;
     on|enable) do_on; exit $? ;;

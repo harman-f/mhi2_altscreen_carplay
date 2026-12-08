@@ -1027,6 +1027,11 @@ class TestPacketFilter(Base):
         pid = self.watcher_pid()
         if pid:
             subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+        try:  # beta8: separate status-watch loop
+            sw = int((self.t / "mibr-wireless-statuswatch.pid").read_text().split()[0])
+            subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % sw], capture_output=True)
+        except (OSError, ValueError, IndexError):
+            pass
 
     def watcher_pid(self):
         f = self.t / "mibr-wireless-pfwatch.pid"
@@ -2114,12 +2119,12 @@ class TestUapFollow(Base):
         self.addCleanup(self.kill_watcher)
 
     def kill_watcher(self):
-        f = self.t / "mibr-wireless-pfwatch.pid"
-        try:
-            pid = int(f.read_text().split()[0])
-        except (OSError, ValueError, IndexError):
-            return
-        subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+        for name in ("mibr-wireless-statuswatch.pid", "mibr-wireless-pfwatch.pid"):
+            try:
+                pid = int((self.t / name).read_text().split()[0])
+            except (OSError, ValueError, IndexError):
+                continue
+            subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
 
     def uap(self, bss=None, chan=None):
         if bss:
@@ -2293,12 +2298,14 @@ class TestStatusSync(Base):
         self.diolog = self.t / "mibr-wireless-dio.log"
 
     def kill_watcher(self):
-        f = self.t / "mibr-wireless-pfwatch.pid"
-        try:
-            pid = int(f.read_text().split()[0])
-        except (OSError, ValueError, IndexError):
-            return
-        subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+        # beta8: the status writer is its own detached loop (statuswatch pid file) next to the pf-watch loop
+        for name in ("mibr-wireless-statuswatch.pid", "mibr-wireless-pfwatch.pid"):
+            f = self.t / name
+            try:
+                pid = int(f.read_text().split()[0])
+            except (OSError, ValueError, IndexError):
+                continue
+            subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
 
     def start_now(self):
         put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)
