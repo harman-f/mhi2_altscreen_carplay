@@ -2,7 +2,7 @@
 package de.mibr.hmi;
 final class MibrMenuCatalog {
  private MibrMenuCatalog(){}
- static final int CATALOG=7;
+ static final int CATALOG=8;
  static final String[] IDS={
   "viewarea.selected",
   "navigation.surface",
@@ -39,6 +39,7 @@ final class MibrMenuCatalog {
   "cp.zoom",
   "cp.calls",
   "cp.cover",
+  "cp.phone",
   "cp.forget",
   "safe_voll",
   "safe_voll.x",
@@ -146,6 +147,7 @@ final class MibrMenuCatalog {
   "toggle",
   "toggle",
   "toggle",
+  "list",
   "action",
   "page",
   "number",
@@ -253,6 +255,7 @@ final class MibrMenuCatalog {
   "Zoom",
   "Anrufe im Cockpit",
   "Titel und Cover im Cockpit",
+  "Cockpit-Telefon",
   "iPhone-Kopplung löschen",
   "Safe Area Voll",
   "Linke Kante",
@@ -360,6 +363,7 @@ final class MibrMenuCatalog {
   "Zoom",
   "Calls in cockpit",
   "Title and cover in cockpit",
+  "Cockpit phone",
   "Forget paired iPhone",
   "Safe area full",
   "Left edge",
@@ -469,6 +473,7 @@ final class MibrMenuCatalog {
   "carplay_cp",
   "carplay_cp",
   "carplay_cp",
+  "carplay_cp",
   "safe_voll",
   "safe_voll",
   "safe_voll",
@@ -538,6 +543,6 @@ final class MibrMenuCatalog {
   "root",
   "root"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,7,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,7,6,1,1,7};
- static final String BASIC="MIBR_MENU/1\ncatalog=7\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=86872242\n";
+ static final int[] SINCE={1,1,1,1,1,1,1,7,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,8,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,7,6,1,1,7};
+ static final String BASIC="MIBR_MENU/1\ncatalog=8\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=a606ab48\n";
 }

@@ -131,6 +131,10 @@ public final class MibrDraftChoiceModel {
             if ("intense".equals(value)) return MibrI18n.pick("Intensiv","Intense");
             return MibrI18n.pick("Aus","Off");
         }
+        if (index == MibrPopupEditorModel.CP_PHONE) {
+            if ("carplay".equals(value)) return MibrI18n.pick("CarPlay","CarPlay");
+            return MibrI18n.pick("Fahrzeug","Vehicle");
+        }
         if (index == MibrPopupEditorModel.EXPERT_MODE) {
             if ("session".equals(value)) return MibrI18n.pick("Bis Neustart","Until restart");
             if ("on".equals(value)) return MibrI18n.pick("Dauerhaft","Permanent");

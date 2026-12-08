@@ -9,13 +9,13 @@ const {TextEncoder,TextDecoder}=require("node:util");
 const {JSDOM,VirtualConsole}=require("jsdom");
 const read=f=>fs.readFileSync(path.join(__dirname,f),"utf8");
 const catalog=JSON.parse(read("function-catalog.json"));
-assert.equal(catalog.catalog,7,"catalog 7");
+assert.equal(catalog.catalog,8,"catalog 8 (beta6)");
 const entry=catalog.functions.find(f=>f.id==="vehicle.values");
 assert.ok(entry&&entry.kind==="fixedpage"&&entry.parent==="root"&&entry.since===7,"vehicle.values: fixed page on the root level, since 7");
 assert.equal(entry.de,"Fahrzeugwerte");assert.equal(entry.en,"Vehicle values");
 assert.equal(catalog.functions.at(-1).id,"vehicle.values","last catalog entry: the standard menu ends with it");
 const std=read("standard-menu.txt").split("\n").filter(Boolean);
-assert.equal(std[1],"catalog=7");
+assert.equal(std[1],"catalog=8");
 assert.equal(std.at(-2),"vehicle.values\troot\t-\t\t","standard menu: Fahrzeugwerte at the end of the main level");
 for(const f of ["mibr-menu-editor.html","mibr-menu-editor-nav-views-mockup.html"]){
   const m=read(f).match(/<script type="application\/json" id="catalogData">([\s\S]*?)<\/script>/);

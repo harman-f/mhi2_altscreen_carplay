@@ -96,6 +96,9 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      "MIBR_V3_HOST_WIRELESS_LTEOPEN_PATH","/tmp/mibr-wireless-lteopen-readonly.conf"},
     {"MIBR_AUDIO_UPMIX/1","off|normal|intense","off",MIBR_CONFIG_DIR "/features/audio-upmix.conf","AUDIO_UPMIX_GET","AUDIO_UPMIX_SET","audio_upmix",
      "MIBR_V3_HOST_AUDIO_UPMIX_PATH","/tmp/mibr-audio-upmix-readonly.conf"},
+    /* beta6 CarPlay page: which phone the cockpit shows while CarPlay is connected (Java MibrNativePhone reads this file). Default vehicle. */
+    {"MIBR_COCKPIT_PHONE/1","vehicle|carplay","vehicle",MIBR_CONFIG_DIR "/features/cockpit-phone.conf","COCKPIT_PHONE_GET","COCKPIT_PHONE_SET","cockpit_phone_mode",
+     "MIBR_V3_HOST_COCKPIT_PHONE_PATH","/tmp/mibr-cockpit-phone-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

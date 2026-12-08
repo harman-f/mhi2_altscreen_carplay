@@ -51,7 +51,9 @@ public final class MibrPopupEditorModel {
         /** Netzwerk page: Internet via LTE for nav/Earth (broker WIRELESS_LTEOPEN_*, values on/off, default on). */
         NET_LTEOPEN = SAFE_END + 22,
         /** CarPlay UpMix: off, normal, intense (broker AUDIO_UPMIX). */
-        AUDIO_UPMIX = SAFE_END + 23, VIRTUAL_END = SAFE_END + 24;
+        AUDIO_UPMIX = SAFE_END + 23, 
+        /** CarPlay page: cockpit phone while CarPlay is connected, vehicle or carplay (broker COCKPIT_PHONE_*, default vehicle). */
+        CP_PHONE = SAFE_END + 24, VIRTUAL_END = SAFE_END + 25;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -90,6 +92,7 @@ public final class MibrPopupEditorModel {
         if(index==AUXHEATER_PLAN)return MibrDurableSwitch.AUXHEATER_PLAN;
         if(index==NET_LTEOPEN)return MibrDurableSwitch.WIRELESS_LTEOPEN;
         if(index==AUDIO_UPMIX)return MibrDurableSwitch.AUDIO_UPMIX;
+        if(index==CP_PHONE)return MibrDurableSwitch.COCKPIT_PHONE_MODE;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;

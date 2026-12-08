@@ -529,6 +529,12 @@
       "target": "/mnt/app/root/mibr/config/features/audio-upmix.conf",
       "format": "cas",
       "writer": "broker"
+    },
+    "broker.cockpit_phone_mode": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-cockpit-phone.conf",
+      "target": "/mnt/app/root/mibr/config/features/cockpit-phone.conf",
+      "format": "cas",
+      "writer": "broker"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
 "schema": "mibr-menu-catalog/1",
-"catalog": 7,
+"catalog": 8,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -534,6 +534,17 @@
 "en": "Title and cover in cockpit",
 "desc_de": "Titel, Interpret und Cover von CarPlay im Medien-Reiter des Cockpits. Standard: ein.",
 "desc_en": "CarPlay title, artist and cover in the cockpit media tab. Default: on."
+},
+{
+"id": "cp.phone",
+"parent": "carplay_cp",
+"kind": "list",
+"since": 8,
+"de": "Cockpit-Telefon",
+"en": "Cockpit phone",
+"values": "Fahrzeug, CarPlay",
+"desc_de": "Cockpit-Telefon: Fahrzeug / CarPlay. Welches Telefon das Cockpit zeigt, solange CarPlay verbunden ist. Fahrzeug: das Telefon des Autos bleibt im Cockpit (Telefonbuch, Wählen, Listen) und die interne SIM bleibt im Sprachmodus, der Ton läuft weiter über CarPlay. CarPlay: das Cockpit zeigt wie bisher das Telefon des iPhones. Standard: Fahrzeug.",
+"desc_en": "Cockpit phone: Vehicle / CarPlay. Which phone the cockpit shows while CarPlay is connected. Vehicle: the car's own phone stays in the cockpit (phonebook, dialling, lists) and the internal SIM stays in voice mode, audio still runs over CarPlay. CarPlay: the cockpit shows the iPhone phone as before. Default: Vehicle."
 },
 {
 "id": "cp.forget",

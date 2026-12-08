@@ -113,7 +113,7 @@ function keysText(id,k){
 }
 function optionsText(id,o){
   return withCrc(["MIBR_OPTIONS/1","version=1","export.id="+id,"view_config_mode="+(o.viewConfigMode==="perView"?"per_view":"global"),
-    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),"google_earth_enabled="+onOff(o.googleEarth),"audio_upmix="+o.audioUpmix,
+    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),"google_earth_enabled="+onOff(o.googleEarth),"audio_upmix="+o.audioUpmix,"cockpit_phone_mode="+o.cockpitPhone,
     "scaling.main.zoomFactor="+o.scaling.mainZoom,"scaling.cluster.zoomFactor="+o.scaling.clusterZoom,
     "scaling.main.physicalSize="+o.scaling.mainPhysical,"scaling.cluster.physicalSize="+o.scaling.clusterPhysical]);
 }

@@ -144,13 +144,14 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "Ansichten back to the main list");
         // CarPlay page: the two cockpit adapters are always there; the wireless rows need the installed module (absent in this host test).
         menu.select(11);
-        check(view.screen == MibrCarPlayMenuModel.ITEMS && "CarPlay".equals(view.title) && view.rows.length == 6, "CarPlay page");
-        check("Anrufe im Cockpit".equals(view.rows[0]) && "Titel und Cover im Cockpit".equals(view.rows[1]) && "Safe Area Voll".equals(view.rows[2])
-              && "Safe Area Wide".equals(view.rows[3]) && "Safe Area Center".equals(view.rows[4]) && "Skalierung".equals(view.rows[5]), "CarPlay rows");
-        check(menu.keyForRow(2) == -1 && menu.groupForRow(2) == 3 && menu.keyForRow(3) == -1 && menu.groupForRow(3) == 4
-              && menu.keyForRow(4) == -1 && menu.groupForRow(4) == 5 && menu.keyForRow(5) == -1 && menu.groupForRow(5) == 6,
+        check(view.screen == MibrCarPlayMenuModel.ITEMS && "CarPlay".equals(view.title) && view.rows.length == 7, "CarPlay page");
+        check("Anrufe im Cockpit".equals(view.rows[0]) && "Titel und Cover im Cockpit".equals(view.rows[1]) && view.rows[2].startsWith("Cockpit-Telefon") && "Safe Area Voll".equals(view.rows[3])
+              && "Safe Area Wide".equals(view.rows[4]) && "Safe Area Center".equals(view.rows[5]) && "Skalierung".equals(view.rows[6]), "CarPlay rows");
+        check(menu.keyForRow(2) == MibrPopupEditorModel.CP_PHONE, "Cockpit-Telefon is a durable choice row");
+        check(menu.keyForRow(3) == -1 && menu.groupForRow(3) == 3 && menu.keyForRow(4) == -1 && menu.groupForRow(4) == 4
+              && menu.keyForRow(5) == -1 && menu.groupForRow(5) == 5 && menu.keyForRow(6) == -1 && menu.groupForRow(6) == 6,
               "safe area and Skalierung links are never keys");
-        menu.select(3);
+        menu.select(4);
         check("Safe Area Wide".equals(view.title) && view.rows.length == 6 && "Rechte Kante".equals(view.rows[2]) && "Zurücksetzen".equals(view.rows[4]), "safe area page");
         check(menu.keyForRow(0) == MibrPopupEditorModel.SAFE_FIRST + 5 && menu.keyForRow(4) == MibrPopupEditorModel.SAFE_FIRST + 9, "safe rows");
         check(menu.keyForRow(5) == -1 && menu.noteRow(5), "the note row is no key");
@@ -253,8 +254,8 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "Erweitert back to main list");
         menu.select(11);
-        check(menu.keyForRow(5) == -1 && menu.groupForRow(5) == 6, "Skalierung link is a page, not a registry key");
-        menu.select(5);
+        check(menu.keyForRow(6) == -1 && menu.groupForRow(6) == 6, "Skalierung link is a page, not a registry key");
+        menu.select(6);
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Skalierung".equals(view.title) && view.rows.length == 5, "Skalierung has four controls and one read-only notice (r14c: no apply row)");
         check("Zoomfaktor Hauptdisplay".equals(view.rows[0]) && "Zoomfaktor Virtual Cockpit".equals(view.rows[1]) && "Physische Displaygröße Virtual Cockpit".equals(view.rows[2]) && "Physische Displaygröße Hauptdisplay".equals(view.rows[3]), "exact scaling row labels");
         check(menu.scalingPageOpen() && menu.keyForRow(0)==MibrPopupEditorModel.SCALE_MAIN && menu.keyForRow(1)==MibrPopupEditorModel.SCALE_CLUSTER && menu.keyForRow(2)==MibrPopupEditorModel.SCALE_PHYSICAL && menu.keyForRow(3)==MibrPopupEditorModel.SCALE_MAIN_PHYSICAL, "four virtual scaling keys with main physical appended");

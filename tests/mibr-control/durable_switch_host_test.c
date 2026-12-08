@@ -186,7 +186,7 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==35u);
+    assert(MIBR_SWITCH_COUNT==36u);
     assert(!strcmp(mibr_switch_defs[32].capability,"auxheater_plan")&&!strcmp(mibr_switch_defs[32].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/auxheater-plan.conf"));
     assert(mibr_switch_for_op("AUXHEATER_PLAN_SET",&set)==&mibr_switch_defs[32]&&set==1);
@@ -199,6 +199,11 @@ int main(void){
     assert(!strcmp(mibr_switch_defs[34].path,"/mnt/app/root/mibr/config/features/audio-upmix.conf"));
     assert(mibr_switch_for_op("AUDIO_UPMIX_SET",&set)==&mibr_switch_defs[34]&&set==1);
     assert(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)==&mibr_switch_defs[34]&&set==0);
+    assert(!strcmp(mibr_switch_defs[35].capability,"cockpit_phone_mode")&&!strcmp(mibr_switch_defs[35].default_value,"vehicle"));
+    assert(!strcmp(mibr_switch_defs[35].path,"/mnt/app/root/mibr/config/features/cockpit-phone.conf"));
+    assert(mibr_switch_for_op("COCKPIT_PHONE_SET",&set)==&mibr_switch_defs[35]&&set==1);
+    assert(mibr_switch_for_op("COCKPIT_PHONE_GET",&set)==&mibr_switch_defs[35]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[35],"carplay")&&!mibr_switch_valid(&mibr_switch_defs[35],"bogus"));
     assert(!strcmp(mibr_switch_defs[31].capability,"google_earth_enabled")&&!strcmp(mibr_switch_defs[31].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[31].path,"/mnt/app/root/mibr/config/features/google-earth.conf"));
     assert(mibr_switch_for_op("GOOGLE_EARTH_SET",&set)==&mibr_switch_defs[31]&&set==1);

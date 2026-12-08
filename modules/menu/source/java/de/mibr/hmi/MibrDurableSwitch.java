@@ -27,7 +27,7 @@ final class MibrDurableSwitch {
     static final MibrDurableSwitch CARPLAY_COVER_COCKPIT=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/carplay-cover-cockpit.conf","MIBR_CARPLAY_COVER/1","CARPLAY_COVER","carplay_cover_cockpit",ON_OFF,"on");
     /** Which phone the cockpit shows while CarPlay is connected (MibrNativePhone): the car's own phone or the CarPlay one.
-     *  Not in ALL (no broker verb yet), like CARPLAY_CALLS; the file is read-only from here. */
+     *  Values vehicle (default) or carplay; broker verb COCKPIT_PHONE_*, the file is read-only for MibrNativePhone. */
     static final MibrDurableSwitch COCKPIT_PHONE_MODE=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/cockpit-phone.conf","MIBR_COCKPIT_PHONE/1","COCKPIT_PHONE","cockpit_phone_mode",
         new String[]{"vehicle","carplay"},"vehicle");
@@ -136,7 +136,7 @@ final class MibrDurableSwitch {
         SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
         WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG,
         WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT,
-        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX};
+        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX,COCKPIT_PHONE_MODE};
 
     final String file,verb,capability;
     private final String magic;
