@@ -246,6 +246,74 @@ payload_target_ok(){
   esac
 }
 
+# User-owned things the installer must never write, replace or remove, whatever a package row says (beta6, 2026-12-08):
+# the Audio-UpMix hook (SD kit mibr-audio-upmix), the Google Earth gate JAR (SD kit v2d-gate), mibmqtt and the telemetry kit.
+AUDIO_HOOK=/mnt/app/eso/hooks/libmhi2_audio_hook.so
+protected_target(){
+  case $1 in
+    /mnt/app/eso/hooks/*|*/MIBR-GoogleEarthGate.jar|*/mibmqtt|*/mib-telemetry|*/mib-telemetry/*) return 0 ;;
+  esac
+  return 1
+}
+# Audio-UpMix hook in smartphone_integrator.json: the SD kit appends AUDIO_HOOK to LD_PRELOAD of children.carplay.envs.
+# audio_hook_awk writes the same add/remove logic (kit awk/patch_si.awk) to $W/audio-hook.awk; the installer strips the
+# entry before it classifies the file (so the hooked file is recognised as stock/package) and re-adds it after a rewrite.
+audio_hook_awk(){
+  [ -f "$W/audio-hook.awk" ] && return 0
+  cat > "$W/audio-hook.awk" <<'AWKEOF'
+BEGIN { inch = 0; incp = 0; done = 0; rc = 0 }
+{
+  line = $0
+  if (line ~ /"children"[ \t]*:/) inch = 1
+  if (inch && !incp && line ~ /^[ \t]*"carplay"[ \t]*:/) incp = 1
+  if (incp && !done && line ~ /^[ \t]*"envs"[ \t]*:[ \t]*\[/) {
+    done = 1
+    if (line !~ /\][ \t]*,?[ \t]*$/) { rc = 5; print line; next }
+    p = index(line, "\"LD_PRELOAD=")
+    if (mode == "add") {
+      if (index(line, hook) > 0) { rc = 4; print line; next }
+      if (p > 0) {
+        rest = substr(line, p + 1); q = index(rest, "\""); cur = substr(substr(rest, 1, q - 1), 12)
+        line = substr(line, 1, p) "LD_PRELOAD=" cur ":" hook substr(rest, q)
+      } else {
+        b = index(line, "["); after = substr(line, b + 1)
+        sep = (after ~ /^[ \t]*\]/) ? "" : ", "
+        line = substr(line, 1, b) "\"LD_PRELOAD=" hook "\"" sep after
+      }
+      print line; next
+    }
+    if (mode == "remove") {
+      if (index(line, hook) == 0 || p == 0) { rc = 4; print line; next }
+      rest = substr(line, p + 1); q = index(rest, "\""); cur = substr(substr(rest, 1, q - 1), 12)
+      if (cur == hook) {
+        tail = substr(rest, q + 1)
+        if (substr(tail, 1, 2) == ", ") tail = substr(tail, 3)
+        else if (substr(tail, 1, 1) == ",") tail = substr(tail, 2)
+        head = substr(line, 1, p - 1)
+        if (substr(tail, 1, 1) == "]") {
+          if (substr(head, length(head) - 1) == ", ") head = substr(head, 1, length(head) - 2)
+          else if (substr(head, length(head)) == ",") head = substr(head, 1, length(head) - 1)
+        }
+        line = head tail
+      } else {
+        k = index(cur, ":" hook)
+        if (k > 0) cur = substr(cur, 1, k - 1) substr(cur, k + 1 + length(hook))
+        else {
+          k = index(cur, hook ":")
+          if (k > 0) cur = substr(cur, 1, k - 1) substr(cur, k + length(hook) + 1)
+          else { rc = 5; print $0; next }
+        }
+        line = substr(line, 1, p) "LD_PRELOAD=" cur substr(rest, q)
+      }
+      print line; next
+    }
+  }
+  print line
+}
+END { if (!done) exit 3; exit rc }
+AWKEOF
+}
+
 # stock_source TARGET STOCKSHA: path of verified stock bytes (own receipt, then legacy kit backup).
 stock_source(){
   _rf=$OWN/$(own_name "$1").owned
@@ -285,6 +353,7 @@ plan_payload(){
   while read -r _h _m _t _s; do
     _n=$((_n + 1))
     if ! payload_target_ok "$_t"; then block "payload target outside the allowed roots: $_t"; continue; fi
+    if protected_target "$_t"; then block "payload target is a protected user-owned path (audio hook, gate JAR, mibmqtt, telemetry kit): $_t"; continue; fi
     if grep -qF " $_t " "$W/payload.plan"; then block "duplicate payload target $_t"; continue; fi
     _real=$(rebase "$_t")
     if [ -L "$_real" ] || { [ -e "$_real" ] && [ ! -f "$_real" ]; }; then block "$_t is not a regular file"; continue; fi
@@ -310,6 +379,7 @@ plan_payload(){
       case $_s in ''|'#'*) continue ;; esac
       under_new "$_t" || continue
       is_config "$_t" && continue
+      protected_target "$_t" && continue
       grep -qF " $_t " "$W/payload.plan" || echo "$_t $_s" >> "$W/obsolete.list"
     done < "$PREVMF"
   fi
@@ -332,6 +402,7 @@ plan_variants(){
       *) block "variant target outside /mnt/system and /mnt/app/eso: $_t"; continue ;;
     esac
     if under_new "$_t" || ! _real=$(rebase "$_t"); then block "bad variant target $_t"; continue; fi
+    if protected_target "$_t"; then block "variant target is a protected user-owned path: $_t"; continue; fi
     case $_tf in "profiles/$PROFILE/integration/"*) ;; *) block "transform outside the profile integration dir: $_tf"; continue ;; esac
     _kh=$(pkg_sha "$_tf") || { block "transform not in package: $_tf"; continue; }
     [ "$_kh" = "$_ts" ] || { block "transform hash differs from variants.list: $_tf"; continue; }
@@ -342,6 +413,19 @@ plan_variants(){
     if grep -qF " $_t " "$W/var.plan"; then block "duplicate variant target $_t"; continue; fi
     if [ -L "$_real" ] || [ ! -f "$_real" ]; then block "OEM target missing or not a regular file: $_t"; continue; fi
     _cur=$(sha_of "$_real")
+    # Audio-UpMix co-install: a hook entry (AUDIO_HOOK in LD_PRELOAD) is user-owned. It is stripped for the classification
+    # (stripped bytes = stock/package -> normal flow) and put back after a rewrite; a file that already matches stays untouched.
+    _au=0; _src=$_real; _fs=-
+    if grep -qF "$AUDIO_HOOK" "$_real" 2>/dev/null; then
+      _aw=$(find_cmd awk) || { block "awk not found (needed to separate the Audio-UpMix hook entry in $_t)"; continue; }
+      audio_hook_awk
+      _src=$W/var.strip.$_n
+      "$_aw" -v hook="$AUDIO_HOOK" -v mode=remove -f "$W/audio-hook.awk" "$_real" > "$_src" 2>/dev/null
+      _arc=$?
+      if [ "$_arc" -eq 0 ]; then _au=1; _cur=$(sha_of "$_src"); say "  variant $_t: Audio-UpMix hook entry found (user-owned, preserved)"
+      elif [ "$_arc" -ne 4 ]; then block "Audio-UpMix hook entry in $_t cannot be separated safely (awk exit $_arc)"; continue
+      else _src=$_real; fi
+    fi
     _in=; _cls=; _act=apply
     if [ "$_cur" = "$_p" ]; then
       _act=skip; _cls=package
@@ -352,7 +436,7 @@ plan_variants(){
         fi
       fi
     elif [ "$_cur" = "$_s" ]; then
-      _in=$_real; _cls=stock
+      _in=$_src; _cls=stock
     elif _lbl=$(known_state "$KNOWN" "$_t" "$_cur") && [ "${_lbl#keep-}" != "$_lbl" ]; then
       # a known state labelled keep-* is equivalent to the package state (e.g. an engine choice of the kit or of
       # mibr-engine on iap2.cfg): left as it is. The receipt records the bytes that are really there.
@@ -384,9 +468,15 @@ plan_variants(){
       _trc=$?
       if [ "$_trc" -ne 0 ]; then block "transform failed (exit $_trc) for $_t: $(head -1 "$W/var.err")"; continue; fi
       if [ "$(sha_of "$_out")" != "$_p" ]; then block "transform result for $_t has the wrong hash (expected $_p)"; continue; fi
+      if [ "$_au" = 1 ]; then
+        _aw=$(find_cmd awk) || { block "awk not found for $_t"; continue; }
+        "$_aw" -v hook="$AUDIO_HOOK" -v mode=add -v order=last -f "$W/audio-hook.awk" "$_out" > "$_out.hook" 2>/dev/null \
+          || { block "cannot put the Audio-UpMix hook entry back into $_t"; continue; }
+        _out=$_out.hook; _fs=$(sha_of "$_out")
+      fi
     fi
     [ -n "$_in" ] || _in=-
-    echo "$_n $_act $_t $_s $_p $_mode $_in $_cls $_out $_tf" >> "$W/var.plan"
+    echo "$_n $_act $_t $_s $_p $_mode $_in $_cls $_out $_tf $_fs" >> "$W/var.plan"
     say "  variant $_t: $_cls -> $_act"
   done < "$VAR"
 }
@@ -687,7 +777,7 @@ step_backup(){
   while read -r _act _s _m _t _src _cls; do
     case $_act in replace|create) under_new "$_t" || echo "payload $_t $_s $_m - -" >> "$W/bk.cand" ;; esac
   done < "$W/payload.plan"
-  while read -r _n _act _t _s _p _m _in _cls _out _tf; do
+  while read -r _n _act _t _s _p _m _in _cls _out _tf _fs; do
     [ "$_act" = apply ] || continue
     if [ "$_in" = "$(rebase "$_t")" ]; then echo "variant $_t $_p $_m - -" >> "$W/bk.cand"
     else echo "variant $_t $_p $_m $_in $_s" >> "$W/bk.cand"; fi
@@ -757,7 +847,7 @@ write_variant_receipt(){ # n target stock patched mode
 step_variants(){
   say "[7] OEM integration"
   _first=1
-  while read -r _n _act _t _s _p _m _in _cls _out _tf; do
+  while read -r _n _act _t _s _p _m _in _cls _out _tf _fs; do
     if [ "$_act" = skip ] && [ "$_cls" = adopt ]; then
       _rel=${_t#/}
       if [ "$(sha_of "$BK/stock/$_rel")" != "$_s" ]; then
@@ -771,7 +861,8 @@ step_variants(){
     write_variant_receipt "$_n" "$_t" "$_s" "$_p" "$_m"
     if [ "$_first" = 1 ]; then _first=0; inject variants_mid; fi
     mnt_rw "$(rebase "$_t")" || die 12 "cannot remount for $_t"
-    put "$_out" "$(rebase "$_t")" "$_p" "$_m" || die 30 "cannot write $_t"
+    [ "$_fs" = - ] || [ -z "$_fs" ] && _fs=$_p   # with the Audio-UpMix hook put back the written bytes differ from the receipt hash
+    put "$_out" "$(rebase "$_t")" "$_fs" "$_m" || die 30 "cannot write $_t"
     say "  patched $_t"
   done < "$W/var.plan"
 }
@@ -1051,13 +1142,18 @@ un_plan(){
     _t=$(getkey "$_rf" target); _ss=$(getkey "$_rf" stock_sha256); _ps=$(getkey "$_rf" patched_sha256)
     _bk=$(bkfile "$(getkey "$_rf" stock_backup)"); _m=$(getkey "$_rf" mode)
     _real=$(rebase "$_t") || { block "bad target in $_rf"; continue; }
-    _cur=$(sha_of "$_real")
+    _cur=$(sha_of "$_real"); _au=0
+    if grep -qF "$AUDIO_HOOK" "$_real" 2>/dev/null && _aw=$(find_cmd awk); then
+      # Audio-UpMix hook entry (user-owned): judged without it and put back after the restore
+      audio_hook_awk
+      if "$_aw" -v hook="$AUDIO_HOOK" -v mode=remove -f "$W/audio-hook.awk" "$_real" > "$W/un.strip" 2>/dev/null; then _au=1; _cur=$(sha_of "$W/un.strip"); fi
+    fi
     if [ "$_cur" = "$_ps" ]; then
       if [ "$(sha_of "$_bk")" != "$_ss" ]; then block "stock backup of $_t is missing or damaged"; continue; fi
-      echo "restore $_t $_bk $_m $_rf" >> "$W/un.var"
+      echo "restore $_t $_bk $_m $_rf $_au" >> "$W/un.var"
       say "  variant $_t: will be restored to stock"
     elif [ "$_cur" = "$_ss" ]; then
-      echo "drop $_t - - $_rf" >> "$W/un.var"
+      echo "drop $_t - - $_rf 0" >> "$W/un.var"
       say "  variant $_t: already stock, receipt will be dropped"
     else
       block "$_t was changed after install (sha256 $_cur): not restoring over foreign bytes"
@@ -1069,6 +1165,7 @@ un_plan(){
     while read -r _s _m _t _st _bk _pre; do
       case $_s in ''|'#'*) continue ;; esac
       _real=$(rebase "$_t") || { block "bad target in installed.manifest: $_t"; continue; }
+      if protected_target "$_t"; then warn "kept protected user-owned path $_t"; continue; fi
       _cur=$(sha_of "$_real")
       if under_new "$_t"; then
         case $_st in
@@ -1113,10 +1210,15 @@ un_apply(){
   inject un_after_lsd
   if [ "$UN_LSD" != none ]; then rm -f "$OWN/lsd-block.owned"; fi
   # 2. OEM variants back to stock
-  while read -r _a _t _bk _m _rf; do
+  while read -r _a _t _bk _m _rf _au; do
     case $_a in
       restore) mnt_rw "$(rebase "$_t")" || die 12 "remount"
-               put "$_bk" "$(rebase "$_t")" "$(sha_of "$_bk")" "$_m" || die 30 "cannot restore $_t"
+               _rsrc=$_bk
+               if [ "$_au" = 1 ]; then
+                 audio_hook_awk
+                 "$(find_cmd awk)" -v hook="$AUDIO_HOOK" -v mode=add -v order=last -f "$W/audio-hook.awk" "$_bk" > "$W/un.hook" 2>/dev/null                    && _rsrc=$W/un.hook || warn "could not keep the Audio-UpMix hook entry in $_t"
+               fi
+               put "$_rsrc" "$(rebase "$_t")" "$(sha_of "$_rsrc")" "$_m" || die 30 "cannot restore $_t"
                say "  restored $_t" ;;
     esac
     rm -f "$_rf"

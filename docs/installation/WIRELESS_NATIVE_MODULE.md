@@ -198,6 +198,23 @@ only, waits up to 40 s), clears marker and switch and rewrites the status as sto
 verifying payload only the pid in the module's own pid file is signalled. The pairing state in
 `/mnt/persist/mibr/wireless/` survives.
 
+## Co-installed user-owned parts (beta6)
+
+The installer never writes, replaces or removes these, whatever a package row says (payload and variant rows for them are a BLOCK):
+the Audio-UpMix hook `/mnt/app/eso/hooks/libmhi2_audio_hook.so` (SD kit `mibr-audio-upmix`), the Google Earth gate JAR
+`/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar` (SD kit v2d), `mibmqtt` and the `mib-telemetry` kit on the SD.
+
+The Audio-UpMix kit also appends its hook to `LD_PRELOAD` in `children.carplay.envs` of `smartphone_integrator.json`. For the OEM
+variant of that file the installer strips this entry for the classification (the remaining bytes must be stock or the package
+state), rewrites the file from the package transform and puts the entry back; a file that already matches is left untouched. At
+`--uninstall` the file goes back to stock with the hook entry kept (the hook belongs to the SD kit, `audio.ksh uninstall` removes it).
+beta5 reset the file and dropped the entry. A file whose bytes differ for any other reason is still a foreign state (BLOCK).
+
+Status file and route guidance helper (beta6): the status sync reads the chain log with grep and ksh only (no awk), logs each state
+change (`status: starting -> connected (streaming)`); `mibr-rgi --sink` is launched detached (`on -d ... rgi-run`, double fork
+without `on`), must still live 2 s later (`rgi sink: start failed` otherwise) and is restarted by the pf-watch loop while the chain
+lives (at most one try per 30 s, one per 5 min after 5 failures, logged).
+
 ## Verbs
 
 `enable|on`, `disable|off`, `boot`, `status` (includes `dio=running|stopped`), `selftest`, `forget [peer-<hex40>]`,
