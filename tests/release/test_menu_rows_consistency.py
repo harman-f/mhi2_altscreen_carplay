@@ -20,6 +20,7 @@ class MenuRowsConsistency(unittest.TestCase):
     def setUp(self):
         self.catalog = json.loads((EDITOR / "function-catalog.json").read_text(encoding="utf-8"))
         self.ids = [f["id"] for f in self.catalog["functions"]]
+        self.configurator_only = {f["id"] for f in self.catalog["functions"] if f.get("configurator_only")}
 
     def test_one_catalog_number_and_unique_ids(self):
         self.assertEqual(self.catalog["catalog"], 8)
@@ -72,7 +73,7 @@ class MenuRowsConsistency(unittest.TestCase):
         text = JAVA.read_text(encoding="utf-8")
         block = re.search(r"IDS=\{(.*?)\};", text, re.S).group(1)
         java_ids = re.findall(r'"([^"]+)"', block)
-        self.assertEqual(sorted(java_ids), sorted(self.ids))
+        self.assertEqual(sorted(java_ids), sorted(i for i in self.ids if i not in self.configurator_only))
         self.assertIn("CATALOG=9", text.replace(" ", ""))
 
     def test_standard_menu_rows_are_catalog_rows(self):

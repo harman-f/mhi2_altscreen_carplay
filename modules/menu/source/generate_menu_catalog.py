@@ -22,6 +22,9 @@ def array(name, values):
 def order(functions):
     """Parents before children, keeps the catalog order within a parent."""
     out = []
+    # "configurator_only" entries exist in the editor catalog but have no menu function on the unit yet:
+    # they stay out of the unit catalog and the standard menu (a catalog row without a function binding is fatal).
+    functions = [f for f in functions if not f.get("configurator_only")]
 
     def walk(parent):
         for f in functions:
@@ -53,7 +56,7 @@ def basic_file(catalog):
 def main():
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     functions = order(catalog["functions"])
-    if len(functions) != len(catalog["functions"]):
+    if len(functions) != len([f for f in catalog["functions"] if not f.get("configurator_only")]):
         raise SystemExit("catalog entry with unknown parent")
     standard = standard_file(catalog)
     STANDARD.write_bytes(standard.encode("utf-8"))
