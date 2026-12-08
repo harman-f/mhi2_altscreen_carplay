@@ -34,6 +34,8 @@
  *    rewritten; at most two cover files are kept. Switch: features/carplay-cover-cockpit.conf.
  * Both files are written in one write() with "end=1" as the last line. A new Identification or a
  * restarted log ends the session: calls and now-playing are cleared, covers deleted, gen increments.
+ *  - wired log: it also reads the phone's VehicleStatus subscription (0xA100/0xA102) and PowerUpdate (0xAE01)
+ *    from the same log (mibr_vs_log.c) and adds vs_want, batt_level and batt_chg to the snapshot.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -52,6 +54,7 @@
 #include "mibr_rgi_guidance.h"
 #include "mibr_rgi_sink.h"
 #include "mibr_rgi_wire.h"
+#include "mibr_vs_log.h"
 #include "../../../../carplay/source/alt111-settings/include/mibr_paths.h"
 #include "routeguidance/rgd_tlv.h"
 
@@ -100,6 +103,7 @@ struct sw {
 struct helper {
     struct mibr_rgi_scan scan;
     struct pps tel_pps, np_pps;
+    struct mibr_vs_log vs;
     unsigned updates, maneuvers, lanes, garbled;
     int wanted;
     int wl_received; /* wireless frames of the current session seen */
@@ -716,6 +720,7 @@ int main(void)
     h.calls_on = switch_on(&h.calls_sw, CALLS_SWITCH);
     h.cover_on = switch_on(&h.cover_sw, COVER_SWITCH);
     session_reset(&h, 1);
+    mibr_vs_log_reset(&h.vs);
     /* Start reading at the current end: older 0x52xx belong to an earlier connection. */
     if (stat(IAP2_LOG, &st) == 0) {
         offset = st.st_size;
@@ -744,6 +749,7 @@ int main(void)
             if (ident_time_was) {
                 session_reset(&h, 0); /* a new Identification is a new iAP2 session */
             }
+            mibr_vs_log_reset(&h.vs); /* new connection: the phone subscribes again */
         }
         if (want != h.wanted) {
             out("CarPlay-Navigation %s by the HMI", want ? "wanted" : "not wanted");
@@ -768,13 +774,23 @@ int main(void)
                 offset = 0; /* log restarted: mm-ipod restarted, the old session is over */
                 mibr_rgi_scan_reset(&h.scan);
                 session_reset(&h, 0);
+                mibr_vs_log_restart(&h.vs);
             }
             lseek(fd, offset, SEEK_SET);
             while ((n = read(fd, chunk, sizeof(chunk))) > 0) {
                 unsigned before = h.updates + h.maneuvers + h.lanes;
 
+                int vs_want = h.vs.want, vs_level = h.vs.batt_level, vs_chg = h.vs.batt_chg;
+
                 if (h.wanted) {
                     mibr_rgi_scan_feed(&h.scan, chunk, (size_t)n, on_message, &h);
+                }
+                mibr_vs_log_feed(&h.vs, chunk, (size_t)n);
+                if (h.vs.want != vs_want) {
+                    out("vehicle status want=0x%x", (unsigned)h.vs.want);
+                }
+                if (h.vs.batt_level != vs_level || h.vs.batt_chg != vs_chg) {
+                    out("battery level=%d charging=%d", h.vs.batt_level, h.vs.batt_chg);
                 }
                 if (!received && h.updates + h.maneuvers + h.lanes != before) {
                     received = 1;
@@ -878,6 +894,7 @@ int main(void)
                 write_np(&h, 1);
             }
         }
+        mibr_rgi_guidance_vehicle(&h.g, h.vs.want, h.vs.batt_level, h.vs.batt_chg);
         if (h.g.seq != written_seq || now - last_state >= 1000ul) {
             write_guidance(&h, received || h.wl_received, now / 1000ul);
             written_seq = h.g.seq;
@@ -893,6 +910,7 @@ int main(void)
     }
     mibr_rgi_guidance_reset(&h.g);
     session_reset(&h, 0);
+    mibr_vs_log_reset(&h.vs);
     write_guidance(&h, 0, now_ms() / 1000ul);
     write_state(&h);
     out("helper stopped");

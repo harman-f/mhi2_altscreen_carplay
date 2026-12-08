@@ -42,6 +42,10 @@ public final class MibrFuelPopupGateTest {
         check(g != null && g.vehicleStatusWant == 0, "vs_want garbled = 0");
         g = MibrRgiGuidance.parse(snap("1", 1, "1F"));
         check(g != null && g.vehicleStatusWant == 0x1F, "vs_want hex upper");
+        g = MibrRgiGuidance.parse(snap("1", 1, "7").replace("end=1", "batt_level=15\nbatt_chg=1\nend=1"));
+        check(g != null && g.vehicleStatusWant == 7 && g.battLevel == 15 && g.battChg == 1, "batt parsed");
+        g = MibrRgiGuidance.parse(snap("1", 1, "4"));
+        check(g != null && g.battLevel == -1 && g.battChg == -1, "batt absent = -1");
         check(MibrRgiGuidance.parse("MIBR_RGI/1\nvs_want=4\nroute_state=1\n") == null, "incomplete");
         check(!MibrRgiGuidance.parse(snap("1", 0, "4")).guiding(), "no route");
         check(!MibrRgiGuidance.parse(snap("1", 3, "4")).guiding(), "loading");
