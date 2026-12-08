@@ -92,7 +92,7 @@ final class MibrTrafficOptions {
     static String build(String base,String key,String value){
         StringBuffer b=new StringBuffer();
         boolean done=false;
-        if(base==null||!base.startsWith("MIBR_OPTIONS/1"))base="MIBR_OPTIONS/1\nversion=1\n";
+        if(base==null||!(base.startsWith("MIBR_OPTIONS/1\n")||base.startsWith("MIBR_OPTIONS/1\r\n")))base="MIBR_OPTIONS/1\nversion=1\n";
         int pos=0;
         while(pos<base.length()){
             int end=base.indexOf('\n',pos);

@@ -57,6 +57,8 @@ LOG_MAX=1048576
 # it to the SD card (remounted writable first) and restarts mibmqtt, which reads options.conf only at its start.
 OPTNEW=${MIBR_TELEMETRY_OPTNEW:-/tmp/mibr-traffic-options.new}
 OPTF=${MIBR_TELEMETRY_OPTIONS:-$SDMNT/mibr-config/options.conf}
+# Debounce: the request is applied only after it stayed unchanged for this many seconds (several menu changes = one mibmqtt restart).
+OPTDEBOUNCE=${MIBR_TELEMETRY_OPTION_DEBOUNCE:-10}
 case "$0" in /*) SELF=$0 ;; *) SELF=$PWD/$0 ;; esac
 
 note(){ echo "$$ $1" >> "$LOG" 2>/dev/null; }
@@ -77,6 +79,8 @@ sdlog_on(){
     while IFS= read -r l; do [ "$l" = "value=on" ] && return 0; done < "$SDLOGSW"
     return 1
 }
+# Change signature of the request file (content checksum + size/time listing; no awk/date on the target).
+optsig(){ ck=$(cksum < "$OPTNEW" 2>/dev/null); ls=$(ls -l "$OPTNEW" 2>/dev/null); echo "$ck|$ls"; }
 # Pending options request from the menu: only a MIBR_OPTIONS/1 file is taken; a wrong one is dropped, a failed SD write keeps it.
 apply_options(){
     [ -s "$OPTNEW" ] || return 1
@@ -208,14 +212,22 @@ do_worker(){
         cp=$!
         echo "$cp" > "$CHILD" 2>/dev/null
         nextchk=$((SECONDS + SD_CHECK))
-        reload=0
+        reload=0; optlast=; optsince=$SECONDS
         # poll instead of "wait": a trapped TERM then never leaves the child behind, and the SD card is re-checked
         while kill -0 "$cp" 2>/dev/null; do
             sleep 1
-            if [ "$reload" = 0 ] && [ -s "$OPTNEW" ] && apply_options; then
-                note "OPTIONS_RELOAD mibmqtt pid=$cp"
-                reload=1
-                kill -TERM "$cp" 2>/dev/null
+            if [ -s "$OPTNEW" ]; then
+                sg=$(optsig)
+                if [ "$sg" != "$optlast" ]; then
+                    optlast=$sg; optsince=$SECONDS
+                elif [ "$reload" = 0 ] && [ $((SECONDS - optsince)) -ge "$OPTDEBOUNCE" ] && apply_options; then
+                    optlast=
+                    note "OPTIONS_RELOAD mibmqtt pid=$cp"
+                    reload=1
+                    kill -TERM "$cp" 2>/dev/null
+                fi
+            else
+                optlast=
             fi
             if [ "$SECONDS" -ge "$nextchk" ]; then sd_assure; nextchk=$((SECONDS + SD_CHECK)); fi
         done
