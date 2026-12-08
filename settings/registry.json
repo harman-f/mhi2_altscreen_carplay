@@ -2913,7 +2913,8 @@
     "/tmp/mibr-nav-fuelprices-readonly.conf",
     "/tmp/mibr-google-streetview-readonly.conf",
     "/tmp/mibr-traffic-options.new",
-    "/tmp/mibr-traffic-options.new.tmp"
+    "/tmp/mibr-traffic-options.new.tmp",
+    "/tmp/mibr-wlansim-gate.log"
   ],
   "deployed_paths": [
     "/mnt/app/root/lib-target",
