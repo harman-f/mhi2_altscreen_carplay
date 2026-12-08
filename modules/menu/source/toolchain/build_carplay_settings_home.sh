@@ -90,6 +90,7 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrVehicleSource.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterState.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlanLogic.java" \
+ "$SRC/java/de/mibr/hmi/MibrTrafficStatus.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlan.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterSource.java" \
@@ -106,6 +107,9 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrCockpitNowPlaying.java" \
  "$SRC/java/de/mibr/hmi/MibrNativePhone.java" \
  "$SRC/java/de/mibr/hmi/MibrRgiCockpit.java" \
+ "$SRC/java/de/mibr/hmi/MibrSmJournalLog.java" \
+ "$SRC/java/de/mibr/hmi/MibrSmJournalSink.java" \
+ "$SRC/java/de/mibr/hmi/MibrSmJournal.java" \
  "$SRC/java/de/mibr/hmi/MibrHomeCio.java" \
  "$SRC/java/de/mibr/hmi/MibrVisualizationService.java" \
  "$SRC/java/generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java" \

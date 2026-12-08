@@ -53,6 +53,10 @@ final class MibrMenuFunctions {
         {"telemetry.uplink",new Integer(MibrPopupEditorModel.TELEMETRY_UPLINK)},
         {"auxheater.plan",new Integer(MibrPopupEditorModel.AUXHEATER_PLAN)},
         {"cp.phone",new Integer(MibrPopupEditorModel.CP_PHONE)},
+        {"telemetry.traffic",new Integer(MibrPopupEditorModel.NET_TRAFFIC)},
+        {"telemetry.traffic.tfp",new Integer(MibrPopupEditorModel.NET_TRAFFIC_TFP)},
+        {"nav.fuelprices",new Integer(MibrPopupEditorModel.NAV_FUELPRICES)},
+        {"google.streetview",new Integer(MibrPopupEditorModel.GOOGLE_STREETVIEW)},
         {"calib.image",new Integer(MibrPopupEditorModel.CALIB_IMAGE)},
     };
     /** The optional Google Earth module: its gate JAR in the HMI jar directory; without it the row does not exist (the path is only reassigned by host tests). */
@@ -63,6 +67,9 @@ final class MibrMenuFunctions {
     /** Entries of an optional module exist only while the module is installed and, below its first row, switched on. */
     static boolean available(String id){
         if("google.earth".equals(id))return new java.io.File(googleEarthGate).exists();
+        // the two Gate v2d switches only mean something with the gate JAR (it reads their files)
+        if("nav.fuelprices".equals(id)||"google.streetview".equals(id))return new java.io.File(googleEarthGate).exists();
+        if(MibrTrafficStatus.isRow(id))return MibrTrafficStatus.available(id);
         return MibrWirelessMenu.available(id);
     }
 

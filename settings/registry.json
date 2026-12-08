@@ -585,6 +585,70 @@
       "set_op": "COCKPIT_PHONE_SET",
       "storage_group": "broker.cockpit_phone_mode",
       "writer": "broker"
+    },
+    {
+      "id": "telemetry_traffic",
+      "magic": "MIBR_TELEMETRY_TRAFFIC/1",
+      "format": "cas",
+      "basename": "telemetry-traffic.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "TELEMETRY_TRAFFIC_GET",
+      "set_op": "TELEMETRY_TRAFFIC_SET",
+      "storage_group": "broker.telemetry_traffic",
+      "writer": "broker"
+    },
+    {
+      "id": "telemetry_traffic_tfp",
+      "magic": "MIBR_TELEMETRY_TRAFFIC_TFP/1",
+      "format": "cas",
+      "basename": "telemetry-traffic-tfp.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "TELEMETRY_TRAFFIC_TFP_GET",
+      "set_op": "TELEMETRY_TRAFFIC_TFP_SET",
+      "storage_group": "broker.telemetry_traffic_tfp",
+      "writer": "broker"
+    },
+    {
+      "id": "nav_fuelprices",
+      "magic": "MIBR_NAV_FUELPRICES/1",
+      "format": "cas",
+      "basename": "nav-fuelprices.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "NAV_FUELPRICES_GET",
+      "set_op": "NAV_FUELPRICES_SET",
+      "storage_group": "broker.nav_fuelprices",
+      "writer": "broker"
+    },
+    {
+      "id": "google_streetview",
+      "magic": "MIBR_STREETVIEW/1",
+      "format": "cas",
+      "basename": "google-streetview.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "GOOGLE_STREETVIEW_GET",
+      "set_op": "GOOGLE_STREETVIEW_SET",
+      "storage_group": "broker.google_streetview",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -2568,6 +2632,54 @@
         "format": "source",
         "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
       }
+    },
+    {
+      "id": "broker.telemetry_traffic",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-traffic.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/telemetry-traffic.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
+      "id": "broker.telemetry_traffic_tfp",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-traffic-tfp.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/telemetry-traffic-tfp.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
+      "id": "broker.nav_fuelprices",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-nav-fuelprices.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/nav-fuelprices.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
+      "id": "broker.google_streetview",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/google-streetview.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
     }
   ],
   "oem_paths": [
@@ -2766,7 +2878,11 @@
     "/tmp/mibr-vdata-comfort.vss.tmp",
     "/tmp/mibr-audio-upmix-readonly.conf",
     "/tmp/mibr-cockpit-phone-readonly.conf",
-    "/tmp/mibr-native-phone-hmi.log"
+    "/tmp/mibr-native-phone-hmi.log",
+    "/tmp/mibr-telemetry-traffic-readonly.conf",
+    "/tmp/mibr-telemetry-traffic-tfp-readonly.conf",
+    "/tmp/mibr-nav-fuelprices-readonly.conf",
+    "/tmp/mibr-google-streetview-readonly.conf"
   ],
   "deployed_paths": [
     "/mnt/app/root/lib-target",

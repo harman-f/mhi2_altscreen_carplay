@@ -132,11 +132,23 @@ final class MibrDurableSwitch {
     static final MibrDurableSwitch AUDIO_UPMIX=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/audio-upmix.conf","MIBR_AUDIO_UPMIX/1","AUDIO_UPMIX","audio_upmix",
         new String[]{"off","normal","intense"},"off");
+    /** Netzwerk page: HERE live traffic into the navigation (mibmqtt polls this file). Default on; the service does nothing without a HERE key. */
+    static final MibrDurableSwitch TELEMETRY_TRAFFIC=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/telemetry-traffic.conf","MIBR_TELEMETRY_TRAFFIC/1","TELEMETRY_TRAFFIC","telemetry_traffic",ON_OFF,"on");
+    /** Netzwerk page: traffic flow (TFP) next to the traffic events (mibmqtt polls this file). Default on. */
+    static final MibrDurableSwitch TELEMETRY_TRAFFIC_TFP=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/telemetry-traffic-tfp.conf","MIBR_TELEMETRY_TRAFFIC_TFP/1","TELEMETRY_TRAFFIC_TFP","telemetry_traffic_tfp",ON_OFF,"on");
+    /** Erweitert: fuel prices in the navigation gas station search (Gate JAR v2d reads this file). Default off; only effective with the optional gate JAR. */
+    static final MibrDurableSwitch NAV_FUELPRICES=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/nav-fuelprices.conf","MIBR_NAV_FUELPRICES/1","NAV_FUELPRICES","nav_fuelprices",ON_OFF,"off");
+    /** Erweitert: Street View gate (Gate JAR v2d reads this file). Default off; only effective with the optional gate JAR and the Google Earth map. */
+    static final MibrDurableSwitch GOOGLE_STREETVIEW=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/google-streetview.conf","MIBR_STREETVIEW/1","GOOGLE_STREETVIEW","google_streetview",ON_OFF,"off");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
         SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
         WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG,
         WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT,
-        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX,COCKPIT_PHONE_MODE};
+        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX,COCKPIT_PHONE_MODE,TELEMETRY_TRAFFIC,TELEMETRY_TRAFFIC_TFP,NAV_FUELPRICES,GOOGLE_STREETVIEW};
 
     final String file,verb,capability;
     private final String magic;

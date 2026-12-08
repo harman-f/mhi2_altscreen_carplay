@@ -220,10 +220,11 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(menu.keyForRow(8) == -1 && menu.groupForRow(8) == 14,
               "Netzwerk link is a page, not a registry key");
         menu.select(8);
-        check(view.screen == MibrCarPlayMenuModel.ITEMS && "Netzwerk".equals(view.title) && view.rows.length == 5 &&
+        check(view.screen == MibrCarPlayMenuModel.ITEMS && "Netzwerk".equals(view.title) && view.rows.length == 7 &&
               "Telemetrie (MQTT)".equals(view.rows[0]) && "SSH über Tailnet".equals(view.rows[1]) &&
               "Telemetrie-Verbindung".equals(view.rows[2]) && "Standheizung aus HA planen".equals(view.rows[3]) &&
-              "Internet über LTE für Navi/Earth".equals(view.rows[4]),
+              "Internet über LTE für Navi/Earth".equals(view.rows[4]) &&
+              "Live-Verkehr (HERE)".equals(view.rows[5]) && "Verkehrsfluss (TFP)".equals(view.rows[6]),
               "Netzwerk page holds the telemetry, SSH, connection, aux heater plan and LTE internet rows");
         check(menu.keyForRow(0) == MibrPopupEditorModel.TELEMETRY && menu.groupForRow(0) == -1 &&
               editor.directToggle(MibrPopupEditorModel.TELEMETRY) && editor.liveViewGated(MibrPopupEditorModel.TELEMETRY) &&

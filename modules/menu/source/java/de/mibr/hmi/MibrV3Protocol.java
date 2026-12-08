@@ -113,6 +113,9 @@ public final class MibrV3Protocol {
            !op.equals("GOOGLE_EARTH_GET")&&!op.equals("GOOGLE_EARTH_SET")&&
            !op.equals("AUXHEATER_PLAN_GET")&&!op.equals("AUXHEATER_PLAN_SET")&&
            !op.startsWith("COCKPIT_PHONE_")&&
+           !op.startsWith("TELEMETRY_TRAFFIC_")&&
+           !op.startsWith("TELEMETRY_TRAFFIC_TFP_")&&
+           !op.startsWith("GOOGLE_STREETVIEW_")&&
            !op.startsWith("NAV_")&&!op.startsWith("SAFE_")&&!op.startsWith("AUDIO_UPMIX_")&&
            !op.equals("EXPERT_MODE_GET")&&!op.equals("EXPERT_MODE_SET")&&!op.equals("MENU_LOAD")&&!op.equals("BOOTGUARD_RESET"))
             throw new IllegalArgumentException("BAD_VERB_OR_ID");

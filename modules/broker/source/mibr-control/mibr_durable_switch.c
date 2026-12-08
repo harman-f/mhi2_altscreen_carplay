@@ -99,6 +99,18 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* beta6 CarPlay page: which phone the cockpit shows while CarPlay is connected (Java MibrNativePhone reads this file). Default vehicle. */
     {"MIBR_COCKPIT_PHONE/1","vehicle|carplay","vehicle",MIBR_CONFIG_DIR "/features/cockpit-phone.conf","COCKPIT_PHONE_GET","COCKPIT_PHONE_SET","cockpit_phone_mode",
      "MIBR_V3_HOST_COCKPIT_PHONE_PATH","/tmp/mibr-cockpit-phone-readonly.conf"},
+    /* beta6 Netzwerk page: HERE live traffic (mibmqtt polls this file, default ON; the file format is also read by the navigation gate and must not change). */
+    {"MIBR_TELEMETRY_TRAFFIC/1","on|off","on",MIBR_CONFIG_DIR "/features/telemetry-traffic.conf","TELEMETRY_TRAFFIC_GET","TELEMETRY_TRAFFIC_SET","telemetry_traffic",
+     "MIBR_V3_HOST_TELEMETRY_TRAFFIC_PATH","/tmp/mibr-telemetry-traffic-readonly.conf"},
+    /* beta6 Netzwerk page: traffic flow (TFP) next to the traffic events; polled by mibmqtt, default on. */
+    {"MIBR_TELEMETRY_TRAFFIC_TFP/1","on|off","on",MIBR_CONFIG_DIR "/features/telemetry-traffic-tfp.conf","TELEMETRY_TRAFFIC_TFP_GET","TELEMETRY_TRAFFIC_TFP_SET","telemetry_traffic_tfp",
+     "MIBR_V3_HOST_TELEMETRY_TRAFFIC_TFP_PATH","/tmp/mibr-telemetry-traffic-tfp-readonly.conf"},
+    /* beta6 Erweitert: fuel prices (Gate v2d MibrFuelPoiSource / MibrServiceGate read this file: line 1 magic, value=on). Default off. */
+    {"MIBR_NAV_FUELPRICES/1","on|off","off",MIBR_CONFIG_DIR "/features/nav-fuelprices.conf","NAV_FUELPRICES_GET","NAV_FUELPRICES_SET","nav_fuelprices",
+     "MIBR_V3_HOST_NAV_FUELPRICES_PATH","/tmp/mibr-nav-fuelprices-readonly.conf"},
+    /* beta6 Erweitert: Street View (Gate v2d MibrStreetViewGate / MibrServiceGate read this file: line 1 magic, value=on). Default off. */
+    {"MIBR_STREETVIEW/1","on|off","off",MIBR_CONFIG_DIR "/features/google-streetview.conf","GOOGLE_STREETVIEW_GET","GOOGLE_STREETVIEW_SET","google_streetview",
+     "MIBR_V3_HOST_GOOGLE_STREETVIEW_PATH","/tmp/mibr-google-streetview-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

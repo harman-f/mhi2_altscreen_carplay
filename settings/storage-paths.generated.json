@@ -535,6 +535,30 @@
       "target": "/mnt/app/root/mibr/config/features/cockpit-phone.conf",
       "format": "cas",
       "writer": "broker"
+    },
+    "broker.telemetry_traffic": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-traffic.conf",
+      "target": "/mnt/app/root/mibr/config/features/telemetry-traffic.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.telemetry_traffic_tfp": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-telemetry-traffic-tfp.conf",
+      "target": "/mnt/app/root/mibr/config/features/telemetry-traffic-tfp.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.nav_fuelprices": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-nav-fuelprices.conf",
+      "target": "/mnt/app/root/mibr/config/features/nav-fuelprices.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.google_streetview": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
+      "target": "/mnt/app/root/mibr/config/features/google-streetview.conf",
+      "format": "cas",
+      "writer": "broker"
     }
   }
 }

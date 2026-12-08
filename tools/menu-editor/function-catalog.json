@@ -933,6 +933,26 @@
 "desc_en": "Turns the satellite map on or off. Only effective with the optional module installed; the row only appears then. Takes effect after a full restart."
 },
 {
+"id": "nav.fuelprices",
+"parent": "advanced",
+"kind": "toggle",
+"since": 8,
+"de": "Spritpreise (Navigation)",
+"en": "Fuel prices (navigation)",
+"desc_de": "Beantwortet die Tankstellensuche der Navigation mit Spritpreisen aus dem Zwischenspeicher der SD-Karte, den der Telemetrie-Dienst füllt. Nur wirksam mit installiertem Gate-Modul, die Zeile erscheint nur dann. Wirkt bei der nächsten Suche. Standard: aus.",
+"desc_en": "Answers the gas station search of the navigation with fuel prices from the SD card cache that the telemetry service fills. Only effective with the gate module installed; the row only appears then. Takes effect at the next search. Default: off."
+},
+{
+"id": "google.streetview",
+"parent": "advanced",
+"kind": "toggle",
+"since": 8,
+"de": "Street View",
+"en": "Street View",
+"desc_de": "Schaltet Street View in der Kartenansicht frei. Setzt die Google-Earth-Karte und das installierte Gate-Modul voraus, die Zeile erscheint nur dann. Der Datendienst von Street View ist noch nicht ersetzt, ohne ihn bleibt die Ansicht leer. Wirkt nach vollständigem Neustart. Standard: aus.",
+"desc_en": "Enables Street View in the map view. Needs the Google Earth map and the installed gate module; the row only appears then. The Street View data service is not replaced yet, without it the view stays empty. Takes effect after a full restart. Default: off."
+},
+{
 "id": "telemetry.ssh",
 "parent": "network",
 "kind": "toggle",
@@ -972,6 +992,56 @@
 "en": "Internet via LTE for nav/Earth",
 "desc_de": "Öffnet die Werks-Firewall der Unit für Karten-Kacheln (Navi, Google Earth) und das Tailnet, solange LTE die Verbindung ist: DNS, HTTP/HTTPS und die Tailscale-Ports, nur ausgehend und nur im RAM. Ein Neustart oder ein Profilwechsel der Unit wird automatisch nachgezogen. Standard: an.",
 "desc_en": "Opens the factory firewall of the unit for map tiles (navigation, Google Earth) and the tailnet while LTE is the connection: DNS, HTTP/HTTPS and the Tailscale ports, outbound only and in RAM only. A restart or a profile switch of the unit is followed automatically. Default: on."
+},
+{
+"id": "telemetry.traffic",
+"parent": "network",
+"kind": "toggle",
+"since": 8,
+"de": "Live-Verkehr (HERE)",
+"en": "Live traffic (HERE)",
+"desc_de": "Holt Verkehrsmeldungen und Verkehrsfluss von HERE und speist sie in die Navigation ein. Nur mit HERE-Schlüssel auf der SD-Karte und laufender Telemetrie, sonst passiert nichts. Wirkt sofort und hat Vorrang vor der Konfigurator-Datei. Standard: ein.",
+"desc_en": "Fetches traffic messages and traffic flow from HERE and feeds them into the navigation. Only with a HERE key on the SD card and running telemetry, otherwise nothing happens. Takes effect at once and wins over the configurator file. Default: on."
+},
+{
+"id": "telemetry.traffic.tfp",
+"parent": "network",
+"kind": "toggle",
+"since": 8,
+"de": "Verkehrsfluss (TFP)",
+"en": "Traffic flow (TFP)",
+"desc_de": "Schreibt zusätzlich zu den Verkehrsereignissen auch den Verkehrsfluss (Geschwindigkeiten) in die Navigation. Wirkt sofort. Standard: ein.",
+"desc_en": "Also writes the traffic flow (speeds) into the navigation, next to the traffic events. Takes effect at once. Default: on."
+},
+{
+"id": "traffic.today",
+"parent": "network",
+"kind": "status",
+"since": 8,
+"de": "Heute",
+"en": "Today",
+"desc_de": "HERE-Abrufe heute (UTC) von der Tagesgrenze. Die Grenze stellt der Konfigurator ein (Standard 400, höchstens 500).",
+"desc_en": "HERE requests today (UTC) of the daily limit. The limit is set in the configurator (default 400, at most 500)."
+},
+{
+"id": "traffic.month",
+"parent": "network",
+"kind": "status",
+"since": 8,
+"de": "Diesen Monat",
+"en": "This month",
+"desc_de": "HERE-Abrufe in diesem Monat (UTC) von der Monatsgrenze (Standard 2400, höchstens 2500).",
+"desc_en": "HERE requests this month (UTC) of the monthly limit (default 2400, at most 2500)."
+},
+{
+"id": "traffic.pause",
+"parent": "network",
+"kind": "status",
+"since": 8,
+"de": "Verkehr Pause",
+"en": "Traffic pause",
+"desc_de": "Warum der Live-Verkehr gerade nichts abruft: keine, Tages- oder Monatslimit, Schlüssel abgelehnt, HERE-Ratenlimit, kein Schlüssel, Uhr nicht gesetzt oder aus.",
+"desc_en": "Why live traffic is not fetching right now: none, daily or monthly limit, key rejected, HERE rate limit, no key, clock not set or off."
 },
 {
 "id": "scaling",

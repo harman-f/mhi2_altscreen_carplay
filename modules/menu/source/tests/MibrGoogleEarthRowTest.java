@@ -16,8 +16,12 @@ public final class MibrGoogleEarthRowTest {
         o.write(1);
         o.close();
         check(MibrMenuFunctions.available("google.earth"), "gate JAR present: the row exists");
+        check(MibrMenuFunctions.available("nav.fuelprices") && MibrMenuFunctions.available("google.streetview"), "gate JAR present: fuel prices and Street View rows exist");
         gate.delete();
         check(!MibrMenuFunctions.available("google.earth"), "gate JAR removed: the row is gone again");
+        check(!MibrMenuFunctions.available("nav.fuelprices") && !MibrMenuFunctions.available("google.streetview"), "gate JAR removed: fuel prices and Street View rows are gone");
+        check("off".equals(MibrDurableSwitch.NAV_FUELPRICES.defaultValue()) && "off".equals(MibrDurableSwitch.GOOGLE_STREETVIEW.defaultValue()), "both gate switches default off");
+        check("on".equals(MibrDurableSwitch.TELEMETRY_TRAFFIC.defaultValue()) && "on".equals(MibrDurableSwitch.TELEMETRY_TRAFFIC_TFP.defaultValue()), "traffic switches default on");
         MibrMenuFunctions.googleEarthGate = saved;
         check("/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar".equals(saved), "production gate path");
         int key = MibrMenuFunctions.key("google.earth");

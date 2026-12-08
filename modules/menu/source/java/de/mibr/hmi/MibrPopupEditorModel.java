@@ -53,7 +53,15 @@ public final class MibrPopupEditorModel {
         /** CarPlay UpMix: off, normal, intense (broker AUDIO_UPMIX). */
         AUDIO_UPMIX = SAFE_END + 23, 
         /** CarPlay page: cockpit phone while CarPlay is connected, vehicle or carplay (broker COCKPIT_PHONE_*, default vehicle). */
-        CP_PHONE = SAFE_END + 24, VIRTUAL_END = SAFE_END + 25;
+        CP_PHONE = SAFE_END + 24, 
+        /** Netzwerk page: HERE live traffic (broker TELEMETRY_TRAFFIC_*, values on/off, default on). */
+        NET_TRAFFIC = SAFE_END + 25, 
+        /** Netzwerk page: traffic flow TFP (broker TELEMETRY_TRAFFIC_TFP_*, values on/off, default on). */
+        NET_TRAFFIC_TFP = SAFE_END + 26, 
+        /** Erweitert: fuel prices in the navigation (broker NAV_FUELPRICES_*, values on/off, default off; row only with the gate JAR). */
+        NAV_FUELPRICES = SAFE_END + 27, 
+        /** Erweitert: Street View (broker GOOGLE_STREETVIEW_*, values on/off, default off; row only with the gate JAR). */
+        GOOGLE_STREETVIEW = SAFE_END + 28, VIRTUAL_END = SAFE_END + 29;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -93,6 +101,10 @@ public final class MibrPopupEditorModel {
         if(index==NET_LTEOPEN)return MibrDurableSwitch.WIRELESS_LTEOPEN;
         if(index==AUDIO_UPMIX)return MibrDurableSwitch.AUDIO_UPMIX;
         if(index==CP_PHONE)return MibrDurableSwitch.COCKPIT_PHONE_MODE;
+        if(index==NET_TRAFFIC)return MibrDurableSwitch.TELEMETRY_TRAFFIC;
+        if(index==NET_TRAFFIC_TFP)return MibrDurableSwitch.TELEMETRY_TRAFFIC_TFP;
+        if(index==NAV_FUELPRICES)return MibrDurableSwitch.NAV_FUELPRICES;
+        if(index==GOOGLE_STREETVIEW)return MibrDurableSwitch.GOOGLE_STREETVIEW;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;
@@ -107,7 +119,7 @@ public final class MibrPopupEditorModel {
     static boolean durableCheck(int index) {
         return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS||
             index==WL_USB||index==WL_AUTO||index==WL_KEYS||index==WL_INTERNET||index==WL_FOLLOW||index==WL_ALTSCREEN||
-            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH||index==AUXHEATER_PLAN||index==NET_LTEOPEN;
+            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH||index==AUXHEATER_PLAN||index==NET_LTEOPEN||index==NET_TRAFFIC||index==NET_TRAFFIC_TFP||index==NAV_FUELPRICES||index==GOOGLE_STREETVIEW;
     }
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }

@@ -104,8 +104,15 @@ telemetry.ssh	network	-
 telemetry.uplink	network	-		
 auxheater.plan	network	-		
 network.lteopen	network	-		
+telemetry.traffic	network	-		
+telemetry.traffic.tfp	network	-		
+traffic.today	network	-		
+traffic.month	network	-		
+traffic.pause	network	-		
 google.earth	advanced	-		
+nav.fuelprices	advanced	-		
+google.streetview	advanced	-		
 diagnostics	advanced	-		
 version	root	-		
 vehicle.values	root	-		
-crc32=eea87ef1
+crc32=e7e46322
