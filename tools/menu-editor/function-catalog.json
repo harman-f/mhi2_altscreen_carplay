@@ -938,6 +938,16 @@
 "desc_en": "Writes the departure time from Home Assistant into timer 1 of the factory aux heater and activates it. Only active while telemetry is running. The heater itself is never switched on or off directly."
 },
 {
+"id": "network.lteopen",
+"parent": "network",
+"kind": "toggle",
+"since": 7,
+"de": "Internet über LTE für Navi/Earth",
+"en": "Internet via LTE for nav/Earth",
+"desc_de": "Öffnet die Werks-Firewall der Unit für Karten-Kacheln (Navi, Google Earth) und das Tailnet, solange LTE die Verbindung ist: DNS, HTTP/HTTPS und die Tailscale-Ports, nur ausgehend und nur im RAM. Ein Neustart oder ein Profilwechsel der Unit wird automatisch nachgezogen. Standard: an.",
+"desc_en": "Opens the factory firewall of the unit for map tiles (navigation, Google Earth) and the tailnet while LTE is the connection: DNS, HTTP/HTTPS and the Tailscale ports, outbound only and in RAM only. A restart or a profile switch of the unit is followed automatically. Default: on."
+},
+{
 "id": "scaling",
 "parent": "carplay_cp",
 "kind": "page",

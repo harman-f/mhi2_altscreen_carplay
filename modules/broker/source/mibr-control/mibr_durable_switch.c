@@ -90,6 +90,10 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* beta5 Netzwerk page: write the HA departure time into timer 1 of the factory aux heater (Java MibrAuxHeaterPlan reads this file). */
     {"MIBR_AUXHEATER_PLAN/1","on|off","off",MIBR_CONFIG_DIR "/features/auxheater-plan.conf","AUXHEATER_PLAN_GET","AUXHEATER_PLAN_SET","auxheater_plan",
      "MIBR_V3_HOST_AUXHEATER_PLAN_PATH","/tmp/mibr-auxheater-plan-readonly.conf"},
+    /* Netzwerk page: "Internet via LTE for nav/Earth" (default on). mibr-wireless.ksh reads the file; on = the pf anchor mibr_uplink is
+     * loaded while LTE (ecm0) is the uplink (RAM only), see modules/wireless/runtime. Applied by the module's watcher / next boot. */
+    {"MIBR_WIRELESS_LTEOPEN/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-lteopen.conf","WIRELESS_LTEOPEN_GET","WIRELESS_LTEOPEN_SET","wireless_lteopen",
+     "MIBR_V3_HOST_WIRELESS_LTEOPEN_PATH","/tmp/mibr-wireless-lteopen-readonly.conf"},
 };
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */

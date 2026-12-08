@@ -120,11 +120,14 @@ final class MibrDurableSwitch {
     /** beta5 Netzwerk page: plan the HA departure time into timer 1 of the factory aux heater (needs the telemetry service). */
     static final MibrDurableSwitch AUXHEATER_PLAN=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/auxheater-plan.conf","MIBR_AUXHEATER_PLAN/1","AUXHEATER_PLAN","auxheater_plan",ON_OFF,"off");
+    /** Netzwerk page: "Internet über LTE für Navi/Earth" (mibr-wireless.ksh option lteopen, pf anchor mibr_uplink, RAM only). Default on. */
+    static final MibrDurableSwitch WIRELESS_LTEOPEN=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/wireless-lteopen.conf","MIBR_WIRELESS_LTEOPEN/1","WIRELESS_LTEOPEN","wireless_lteopen",ON_OFF,"on");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
         SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
         WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG,
         WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT,
-        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN};
+        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN};
 
     final String file,verb,capability;
     private final String magic;

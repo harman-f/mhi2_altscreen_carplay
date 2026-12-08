@@ -197,7 +197,7 @@ def build(root=ROOT):
             else:
                 rows[path]["evidence"].append(lead)
 
-    require(len(rev["records"]) == 46, "known 46-record registry drift")
+    require(len(rev["records"]) == 47, "known 47-record registry drift")
     require(len(dynamic) >= 7, "incomplete legacy navigation root scan")
 
     # Named high-risk marker contracts anchor interpretations but cannot

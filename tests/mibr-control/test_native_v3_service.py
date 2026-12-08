@@ -43,7 +43,8 @@ class ServiceTest(unittest.TestCase):
              "MIBR_V3_HOST_CARPLAY_CALLS_PATH":str(base/"persistent"/"carplay-calls-cockpit.conf"),
              "MIBR_V3_HOST_CARPLAY_COVER_PATH":str(base/"persistent"/"carplay-cover-cockpit.conf"),
              "MIBR_V3_HOST_VEHICLE_DATA_PATH":str(base/"persistent"/"vehicle-data.conf"),
-             "MIBR_V3_HOST_GOOGLE_EARTH_PATH":str(base/"mibr"/"config"/"features"/"google-earth.conf")}
+             "MIBR_V3_HOST_GOOGLE_EARTH_PATH":str(base/"mibr"/"config"/"features"/"google-earth.conf"),
+             "MIBR_V3_HOST_WIRELESS_LTEOPEN_PATH":str(base/"mibr"/"config"/"features"/"wireless-lteopen.conf")}
         self.env=env
         self.start_service()
         ready=self.p.stdout.readline().strip()

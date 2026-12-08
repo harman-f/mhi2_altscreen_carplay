@@ -56,6 +56,7 @@ BROKER_GROUPS = {
     "telemetry_uplink": "features",
     "google_earth_enabled": "features",
     "auxheater_plan": "features",
+    "wireless_lteopen": "features",
 }
 
 
