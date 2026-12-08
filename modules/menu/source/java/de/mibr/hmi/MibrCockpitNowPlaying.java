@@ -57,7 +57,11 @@ public final class MibrCockpitNowPlaying {
     private static final long LOG_MAX = 262144L;
     private static final int POLL_MS = 500, VERIFY_TICKS = 2;
     private static final int COMPONENT_SMARTPHONE = 6, BAP_AUDIO_SD = 49, FUNCTION_CURRENT_STATION_INFO = 21, FUNCTION_CURRENT_STATION_HANDLE = 22;
-    private static final int PICTURE_SERVER_TARGET = 1480000, COVER_ART_CATEGORY = 1480001;
+    /* Picture server target / CoverArt category ids differ per OEM generation (verified in the lsd.jar of each profile:
+     * PictureServerController.getDefaultTargetId and CoverArt.getIdentifier). Skoda MU1440 p4526: 0x40951600 / 0x41951600
+     * (the old 1480000/1480001 are not in that jar, so the lookup failed there); SEAT MU1409 p4708 and MU1447 p4709: 1480000 / 1480001. */
+    private static final int[][] PICTURE_SERVER_IDS = { { 1083512320, 1100289536 }, { 1480000, 1480001 } };
+    private static int pictureMiss;
     private static final int FALLBACK_SOURCE_TYPE = 19;
 
     private static boolean started;
@@ -407,13 +411,19 @@ public final class MibrCockpitNowPlaying {
     }
 
     private static Object findCoverArt() throws Exception {
-        Object target = ASLFrameworkFactory.getASLFrameworkAPI().getServices().getGenericEvents()
-            .getEventDispatcher().getTarget(PICTURE_SERVER_TARGET);
-        if (target == null) { log("picture server target not found"); return null; }
-        Object cat = target.getClass().getMethod("getCategory", new Class[] { Integer.TYPE })
-            .invoke(target, new Object[] { new Integer(COVER_ART_CATEGORY) });
-        if (cat == null || cat.getClass().getName().indexOf("CoverArt") < 0) { log("cover use case not found"); return null; }
-        return cat;
+        for (int i = 0; i < PICTURE_SERVER_IDS.length; i++) {
+            Object target = ASLFrameworkFactory.getASLFrameworkAPI().getServices().getGenericEvents()
+                .getEventDispatcher().getTarget(PICTURE_SERVER_IDS[i][0]);
+            if (target == null) continue;
+            Object cat = target.getClass().getMethod("getCategory", new Class[] { Integer.TYPE })
+                .invoke(target, new Object[] { new Integer(PICTURE_SERVER_IDS[i][1]) });
+            if (cat == null || cat.getClass().getName().indexOf("CoverArt") < 0) { log("cover use case not found (target " + PICTURE_SERVER_IDS[i][0] + ")"); return null; }
+            if (pictureMiss != -1) { log("picture server target " + PICTURE_SERVER_IDS[i][0] + " found"); pictureMiss = -1; }
+            return cat;
+        }
+        /* logged on a doubling schedule: this is polled about once a second */
+        if (pictureMiss >= 0 && ++pictureMiss > 0 && (pictureMiss & (pictureMiss - 1)) == 0) log("picture server target not found (" + pictureMiss + " tries)");
+        return null;
     }
 
     private static boolean coverSupported(int type) {
