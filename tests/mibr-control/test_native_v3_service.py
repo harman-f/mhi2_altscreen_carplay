@@ -17,6 +17,8 @@ class ServiceTest(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory(prefix="v3-svc-")
         base=Path(self.temp.name)
         (base/"temp").mkdir();(base/"persistent").mkdir()
+        # google earth mirrors <root>/state next to <root>/config/features: give it a private tree
+        (base/"mibr"/"config"/"features").mkdir(parents=True)
         self.secret=base/"client.secret"
         self.secret.write_text("a"*64+"\n")
         self.secret.chmod(0o600)
@@ -41,7 +43,7 @@ class ServiceTest(unittest.TestCase):
              "MIBR_V3_HOST_CARPLAY_CALLS_PATH":str(base/"persistent"/"carplay-calls-cockpit.conf"),
              "MIBR_V3_HOST_CARPLAY_COVER_PATH":str(base/"persistent"/"carplay-cover-cockpit.conf"),
              "MIBR_V3_HOST_VEHICLE_DATA_PATH":str(base/"persistent"/"vehicle-data.conf"),
-             "MIBR_V3_HOST_GOOGLE_EARTH_PATH":str(base/"persistent"/"google-earth.conf"),
+             "MIBR_V3_HOST_GOOGLE_EARTH_PATH":str(base/"mibr"/"config"/"features"/"google-earth.conf"),
              "MIBR_V3_HOST_AUDIO_UPMIX_PATH":str(base/"persistent"/"mibr-audio-upmix.conf")}
         self.env=env
         self.start_service()
@@ -196,14 +198,14 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.req("wl_stale","WIRELESS_SET",{"value":"on","expected_revision":"3",
                          "request_id":"wl_stale"})["error"],"STALE_REVISION")
     def test_wireless_option_switches_defaults_files_and_cas(self):
-        """The five options of the wireless menu page: broker format files that mibr-wireless.ksh reads."""
+        """The options of the wireless menu and CarPlay page: broker format files that mibr-wireless.ksh reads."""
         caps=self.req("wo_cap","CAPABILITIES")["fields"]
-        for name,default in (("alt111","on"),("touch","off"),("keys","off"),("hotspot","on"),("internet","off")):
+        for name,default,other in (("usb","on","off"),("auto","on","off"),("keys","on","off"),("padmode","cursor","dpad"),("speed","normal","fast"),
+                               ("internet","off","on"),("debug","off","intense"),("follow","on","off"),("fps","30","60"),("altscreen","off","on"),("zoom","off","on")):
             self.assertEqual(caps["wireless_"+name],"1")
             op="WIRELESS_%s_"%name.upper()
             got=self.req("wo_g_"+name,op+"GET")
             self.assertEqual((got["fields"]["value"],got["fields"]["stored"],got["fields"]["revision"]),(default,"DEFAULT","0"),name)
-            other="off" if default=="on" else "on"
             put=self.req("wo_s_"+name,op+"SET",{"value":other,"expected_revision":"0","request_id":"wo_s_"+name})
             self.assertIsNone(put["error"],put)
             path=Path(self.env["MIBR_V3_HOST_WIRELESS_%s_PATH"%name.upper()])
@@ -284,7 +286,7 @@ class ServiceTest(unittest.TestCase):
                          "request_id":"vd_bad"})["error"],"INVALID_REQUEST")
         self.assertEqual(vdata.read_text(),"send\n")
     def test_google_earth_switch_mirrors_the_presence_file(self):
-        base=Path(self.env["MIBR_V3_HOST_GOOGLE_EARTH_PATH"]).parent.parent
+        base=Path(self.env["MIBR_V3_HOST_GOOGLE_EARTH_PATH"]).parents[2]
         flag=base/"state"/"google_earth_enabled"
         got=self.req("ge_get0","GOOGLE_EARTH_GET")
         self.assertEqual((got["fields"]["value"],got["fields"]["stored"]),("off","DEFAULT"))
