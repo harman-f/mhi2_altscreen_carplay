@@ -2882,7 +2882,9 @@
     "/tmp/mibr-telemetry-traffic-readonly.conf",
     "/tmp/mibr-telemetry-traffic-tfp-readonly.conf",
     "/tmp/mibr-nav-fuelprices-readonly.conf",
-    "/tmp/mibr-google-streetview-readonly.conf"
+    "/tmp/mibr-google-streetview-readonly.conf",
+    "/tmp/mibr-traffic-options.new",
+    "/tmp/mibr-traffic-options.new.tmp"
   ],
   "deployed_paths": [
     "/mnt/app/root/lib-target",
