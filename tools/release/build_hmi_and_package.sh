@@ -154,6 +154,8 @@ for profile in "${PROFILES[@]}"; do
   widget_factory="$private_profile/WidgetFactoryImpl.java"
   fuel_warning=
   [[ "$profile" == skoda-mu1440-p4526 ]] && fuel_warning="$private_profile/PoiTargetFuelWarning.java"
+  wlan_main=
+  [[ "$profile" == skoda-mu1440-p4526 && -f "$private_profile/StateWLANMain.java" ]] && wlan_main="$private_profile/StateWLANMain.java"
 
   profile_out="$WORK/$profile"
   mkdir -p "$profile_out"
@@ -165,6 +167,7 @@ for profile in "${PROFILES[@]}"; do
       OEM_ACTIVATOR_SOURCE="$activator" \
       OEM_WIDGET_FACTORY_SOURCE="$widget_factory" \
       OEM_FUEL_WARNING_SOURCE="$fuel_warning" \
+      OEM_WLAN_MAIN_SOURCE="$wlan_main" \
       PROFILE="$profile" \
       OUT="$profile_out" \
       bash "$BUILD_SCRIPT"
