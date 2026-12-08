@@ -219,6 +219,30 @@ class TelemetryScript(unittest.TestCase):
         time.sleep(2.5)
         self.assertEqual(len((self.t / "runs.log").read_text().split()), 2, "no restart after stop")
 
+    def test_options_request_is_written_to_the_sd_card_and_restarts_without_a_crash(self):
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        opt = self.sd / "mibr-config" / "options.conf"
+        env = dict(MIBR_TELEMETRY_OPTNEW=str(req))
+        self.env.update(env)
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        req.write_text("garbage\n")
+        self.assertTrue(self.until(lambda: not req.exists()), "a request without the options magic is dropped")
+        self.assertFalse(opt.exists())
+        self.assertIn("OPTIONS_REQUEST_INVALID", (self.t / "tele.log").read_text())
+        req.write_text("MIBR_OPTIONS/1\nversion=1\ntelemetry_traffic_daily=250\ncrc32=00000000\n")
+        self.assertTrue(self.until(lambda: opt.exists() and not req.exists()), "request copied to the SD card")
+        self.assertIn("telemetry_traffic_daily=250", opt.read_text())
+        self.assertTrue(self.until(lambda: len((self.t / "runs.log").read_text().split()) >= 2, 20), "mibmqtt started again")
+        log = (self.t / "tele.log").read_text()
+        self.assertIn("OPTIONS_WRITTEN", log)
+        self.assertIn("OPTIONS_RELOAD", log)
+        self.assertNotIn("RESTART mibmqtt", log, "a requested restart is not a crash")
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
     def test_supervisor_remounts_the_sd_card_while_running(self):
         """Another SD user went read-only (simulated: the log dir became a file, so the write test fails)."""
         self.files()

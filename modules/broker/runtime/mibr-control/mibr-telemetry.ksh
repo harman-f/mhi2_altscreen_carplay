@@ -15,6 +15,8 @@
 #   stop    sets the stop marker, then SIGTERM, up to 15 s wait, SIGKILL fallback; the SD card goes read-only again only when no other MIBR
 #           component (SD logs switch, cockpit supervisor) may still write there.
 #   status  one line MIBR_TELEMETRY=RUNNING pid=<n> | STOPPED | DISABLED | NO_SD (+ "mibmqtt status" when running).
+#   options a RAM request /tmp/mibr-traffic-options.new (built by the HMI, in-car traffic limits) is copied to the SD card options.conf by the
+#           worker, which then restarts mibmqtt at once (no crash counting).
 #   apply   what the broker runs after the menu toggled the switch (TELEMETRY_APPLY): start or stop in the
 #           background, returns at once.
 # First-script-after-boot safe: nothing here depends on another script having run. Never blocks the HMI:
@@ -51,6 +53,10 @@ START_WAIT=${MIBR_TELEMETRY_START_WAIT:-8}
 SETTLE=${MIBR_TELEMETRY_SETTLE:-2}
 SD_CHECK=${MIBR_TELEMETRY_SD_CHECK:-300}
 LOG_MAX=1048576
+# In-car menu: traffic limits. The HMI builds the whole options.conf (crc32 line included) into this RAM file; the worker copies
+# it to the SD card (remounted writable first) and restarts mibmqtt, which reads options.conf only at its start.
+OPTNEW=${MIBR_TELEMETRY_OPTNEW:-/tmp/mibr-traffic-options.new}
+OPTF=${MIBR_TELEMETRY_OPTIONS:-$SDMNT/mibr-config/options.conf}
 case "$0" in /*) SELF=$0 ;; *) SELF=$PWD/$0 ;; esac
 
 note(){ echo "$$ $1" >> "$LOG" 2>/dev/null; }
@@ -69,6 +75,22 @@ switch_on(){
 sdlog_on(){
     [ -r "$SDLOGSW" ] || return 1
     while IFS= read -r l; do [ "$l" = "value=on" ] && return 0; done < "$SDLOGSW"
+    return 1
+}
+# Pending options request from the menu: only a MIBR_OPTIONS/1 file is taken; a wrong one is dropped, a failed SD write keeps it.
+apply_options(){
+    [ -s "$OPTNEW" ] || return 1
+    first=; read first < "$OPTNEW"
+    if [ "$first" != "MIBR_OPTIONS/1" ]; then note "OPTIONS_REQUEST_INVALID"; rm -f "$OPTNEW"; return 1; fi
+    sd_assure || return 1
+    mkdir -p "${OPTF%/*}" 2>/dev/null
+    if cp "$OPTNEW" "$OPTF.tmp" 2>/dev/null && mv -f "$OPTF.tmp" "$OPTF" 2>/dev/null; then
+        rm -f "$OPTNEW"
+        note "OPTIONS_WRITTEN"
+        return 0
+    fi
+    rm -f "$OPTF.tmp" 2>/dev/null
+    note "OPTIONS_WRITE_FAILED"
     return 1
 }
 files_ok(){ [ -d "$SDMNT" ] && [ -f "$BIN" ] && [ -f "$CFG" ]; }
@@ -186,9 +208,15 @@ do_worker(){
         cp=$!
         echo "$cp" > "$CHILD" 2>/dev/null
         nextchk=$((SECONDS + SD_CHECK))
+        reload=0
         # poll instead of "wait": a trapped TERM then never leaves the child behind, and the SD card is re-checked
         while kill -0 "$cp" 2>/dev/null; do
             sleep 1
+            if [ "$reload" = 0 ] && [ -s "$OPTNEW" ] && apply_options; then
+                note "OPTIONS_RELOAD mibmqtt pid=$cp"
+                reload=1
+                kill -TERM "$cp" 2>/dev/null
+            fi
             if [ "$SECONDS" -ge "$nextchk" ]; then sd_assure; nextchk=$((SECONDS + SD_CHECK)); fi
         done
         wait "$cp"
@@ -197,6 +225,8 @@ do_worker(){
         rm -f "$CHILD" 2>/dev/null
         if [ "$wstop" = 1 ] || [ -e "$STOPF" ]; then break; fi
         if ! switch_on; then note "WORKER_SWITCH_OFF"; break; fi
+        # requested restart (new options): start again at once, not a crash
+        if [ "$reload" = 1 ]; then reload=0; continue; fi
         now=$SECONDS
         if [ "$crashes" -eq 0 ] || [ $((now - win)) -gt "$CRASH_WINDOW" ]; then crashes=0; win=$now; fi
         crashes=$((crashes+1))

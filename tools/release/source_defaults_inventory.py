@@ -357,14 +357,14 @@ def self_test(root=ROOT):
     valid = build(root)
     assert valid["counts"]["carplay_settings"] == 48
     assert valid["counts"]["carplay_storage_groups"] == 13
-    assert valid["counts"]["broker_switches"] == 35
+    assert valid["counts"]["broker_switches"] == 40
     duplicate = copy.deepcopy(registry)
     duplicate["settings"].append(copy.deepcopy(duplicate["settings"][0]))
     rejects(lambda: registry_inventory(duplicate))
     invalid = copy.deepcopy(registry)
     invalid["settings"][1]["default"]["mibr_legacy"] = "bad-default"
     rejects(lambda: registry_inventory(invalid))
-    rejects(lambda: broker_inventory(broker, header.replace("35u", "36u")))
+    rejects(lambda: broker_inventory(broker, header.replace("40u", "41u")))
     rejects(lambda: broker_inventory(
         broker.replace('"MIBR_CARPLAY_NAV/1","on|off","off"',
                        '"MIBR_CARPLAY_NAV/1","on|off","invalid"'), header

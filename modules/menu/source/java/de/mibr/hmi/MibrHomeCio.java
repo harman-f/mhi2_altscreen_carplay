@@ -95,6 +95,8 @@ public final class MibrHomeCio {
         try { MibrCockpitCalls.start(); } catch (Throwable ignored) { }
         // CarPlay title, artist and cover in the cockpit media tab from the RAM now-playing file (switch default on, inert without the file).
         try { MibrCockpitNowPlaying.start(); } catch (Throwable ignored) { }
+        // The car's own phone in the cockpit and on the internal SIM while CarPlay is connected (switch default vehicle).
+        try { MibrNativePhone.start(); } catch (Throwable ignored) { }
         MibrServiceHealth.markHmiUp();
     }
 
@@ -116,6 +118,8 @@ public final class MibrHomeCio {
             stage("CIO_SERVICES_READY");
             MibrSsmNativePage.enable();
         } else stage("FAIL_ACTIVATION_PREREQUISITE");
+        // Research recorder: does nothing unless /fs/sda0/mibr-debug/sm-journal.on exists.
+        try { MibrSmJournal.start(); } catch (Throwable ignored) { }
     }
 
     private static synchronized void maybeRegister(CioIntent candidate) {
@@ -157,6 +161,7 @@ public final class MibrHomeCio {
     /** Detach only MIBR-owned listener, CIO and owned view widgets on bundle stop. */
     public static synchronized void deactivate() {
         boolean detachFailed = false;
+        try { MibrSmJournal.stop(); } catch (Throwable ignored) { }
         try { MibrSsmNativePage.disable(); }
         catch(Throwable t){detachFailed=true;stage("FAIL_CIO_DETACH");}
         if (listening && dictionary != null && registrationListener != null) {

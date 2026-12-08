@@ -1,5 +1,5 @@
 MIBR_MENU/1
-catalog=7
+catalog=8
 brand=skoda
 name=Standard
 viewarea.selected	root	-		
@@ -37,6 +37,7 @@ cp.altscreen	carplay_cp	-
 cp.zoom	carplay_cp	-		
 cp.calls	carplay_cp	-		
 cp.cover	carplay_cp	-		
+cp.phone	carplay_cp	-		
 cp.forget	carplay_cp	-		
 safe_voll	carplay_cp	-		
 safe_voll.x	safe_voll	-		
@@ -103,8 +104,20 @@ telemetry.ssh	network	-
 telemetry.uplink	network	-		
 auxheater.plan	network	-		
 network.lteopen	network	-		
+telemetry.traffic	network	-		
+telemetry.traffic.tfp	network	-		
+traffic.today	network	-		
+traffic.month	network	-		
+traffic.pause	network	-		
+traffic.interval	network	-		
+traffic.daily	network	-		
+traffic.monthly	network	-		
+traffic.mb	network	-		
+traffic.profile	network	-		
 google.earth	advanced	-		
+nav.fuelprices	advanced	-		
+google.streetview	advanced	-		
 diagnostics	advanced	-		
 version	root	-		
 vehicle.values	root	-		
-crc32=abde4261
+crc32=14092c69

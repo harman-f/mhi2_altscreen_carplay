@@ -24,7 +24,7 @@ async function main(){
   // ---- defaults follow the unit sources
   const def=clone(sys.defaults());
   assert.deepEqual(def.keys,{viewStep:"4/40",viewResyncLong:"4/40",carplaySwitchLong:"4/44",menu:16,zoomWheelSource:40,zoomWheelAuto:false});
-  assert.deepEqual(def.options,{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,audioUpmix:"off",scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}});
+  assert.deepEqual(def.options,{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,audioUpmix:"off",cockpitPhone:"vehicle",telemetryTraffic:true,telemetryTrafficTfp:true,trafficIntervalMin:7,trafficDaily:400,trafficMonthly:2400,trafficMb:30,trafficTfpProfile:"b",navFuelprices:false,googleStreetview:false,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}});
   // key table: no power key; long-press selects only offer long-capable keys
   const table=clone(sys.keyTable());
   assert.ok(!table.some(k=>k.code==="13/88"),"power key not offered");
@@ -114,7 +114,7 @@ async function main(){
   const p0=clone(w.MIBR_project.capture());
   assert.deepEqual(p0.options,def.options);assert.deepEqual(p0.keys,def.keys);
   const p1=clone(p0);
-  p1.options={viewConfigMode:"perView",carplayNav:true,language:"en",expertMode:true,sdLog:true,telemetry:true,googleEarth:true,audioUpmix:"intense",scaling:{mainZoom:"125",clusterZoom:"85",mainPhysical:"P30",clusterPhysical:"P50"}};
+  p1.options={viewConfigMode:"perView",carplayNav:true,language:"en",expertMode:true,sdLog:true,telemetry:true,googleEarth:true,audioUpmix:"intense",cockpitPhone:"carplay",telemetryTraffic:false,telemetryTrafficTfp:false,trafficIntervalMin:15,trafficDaily:250,trafficMonthly:1200,trafficMb:60,trafficTfpProfile:"sec",navFuelprices:true,googleStreetview:true,scaling:{mainZoom:"125",clusterZoom:"85",mainPhysical:"P30",clusterPhysical:"P50"}};
   p1.keys={viewStep:"4/46",viewResyncLong:"4/41",carplaySwitchLong:"4/40",menu:33,zoomWheelSource:44,zoomWheelAuto:true};
   w.MIBR_project.apply(p1);
   const p2=JSON.parse(JSON.stringify(w.MIBR_project.capture()));

@@ -236,7 +236,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 7,
+"catalog": 8,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -772,6 +772,17 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "CarPlay title, artist and cover in the cockpit media tab. Default: on."
 },
 {
+"id": "cp.phone",
+"parent": "carplay_cp",
+"kind": "list",
+"since": 8,
+"de": "Cockpit-Telefon",
+"en": "Cockpit phone",
+"values": "Fahrzeug, CarPlay",
+"desc_de": "Cockpit-Telefon: Fahrzeug / CarPlay. Welches Telefon das Cockpit zeigt, solange CarPlay verbunden ist. Fahrzeug: das Telefon des Autos bleibt im Cockpit (Telefonbuch, Wählen, Listen) und die interne SIM bleibt im Sprachmodus, der Ton läuft weiter über CarPlay. CarPlay: das Cockpit zeigt wie bisher das Telefon des iPhones. Standard: Fahrzeug.",
+"desc_en": "Cockpit phone: Vehicle / CarPlay. Which phone the cockpit shows while CarPlay is connected. Vehicle: the car's own phone stays in the cockpit (phonebook, dialling, lists) and the internal SIM stays in voice mode, audio still runs over CarPlay. CarPlay: the cockpit shows the iPhone phone as before. Default: Vehicle."
+},
+{
 "id": "cp.forget",
 "parent": "carplay_cp",
 "kind": "action",
@@ -1158,6 +1169,26 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Turns the satellite map on or off. Only effective with the optional module installed; the row only appears then. Takes effect after a full restart."
 },
 {
+"id": "nav.fuelprices",
+"parent": "advanced",
+"kind": "toggle",
+"since": 8,
+"de": "Spritpreise (Navigation)",
+"en": "Fuel prices (navigation)",
+"desc_de": "Beantwortet die Tankstellensuche der Navigation mit Spritpreisen aus dem Zwischenspeicher der SD-Karte, den der Telemetrie-Dienst füllt. Nur wirksam mit installiertem Gate-Modul, die Zeile erscheint nur dann. Wirkt bei der nächsten Suche. Standard: aus.",
+"desc_en": "Answers the gas station search of the navigation with fuel prices from the SD card cache that the telemetry service fills. Only effective with the gate module installed; the row only appears then. Takes effect at the next search. Default: off."
+},
+{
+"id": "google.streetview",
+"parent": "advanced",
+"kind": "toggle",
+"since": 8,
+"de": "Street View",
+"en": "Street View",
+"desc_de": "Schaltet Street View in der Kartenansicht frei. Setzt die Google-Earth-Karte und das installierte Gate-Modul voraus, die Zeile erscheint nur dann. Der Datendienst von Street View ist noch nicht ersetzt, ohne ihn bleibt die Ansicht leer. Wirkt nach vollständigem Neustart. Standard: aus.",
+"desc_en": "Enables Street View in the map view. Needs the Google Earth map and the installed gate module; the row only appears then. The Street View data service is not replaced yet, without it the view stays empty. Takes effect after a full restart. Default: off."
+},
+{
 "id": "telemetry.ssh",
 "parent": "network",
 "kind": "toggle",
@@ -1197,6 +1228,111 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "Internet via LTE for nav/Earth",
 "desc_de": "Öffnet die Werks-Firewall der Unit für Karten-Kacheln (Navi, Google Earth) und das Tailnet, solange LTE die Verbindung ist: DNS, HTTP/HTTPS und die Tailscale-Ports, nur ausgehend und nur im RAM. Ein Neustart oder ein Profilwechsel der Unit wird automatisch nachgezogen. Standard: an.",
 "desc_en": "Opens the factory firewall of the unit for map tiles (navigation, Google Earth) and the tailnet while LTE is the connection: DNS, HTTP/HTTPS and the Tailscale ports, outbound only and in RAM only. A restart or a profile switch of the unit is followed automatically. Default: on."
+},
+{
+"id": "telemetry.traffic",
+"parent": "network",
+"kind": "toggle",
+"since": 8,
+"de": "Live-Verkehr (HERE)",
+"en": "Live traffic (HERE)",
+"desc_de": "Holt Verkehrsmeldungen und Verkehrsfluss von HERE und speist sie in die Navigation ein. Nur mit HERE-Schlüssel auf der SD-Karte und laufender Telemetrie, sonst passiert nichts. Wirkt sofort und hat Vorrang vor der Konfigurator-Datei. Standard: ein.",
+"desc_en": "Fetches traffic messages and traffic flow from HERE and feeds them into the navigation. Only with a HERE key on the SD card and running telemetry, otherwise nothing happens. Takes effect at once and wins over the configurator file. Default: on."
+},
+{
+"id": "telemetry.traffic.tfp",
+"parent": "network",
+"kind": "toggle",
+"since": 8,
+"de": "Verkehrsfluss (TFP)",
+"en": "Traffic flow (TFP)",
+"desc_de": "Schreibt zusätzlich zu den Verkehrsereignissen auch den Verkehrsfluss (Geschwindigkeiten) in die Navigation. Wirkt sofort. Standard: ein.",
+"desc_en": "Also writes the traffic flow (speeds) into the navigation, next to the traffic events. Takes effect at once. Default: on."
+},
+{
+"id": "traffic.today",
+"parent": "network",
+"kind": "status",
+"since": 8,
+"de": "Heute",
+"en": "Today",
+"desc_de": "HERE-Abrufe heute (UTC) von der Tagesgrenze. Die Grenze stellt der Konfigurator ein (Standard 400, höchstens 500).",
+"desc_en": "HERE requests today (UTC) of the daily limit. The limit is set in the configurator (default 400, at most 500)."
+},
+{
+"id": "traffic.month",
+"parent": "network",
+"kind": "status",
+"since": 8,
+"de": "Diesen Monat",
+"en": "This month",
+"desc_de": "HERE-Abrufe in diesem Monat (UTC) von der Monatsgrenze (Standard 2400, höchstens 2500).",
+"desc_en": "HERE requests this month (UTC) of the monthly limit (default 2400, at most 2500)."
+},
+{
+"id": "traffic.pause",
+"parent": "network",
+"kind": "status",
+"since": 8,
+"de": "Verkehr Pause",
+"en": "Traffic pause",
+"desc_de": "Warum der Live-Verkehr gerade nichts abruft: keine, Tages- oder Monatslimit, Schlüssel abgelehnt, HERE-Ratenlimit, kein Schlüssel, Uhr nicht gesetzt oder aus.",
+"desc_en": "Why live traffic is not fetching right now: none, daily or monthly limit, key rejected, HERE rate limit, no key, clock not set or off."
+},
+{
+"id": "traffic.interval",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Abrufintervall",
+"en": "Traffic: fetch interval",
+"values": "5, 7, 10, 15, 20, 30, 45, 60 Min.",
+"desc_de": "Wie oft der Live-Verkehr bei HERE abgefragt wird (Minuten). Wird in options.conf auf der SD-Karte gespeichert; die Telemetrie startet danach selbst neu. Erscheint nur bei eingeschalteter Telemetrie. Standard: 7.",
+"desc_en": "How often live traffic is fetched from HERE (minutes). Stored in options.conf on the SD card; telemetry restarts itself afterwards. Only shown while telemetry is on. Default: 7."
+},
+{
+"id": "traffic.daily",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Tageslimit",
+"en": "Traffic: daily limit",
+"values": "10, 50, 100, 200, 300, 400, 500",
+"desc_de": "Höchstzahl HERE-Anfragen pro Tag (UTC), 10 bis 500. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Standard: 400.",
+"desc_en": "Maximum HERE requests per day (UTC), 10 to 500. Stored in options.conf; telemetry restarts itself afterwards. Default: 400."
+},
+{
+"id": "traffic.monthly",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Monatslimit",
+"en": "Traffic: monthly limit",
+"values": "100, 500, 1000, 1500, 2000, 2400, 2500",
+"desc_de": "Höchstzahl HERE-Anfragen pro Monat (UTC), 100 bis 2500. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Standard: 2400.",
+"desc_en": "Maximum HERE requests per month (UTC), 100 to 2500. Stored in options.conf; telemetry restarts itself afterwards. Default: 2400."
+},
+{
+"id": "traffic.mb",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Datenlimit pro Tag",
+"en": "Traffic: daily data limit",
+"values": "5, 10, 20, 30, 50, 100, 200, 500 MB",
+"desc_de": "Höchstes Datenvolumen pro Tag für den Live-Verkehr in MB, 5 bis 500. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Standard: 30.",
+"desc_en": "Maximum data volume per day for live traffic in MB, 5 to 500. Stored in options.conf; telemetry restarts itself afterwards. Default: 30."
+},
+{
+"id": "traffic.profile",
+"parent": "network",
+"kind": "list",
+"since": 8,
+"de": "Verkehr: Flussprofil",
+"en": "Traffic: flow profile",
+"values": "b (Standard), a, ab, sec, los",
+"desc_de": "Testoption für den Verkehrsfluss (TFP): Profil b, a, ab, sec oder los. Wird in options.conf gespeichert; die Telemetrie startet danach selbst neu. Standard: b.",
+"desc_en": "Test option for traffic flow (TFP): profile b, a, ab, sec or los. Stored in options.conf; telemetry restarts itself afterwards. Default: b."
 },
 {
 "id": "scaling",
