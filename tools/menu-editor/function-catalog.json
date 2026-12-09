@@ -506,8 +506,8 @@
 "id": "scaling.hint",
 "parent": "scaling",
 "kind": "hint",
-"de": "Mehr % = kleinere Darstellung. Wirkt nach Neuverbinden",
-"en": "More % = smaller display. Applies after reconnect"
+"de": "Mehr % = kleinere Darstellung. % wirkt sofort, Auto beim nächsten Verbinden",
+"en": "More % = smaller display. % applies immediately, Auto on the next connect"
 },
 {
 "id": "connect.section.server",

@@ -147,11 +147,11 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check("Zoomfaktor Hauptdisplay".equals(view.rows[0]) && "Zoomfaktor Virtual Cockpit".equals(view.rows[1]) && "Physische Displaygröße Virtual Cockpit".equals(view.rows[2]), "scaling rows");
         check(menu.scalingPageOpen() && menu.keyForRow(0) == MibrPopupEditorModel.SCALE_MAIN && menu.keyForRow(1) == MibrPopupEditorModel.SCALE_CLUSTER && menu.keyForRow(2) == MibrPopupEditorModel.SCALE_PHYSICAL, "scaling keys");
         for (int r = 0; r < view.rows.length; r++) check(view.rows[r].indexOf("übernehmen") < 0 && !menu.loadRow(r), "r14c: no zoom apply action in the standard menu");
-        check("Mehr % = kleinere Darstellung. Wirkt nach Neuverbinden".equals(view.rows[4]) && menu.keyForRow(4) == -1 && menu.noteRow(4), "read-only notice");
+        check("Mehr % = kleinere Darstellung. % wirkt sofort, Auto beim nächsten Verbinden".equals(view.rows[4]) && menu.keyForRow(4) == -1 && menu.noteRow(4), "read-only notice");
         menu.select(4);
         check(menu.scalingPageOpen() && view.rows.length == 5, "notice is not selectable");
         MibrI18n.forced = "en_GB"; menu.refresh();
-        check("More % = smaller display. Applies after reconnect".equals(view.rows[4]) && "Main display zoom factor".equals(view.rows[0]), "English notice and controls");
+        check("More % = smaller display. % applies immediately, Auto on the next connect".equals(view.rows[4]) && "Main display zoom factor".equals(view.rows[0]), "English notice and controls");
         MibrI18n.forced = "de_DE"; menu.refresh();
         boolean refused = false;
         try { MibrV3Protocol.request("rc1", "CARPLAY_RECONNECT", new String[0], new String[0], "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"); }
