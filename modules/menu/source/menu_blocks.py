@@ -108,6 +108,7 @@ def load_model(root=ROOT, registry_path=None, extra_registries=()):
         for name, path in mod.get("marker_vocabulary", {}).items():
             m.markers.setdefault(name.split(":", 1)[1], path)
     apply_moves(m)
+    apply_structure(m)
     validate(m)
     return m
 
@@ -269,6 +270,46 @@ def apply_moves(m):
             r["moved"] = {"since": mod["moves_since"], "from": old}
             if "label" in mv:
                 r["label"] = mv["label"]
+    m.rows.sort(key=lambda r: r["pos"])
+
+
+def apply_structure(m):
+    """Menu structure (catalog 11): `structure` of the module "menu" lists, per parent page, the ordered ids it shows.
+    Rows and pages that were already in an older catalog and change the page get `moved` (saved menus follow, see MibrMenuLayout);
+    new pages/rows (since >= structure.since) only get their parent and position. `labels` renames rows (id stays)."""
+    spec = None
+    for mod in m.modules:
+        if mod.get("structure"):
+            spec = mod["structure"]
+    if not spec:
+        return
+    since = spec["since"]
+    byid = {r["id"]: r for r in m.rows}
+    seen = set()
+    k = 0
+    used = {r["pos"] for r in m.rows}
+    for grp in spec["order"]:
+        parent = grp["parent"]
+        need(parent == "root" or (parent in byid and byid[parent]["kind"] == "page"), "structure: %s is not a page" % parent)
+        for rid in grp["ids"]:
+            r = byid.get(rid)
+            need(r is not None, "structure: unknown row %s" % rid)
+            need(rid not in seen, "structure: %s listed twice" % rid)
+            seen.add(rid)
+            need(rid != parent, "structure: %s under itself" % rid)
+            k += 1
+            pos = spec["pos_base"] + 10 * k
+            need(pos not in used, "structure: pos %d taken" % pos)
+            old = r["parent"]
+            if old != parent:
+                if r.get("since", 1) < since:
+                    need("moved" not in r, "structure: %s moved twice" % rid)
+                    r["moved"] = {"since": since, "from": old}
+                r["parent"] = parent
+            r["pos"] = pos
+    for rid, lab in spec.get("labels", {}).items():
+        need(rid in byid, "structure: label of unknown row %s" % rid)
+        byid[rid]["label"] = lab
     m.rows.sort(key=lambda r: r["pos"])
 
 

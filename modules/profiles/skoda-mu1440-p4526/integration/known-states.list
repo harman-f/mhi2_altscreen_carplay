@@ -48,7 +48,9 @@
 # thread: beta4 script + lteopen + boot-time lte_boot, no status sync). Recognised so that the next install replaces it instead of BLOCKing.
 /mnt/app/root/mibr/addons/wireless/bin/mibr-wireless.ksh b65fc022840c4f2c57a63ae1728b01c980fde3c96fcd3f3e26f003e16d19c759 live-lte-989c03e
 # beta10 named change: mibmqtt c2b4535c in the flash (beta10, with the Connect short-press page); equivalent to the package state. 6520070e, 32f6bf1c, c0fbb189, 644ac28a and a8181704 stay replaceable known states
-/mnt/app/root/mibr/telemetry/bin/mibmqtt c2b4535c888099ce1e5366ec2b29ddcd92f11408e45bffbc2eca84691ca21c7a keep-mibmqtt-c2b4535c
+# beta10.1 named change: mibmqtt ed2bf7a8 in the flash (owner_v1 PUT with the Connect wizard PIN); equivalent to the package state. c2b4535c, 6520070e, 32f6bf1c, c0fbb189, 644ac28a and a8181704 stay replaceable known states
+/mnt/app/root/mibr/telemetry/bin/mibmqtt ed2bf7a8c68289f3a7d74a5c7778a18c6e97a9de1b3d9ca216f383603148713c keep-mibmqtt-ed2bf7a8
+/mnt/app/root/mibr/telemetry/bin/mibmqtt c2b4535c888099ce1e5366ec2b29ddcd92f11408e45bffbc2eca84691ca21c7a known-mibmqtt-c2b4535c
 /mnt/app/root/mibr/telemetry/bin/mibmqtt 6520070e0e2b493772ed90c3552bd24d34e021851e166fda55ff9078215c4fb9 known-mibmqtt-6520070e
 /mnt/app/root/mibr/telemetry/bin/mibmqtt 32f6bf1c1b08e5ea2489992b4b1ce9353c3888fd8d18fe48be615da9ef62b7c4 known-mibmqtt-32f6bf1c
 /mnt/app/root/mibr/telemetry/bin/mibmqtt c0fbb189bc4da8e00705a1b58d154db374d0a70d4733634ada2c9cea7bd9ec57 known-mibmqtt-c0fbb189

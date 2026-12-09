@@ -149,7 +149,7 @@ NATIVE = [
 ]
 
 # boot.ksh / boot-guard.ksh are called by the lsd.sh block (installer/config/lsd-block.txt).
-MIBMQTT_SHA = "c2b4535c888099ce1e5366ec2b29ddcd92f11408e45bffbc2eca84691ca21c7a"   # modules/broker/payload/mibmqtt.pin
+MIBMQTT_SHA = "ed2bf7a8c68289f3a7d74a5c7778a18c6e97a9de1b3d9ca216f383603148713c"   # modules/broker/payload/mibmqtt.pin
 BROKER_SCRIPTS = ("boot.ksh", "boot-guard.ksh", "mibr-engine.ksh", "mibr-menu.ksh", "mibr-v3-boot.ksh",
                   "mibr-telemetry.ksh", "mibr-mqtt-rollback.ksh", "mibr-options.lib.sh", "mibr-options.tab.sh", "mibr-view.ksh", "mibr-watch.ksh")
 CONNECT_SCRIPTS = ("connect-apply.ksh", "connect-module.ksh")

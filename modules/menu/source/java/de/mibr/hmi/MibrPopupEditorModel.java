@@ -72,7 +72,10 @@ public final class MibrPopupEditorModel {
         CONNECT_SERVER = SAFE_END + 37, CONNECT_HOSTS = SAFE_END + 38, CONNECT_NOSSL = SAFE_END + 39, CONNECT_WIZARD = SAFE_END + 40,
         NET_WLANSIM = SAFE_END + 41,
         /** Connect page: navigation quick buttons (broker NAVI_QUICK_*, off|traffic|streetview|both, default off). */
-        NAVI_QUICK = SAFE_END + 42, VIRTUAL_END = SAFE_END + 43;
+        NAVI_QUICK = SAFE_END + 42,
+        /** Netzwerk > Pop-ups (beta10.1): popup filter switches (ask|allow|deny, show|hide), file read by MibrPopupGate. */
+        POPUP_INTERNET = SAFE_END + 43, POPUP_SIM_INSERTED = SAFE_END + 44, POPUP_SIM_DATAONLY = SAFE_END + 45, POPUP_SIM_SAP = SAFE_END + 46,
+        VIRTUAL_END = SAFE_END + 47;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -118,6 +121,10 @@ public final class MibrPopupEditorModel {
         if(index==NAV_FUELPRICES)return MibrDurableSwitch.NAV_FUELPRICES;
         if(index==GOOGLE_STREETVIEW)return MibrDurableSwitch.GOOGLE_STREETVIEW;
         if(index==NAVI_QUICK)return MibrDurableSwitch.NAVI_QUICK;
+        if(index==POPUP_INTERNET)return MibrDurableSwitch.POPUP_INTERNET;
+        if(index==POPUP_SIM_INSERTED)return MibrDurableSwitch.POPUP_SIM_INSERTED;
+        if(index==POPUP_SIM_DATAONLY)return MibrDurableSwitch.POPUP_SIM_DATAONLY;
+        if(index==POPUP_SIM_SAP)return MibrDurableSwitch.POPUP_SIM_SAP;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;

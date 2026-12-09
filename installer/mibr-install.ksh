@@ -250,7 +250,7 @@ payload_target_ok(){
 # the Audio-UpMix hook (SD kit mibr-audio-upmix), the Google Earth gate JAR (SD kit v2d-gate), mibmqtt and the telemetry kit.
 AUDIO_HOOK=/mnt/app/eso/hooks/libmhi2_audio_hook.so
 # Named change (beta9): the flash copy of mibmqtt, /mnt/app/root/mibr/telemetry/bin/mibmqtt, is a package target (SHA-pinned in the
-# build, known state keep-mibmqtt-c2b4535c in known-states.list). Every other mibmqtt path stays protected.
+# build, known state keep-mibmqtt-ed2bf7a8 in known-states.list). Every other mibmqtt path stays protected.
 protected_target(){
   case $1 in
     /mnt/app/root/mibr/telemetry/bin/mibmqtt) return 1 ;;

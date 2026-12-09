@@ -176,6 +176,10 @@ public final class MibrDraftChoiceModel {
         }
         if (index > MibrPopupEditorModel.ENGINE && index < MibrPopupEditorModel.SCALE_MAIN) return MibrViewState.valueLabel(index - MibrPopupEditorModel.VIEW_FOLLOW, value);
         if (index == MibrPopupEditorModel.NAVI_QUICK) return MibrI18n.t("navi.quick.v." + value);
+        if (index == MibrPopupEditorModel.POPUP_INTERNET) return MibrI18n.t("network.popup_internet.v." + value);
+        if (index == MibrPopupEditorModel.POPUP_SIM_INSERTED) return MibrI18n.t("network.popup_sim_inserted.v." + value);
+        if (index == MibrPopupEditorModel.POPUP_SIM_DATAONLY) return MibrI18n.t("network.popup_sim_dataonly.v." + value);
+        if (index == MibrPopupEditorModel.POPUP_SIM_SAP) return MibrI18n.t("network.popup_sim_sap.v." + value);
         if (MibrPopupEditorModel.durableCheck(index)||index==MibrPopupEditorModel.NAV_DEMO) return "on".equals(value) ? MibrI18n.pick("Ein","On") : MibrI18n.pick("Aus","Off");
         if ("user".equals(value) && "TRISTATE".equals(MibrSettingsCatalog.UI_KINDS[index]))
             return MibrI18n.pick("App-Vorgabe", "App default");

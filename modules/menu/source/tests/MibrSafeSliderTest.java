@@ -97,7 +97,7 @@ public final class MibrSafeSliderTest implements MibrCarPlayMenuModel.View {
         MibrSafeArea.sliderRows=false;
         MibrCarPlayMenuModel menu=new MibrCarPlayMenuModel(view);
         // Since catalog 6 the safe area pages hang below the CarPlay page (main row 11: Voll 2, Wide 3, Center 4).
-        menu.open();menu.select(11);menu.select(4);
+        menu.open();menu.select(0);menu.select(0);menu.select(6);
         check("Safe Area Wide".equals(view.title)&&view.rows.length==6,"fallback: the pre-r15 safe page "+view.title+" "+view.rows.length+" "+(view.rows.length>0?view.rows[0]:""));
         for(int r=0;r<6;r++)check(menu.sliderKeyForRow(r)==-1,"fallback: no slider rows");
         check(menu.safeEdgePage(),"safe page detected for the lazy slider resolve");
@@ -118,8 +118,8 @@ public final class MibrSafeSliderTest implements MibrCarPlayMenuModel.View {
         check(view.rows.length==6&&menu.expandedSafe()==-1,"second tap collapses");
         menu.toggleSafe(1);
         menu.back();
-        check(!menu.safeEdgePage()&&view.rows.length==7&&"CarPlay".equals(view.title),"the CarPlay page has no slider rows");
-        menu.select(4);
+        check(!menu.safeEdgePage()&&view.rows.length==8&&"Cockpit".equals(view.title),"the Cockpit page has no slider rows");
+        menu.select(6);
         check(view.rows.length==6&&menu.expandedSafe()==-1,"page change collapses");
         MibrSafeArea.sliderRows=false;menu.refresh();
         check(view.rows.length==6&&!menu.safeToggleRow(0)&&!menu.builtWithSliders(),"source lost: pre-r15 dropdown rows");
@@ -133,10 +133,10 @@ public final class MibrSafeSliderTest implements MibrCarPlayMenuModel.View {
         check(MibrSafeArea.sliderPlan(true,1,false)==MibrSafeArea.PLAN_RERENDER,"became READY after the rows were computed: render once more");
         check(MibrSafeArea.sliderPlan(true,1,true)==MibrSafeArea.PLAN_LAYOUT,"rows built with sliders shown: lay out (no loop, also when collapsed)");
         // (a) READY at entry: the first layout already has the toggle rows
-        menu.back();menu.open();menu.select(11);menu.select(3);
+        menu.back();menu.open();menu.select(0);menu.select(0);menu.select(5);
         check("Safe Area Voll".equals(view.title)&&view.rows.length==6&&menu.builtWithSliders()&&menu.safeToggleRow(0),"READY at entry: first layout has toggles");
         // (b) READY after the first layout: one refresh re-renders
-        menu.back();MibrSafeArea.sliderRows=false;menu.select(5);
+        menu.back();MibrSafeArea.sliderRows=false;menu.select(7);
         check("Safe Area Center".equals(view.title)&&!menu.builtWithSliders(),"first layout before READY");
         MibrSafeArea.sliderRows=true;
         check(MibrSafeArea.sliderPlan(menu.safeEdgePage(),1,menu.builtWithSliders())==MibrSafeArea.PLAN_RERENDER,"plan asks for the second render");

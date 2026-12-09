@@ -28,7 +28,7 @@ final class MibrMenuLayout {
         final String id;
         final int kind,key,number;
         final boolean expert;
-        final Node parent;
+        Node parent;   // not final: a page the catalog moved keeps its children and is hung under its new page
         final Vector children=new Vector();
         private String de,en;
         Node(String id,int kind,int key,int number,boolean expert,Node parent,String de,String en){
@@ -125,6 +125,8 @@ final class MibrMenuLayout {
         return n;
     }
     private static int depth(Node n){int d=0;while(n.parent!=null){d++;n=n.parent;}return d;}
+    /** Levels of pages below the node (0 for a row). */
+    private static int height(Node n){int h=0;for(int i=0;i<n.children.size();i++){Node c=(Node)n.children.elementAt(i);if(c.kind==PAGE)h=Math.max(h,1+height(c));}return h;}
 
     /* catalog rows that moved to another page (generated, empty without registry `moves`); not final so the host test can set a table */
     static String[] movedId=MibrMenuCatalog.MOVED_ID,movedFrom=MibrMenuCatalog.MOVED_FROM,movedTo=MibrMenuCatalog.MOVED_TO;
@@ -190,7 +192,9 @@ final class MibrMenuLayout {
             if(MibrMenuCatalog.SINCE[c]<=fileCatalog||byId.get(MibrMenuCatalog.IDS[c])!=null)continue;
             /* below its own catalog parent when the file has that page (a page of a later catalog brings its rows along) */
             Node home=(Node)byId.get(MibrMenuCatalog.PARENT[c]);
-            byId.put(MibrMenuCatalog.IDS[c],catalogNode(c,false,home!=null&&home.kind==PAGE&&home!=root?home:fallback,"",""));
+            /* a page of the catalog whose own parent is the main level goes there (catalog 11: Navigation, Fahrzeug); everything else without its page lands on the fallback */
+            boolean toRoot=home==root&&"page".equals(MibrMenuCatalog.KINDS[c]);
+            byId.put(MibrMenuCatalog.IDS[c],catalogNode(c,false,home!=null&&home.kind==PAGE&&(home!=root||toRoot)?home:fallback,"",""));
         }
         /* rows the catalog moved to another page after the file was saved: moved, never duplicated. Only a row still on its old page
            moves (a row the user placed elsewhere stays), and only when the new page is in the file; a row the user left out stays out. */
@@ -200,8 +204,14 @@ final class MibrMenuLayout {
             Node to=(Node)byId.get(movedTo[i]);
             if(old==null||to==null||to.kind!=PAGE||old.parent==null||!movedFrom[i].equals(old.parent.id)||old.parent==to)continue;
             int c=catalogIndex(movedId[i]);
-            if(c<0||depth(to)>=MAX_DEPTH)continue;
+            if(c<0||depth(to)+height(old)>=MAX_DEPTH)continue;
             old.parent.children.removeElement(old);
+            if(old.kind==PAGE){
+                /* a page moves with everything below it (catalog 11) */
+                old.parent=to;
+                to.children.addElement(old);
+                continue;
+            }
             byId.put(movedId[i],catalogNode(c,old.expert,to,old.de,old.en));
         }
         /* expert entries need their switch */

@@ -31,7 +31,7 @@ public final class MibrMenuBlocksTest {
 
     public static void main(String[] args)throws Exception{
         /* 1. switches: the generated table equals MibrDurableSwitch.ALL (file, magic, verb, capability, values, default) */
-        check(MibrBlockTable.SW_ID.length==MibrDurableSwitch.ALL.length+5&&MibrBlockTable.sw("wireless_hookmode")>=0&&MibrBlockTable.sw("popup_internet")>=0,"switch count "+MibrBlockTable.SW_ID.length+" vs "+MibrDurableSwitch.ALL.length);
+        check(MibrBlockTable.SW_ID.length==MibrDurableSwitch.ALL.length+1&&MibrBlockTable.sw("wireless_hookmode")>=0&&MibrBlockTable.sw("popup_internet")>=0,"switch count "+MibrBlockTable.SW_ID.length+" vs "+MibrDurableSwitch.ALL.length);
         for(int i=0;i<MibrDurableSwitch.ALL.length;i++){
             MibrDurableSwitch s=MibrDurableSwitch.ALL[i];
             int k=MibrBlockTable.sw(s.capability);

@@ -72,6 +72,10 @@ final class MibrMenuFunctions {
         {"connect.nossl",new Integer(MibrPopupEditorModel.CONNECT_NOSSL)},
         {"connect.wizard_filter",new Integer(MibrPopupEditorModel.CONNECT_WIZARD)},
         {"navi.quick",new Integer(MibrPopupEditorModel.NAVI_QUICK)},
+        {"network.popup_internet",new Integer(MibrPopupEditorModel.POPUP_INTERNET)},
+        {"network.popup_sim_inserted",new Integer(MibrPopupEditorModel.POPUP_SIM_INSERTED)},
+        {"network.popup_sim_dataonly",new Integer(MibrPopupEditorModel.POPUP_SIM_DATAONLY)},
+        {"network.popup_sim_sap",new Integer(MibrPopupEditorModel.POPUP_SIM_SAP)},
         /* Connect page mirrors of existing switches (same durable switch / options as the Netzwerk and Erweitert rows) */
         {"traffic.live",new Integer(MibrPopupEditorModel.NET_TRAFFIC)},
         {"fuel.online",new Integer(MibrPopupEditorModel.NAV_FUELPRICES)},

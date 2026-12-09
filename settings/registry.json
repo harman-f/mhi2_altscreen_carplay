@@ -3157,7 +3157,7 @@
   "profile_defaults": {},
   "menu": {
     "schema": 1,
-    "catalog": 10,
+    "catalog": 11,
     "registries": [
       "modules/menu/menu.registry.json",
       "modules/broker/menu.registry.json",
@@ -3204,10 +3204,6 @@
     },
     "configurator_only": [
       "navi.quick",
-      "network.popup_internet",
-      "network.popup_sim_dataonly",
-      "network.popup_sim_inserted",
-      "network.popup_sim_sap",
       "wireless.hookmode"
     ],
     "status_labels": {
