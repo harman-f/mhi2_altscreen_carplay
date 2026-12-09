@@ -593,6 +593,8 @@ status_watch_stop(){
 status_watch_loop(){
     _me=$$; _sp=
     case "$SW_INT" in ""|*[!0-9]*|0) SW_INT=5 ;; esac
+    case "$PFW_INT" in ""|*[!0-9]*|0) PFW_INT=20 ;; esac
+    [ "$PFW_INT" -lt "$SW_INT" ] && SW_INT=$PFW_INT   # same step as before the split: the status is never older than a follow tick needs
     trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null; exit 0' TERM INT
     note "status-watch: running pid=$_me interval=$SW_INT"
     while :; do
