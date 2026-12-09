@@ -154,3 +154,13 @@ Structure, labels, values, defaults and the configurator catalog of every row co
 | status rows | wireless, traffic, Connect status | `MibrWirelessMenu`, `MibrTrafficStatus`, `MibrConnectMenu` (file sources) |
 
 Special cases that remain: `MibrTrafficOptions` (not contiguous for `connect_pin`, slot 12), the virtual-index constants of `MibrPopupEditorModel`, the `MibrDurableSwitch` constant list (hand-kept next to the generated `MibrBlockTable`; `MibrMenuBlocksTest` proves they agree), and the broker v3 service for scaling, view and safe-area values.
+
+## Additions of beta10.2 (catalog 11 stays, new rows since 11)
+
+| id | page | store | default |
+|---|---|---|---|
+| `nav.destinations_ha` | Navigation | options.conf `nav_destinations_ha`, mirrored by the Connect apply hook to `features/nav-destinations-ha.conf` | off (effective only with the gate starter of a later gate update) |
+| `quota.fuel.today` | Connect > Kontingente | status from `fuel-counter.json#day_n`, limit `telemetry_fuel_daily` (options.conf, default 500, UTC day, 1 to 5000, configurator only) | - |
+| `cp.phone` (`cockpit_phone_mode`) | CarPlay > Telefon/Anrufe/Cover | durable switch vehicle or carplay | vehicle |
+
+A new page of the catalog is now created before the rows that belong below it when a saved menu of an older catalog is migrated (`MibrMenuLayout.build`, pages first), so a new row on a new page appears there regardless of the catalog order.
