@@ -82,6 +82,10 @@ mibr-deploy-navignore-owned|version/ownership/navignore.marker|installer-ownersh
 mibr-kit/components.manifest|version/components.manifest|component-version-receipt|preserve-native|BLOCKED_INPUT
 mibr-kit/installed-version.properties|version/installed-version.properties|product-version-receipt|preserve-native|BLOCKED_INPUT
 altscreen-u2/config/mibr-v3-single-writer.enabled|-|early-boot-safety-gate|hold-exact-two-byte-contract|KEEP_AT_LEGACY
+mibr/config/features/connect-wizard-filter.conf|-|connect-wizard-mirror|hold-mirror|KEEP_AT_LEGACY
+mibr/modules/connect.installed|-|module-marker|hold-presence|EXCLUDE_NONCONFIG
+mibr/modules/connect/v2f1|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
+mibr/modules/demo.installed|-|test-only-candidate|hold-unproven-runtime|EXCLUDE_NONCONFIG
 """.strip()
 
 DISPOSITIONS = ("MIGRATE", "KEEP_AT_LEGACY", "EXCLUDE_NONCONFIG",
@@ -142,6 +146,10 @@ ADDITIONAL_REASON = {
     "mibr-cpvc.enabled": "early-boot-or-stock-backup-contract",
     "mibr-kit/disabled": "early-boot-or-stock-backup-contract",
     "mibr-rgi": "payload-not-state",
+    "mibr/config/features/connect-wizard-filter.conf": "value-file-paired-writer",
+    "mibr/modules/connect.installed": "payload-not-state",
+    "mibr/modules/connect/v2f1": "payload-not-state",
+    "mibr/modules/demo.installed": "payload-not-state",
     "mibr-carplay111-backup": "early-boot-or-stock-backup-contract",
     "mibr-gen2-backup": "early-boot-or-stock-backup-contract",
     "mibr-isotx2-gate-backup": "early-boot-or-stock-backup-contract",
@@ -228,6 +236,10 @@ mibr-carplay111-backup|EXCLUDE_NONCONFIG|-|auto-direct patcher|exact OEM backup;
 mibr-gen2-backup|EXCLUDE_NONCONFIG|-|gen2 prerequisite script|exact backup
 mibr-isotx2-gate-backup|EXCLUDE_NONCONFIG|-|isoTX2 installer|exact stock startup.sh backup
 mibr-pr93-visual-rollback.ksh|EXCLUDE_NONCONFIG|-|none|test reference only
+mibr/config/features/connect-wizard-filter.conf|KEEP_TECHNICALLY_REQUIRED|-|connect module apply hook|mirror of the options value read by the Gate v2d4; written together with the options store
+mibr/modules/connect.installed|EXCLUDE_NONCONFIG|-|installer payload|module marker written by connect-module.ksh install; follows the module layout
+mibr/modules/connect/v2f1|EXCLUDE_NONCONFIG|-|installer payload|staged v2f.1 navi parts; follows the payload layout
+mibr/modules/demo.installed|EXCLUDE_NONCONFIG|-|none|test reference only
 mibr-deploy-most20-owned|MIGRATE_AS_PLANNED|version/ownership/most20.marker|installer|only together with the installer that replaces install.sh/uninstall.sh
 mibr-deploy-navignore-owned|MIGRATE_AS_PLANNED|version/ownership/navignore.marker|installer|only together with the installer that replaces install.sh/uninstall.sh
 mibr-kit/components.manifest|BLOCKED_INPUT|version/components.manifest|installer|receipt writer is not in source
@@ -296,7 +308,7 @@ def source_spec():
                        "owner_role": owner, "format_policy": policy,
                        "disposition": disposition, "reason": reason,
                        "writer": MIGRATE_WRITERS.get(old)}
-    require(len(specs) == 42, "unexpected additional storage candidates")
+    require(len(specs) == 46, "unexpected additional storage candidates")
     return specs
 
 
@@ -399,8 +411,8 @@ def build(graph, specs=None, arch=None):
         arch = arch_spec()
     require(graph["migration_authorized"] is False,
             "graph unexpectedly authorized runtime writes")
-    require(len(graph["records"]) == 96, "source candidate count changed")
-    require(len({r["current_path"] for r in graph["records"]}) == 96,
+    require(len(graph["records"]) == 102, "source candidate count changed")
+    require(len({r["current_path"] for r in graph["records"]}) == 102,
             "duplicate current storage paths")
     require(all(r["destination_path"] is None for r in graph["records"]),
             "unexpected independently authorized graph destination")
@@ -412,7 +424,7 @@ def build(graph, specs=None, arch=None):
     expected = {r["current_path"] for r in graph["records"]
                 if r["kind"] not in ("carplay-registry-group",
                                      "broker-durable-switch")}
-    require(set(specs) == expected and len(specs) == 42,
+    require(set(specs) == expected and len(specs) == 46,
             "added/removed unreviewed legacy store or source classification")
     rows, targets = [], {}
     for original in sorted(graph["records"], key=lambda r: r["current_path"]):

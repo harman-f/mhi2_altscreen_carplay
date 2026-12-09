@@ -52,9 +52,11 @@ def inspect(source, inventory):
     original = inventory["broker"]["switches"]
     j = source[J]
     matches = PATTERN.findall(j)
-    check(len(original) == 41 and len(matches) == 41, "broker/Java count drift")
+    # c_only switches (beta10: wireless_hookmode, read by the wireless shell script) have no Java reader
+    c_only = {"wireless_hookmode"}
+    check(len(original) == 43 and len(matches) == 42, "broker/Java count drift")
     by_id = {item[3]: item for item in matches}
-    check(len(by_id) == 41, "duplicate Java capability")
+    check(len(by_id) == 42, "duplicate Java capability")
     check("new FileInputStream(f)" in j and "persistedValue()" in j,
           "Java direct reader absent")
     check(not any(t in j for t in ("FileOutputStream", "FileWriter", "RandomAccessFile")),
@@ -65,6 +67,9 @@ def inspect(source, inventory):
     rows = []
     for item in sorted(original, key=lambda x: x["key"]):
         key = item["key"]
+        if key in c_only:
+            check(key not in by_id, "c_only switch has a Java reader: " + key)
+            continue
         check(key in by_id, "missing Java switch: " + key)
         path, magic, verb, capability = by_id[key]
         check(path == item["declared_path"], "C/Java path mismatch: " + key)
