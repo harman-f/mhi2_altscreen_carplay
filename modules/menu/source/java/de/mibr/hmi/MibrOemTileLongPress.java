@@ -25,30 +25,39 @@ import java.util.Vector;
  */
 final class MibrOemTileLongPress {
     static final int LONG_PRESS_MS = 800;
-    private static final String MASTER_FIELD = "gridMenuPlateWidgetListListItemSmartPhoneIntegrationCloneMaster";
-    private static final String ITEM_NAME = "ListItemSmartPhoneIntegration";
-    private static final String BUTTON_NAME = "ButtonSmartPhoneIntegration";
+    /** Tile id of the stock smartphone tile; the Sgm names its clone master, list item and button after it. */
+    static final String TILE_SMARTPHONE = "SmartPhoneIntegration";
+    /** Tile id of the Connect tile. Empty until it is known from the unit (Sgm naming "gridMenuPlateWidgetListListItem<id>CloneMaster"): no hook then. */
+    static final String TILE_CONNECT = "";
     private static final int STOCK_MODE = 0;
     private static final int LONG_MODE = 2;
 
     private final Field master;
+    private final String itemName;
+    private final String buttonName;
     private final AbstractViewHandler sgm;
     private final Runnable action;
     private final Vector hooks = new Vector();
 
-    private MibrOemTileLongPress(AbstractViewHandler sgm, Field master, Runnable action) {
+    private MibrOemTileLongPress(AbstractViewHandler sgm, Field master, Runnable action, String tile) {
         this.sgm = sgm; this.master = master; this.action = action;
+        this.itemName = "ListItem" + tile; this.buttonName = "Button" + tile;
     }
 
     /** Null when the handler is not the exact Sgm with the SmartPhoneIntegration clone master. */
     static MibrOemTileLongPress install(AbstractViewHandler sgm, Runnable action) throws Exception {
-        if (sgm == null || action == null) return null;
+        return install(sgm, action, TILE_SMARTPHONE);
+    }
+
+    /** Same for any tile id; null for an empty id (tile not known yet) or a handler without that clone master. */
+    static MibrOemTileLongPress install(AbstractViewHandler sgm, Runnable action, String tile) throws Exception {
+        if (sgm == null || action == null || tile == null || tile.length() == 0) return null;
         Field field;
-        try { field = sgm.getClass().getDeclaredField(MASTER_FIELD); }
+        try { field = sgm.getClass().getDeclaredField("gridMenuPlateWidgetListListItem" + tile + "CloneMaster"); }
         catch (NoSuchFieldException absent) { return null; }
         if (field.getType() != CloneData.class) return null;
         field.setAccessible(true);
-        MibrOemTileLongPress press = new MibrOemTileLongPress(sgm, field, action);
+        MibrOemTileLongPress press = new MibrOemTileLongPress(sgm, field, action, tile);
         press.refresh();
         return press;
     }
@@ -57,7 +66,7 @@ final class MibrOemTileLongPress {
     int refresh() throws Exception {
         int armed = 0;
         for (CloneData cd = (CloneData) master.get(sgm); cd != null; cd = cd.next) {
-            Button button = tileButton(cd);
+            Button button = tileButton(cd, itemName, buttonName);
             if (button == null) continue;
             Hook hook = find(button);
             boolean reRegister = MibrOemProfiles.current().listenersClearedOnDeInit();
@@ -102,11 +111,11 @@ final class MibrOemTileLongPress {
         hooks.removeAllElements();
     }
 
-    private static Button tileButton(CloneData cd) {
+    private static Button tileButton(CloneData cd, String itemName, String buttonName) {
         WidgetModel[] w = cd.widgets;
         if (w == null || w.length < 2) return null;
-        if (!(w[0] instanceof ListItem) || !ITEM_NAME.equals(((ListItem) w[0]).get_name())) return null;
-        if (!(w[1] instanceof Button) || !BUTTON_NAME.equals(((Button) w[1]).get_name())) return null;
+        if (!(w[0] instanceof ListItem) || !itemName.equals(((ListItem) w[0]).get_name())) return null;
+        if (!(w[1] instanceof Button) || !buttonName.equals(((Button) w[1]).get_name())) return null;
         return (Button) w[1];
     }
 

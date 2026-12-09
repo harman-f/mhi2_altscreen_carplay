@@ -159,6 +159,8 @@ final class MibrWirelessStatus {
         return connected(info)&&info.channel.length()>0?info.channel:"-";
     }
     static String errorText(Info info){
-        return info.present&&info.error.length()>0?info.error:"-";
+        if(!(info.present&&info.error.length()>0))return "-";
+        MibrStatusBlock.rawToLog("wireless.error",info.error);   // beta9: the raw code is only in the log
+        return MibrI18n.pick("Fehler (siehe Log)","Error (see log)");
     }
 }
