@@ -73,12 +73,12 @@ public final class MibrNativePhone {
     /**
      * One SIM rule (beta10.2). Primary path: patch 0003 (TargetASLPhoneSetter.setCarPlayConnected) stops the data-only switch at the
      * source when sim_mode_on_carplay = keep. This worker is only the fallback: with keep it restores the voice mode if the switch happened
-     * anyway (any cockpit_phone_mode); with stock it acts exactly as before, only in cockpit_phone_mode = vehicle. It never acts against keep.
+     * anyway (any cockpit_phone_mode); with stock it does nothing (beta10.3: the HFP phone stays the telephone). It never acts against keep.
      */
     static boolean simFallback(boolean vehicle) {
-        if ("keep".equals(MibrDurableSwitch.SIM_MODE_ON_CARPLAY.persistedValue())) return true;
-        return vehicle;
+        return MibrPhoneTypeRule.simFallbackFor(MibrDurableSwitch.SIM_MODE_ON_CARPLAY.persistedValue(), vehicle);
     }
+
 
     static boolean vehicleMode() {
         return "vehicle".equals(MibrDurableSwitch.COCKPIT_PHONE_MODE.persistedValue());
