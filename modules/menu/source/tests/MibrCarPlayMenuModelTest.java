@@ -346,6 +346,19 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check("hidden".equals(MibrSettingsCatalog.UI_SECTIONS[index("navigation.url")]), "URL hidden");
         check(MibrMenuDefinition.NATIVE_UI_KEYS.length == 11, "native scope=ui keeps 11 rows");
         for (int i = 0; i < 3; i++) { menu.close(); menu.open(); check(view.rows.length == 5, "reopen"); }
+        // F8: a page opened straight from a home tile (Connect long press) returns to where the user came from
+        menu.close();
+        MibrConnectMenu.startPage = "network";
+        menu.open();
+        check(view.screen == MibrCarPlayMenuModel.ITEMS && "Netzwerk".equals(view.title), "start page opens directly");
+        menu.back();
+        check(view.screen == MibrCarPlayMenuModel.HOME, "back from the entry page leaves the menu (home), not the CarPlay settings list");
+        menu.open();
+        into(menu, view, "Netzwerk", "Netzwerk");
+        menu.back();
+        check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "a page reached through the list still backs to the list");
+        menu.close();
+        menu.open();
         MibrI18n.forced = "en_GB";
         menu.refresh();
         check("CarPlay settings".equals(view.title) && "CarPlay".equals(view.rows[0]) && "Navigation".equals(view.rows[1]) && "Network".equals(view.rows[2])

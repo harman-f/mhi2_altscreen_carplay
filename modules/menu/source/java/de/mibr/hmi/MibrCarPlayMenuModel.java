@@ -142,6 +142,7 @@ public final class MibrCarPlayMenuModel {
     public void refresh() {
         if(layoutGeneration!=MibrMenuLayout.generation()){
             load();
+            entryPage=null;
             if(screen!=HOME){screen=CATEGORIES;selected=-1;}
         }
         render();
@@ -154,7 +155,8 @@ public final class MibrCarPlayMenuModel {
         String start = MibrConnectMenu.startPage;
         MibrConnectMenu.startPage = null;
         MibrMenuLayout.Node target = start == null ? null : layout.pageById(start);
-        if (target != null && target != layout.root) { page = target; screen = ITEMS; }
+        entryPage = null;
+        if (target != null && target != layout.root) { page = target; screen = ITEMS; entryPage = target; }
         render();
     }
 
@@ -197,7 +199,17 @@ public final class MibrCarPlayMenuModel {
         }
     }
 
+    /** The page a long press on a home tile opened directly (Connect): its back arrow returns to where the user came from, not to the CarPlay settings list. */
+    private MibrMenuLayout.Node entryPage;
     public void back() {
+        if (screen == ITEMS && entryPage != null && page == entryPage) {
+            entryPage = null;
+            screen = HOME;
+            page = layout.root;
+            selected = -1;
+            render();
+            return;
+        }
         if (screen == DETAIL) {
             screen = page == layout.root ? CATEGORIES : ITEMS;
             selected = -1;
@@ -213,6 +225,7 @@ public final class MibrCarPlayMenuModel {
     }
 
     public void close() {
+        entryPage = null;
         screen = HOME;
         page = layout.root;
         selected = -1;
