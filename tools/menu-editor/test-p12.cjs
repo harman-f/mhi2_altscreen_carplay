@@ -41,9 +41,10 @@ async function main(){
   await delay(40);
   assert.deepEqual(errors,[],"startup errors");
   const main=labels();
-  assert.equal(main.at(-1),"Fahrzeugwerte","default menu preview: Fahrzeugwerte is the last main row");
-  assert.equal(main.at(-2),"Version","after Version");
-  rows().at(-1).dispatchEvent(new w.MouseEvent("click",{bubbles:true}));
+  assert.equal(main.at(-1),"Connect","default menu preview: the Connect page closes the main level");
+  assert.equal(main.at(-2),"Fahrzeugwerte","default menu preview: Fahrzeugwerte is the last main row before the Connect page");
+  assert.equal(main.at(-3),"Version","after Version");
+  rows().at(-2).dispatchEvent(new w.MouseEvent("click",{bubbles:true}));
   const page=labels();
   assert.ok(page.includes("Drehzahl: –")&&page.includes("Ladedruck (absolut): –")&&page.includes("Kühlmitteltemperatur: –"),"value rows show labels and dashes only");
   assert.ok(page.includes("Quelle: DSI  ·  keine Daten"),"status row");
