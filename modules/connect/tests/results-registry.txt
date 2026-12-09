@@ -1,0 +1,2 @@
+Zeilen: 13, Pruefungen ok: 281, Fehler: 0
+RESULT: PASS

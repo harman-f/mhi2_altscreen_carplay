@@ -31,7 +31,8 @@ public final class MibrMenuBlocksTest {
 
     public static void main(String[] args)throws Exception{
         /* 1. switches: the generated table equals MibrDurableSwitch.ALL (file, magic, verb, capability, values, default) */
-        check(MibrBlockTable.SW_ID.length==MibrDurableSwitch.ALL.length,"switch count "+MibrBlockTable.SW_ID.length+" vs "+MibrDurableSwitch.ALL.length);
+        /* beta9: the Connect module adds navi_quick, a broker (C) switch without a Java constant until the HMI page is wired */
+        check(MibrBlockTable.SW_ID.length==MibrDurableSwitch.ALL.length+1&&MibrBlockTable.sw("navi_quick")>=0,"switch count "+MibrBlockTable.SW_ID.length+" vs "+MibrDurableSwitch.ALL.length);
         for(int i=0;i<MibrDurableSwitch.ALL.length;i++){
             MibrDurableSwitch s=MibrDurableSwitch.ALL[i];
             int k=MibrBlockTable.sw(s.capability);

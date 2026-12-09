@@ -15,8 +15,12 @@ sys.path.insert(0, str(MODULE))
 import menu_blocks as mb
 
 # Rows that beta9 adds or retires relative to beta8 (the Connect module, see modules/connect).
-NEW_SINCE_BETA8 = set()
+NEW_SINCE_BETA8 = {"connect", "connect.nossl", "connect.restart_hint", "connect.status.error", "connect.status.registration",
+                   "connect.status.server", "navi.quick"}
 RETIRED_SINCE_BETA8 = set()
+# configurator_only in beta8 (id, no HMI function), now rows of the Connect module registry on the page "connect": same id, new place
+MOVED_SINCE_BETA8 = {"connect.wizard_filter", "connect.local_server", "connect.hosts_redirect"}
+NEW_SWITCHES_SINCE_BETA8 = {"navi_quick"}
 
 
 def golden_catalog():
@@ -32,11 +36,13 @@ class Golden(unittest.TestCase):
 
     def test_row_list_labels_order_equal_beta8(self):
         gold_ids = [f["id"] for f in self.gold["functions"]]
-        mine = [f for f in self.cat["functions"] if f["id"] in set(gold_ids)]
-        self.assertEqual([f["id"] for f in mine], [i for i in gold_ids if i not in RETIRED_SINCE_BETA8])
+        skip = RETIRED_SINCE_BETA8 | MOVED_SINCE_BETA8
+        mine = [f for f in self.cat["functions"] if f["id"] in set(gold_ids) and f["id"] not in MOVED_SINCE_BETA8]
+        self.assertEqual([f["id"] for f in mine], [i for i in gold_ids if i not in skip])
         want = {f["id"]: f for f in self.gold["functions"]}
         for f in mine:
             self.assertEqual(f, want[f["id"]], f["id"])
+        self.assertTrue(MOVED_SINCE_BETA8 <= {f["id"] for f in self.cat["functions"]})
         new = {f["id"] for f in self.cat["functions"]} - set(gold_ids)
         self.assertEqual(new, NEW_SINCE_BETA8)
         self.assertEqual(self.cat["kinds"], self.gold["kinds"])
@@ -53,16 +59,20 @@ class Golden(unittest.TestCase):
         a = old.index("const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={")
         b = old.index("\n};\n", a) + 4
         region = mb.render_c_region(self.model)
-        if "BETA9_SWITCH_ROWS_ADDED" in region:
-            return
-        self.assertEqual(region, old[a:b])
+        # every beta8 line stays, in the same order; the beta9 additions are the Connect switches only
+        oldlines = old[a:b].splitlines()
+        newlines = region.splitlines()
+        it = iter(newlines)
+        self.assertTrue(all(line in it for line in oldlines), "beta8 switch table is no longer a subsequence of the generated one")
+        extra = [l for l in newlines if l not in set(oldlines)]
+        self.assertTrue(all("NAVI_QUICK" in l or "Connect module" in l or "navi_quick" in l or "navi-quick" in l or l.strip().startswith("*") or l.strip().startswith("/*") for l in extra), extra)
 
     def test_registry_switches_and_defaults_equal_beta8(self):
         gold = {s["id"]: s for s in json.loads((GOLDEN / "registry-switches.json").read_text(encoding="utf-8"))}
         mine = {s["id"]: s for s in mb.switch_registry_entries(self.model)}
         for sid, s in gold.items():
             self.assertEqual(mine[sid], s, sid)
-        self.assertEqual(set(mine) - set(gold), set())
+        self.assertEqual(set(mine) - set(gold), NEW_SWITCHES_SINCE_BETA8)
 
     def test_generated_files_are_current(self):
         _, drift = mb.run(REPO, check=True)
@@ -88,7 +98,7 @@ class Configurator(unittest.TestCase):
         keys = [a or b for a, b in keys]
         keys = ["version", "export.id"] + [k for k in keys if k not in ("version", "export.id")]
         schema = json.loads((REPO / "tools/menu-editor/options.schema.json").read_text(encoding="utf-8"))
-        want = [k["key"] for k in schema["keys"]]
+        want = [k["key"] for k in schema["keys"] if k.get("editor") is not False]
         self.assertEqual(sorted(set(keys)), sorted(want), "configurator options export differs from the registry")
 
     def test_every_menu_row_is_in_the_configurator_catalog(self):

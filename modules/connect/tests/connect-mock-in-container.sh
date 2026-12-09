@@ -1,0 +1,128 @@
+set -u
+# Mock-Test connect-apply.ksh + connect-module.ksh (mksh als ksh). Container: mibr-hosttest:latest (Ubuntu, mksh, mawk, python3, sha256sum).
+# Mounts: /m = module/ (ro), /pay = packages/mibr-v2f1 (ro, echte JARs). Aufruf: run-tests.sh
+PASS=0; FAIL=0; t(){ if eval "$2"; then PASS=$((PASS+1)); echo "PASS $1"; else FAIL=$((FAIL+1)); echo "FAIL $1"; fi; }
+mkdir -p /t /usr/local/bin; cp -r /m/runtime /t/; sed -i 's/\r$//' /t/runtime/*.ksh
+AP=/t/runtime/connect-apply.ksh; CMOD=/t/runtime/connect-module.ksh
+# mount-Stub: protokolliert, aendert nichts
+cat > /usr/local/bin/mount <<'M'
+#!/bin/sh
+echo "$*" >> /tmp/mount.log
+exit 0
+M
+chmod +x /usr/local/bin/mount; for d in /bin /usr/bin /sbin /usr/sbin; do [ -e $d/mount ] && cp /usr/local/bin/mount $d/mount; done; export PATH=/usr/local/bin:$PATH
+export CA_ROOT=/r CA_SD=/sd CA_AWK=$(command -v awk) CA_OPTIONS=/sd/mibr-config/options.conf CA_TMP=/tmp/ca CA_STATEDIR=/sd/mib-telemetry/state/connect
+export CM_ROOT=/r CM_SD=/sd CM_AWK=$(command -v awk) CM_SHA=$(command -v sha256sum) CM_PKG=/sd/mibr-v2f1 CM_APPLY=/t/wrap-apply.ksh
+reset(){ rm -rf /r /sd /tmp/ca /tmp/mount.log; mkdir -p /r/mnt/system/etc /r/eso/hmi /r/mnt/app/root/mibr/config/features /sd/mibr-config /tmp/ca /sd/mib-telemetry/state/connect
+  printf '127.0.0.1 localhost\n13.69.28.84 er-mib2high-mbbservices.audi-connect.de\n' > /r/mnt/system/etc/hosts; : > /tmp/mount.log; H0=$(sha256sum < /r/mnt/system/etc/hosts)
+  printf 'MIBR_OPTIONS/1\ntankerkoenig_api_key=secretkey123\ncrc32=00000000\n' > $CA_OPTIONS; }
+opts(){ printf 'MIBR_OPTIONS/1\ntankerkoenig_api_key=secretkey123\n' > $CA_OPTIONS; for kv in "$@"; do echo "$kv" >> $CA_OPTIONS; done; echo crc32=00000000 >> $CA_OPTIONS; }
+hc(){ awk 'index($0,"MIBR-CONNECT-LOCAL"){n++} END{print n+0}' /r/mnt/system/etc/hosts; }
+uw(){ grep -c -e '-uw' /tmp/mount.log; }; ur(){ grep -c -e '-ur' /tmp/mount.log; }
+snap(){ ( cd /r && find . -type f | sort | xargs sha256sum ) | sha256sum | cut -c1-64; }
+WF=/r/mnt/app/root/mibr/config/features/connect-wizard-filter.conf; FL=/r/eso/hmi/no-ssl-cert-check
+
+echo "## connect-apply"
+reset; opts telemetry_connect_server=off connect_hosts=off connect_wizard_filter=off; S0=$(snap)
+out=$(ksh $AP apply 2>&1); t "alles aus: rc0, nichts geaendert, kein mount-Aufruf, kein Restart-Hinweis" '[ $? = 0 ] && [ "$(snap)" = "$S0" ] && [ ! -s /tmp/mount.log ] && [ ! -f /tmp/ca/mibr-connect.restart-needed ]'
+reset; S0=$(snap); ksh $AP apply >/dev/null 2>&1; t "options.conf ohne Connect-Schluessel: Defaults aus, nichts geaendert" '[ "$(snap)" = "$S0" ] && [ ! -s /tmp/mount.log ]'
+rm -f $CA_OPTIONS; ksh $AP apply >/dev/null 2>&1; t "options.conf fehlt: Defaults aus, rc0" '[ $? = 0 ] && [ "$(snap)" = "$S0" ]'
+reset; opts telemetry_connect_server=on; ksh $AP apply >/dev/null 2>&1
+t "Server an, connect_nossl fehlt: Flag folgt dem Server (angelegt), Marker created auf SD" '[ -f $FL ] && [ "$(cat /sd/mibr-connect/state/noverify)" = created ]'
+t "Server an, hosts aus: hosts unveraendert, Wizard-Datei fehlt" '[ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ ! -f $WF ]'
+t "mount: jedes -uw hat ein -ur, letzter Aufruf ist -ur" '[ "$(uw)" = "$(ur)" ] && [ "$(uw)" -ge 1 ] && [ "$(tail -1 /tmp/mount.log | cut -d" " -f1)" = -ur ]'
+t "Restart-Hinweis geschrieben (pending=yes)" 'grep -q pending=yes /tmp/ca/mibr-connect.restart-needed'
+opts telemetry_connect_server=on connect_hosts=on; : > /tmp/mount.log; ksh $AP apply >/dev/null 2>&1
+t "hosts an: genau eine Zeile, Rest unveraendert" '[ "$(hc)" = 1 ] && grep -q "^13.69.28.84 er-mib2high" /r/mnt/system/etc/hosts && grep -q "^127.0.0.1 localhost" /r/mnt/system/etc/hosts'
+t "hosts-Backup auf SD = Original" '[ "$(sha256sum < /sd/mibr-connect/backup/hosts.orig)" = "$H0" ]'
+t "mount fuer hosts auf /mnt/system, danach ro" 'grep -q "^-uw /r/mnt/system" /tmp/mount.log && grep -q "^-ur /r/mnt/system" /tmp/mount.log'
+S1=$(snap); : > /tmp/mount.log; ksh $AP apply >/dev/null 2>&1; t "idempotent: zweiter Lauf aendert nichts, kein mount-Aufruf" '[ "$(snap)" = "$S1" ] && [ ! -s /tmp/mount.log ] && [ "$(hc)" = 1 ]'
+printf '127.0.0.1 x # MIBR-CONNECT-LOCAL\n' >> /r/mnt/system/etc/hosts; ksh $AP apply >/dev/null 2>&1; t "doppelte eigene Zeile wird auf genau eine reduziert" '[ "$(hc)" = 1 ]'
+opts telemetry_connect_server=on connect_hosts=on connect_wizard_filter=on; ksh $AP apply >/dev/null 2>&1
+t "Wizard an: Datei mit Magic MIBR_CONNECT_WIZARD_FILTER/1 (SD-Option gespiegelt auf Flash)" '[ "$(cat $WF)" = MIBR_CONNECT_WIZARD_FILTER/1 ]'
+S1=$(snap); ksh $AP apply >/dev/null 2>&1; t "Wizard idempotent" '[ "$(snap)" = "$S1" ]'
+opts telemetry_connect_server=on connect_hosts=on connect_wizard_filter=off; ksh $AP apply >/dev/null 2>&1; t "Wizard aus: Datei entfernt" '[ ! -f $WF ]'
+opts telemetry_connect_server=on connect_hosts=on connect_nossl=off; ksh $AP apply >/dev/null 2>&1; t "connect_nossl=off explizit: Flag (von uns) entfernt, Marker weg" '[ ! -f $FL ] && [ ! -f /sd/mibr-connect/state/noverify ]'
+opts telemetry_connect_server=off connect_hosts=on; ksh $AP apply >/dev/null 2>&1; t "Aussperrschutz: hosts=on bei Server aus -> Zeile entfernt/nicht gesetzt, Hinweis im Log" '[ "$(hc)" = 0 ] && grep -q "WARNUNG: connect_hosts=on ohne laufenden" /sd/mibr-connect/connect-apply.log'
+t "nach Entfernen: hosts identisch zum Original" '[ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ]'
+opts telemetry_connect_server=on connect_hosts=on; touch /sd/mib-telemetry/state/connect/disable; ksh $AP apply >/dev/null 2>&1; t "Kill-Datei vorhanden: hosts nicht gesetzt" '[ "$(hc)" = 0 ]'; rm -f /sd/mib-telemetry/state/connect/disable
+reset; : > $FL; opts telemetry_connect_server=on; ksh $AP apply >/dev/null 2>&1; t "vorhandenes Fremd-Flag: Marker preexisting" '[ "$(cat /sd/mibr-connect/state/noverify)" = preexisting ]'
+opts telemetry_connect_server=off; ksh $AP apply >/dev/null 2>&1; t "Fremd-Flag wird nie entfernt" '[ -f $FL ]'; ksh $AP off >/dev/null 2>&1; t "off: Fremd-Flag bleibt auch hier" '[ -f $FL ]'
+reset; opts telemetry_connect_server=on connect_hosts=on connect_wizard_filter=on; ksh $AP apply >/dev/null 2>&1; ksh $AP off >/dev/null 2>&1
+t "off: hosts = Original, Flag + Wizard-Datei weg, Marker weg" '[ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ ! -f $FL ] && [ ! -f $WF ] && [ ! -f /sd/mibr-connect/state/noverify ]'
+S1=$(snap); : > /tmp/mount.log; ksh $AP off >/dev/null 2>&1; t "off idempotent: kein Schreibzugriff, kein mount" '[ "$(snap)" = "$S1" ] && [ ! -s /tmp/mount.log ]'
+reset; opts telemetry_connect_server=maybe connect_hosts=1 "connect_wizard_filter=ON"; S0=$(snap); ksh $AP apply >/dev/null 2>&1; t "ungueltige Werte (maybe/1/ON) = Default aus, nichts geaendert" '[ "$(snap)" = "$S0" ]'
+printf 'MIBR_OPTIONS/1\r\ntelemetry_connect_server=on\r\ncrc32=0\r\n' > $CA_OPTIONS; ksh $AP apply >/dev/null 2>&1; t "CRLF in options.conf toleriert" '[ -f $FL ]'
+reset; opts telemetry_connect_server=on connect_hosts=on; out=$(ksh $AP apply 2>&1); t "Schluessel/Fremdwerte tauchen weder in Ausgabe noch Log auf" '! echo "$out" | grep -q secretkey && ! grep -rq secretkey /sd/mibr-connect'
+t "Logs/Backups/Marker nur unter /sd/mibr-connect (nichts Fremdes auf /r ausser Zielen)" '[ -z "$(find /r -type f ! -path "*/etc/hosts" ! -path "*/no-ssl-cert-check" ! -name "connect-wizard-filter.conf")" ]'
+# status
+reset; opts telemetry_connect_server=on; printf 'listening=yes\nregistered=yes\nlast_error=none\n' > /sd/mib-telemetry/state/connect/status; out=$(ksh $AP status 2>&1)
+t "status: listening/registered/none -> state=OK" 'grep -q "^state=OK" /tmp/ca/mibr-connect.status && grep -q "^server=listening" /tmp/ca/mibr-connect.status && grep -q "^registration=registered" /tmp/ca/mibr-connect.status && grep -q "^error=none" /tmp/ca/mibr-connect.status'
+printf 'listening=yes\nregistered=no\nlast_error=err16\n' > /sd/mib-telemetry/state/connect/status; ksh $AP status >/dev/null 2>&1; t "status: err16 -> state=ERROR, registration=waiting (kein Rohtext)" 'grep -q "^state=ERROR" /tmp/ca/mibr-connect.status && grep -q "^error=err16" /tmp/ca/mibr-connect.status && grep -q "^registration=waiting" /tmp/ca/mibr-connect.status'
+printf 'last_error=VIN WVWZZZ12345 secret\n' > /sd/mib-telemetry/state/connect/status; ksh $AP status >/dev/null 2>&1; t "status: Fremdtext wird zu other, nie durchgereicht" 'grep -q "^error=other" /tmp/ca/mibr-connect.status && ! grep -q WVWZZZ /tmp/ca/mibr-connect.status'
+opts telemetry_connect_server=off; ksh $AP status >/dev/null 2>&1; t "status Server aus: state=NA server=off" 'grep -q "^state=NA" /tmp/ca/mibr-connect.status && grep -q "^server=off" /tmp/ca/mibr-connect.status'
+touch /sd/mib-telemetry/state/connect/disable; opts telemetry_connect_server=on; ksh $AP status >/dev/null 2>&1; t "status Kill-Datei: server=killed" 'grep -q "^server=killed" /tmp/ca/mibr-connect.status'
+t "status aendert nichts an Zielen" '[ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ ! -f $FL ]'
+ksh $AP bogus >/dev/null 2>&1; t "falscher Aufruf: rc2" '[ $? = 2 ]'
+t "QNX-Regeln: kein grep -A, tr, wc, printf als Befehl in den Skripten (Kommentare ausgenommen)" '! awk "/^[ \t]*#/ {next} /grep -A|(^|[|;(] *)(tr|wc) |(^|[ \t;|(])printf /" /t/runtime/*.ksh | grep -q .'
+t "awk nur ueber \$AWK (kein nacktes awk als Befehl)" '! awk "/^[ \t]*#/ {next} /(^|[|;(] *)awk /" /t/runtime/*.ksh | grep -q .'
+t "kein Neustart-Befehl ausser als Hinweistext (RESTART-Variable nur in say)" '! awk "/^[ \t]*#/ {next} /on -f rcc|reboot/" /t/runtime/connect-apply.ksh | grep -q .'
+
+echo "## connect-module (v2f1-gate als Stub, echte JARs)"
+mkpkg(){ rm -rf /sd/mibr-v2f1; mkdir -p /sd/mibr-v2f1 /sd/mibr-connect; cp /pay/*.jar /sd/mibr-v2f1/
+cat > /sd/mibr-v2f1/v2f1-gate.ksh <<'G'
+#!/bin/ksh
+S=/sd/stubstate; C=/sd/calls
+echo "gate $1" >> $C
+case $1 in
+  status) print -r -- "Zustand: $(cat $S)  upgraded-Marker: x" ;;
+  check) [ -f /sd/stubfail ] && { echo "FEHLER stub check"; exit 1; }; echo "check OK" ;;
+  upgrade) [ -f /sd/stubfail2 ] && exit 1; [ "$(cat $S)" = v2f ] || exit 1; echo v2f1 > $S ;;
+  rollback) [ -f /sd/stubfail3 ] && exit 1; echo v2f > $S ;;
+  postboot) echo "postboot stub" ;;
+esac
+G
+cat > /t/wrap-apply.ksh <<'W'
+#!/bin/ksh
+echo "apply $1" >> /sd/calls
+[ -f /sd/applyfail ] && exit 1
+exec ksh /t/runtime/connect-apply.ksh "$@"
+W
+echo v2f > /sd/stubstate; : > /sd/calls; }
+MK=/r/mnt/app/root/mibr/modules/connect.installed
+reset; mkpkg; S0=$(snap); out=$(ksh $CMOD check 2>&1); t "check: rc0, Paket-JARs (Groesse+SHA) ok, Zustand v2f" '[ $? = 0 ] && echo "$out" | grep -q "Paket ok: MIBR-GoogleEarthGate.jar 81927 B" && echo "$out" | grep -q "v2f.1-Zustand: v2f"'
+t "check rein lesend: /r unveraendert, kein mount, kein upgrade-Aufruf" '[ "$(snap)" = "$S0" ] && [ ! -s /tmp/mount.log ] && ! grep -q "gate upgrade" /sd/calls'
+printf x >> /sd/mibr-v2f1/service.dsi.poi_1.0.1.mibr2.jar; ksh $CMOD check >/dev/null 2>&1; t "check: veraenderte JAR (Groesse) -> Fehler" '[ $? != 0 ]'
+cp /pay/service.dsi.poi_1.0.1.mibr2.jar /sd/mibr-v2f1/; head -c 244080 /dev/zero > /sd/mibr-v2f1/service.dsi.poi_1.0.1.mibr2.jar; ksh $CMOD check >/dev/null 2>&1; t "check: gleiche Groesse, falscher Inhalt (SHA) -> Fehler" '[ $? != 0 ]'
+cp /pay/service.dsi.poi_1.0.1.mibr2.jar /sd/mibr-v2f1/; touch /sd/stubfail; ksh $CMOD check >/dev/null 2>&1; t "check: Gate-check scheitert -> Fehler" '[ $? != 0 ]'; rm -f /sd/stubfail
+echo bogus > /sd/stubstate; ksh $CMOD install >/dev/null 2>&1; t "install aus unbekanntem Zustand: abgelehnt, kein upgrade, kein Marker" '[ $? != 0 ] && ! grep -q "gate upgrade" /sd/calls && [ ! -f $MK ]'; echo v2f > /sd/stubstate
+reset; mkpkg; opts; ksh $CMOD install >/dev/null 2>&1
+EC=/r/mnt/app/root/mibr/config/features/google-earth.conf; ES=/r/mnt/app/root/mibr/state/google_earth_enabled
+t "install: Standard earth.enabled=an gesetzt (Broker-Format), nur wo kein Wert da war" '[ "$(cat $EC)" = "MIBR_GOOGLE_EARTH/1
+revision=1
+value=on" ] && [ "$(cat $ES)" = on ] && [ ! -e /r/mnt/app/root/mibr/config/features/nav-fuelprices.conf ]'
+reset; mkpkg; opts; mkdir -p /r/mnt/app/root/mibr/state; printf 'MIBR_GOOGLE_EARTH/1
+revision=7
+value=off
+' > $EC; S0=$(cat $EC); ksh $CMOD install >/dev/null 2>&1
+t "install: vorhandener earth-Wert (aus, revision 7) bleibt unveraendert, kein Zustandsspiegel angelegt" '[ "$(cat $EC)" = "$S0" ] && [ ! -e $ES ]'
+reset; mkpkg; opts; ksh $CMOD install >/dev/null 2>&1
+t "install aus v2f: rc0, genau ein upgrade, Zustand v2f1, Marker + SD-Marker" '[ $? = 0 ] && [ "$(grep -c "gate upgrade" /sd/calls)" = 1 ] && [ "$(cat /sd/stubstate)" = v2f1 ] && [ -f $MK ] && [ -f /sd/mibr-connect/state/installed ]'
+t "Marker-Inhalt klein (3 Zeilen, Magic MIBR_MODULE_CONNECT/1)" '[ "$(sed -n 1p $MK)" = MIBR_MODULE_CONNECT/1 ] && [ "$(awk "END{print NR}" $MK)" = 3 ]'
+t "install: mount -uw/-ur gepaart, kein Schalter geaendert (hosts/Flag/Wizard unberuehrt)" '[ "$(uw)" = "$(ur)" ] && [ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ ! -f $FL ] && [ ! -f $WF ]'
+: > /sd/calls; ksh $CMOD install >/dev/null 2>&1; t "install idempotent: kein zweites upgrade, rc0" '[ $? = 0 ] && ! grep -q "gate upgrade" /sd/calls'
+rm -f $MK; ksh $CMOD status >/dev/null 2>&1; out=$(ksh $CMOD postboot 2>&1); t "postboot: warnt bei fehlendem Marker; ruft apply" 'echo "$out" | grep -q "WARNUNG: Modul installiert, aber Marker" && grep -q "^apply apply" /sd/calls'
+ksh $CMOD install >/dev/null 2>&1; out=$(ksh $CMOD postboot 2>&1); t "postboot gesund: keine WARNUNG" '! echo "$out" | grep -q WARNUNG'
+# rollback
+opts telemetry_connect_server=on connect_hosts=on connect_wizard_filter=on; ksh $AP apply >/dev/null 2>&1; : > /sd/calls; ksh $CMOD rollback >/dev/null 2>&1
+t "rollback: Reihenfolge apply off VOR gate rollback" '[ "$(sed -n 1p /sd/calls)" = "apply off" ] && grep -n "gate rollback" /sd/calls | grep -q "^[0-9]*:" && [ "$(awk "/^apply off/{a=NR} /^gate rollback/{g=NR} END{print (a<g)}" /sd/calls)" = 1 ]'
+t "rollback: hosts = Original, Flag weg, Wizard weg, Zustand v2f, Marker weg" '[ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ ! -f $FL ] && [ ! -f $WF ] && [ "$(cat /sd/stubstate)" = v2f ] && [ ! -f $MK ] && [ ! -f /sd/mibr-connect/state/installed ]'
+t "rollback: mount gepaart" '[ "$(uw)" = "$(ur)" ]'
+: > /sd/calls; ksh $CMOD rollback >/dev/null 2>&1; t "rollback idempotent: rc0, kein zweites gate rollback" '[ $? = 0 ] && ! grep -q "gate rollback" /sd/calls'
+ksh $CMOD install >/dev/null 2>&1; touch /sd/applyfail; : > /sd/calls; ksh $CMOD rollback >/dev/null 2>&1; t "rollback: apply off scheitert -> Abbruch, kein gate rollback, Marker bleibt" '[ $? != 0 ] && ! grep -q "gate rollback" /sd/calls && [ -f $MK ] && [ "$(cat /sd/stubstate)" = v2f1 ]'; rm -f /sd/applyfail
+touch /sd/stubfail3; ksh $CMOD rollback >/dev/null 2>&1; t "rollback: gate rollback scheitert -> Marker bleibt (Zustand nachvollziehbar)" '[ $? != 0 ] && [ -f $MK ]'; rm -f /sd/stubfail3
+ksh $CMOD rollback >/dev/null 2>&1; t "rollback danach sauber" '[ ! -f $MK ] && [ "$(cat /sd/stubstate)" = v2f ]'
+t "kein Neustartbefehl ausser Hinweistext: Skript ruft reboot nie aus" '! awk "/^[ \t]*#/ {next} /^[^\"]*(^|[;&|] *)on -f/" /t/runtime/connect-module.ksh | grep -q .'
+t "Logs nur auf SD" '[ -f /sd/mibr-connect/connect-module.log ] && [ -z "$(find /r -name "*.log")" ]'
+echo "== $PASS PASS, $FAIL FAIL"
+[ $FAIL = 0 ]

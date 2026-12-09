@@ -665,6 +665,24 @@
       "set_op": "WIRELESS_WLANSIM_SET",
       "storage_group": "broker.wireless_wlansim",
       "writer": "broker"
+    },
+    {
+      "id": "navi_quick",
+      "magic": "MIBR_NAVI_QUICKBUTTONS/1",
+      "format": "cas",
+      "basename": "navi-quickbuttons.conf",
+      "type": "enum",
+      "allowed": [
+        "off",
+        "traffic",
+        "streetview",
+        "both"
+      ],
+      "default": "off",
+      "get_op": "NAVI_QUICK_GET",
+      "set_op": "NAVI_QUICK_SET",
+      "storage_group": "broker.navi_quick",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -2698,6 +2716,18 @@
       }
     },
     {
+      "id": "broker.navi_quick",
+      "current_path": "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
       "id": "broker.google_streetview",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target_path": "/mnt/app/root/mibr/config/features/google-streetview.conf",
@@ -2914,6 +2944,11 @@
     "/tmp/mibr-google-streetview-readonly.conf",
     "/tmp/mibr-traffic-options.new",
     "/tmp/mibr-traffic-options.new.tmp",
+    "/tmp/mibr-options.ack",
+    "/tmp/mibr-options.ack.tmp",
+    "/tmp/mibr-navi-quick-readonly.conf",
+    "/tmp/mibr-connect.status",
+    "/tmp/mibr-connect.restart-needed",
     "/tmp/mibr-wlansim-gate.log"
   ],
   "deployed_paths": [
@@ -2924,12 +2959,18 @@
     "/mnt/app/root/mibr/bin",
     "/mnt/app/root/mibr/logs",
     "/mnt/app/root/mibr/scripts",
-    "/mnt/app/root/mibr/state/google_earth_enabled"
+    "/mnt/app/root/mibr/state/google_earth_enabled",
+    "/mnt/app/root/mibr/config/features/connect-wizard-filter.conf",
+    "/mnt/app/root/mibr/modules/connect.installed"
   ],
   "path_templates": [
     "/mnt/app/root/mibr/config/cockpit/%s.conf"
   ],
   "scan_exempt": [
+    {
+      "prefix": "modules/connect/tests/",
+      "reason": "module host tests carry path inventories and mock roots"
+    },
     {
       "prefix": "modules/menu/source/tests/",
       "reason": "host test fixtures"
@@ -2969,7 +3010,8 @@
       "modules/carplay/menu.registry.json",
       "modules/navigation/menu.registry.json",
       "modules/wireless/menu.registry.json",
-      "modules/audio/menu.registry.json"
+      "modules/audio/menu.registry.json",
+      "modules/connect/menu.registry.json"
     ],
     "kinds": {
       "page": {
@@ -3006,9 +3048,16 @@
       }
     },
     "configurator_only": [
-      "connect.wizard_filter",
+      "connect",
+      "connect.hosts_redirect",
       "connect.local_server",
-      "connect.hosts_redirect"
+      "connect.nossl",
+      "connect.restart_hint",
+      "connect.status.error",
+      "connect.status.registration",
+      "connect.status.server",
+      "connect.wizard_filter",
+      "navi.quick"
     ],
     "status_labels": {
       "STALE": {

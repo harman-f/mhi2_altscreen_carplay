@@ -63,6 +63,8 @@ case "$0" in /*) SELF=$0 ;; *) SELF=$PWD/$0 ;; esac
 # Options applier (validation and receipt /tmp/mibr-options.ack): without the library the supervisor behaves as before.
 OPTLIB=${MIBR_OPTIONS_LIB:-${SELF%/*}/mibr-options.lib.sh}
 OPTLIB_OK=0
+# Connect module hook: runs after every successful options write, only when the module installed its script.
+CONNECT_APPLY=${MIBR_CONNECT_APPLY:-$MIBR_ROOT/modules/connect/bin/connect-apply.ksh}
 if [ -r "$OPTLIB" ]; then OPTLIB_DIR=${OPTLIB%/*}; . "$OPTLIB" && OPTLIB_OK=1; fi
 
 note(){ echo "$$ $1" >> "$LOG" 2>/dev/null; }
@@ -103,6 +105,7 @@ apply_options(){
         rm -f "$OPTNEW"
         note "OPTIONS_WRITTEN"
         [ "$OPTLIB_OK" = 1 ] && opts_ack OK
+        if [ -f "$CONNECT_APPLY" ]; then "$SHELLX" "$CONNECT_APPLY" apply >/dev/null 2>&1 || note "CONNECT_APPLY_FAILED"; fi
         return 0
     fi
     rm -f "$OPTF.tmp" 2>/dev/null

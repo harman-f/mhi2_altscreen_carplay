@@ -82,9 +82,6 @@ final class MibrBlockTable {
   "auxheater.plan",
   "network.lteopen",
   "network.wlansim",
-  "connect.wizard_filter",
-  "connect.local_server",
-  "connect.hosts_redirect",
   "telemetry.traffic",
   "telemetry.traffic.tfp",
   "traffic.today",
@@ -101,7 +98,16 @@ final class MibrBlockTable {
   "scaling.main.zoomFactor",
   "scaling.cluster.zoomFactor",
   "scaling.cluster.physicalSize",
-  "scaling.main.physicalSize"
+  "scaling.main.physicalSize",
+  "connect.local_server",
+  "connect.hosts_redirect",
+  "connect.nossl",
+  "connect.wizard_filter",
+  "navi.quick",
+  "connect.status.server",
+  "connect.status.registration",
+  "connect.status.error",
+  "connect.restart_hint"
  };
  static final String[] BLOCK={
   "dropdown",
@@ -183,9 +189,6 @@ final class MibrBlockTable {
   "switch",
   "switch",
   "switch",
-  "switch",
-  "switch",
-  "switch",
   "status",
   "status",
   "status",
@@ -200,7 +203,16 @@ final class MibrBlockTable {
   "dropdown",
   "dropdown",
   "dropdown",
-  "dropdown"
+  "dropdown",
+  "switch",
+  "switch",
+  "switch",
+  "switch",
+  "dropdown",
+  "status",
+  "status",
+  "status",
+  "status"
  };
  static final String[] PAGE={
   "root",
@@ -293,13 +305,19 @@ final class MibrBlockTable {
   "network",
   "network",
   "network",
-  "network",
-  "network",
-  "network",
   "scaling",
   "scaling",
   "scaling",
-  "scaling"
+  "scaling",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect"
  };
  static final String[] STORE={
   "classic",
@@ -379,9 +397,6 @@ final class MibrBlockTable {
   "cas",
   "cas",
   "cas",
-  "virtual",
-  "virtual",
-  "virtual",
   "cas",
   "cas",
   "none",
@@ -398,7 +413,16 @@ final class MibrBlockTable {
   "virtual",
   "virtual",
   "virtual",
-  "virtual"
+  "virtual",
+  "options:telemetry_connect_server",
+  "options:connect_hosts",
+  "options:connect_nossl",
+  "options:connect_wizard_filter",
+  "cas",
+  "none",
+  "none",
+  "none",
+  "none"
  };
  static final String[] TARGET={
   "",
@@ -478,9 +502,6 @@ final class MibrBlockTable {
   "auxheater_plan",
   "wireless_lteopen",
   "wireless_wlansim",
-  "",
-  "",
-  "",
   "telemetry_traffic",
   "telemetry_traffic_tfp",
   "",
@@ -494,6 +515,15 @@ final class MibrBlockTable {
   "telemetry_traffic_incidents_every",
   "telemetry_fuel_type",
   "telemetry_streetview_radius_m",
+  "",
+  "",
+  "",
+  "",
+  "telemetry_connect_server",
+  "connect_hosts",
+  "connect_nossl",
+  "connect_wizard_filter",
+  "navi_quick",
   "",
   "",
   "",
@@ -577,9 +607,6 @@ final class MibrBlockTable {
   "off",
   "on",
   "off",
-  "",
-  "",
-  "",
   "on",
   "on",
   "",
@@ -593,6 +620,15 @@ final class MibrBlockTable {
   "3",
   "e10",
   "150",
+  "",
+  "",
+  "",
+  "",
+  "off",
+  "off",
+  "off",
+  "off",
+  "off",
   "",
   "",
   "",
@@ -681,9 +717,6 @@ final class MibrBlockTable {
   "",
   "",
   "",
-  "",
-  "",
-  "",
   "5|7|10|15|20|30|45|60",
   "10|50|100|200|300|400|500",
   "100|500|1000|1500|2000|2400|2500",
@@ -692,6 +725,15 @@ final class MibrBlockTable {
   "0|1|2|3|4|5|6",
   "e10|e5|diesel",
   "20|50|100|150|200|300|400|500",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "off|traffic|streetview|both",
   "",
   "",
   "",
@@ -780,9 +822,6 @@ final class MibrBlockTable {
   "",
   "",
   "",
-  "",
-  "",
-  "",
   "5 Min.|7 Min.|10 Min.|15 Min.|20 Min.|30 Min.|45 Min.|60 Min.",
   "10 Anfragen|50 Anfragen|100 Anfragen|200 Anfragen|300 Anfragen|400 Anfragen|500 Anfragen",
   "100 Anfragen|500 Anfragen|1000 Anfragen|1500 Anfragen|2000 Anfragen|2400 Anfragen|2500 Anfragen",
@@ -791,6 +830,15 @@ final class MibrBlockTable {
   "Aus|Jeder Abruf|Jeder 2. Abruf|Jeder 3. Abruf|Jeder 4. Abruf|Jeder 5. Abruf|Jeder 6. Abruf",
   "E10|E5|Diesel",
   "20 m|50 m|100 m|150 m|200 m|300 m|400 m|500 m",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "Aus|Verkehr|Street View|Beides",
   "",
   "",
   "",
@@ -879,9 +927,6 @@ final class MibrBlockTable {
   "",
   "",
   "",
-  "",
-  "",
-  "",
   "5 min|7 min|10 min|15 min|20 min|30 min|45 min|60 min",
   "10 requests|50 requests|100 requests|200 requests|300 requests|400 requests|500 requests",
   "100 requests|500 requests|1000 requests|1500 requests|2000 requests|2400 requests|2500 requests",
@@ -890,6 +935,15 @@ final class MibrBlockTable {
   "Off|Every fetch|Every 2 fetches|Every 3 fetches|Every 4 fetches|Every 5 fetches|Every 6 fetches",
   "E10|E5|Diesel",
   "20 m|50 m|100 m|150 m|200 m|300 m|400 m|500 m",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "Off|Traffic|Street View|Both",
   "",
   "",
   "",
@@ -978,17 +1032,23 @@ final class MibrBlockTable {
   "live",
   "live",
   "live",
+  "module-restart",
+  "module-restart",
+  "module-restart",
+  "module-restart",
+  "module-restart",
+  "module-restart",
+  "module-restart",
+  "module-restart",
   "live",
   "live",
   "live",
-  "module-restart",
-  "module-restart",
-  "module-restart",
-  "module-restart",
-  "module-restart",
-  "module-restart",
-  "module-restart",
-  "module-restart",
+  "live",
+  "boot",
+  "boot",
+  "boot",
+  "live",
+  "live",
   "live",
   "live",
   "live",
@@ -1074,9 +1134,6 @@ final class MibrBlockTable {
   "",
   "",
   "",
-  "",
-  "",
-  "",
   "switch:telemetry_enabled=on;file:/fs/sda0/mib-telemetry",
   "switch:telemetry_enabled=on;file:/fs/sda0/mib-telemetry",
   "switch:telemetry_enabled=on;file:/fs/sda0/mib-telemetry",
@@ -1091,7 +1148,16 @@ final class MibrBlockTable {
   "",
   "",
   "",
-  ""
+  "",
+  "module:connect;switch:telemetry_enabled=on",
+  "module:connect;switch:connect.local_server=on",
+  "module:connect;switch:connect.local_server=on",
+  "module:connect;module:google-earth;file:/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar",
+  "module:google-earth;file:/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar",
+  "module:connect",
+  "module:connect",
+  "module:connect",
+  "module:connect"
  };
  static final String[] PROFILES={
   "",
@@ -1188,12 +1254,18 @@ final class MibrBlockTable {
   "",
   "",
   "",
-  "",
-  "",
-  ""
+  "skoda-mu1440",
+  "skoda-mu1440",
+  "skoda-mu1440",
+  "skoda-mu1440",
+  "skoda-mu1440",
+  "skoda-mu1440",
+  "skoda-mu1440",
+  "skoda-mu1440",
+  "skoda-mu1440"
  };
- static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
- static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
+ static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,600,600,600,0};
+ static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,true,true};
  static final String[] SW_ID={
   "carplay_nav",
   "sd_log",
@@ -1235,7 +1307,8 @@ final class MibrBlockTable {
   "telemetry_traffic_tfp",
   "nav_fuelprices",
   "google_streetview",
-  "wireless_wlansim"
+  "wireless_wlansim",
+  "navi_quick"
  };
  static final String[] SW_VERB={
   "CARPLAY_NAV",
@@ -1278,7 +1351,8 @@ final class MibrBlockTable {
   "TELEMETRY_TRAFFIC_TFP",
   "NAV_FUELPRICES",
   "GOOGLE_STREETVIEW",
-  "WIRELESS_WLANSIM"
+  "WIRELESS_WLANSIM",
+  "NAVI_QUICK"
  };
  static final String[] SW_FILE={
   "/mnt/app/root/mibr/config/navigation/carplay-nav.conf",
@@ -1321,7 +1395,8 @@ final class MibrBlockTable {
   "/mnt/app/root/mibr/config/features/telemetry-traffic-tfp.conf",
   "/mnt/app/root/mibr/config/features/nav-fuelprices.conf",
   "/mnt/app/root/mibr/config/features/google-streetview.conf",
-  "/mnt/app/root/mibr/config/features/wireless-wlansim.conf"
+  "/mnt/app/root/mibr/config/features/wireless-wlansim.conf",
+  "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf"
  };
  static final String[] SW_MAGIC={
   "MIBR_CARPLAY_NAV/1",
@@ -1364,7 +1439,8 @@ final class MibrBlockTable {
   "MIBR_TELEMETRY_TRAFFIC_TFP/1",
   "MIBR_NAV_FUELPRICES/1",
   "MIBR_STREETVIEW/1",
-  "MIBR_WIRELESS_WLANSIM/1"
+  "MIBR_WIRELESS_WLANSIM/1",
+  "MIBR_NAVI_QUICKBUTTONS/1"
  };
  static final String[] SW_VALUES={
   "on|off",
@@ -1407,7 +1483,8 @@ final class MibrBlockTable {
   "on|off",
   "on|off",
   "on|off",
-  "on|off"
+  "on|off",
+  "off|traffic|streetview|both"
  };
  static final String[] SW_DEFAULT={
   "off",
@@ -1450,6 +1527,7 @@ final class MibrBlockTable {
   "on",
   "off",
   "off",
+  "off",
   "off"
  };
  static final String[] OPT_KEY={
@@ -1460,7 +1538,11 @@ final class MibrBlockTable {
   "telemetry_traffic_tfp_profile",
   "telemetry_traffic_incidents_every",
   "telemetry_fuel_type",
-  "telemetry_streetview_radius_m"
+  "telemetry_streetview_radius_m",
+  "telemetry_connect_server",
+  "connect_hosts",
+  "connect_nossl",
+  "connect_wizard_filter"
  };
  static final String[] OPT_DEFAULT={
   "7",
@@ -1470,10 +1552,14 @@ final class MibrBlockTable {
   "b",
   "3",
   "e10",
-  "150"
+  "150",
+  "off",
+  "off",
+  "off",
+  "off"
  };
- static final int[] OPT_MIN={1,10,100,1,0,0,0,20};
- static final int[] OPT_MAX={1440,500,2500,1000,0,6,0,500};
+ static final int[] OPT_MIN={1,10,100,1,0,0,0,20,0,0,0,0};
+ static final int[] OPT_MAX={1440,500,2500,1000,0,6,0,500,0,0,0,0};
  /** Row index of an id, or -1. */
  static int row(String id){for(int i=0;i<IDS.length;i++)if(IDS[i].equals(id))return i;return -1;}
  /** Switch index of a capability (switch id), or -1. */

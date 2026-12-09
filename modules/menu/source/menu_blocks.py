@@ -76,6 +76,15 @@ def load_model(root=ROOT, registry_path=None, extra_registries=()):
         mod["_path"] = str(p)
         m.modules.append(mod)
     m.switches, m.rows, m.options = [], [], []
+    m.notes = []
+    base = {}
+    for mod in m.modules:
+        if "page" not in mod:
+            for sw in mod.get("switches", []):
+                base[sw["id"]] = sw
+            for row in mod.get("rows", []):
+                base["row:" + row["id"]] = row
+    m.modules = [adapt_package(mod, base, m.notes) if "page" in mod else mod for mod in m.modules]
     for mod in m.modules:
         for sw in mod.get("switches", []):
             sw = dict(sw)
@@ -100,6 +109,91 @@ def load_model(root=ROOT, registry_path=None, extra_registries=()):
             m.markers.setdefault(name.split(":", 1)[1], path)
     validate(m)
     return m
+
+
+PACKAGE_POS = 1300      # first row position of a module package page (above the generated module rows)
+
+
+def adapt_package(mod, base, notes):
+    """Module package format (modules/<m>/menu.registry.json with `page` and `rows` carrying `block`, `store`, `file`, `magic`)
+    -> generator format. Rows with `configurator_id` are aliases of existing rows: checked, not duplicated.
+    Every new row is flagged configurator_only: the HMI function (popup indices, long-press tile) comes with the Java wiring."""
+    name = mod["module"]
+    out = {"module": name, "schema": 1, "switches": [], "options": [], "rows": [],
+           "marker_vocabulary": mod.get("marker_vocabulary", {}), "install_defaults": mod.get("install_defaults", {}),
+           "_package": True, "_path": mod.get("_path")}
+    page = mod["page"]
+    pos = PACKAGE_POS
+    out["rows"].append({"pos": pos, "id": page, "parent": "root", "kind": "page", "since": 9, "block": "page",
+                        "label": {"de": mod.get("page_label", {}).get("de", "Connect"), "en": mod.get("page_label", {}).get("en", "Connect")},
+                        "desc": {"de": "Seite der Connect-Kachel (Langdruck). Nur mit installiertem Modul.", "en": "Page of the Connect tile (long press). Only with the module installed."},
+                        "configurator_only": True, "requires": ["module:" + name], "profiles": list(mod.get("profiles", []))})
+    opos, spos = 300, 420
+    for r in mod["rows"]:
+        r = dict(r)
+        rid = r["id"]
+        if r.get("configurator_id"):
+            alias = base.get("row:" + r["configurator_id"])
+            need(alias is not None, "%s: configurator_id %s is not an existing row" % (rid, r["configurator_id"]))
+            sw = base.get(alias.get("switch", ""))
+            if r.get("store") == "cas" and sw is not None and "file" in r:
+                need(r["file"] == sw["dir"] + "/" + sw["basename"] or r["file"].endswith("google_earth_enabled"),
+                     "%s: file %s differs from switch %s" % (rid, r["file"], sw["id"]))
+                need(r.get("magic") in (None, sw["magic"]) or r["file"].endswith("google_earth_enabled"),
+                     "%s: magic differs from switch %s" % (rid, sw["id"]))
+            if "default" in r and sw is not None and r["default"] != sw["default"]:
+                notes.append("default %s: module %s, existing %s (%s)" % (rid, r["default"], sw["default"], alias["id"]))
+            out.setdefault("aliases", []).append({"id": rid, "row": alias["id"]})
+            continue
+        pos += 10
+        row = {"pos": pos, "id": rid, "parent": page, "since": 9, "block": r["block"], "configurator_only": True,
+               "label": r["label"], "profiles": list(r.get("profiles", mod.get("profiles", [])))}
+        if "hint" in r:
+            row["desc"] = r["hint"]
+        if r.get("experimental"):
+            row["experimental"] = True
+        reqs = []
+        for q in r.get("requires", []):
+            if q == "switch:telemetry=on":
+                q = "switch:telemetry_enabled=on"
+            reqs.append(q)
+            if q == "module:google-earth":
+                reqs.append("file:/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar")     # the parts live in flash; the SD marker is only state
+        if reqs:
+            row["requires"] = reqs
+        if r["block"] == "status":
+            row.update({"kind": "status", "source": r["source"], "stale_after_s": r["stale_after_s"], "map": r["map"],
+                        "na_label": r["na_label"]})
+        elif r["block"] == "switch":
+            row.update({"kind": "toggle", "store": r["store"], "default": r["default"], "apply": r["apply"]})
+            key = r["store"][8:]
+            out["options"].append({"key": key, "pos": opos, "kind": "enum", "allowed": ["on", "off"], "default": r["default"],
+                                   "editor": False})
+            opos += 10
+            for extra in ("mirror_file", "default_effective", "implies"):
+                if extra in r:
+                    row[extra] = r[extra]
+        elif r["block"] == "dropdown":
+            vals = [{"v": v["v"], "de": v["de"], "en": v["en"]} for v in r["values"]]
+            sid = r["id"].replace(".", "_")
+            out["switches"].append({"id": sid, "pos": spos, "verb": sid.upper(), "magic": r["magic"], "dir": r["file"].split("/")[0],
+                                    "basename": r["file"].split("/")[1], "type": "enum", "allowed": [v["v"] for v in vals],
+                                    "default": r["default"], "c_only": True,
+                                    "c_comment": ["    /* Connect module (beta9): %s. No Java switch yet (c_only); the Gate reads the file. */" % rid]})
+            spos += 10
+            row.update({"kind": "list", "store": "cas", "switch": sid, "values": vals, "default": r["default"], "apply": r["apply"],
+                        "values_text": ", ".join(v["de"] for v in vals)})
+        else:
+            need(False, "%s: block %s not supported in a module package" % (rid, r["block"]))
+        out["rows"].append(row)
+    for r in out["rows"]:
+        for tgt in r.get("implies", {}):
+            need(tgt in {x["id"] for x in out["rows"]}, "%s: implies unknown row %s" % (r["id"], tgt))
+    known = {r["id"] for r in out["rows"]} | {a["id"] for a in out.get("aliases", [])}
+    for k in out["install_defaults"]:
+        need(k in known, "install_defaults: unknown row %s" % k)
+    out["configurator_only"] = [r["id"] for r in out["rows"]]
+    return out
 
 
 def sw_verb(sw):
@@ -396,6 +490,8 @@ def render_options_schema(m):
         elif o["kind"] == "range":
             e["min"], e["max"] = o["min"], o["max"]
         e["default"] = str(o["default"])
+        if o.get("editor") is False:
+            e["editor"] = False
         out["keys"].append(e)
     return json.dumps(out, indent=1, ensure_ascii=False) + "\n"
 

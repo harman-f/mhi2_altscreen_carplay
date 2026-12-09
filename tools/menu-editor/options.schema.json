@@ -245,6 +245,46 @@
     "P50"
    ],
    "default": "BASE"
+  },
+  {
+   "key": "telemetry_connect_server",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off",
+   "editor": false
+  },
+  {
+   "key": "connect_hosts",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off",
+   "editor": false
+  },
+  {
+   "key": "connect_nossl",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off",
+   "editor": false
+  },
+  {
+   "key": "connect_wizard_filter",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off",
+   "editor": false
   }
  ]
 }

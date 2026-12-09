@@ -288,6 +288,24 @@ class TelemetryScript(unittest.TestCase):
         self.run_script("stop")
         self.assertTrue(self.until(lambda: not self.alive()))
 
+    def test_connect_hook_runs_after_a_successful_options_write_only(self):
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        hook = self.t / "connect-apply.ksh"
+        hook.write_text('echo "$1" >> "%s"\n' % (self.t / "hook.log"))
+        self.env.update(MIBR_TELEMETRY_OPTNEW=str(req), MIBR_TELEMETRY_OPTION_DEBOUNCE="2", MIBR_CONNECT_APPLY=str(hook))
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        req.write_text("MIBR_OPTIONS/1\nversion=1\nbogus_key=1\ncrc32=0badf00d\n")
+        self.assertTrue(self.until(lambda: self.ack().get("result") == "REJECTED"))
+        self.assertFalse((self.t / "hook.log").exists(), "a rejected request does not trigger the module hook")
+        req.write_text("MIBR_OPTIONS/1\nversion=1\ncarplay_nav=on\ncrc32=0badf00d\n")
+        self.assertTrue(self.until(lambda: (self.t / "hook.log").exists()))
+        self.assertEqual((self.t / "hook.log").read_text().split(), ["apply"])
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
     def test_without_the_options_library_the_supervisor_behaves_as_before(self):
         self.files()
         self.switch("on")

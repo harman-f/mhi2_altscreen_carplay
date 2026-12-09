@@ -560,6 +560,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.navi_quick": {
+      "current": "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf",
+      "target": "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "broker.google_streetview": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target": "/mnt/app/root/mibr/config/features/google-streetview.conf",

@@ -1,0 +1,133 @@
+{
+  "module": "connect",
+  "schema": 1,
+  "page": "connect",
+  "page_label": {"de": "Connect", "en": "Connect"},
+  "install_defaults": {"earth.enabled": "on"},
+  "install_defaults_note": "Applied once by connect-module.ksh install, only where the unit has no value yet (an existing value is never overwritten). fuel.online is off for new installs (Tankerkoenig key needed): that is the stock default of the switch, so nothing is seeded.",
+  "profiles": ["skoda-mu1440"],
+  "opens_from": "long-press Connect tile (Grundmenue); Hook-Stelle liegt beim Builder",
+  "module_marker": "/mnt/app/root/mibr/modules/connect.installed",
+  "marker_vocabulary": {
+    "module:connect": "/mnt/app/root/mibr/modules/connect.installed",
+    "module:google-earth": "/fs/sda0/mibr-v2f/state/installed"
+  },
+  "requires_vocabulary": ["module", "switch", "file", "capability"],
+  "apply_hook": "runtime/connect-apply.ksh apply",
+  "rows": [
+    { "id": "connect.local_server", "block": "switch", "page": "connect",
+      "label": {"de": "Lokaler Connect-Server", "en": "Local Connect server"},
+      "store": "options:telemetry_connect_server", "default": "off", "apply": "boot",
+      "implies": {"connect.nossl": "on"},
+      "requires": ["module:connect", "switch:telemetry=on"], "profiles": ["skoda-mu1440"],
+      "hint": {"de": "Listener 127.0.0.1:443 muss vor dem HMI-Start laufen; wirkt voll nach Neustart", "en": "Listener 127.0.0.1:443 must be up before HMI start; fully effective after restart"} },
+
+    { "id": "connect.hosts_redirect", "block": "switch", "page": "connect",
+      "label": {"de": "Connect-Umleitung (hosts)", "en": "Connect redirect (hosts)"},
+      "store": "options:connect_hosts", "default": "off", "apply": "boot",
+      "requires": ["module:connect", "switch:connect.local_server=on"], "profiles": ["skoda-mu1440"],
+      "hint": {"de": "Nur mit lokalem Server; ohne Server wird die Umleitung nicht gesetzt", "en": "Only with the local server; without it the redirect is not set"} },
+
+    { "id": "connect.nossl", "block": "switch", "page": "connect",
+      "label": {"de": "Zertifikatspruefung aus", "en": "Certificate check off"},
+      "store": "options:connect_nossl", "default": "off", "apply": "boot",
+      "default_effective": {"when_unset": "follow:connect.local_server"},
+      "requires": ["module:connect", "switch:connect.local_server=on"], "profiles": ["skoda-mu1440"],
+      "hint": {"de": "Flag /eso/hmi/no-ssl-cert-check; Schluessel fehlt = folgt dem lokalen Server (an sobald Server an). Betrifft alle Java-TLS-Verbindungen", "en": "Flag /eso/hmi/no-ssl-cert-check; key unset = follows the local server (on once the server is on). Affects all Java TLS connections"} },
+
+    { "id": "connect.wizard_filter", "block": "switch", "page": "connect",
+      "label": {"de": "Registrierungs-Dialog ausblenden", "en": "Hide registration dialog"},
+      "store": "options:connect_wizard_filter", "default": "off", "apply": "live",
+      "mirror_file": "/mnt/app/root/mibr/config/features/connect-wizard-filter.conf",
+      "requires": ["module:connect", "module:google-earth"], "profiles": ["skoda-mu1440"],
+      "hint": {"de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin", "en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there"} },
+
+    { "id": "traffic.live", "block": "switch", "page": "connect",
+      "label": {"de": "Live-Verkehr", "en": "Live traffic"},
+      "store": "cas", "file": "features/telemetry-traffic.conf", "magic": "MIBR_TELEMETRY_TRAFFIC/1", "default": "on", "apply": "live",
+      "configurator_id": "telemetry.traffic",
+      "requires": ["module:connect", "switch:telemetry=on"], "profiles": ["skoda-mu1440"] },
+
+    { "id": "fuel.online", "block": "switch", "page": "connect",
+      "label": {"de": "Online-Tankstellen (E10, Preis)", "en": "Online fuel stations (E10, price)"},
+      "store": "cas", "file": "features/nav-fuelprices.conf", "magic": "MIBR_NAV_FUELPRICES/1", "default": "off", "apply": "live",
+      "configurator_id": "nav.fuelprices", "uses": ["fuel.type"],
+      "requires": ["module:connect", "switch:telemetry=on"], "profiles": ["skoda-mu1440"],
+      "hint": {"de": "Sorte ueber bestehendes fuel.type (Standard E10)", "en": "Fuel type via existing fuel.type (default E10)"} },
+
+    { "id": "streetview.enabled", "block": "switch", "page": "connect",
+      "label": {"de": "Street View", "en": "Street View"},
+      "store": "cas", "file": "features/google-streetview.conf", "magic": "MIBR_STREETVIEW/1", "default": "off", "apply": "boot",
+      "configurator_id": "google.streetview", "uses": ["streetview.radius"],
+      "requires": ["module:google-earth", "switch:earth.enabled=on", "switch:telemetry=on"], "profiles": ["skoda-mu1440"] },
+
+    { "id": "earth.enabled", "block": "switch", "page": "connect",
+      "label": {"de": "Google Earth", "en": "Google Earth"},
+      "store": "cas", "file": "../state/google_earth_enabled", "marker_file": true, "default": "on", "apply": "boot",
+      "configurator_id": "google.earth",
+      "requires": ["module:google-earth"], "profiles": ["skoda-mu1440"] },
+
+    { "id": "navi.quick", "block": "dropdown", "page": "connect", "experimental": true,
+      "label": {"de": "Navi-Schnelltasten (experimentell)", "en": "Navi quick buttons (experimental)"},
+      "store": "cas", "file": "features/navi-quickbuttons.conf", "magic": "MIBR_NAVI_QUICKBUTTONS/1", "default": "off", "apply": "live",
+      "values": [
+        {"v": "off", "de": "Aus", "en": "Off"},
+        {"v": "traffic", "de": "Verkehr", "en": "Traffic"},
+        {"v": "streetview", "de": "Street View", "en": "Street View"},
+        {"v": "both", "de": "Beides", "en": "Both"}
+      ],
+      "requires": ["module:google-earth"], "profiles": ["skoda-mu1440"],
+      "hint": {"de": "Experimentell, Standard aus bis Unit-Evidenz vorliegt", "en": "Experimental, off until unit evidence exists"} },
+
+    { "id": "connect.status.server", "block": "status", "page": "connect",
+      "label": {"de": "Server", "en": "Server"},
+      "source": "file:/tmp/mibr-connect.status#server", "stale_after_s": 600,
+      "map": {
+        "off": {"de": "Aus", "en": "Off"},
+        "on": {"de": "Gestartet (wartet)", "en": "Enabled (waiting)"},
+        "listening": {"de": "Lauscht", "en": "Listening"},
+        "killed": {"de": "Per Kill-Datei gestoppt", "en": "Stopped by kill file"}
+      },
+      "na_label": {"de": "Modul nicht installiert", "en": "Module not installed"},
+      "requires": ["module:connect"], "profiles": ["skoda-mu1440"] },
+
+    { "id": "connect.status.registration", "block": "status", "page": "connect",
+      "label": {"de": "Registrierung", "en": "Registration"},
+      "source": "file:/tmp/mibr-connect.status#registration", "stale_after_s": 600,
+      "map": {
+        "unknown": {"de": "Unbekannt", "en": "Unknown"},
+        "registered": {"de": "Registriert", "en": "Registered"},
+        "waiting": {"de": "Wartet", "en": "Waiting"}
+      },
+      "na_label": {"de": "Server aus", "en": "Server off"},
+      "requires": ["module:connect"], "profiles": ["skoda-mu1440"] },
+
+    { "id": "connect.status.error", "block": "status", "page": "connect",
+      "label": {"de": "Letzter Fehler", "en": "Last error"},
+      "source": "file:/tmp/mibr-connect.status#error", "stale_after_s": 600,
+      "map": {
+        "none": {"de": "Keiner", "en": "None"},
+        "tls": {"de": "Zertifikat/TLS", "en": "Certificate/TLS"},
+        "bind": {"de": "Port 443 belegt", "en": "Port 443 busy"},
+        "err16": {"de": "Registrierung abgelehnt (Sperre bis 15 Min.)", "en": "Registration rejected (lock up to 15 min)"},
+        "other": {"de": "Anderer Fehler (siehe Log)", "en": "Other error (see log)"}
+      },
+      "na_label": {"de": "Server aus", "en": "Server off"},
+      "requires": ["module:connect"], "profiles": ["skoda-mu1440"] },
+
+    { "id": "connect.restart_hint", "block": "status", "page": "connect",
+      "label": {"de": "Neustart", "en": "Restart"},
+      "source": "file:/tmp/mibr-connect.restart-needed#pending", "stale_after_s": 0,
+      "map": {
+        "yes": {"de": "Neustart noetig, damit Aenderungen wirken", "en": "Restart needed for changes to take effect"}
+      },
+      "na_label": {"de": "Kein Neustart noetig", "en": "No restart needed"},
+      "requires": ["module:connect"], "profiles": ["skoda-mu1440"] }
+  ],
+  "references": [
+    {"id": "fuel.type", "owner": "existing-configurator", "note": "Sorte E10/E5/Diesel, options.conf; hier nicht neu angelegt"},
+    {"id": "streetview.radius", "owner": "existing-configurator", "note": "20-500 m, options.conf; hier nicht neu angelegt"},
+    {"id": "telemetry", "owner": "existing-configurator", "note": "Telemetrie-Hauptschalter; switch:telemetry=on"}
+  ],
+  "configurator_only": []
+}

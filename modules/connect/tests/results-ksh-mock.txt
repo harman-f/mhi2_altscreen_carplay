@@ -1,0 +1,64 @@
+## connect-apply
+PASS alles aus: rc0, nichts geaendert, kein mount-Aufruf, kein Restart-Hinweis
+PASS options.conf ohne Connect-Schluessel: Defaults aus, nichts geaendert
+PASS options.conf fehlt: Defaults aus, rc0
+PASS Server an, connect_nossl fehlt: Flag folgt dem Server (angelegt), Marker created auf SD
+PASS Server an, hosts aus: hosts unveraendert, Wizard-Datei fehlt
+PASS mount: jedes -uw hat ein -ur, letzter Aufruf ist -ur
+PASS Restart-Hinweis geschrieben (pending=yes)
+PASS hosts an: genau eine Zeile, Rest unveraendert
+PASS hosts-Backup auf SD = Original
+PASS mount fuer hosts auf /mnt/system, danach ro
+PASS idempotent: zweiter Lauf aendert nichts, kein mount-Aufruf
+PASS doppelte eigene Zeile wird auf genau eine reduziert
+PASS Wizard an: Datei mit Magic MIBR_CONNECT_WIZARD_FILTER/1 (SD-Option gespiegelt auf Flash)
+PASS Wizard idempotent
+PASS Wizard aus: Datei entfernt
+PASS connect_nossl=off explizit: Flag (von uns) entfernt, Marker weg
+PASS Aussperrschutz: hosts=on bei Server aus -> Zeile entfernt/nicht gesetzt, Hinweis im Log
+PASS nach Entfernen: hosts identisch zum Original
+PASS Kill-Datei vorhanden: hosts nicht gesetzt
+PASS vorhandenes Fremd-Flag: Marker preexisting
+PASS Fremd-Flag wird nie entfernt
+PASS off: Fremd-Flag bleibt auch hier
+PASS off: hosts = Original, Flag + Wizard-Datei weg, Marker weg
+PASS off idempotent: kein Schreibzugriff, kein mount
+PASS ungueltige Werte (maybe/1/ON) = Default aus, nichts geaendert
+PASS CRLF in options.conf toleriert
+PASS Schluessel/Fremdwerte tauchen weder in Ausgabe noch Log auf
+PASS Logs/Backups/Marker nur unter /sd/mibr-connect (nichts Fremdes auf /r ausser Zielen)
+PASS status: listening/registered/none -> state=OK
+PASS status: err16 -> state=ERROR, registration=waiting (kein Rohtext)
+PASS status: Fremdtext wird zu other, nie durchgereicht
+PASS status Server aus: state=NA server=off
+PASS status Kill-Datei: server=killed
+PASS status aendert nichts an Zielen
+PASS falscher Aufruf: rc2
+PASS QNX-Regeln: kein grep -A, tr, wc, printf als Befehl in den Skripten (Kommentare ausgenommen)
+PASS awk nur ueber $AWK (kein nacktes awk als Befehl)
+PASS kein Neustart-Befehl ausser als Hinweistext (RESTART-Variable nur in say)
+## connect-module (v2f1-gate als Stub, echte JARs)
+PASS check: rc0, Paket-JARs (Groesse+SHA) ok, Zustand v2f
+PASS check rein lesend: /r unveraendert, kein mount, kein upgrade-Aufruf
+PASS check: veraenderte JAR (Groesse) -> Fehler
+PASS check: gleiche Groesse, falscher Inhalt (SHA) -> Fehler
+PASS check: Gate-check scheitert -> Fehler
+PASS install aus unbekanntem Zustand: abgelehnt, kein upgrade, kein Marker
+PASS install: Standard earth.enabled=an gesetzt (Broker-Format), nur wo kein Wert da war
+PASS install: vorhandener earth-Wert (aus, revision 7) bleibt unveraendert, kein Zustandsspiegel angelegt
+PASS install aus v2f: rc0, genau ein upgrade, Zustand v2f1, Marker + SD-Marker
+PASS Marker-Inhalt klein (3 Zeilen, Magic MIBR_MODULE_CONNECT/1)
+PASS install: mount -uw/-ur gepaart, kein Schalter geaendert (hosts/Flag/Wizard unberuehrt)
+PASS install idempotent: kein zweites upgrade, rc0
+PASS postboot: warnt bei fehlendem Marker; ruft apply
+PASS postboot gesund: keine WARNUNG
+PASS rollback: Reihenfolge apply off VOR gate rollback
+PASS rollback: hosts = Original, Flag weg, Wizard weg, Zustand v2f, Marker weg
+PASS rollback: mount gepaart
+PASS rollback idempotent: rc0, kein zweites gate rollback
+PASS rollback: apply off scheitert -> Abbruch, kein gate rollback, Marker bleibt
+PASS rollback: gate rollback scheitert -> Marker bleibt (Zustand nachvollziehbar)
+PASS rollback danach sauber
+PASS kein Neustartbefehl ausser Hinweistext: Skript ruft reboot nie aus
+PASS Logs nur auf SD
+== 61 PASS, 0 FAIL
