@@ -89,6 +89,11 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrComfortAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrDsiTap.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortSource.java" \
+ "$SRC/java/de/mibr/hmi/MibrBtWakeLogic.java" \
+ "$SRC/java/de/mibr/hmi/MibrDaemonSettingsServer.java" \
+ "$SRC/java/de/mibr/hmi/MibrDaemonSettings.java" \
+ "$SRC/java/de/mibr/hmi/MibrBtWakeAdapter.java" \
+ "$SRC/java/de/mibr/hmi/MibrBtWakeSource.java" \
  "$SRC/java/de/mibr/hmi/MibrVehicleValues.java" \
  "$SRC/java/de/mibr/hmi/MibrVehicleAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrVehicleSource.java" \

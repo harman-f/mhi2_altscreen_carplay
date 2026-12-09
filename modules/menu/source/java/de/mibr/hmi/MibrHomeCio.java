@@ -97,6 +97,8 @@ public final class MibrHomeCio {
         try { MibrCockpitNowPlaying.start(); } catch (Throwable ignored) { }
         // The car's own phone in the cockpit and on the internal SIM while CarPlay is connected (switch default vehicle).
         try { MibrNativePhone.start(); } catch (Throwable ignored) { }
+        // beta10: settings socket (127.0.0.1:19811) and Bluetooth wake file for the native wireless daemon; only with the wireless module on.
+        try { if (MibrDaemonSettings.wirelessEnabled()) { MibrDaemonSettings.start(); MibrBtWakeSource.start(); } } catch (Throwable ignored) { }
         MibrServiceHealth.markHmiUp();
     }
 
