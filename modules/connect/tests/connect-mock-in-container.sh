@@ -12,7 +12,7 @@ exit 0
 M
 chmod +x /usr/local/bin/mount; for d in /bin /usr/bin /sbin /usr/sbin; do [ -e $d/mount ] && cp /usr/local/bin/mount $d/mount; done; export PATH=/usr/local/bin:$PATH
 export CA_ROOT=/r CA_SD=/sd CA_AWK=$(command -v awk) CA_OPTIONS=/sd/mibr-config/options.conf CA_TMP=/tmp/ca CA_STATEDIR=/sd/mib-telemetry/state/connect
-export CM_ROOT=/r CM_SD=/sd CM_AWK=$(command -v awk) CM_SHA=$(command -v sha256sum) CM_PKG=/sd/mibr-v2f1 CM_APPLY=/t/wrap-apply.ksh
+export CM_ROOT=/r CM_SD=/sd CM_AWK=$(command -v awk) CM_SHA=$(command -v sha256sum) CA_SHA=$(command -v sha256sum) CM_PKG=/sd/mibr-v2f1 CM_APPLY=/t/wrap-apply.ksh
 reset(){ rm -rf /r /sd /tmp/ca /tmp/mount.log; mkdir -p /r/mnt/system/etc /r/eso/hmi /r/mnt/app/root/mibr/config/features /sd/mibr-config /tmp/ca /sd/mib-telemetry/state/connect
   printf '127.0.0.1 localhost\n13.69.28.84 er-mib2high-mbbservices.audi-connect.de\n' > /r/mnt/system/etc/hosts; : > /tmp/mount.log; H0=$(sha256sum < /r/mnt/system/etc/hosts)
   printf 'MIBR_OPTIONS/1\ntankerkoenig_api_key=secretkey123\ncrc32=00000000\n' > $CA_OPTIONS; }

@@ -40,7 +40,7 @@ rorestore() { for m in $RW_OPEN; do sync; mount -ur "$m" 2>/dev/null; done; RW_O
 die() { say "FEHLER: $*"; rorestore; exit 1; }
 trap 'rorestore' EXIT
 fsize() { ls -lL "$1" 2>/dev/null | $AWK '{print $5}'; }
-shaof() { if [ -x "$SHABIN" ]; then "$SHABIN" "$1" | $AWK '{print $1}'; elif command -v sha256sum >/dev/null 2>&1 && [ -n "$CM_SHA" ]; then sha256sum "$1" | $AWK '{print $1}'; else print -r -- NOSHA; fi; }
+shaof() { if [ -x "$SHABIN" ]; then "$SHABIN" "$1" | $AWK '{print $1}'; else print -r -- NOSHA; fi; }
 
 pkg_check() {
   [ -f "$GATE" ] || die "v2f1-gate.ksh fehlt in $PKG"

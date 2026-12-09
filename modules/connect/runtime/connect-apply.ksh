@@ -43,8 +43,7 @@ rwopen() { mount -uw "$1" || die "mount -uw $1 fehlgeschlagen"; RW_OPEN="$RW_OPE
 
 hashof() {
   if [ -x "$SHA" ]; then "$SHA" "$1" 2>/dev/null | $AWK '{print $1}'
-  elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | $AWK '{print $1}'
-  else cksum "$1" | $AWK '{print "cksum-" $1 "-" $2}'; fi
+  else print -r -- NOSHA; fi
 }
 
 # opt <key> <default>: letzter Wert des Schluessels; nur on|off gueltig, sonst Default. Nie mehr als den Wert ausgeben.
