@@ -13,7 +13,9 @@ assert.equal(catalog.catalog,10,"catalog 10 (beta9)");
 const entry=catalog.functions.find(f=>f.id==="vehicle.values");
 assert.ok(entry&&entry.kind==="fixedpage"&&entry.parent==="root"&&entry.since===7,"vehicle.values: fixed page on the root level, since 7");
 assert.equal(entry.de,"Fahrzeugwerte");assert.equal(entry.en,"Vehicle values");
-assert.equal(catalog.functions.at(-1).id,"vehicle.values","last catalog entry: the standard menu ends with it");
+/* the Connect page (module, catalog 10) follows Fahrzeugwerte in the catalog: Fahrzeugwerte is the last entry outside the Connect subtree */
+const outside=catalog.functions.filter(f=>f.id!=="connect"&&!f.id.startsWith("connect."));
+assert.equal(outside.at(-1).id,"vehicle.values","last catalog entry outside the Connect page: the standard menu main level ends with it");
 const std=read("standard-menu.txt").split("\n").filter(Boolean);
 assert.equal(std[1],"catalog=10");
 assert.equal(std.at(-2),"vehicle.values\troot\t-\t\t","standard menu: Fahrzeugwerte at the end of the main level");

@@ -24,7 +24,7 @@ async function main(){
   // ---- defaults follow the unit sources
   const def=clone(sys.defaults());
   assert.deepEqual(def.keys,{viewStep:"4/40",viewResyncLong:"4/40",carplaySwitchLong:"4/44",menu:16,zoomWheelSource:40,zoomWheelAuto:false});
-  assert.deepEqual(def.options,{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,audioUpmix:"off",cockpitPhone:"vehicle",telemetryTraffic:true,telemetryTrafficTfp:true,trafficIntervalMin:7,trafficDaily:400,trafficMonthly:2400,trafficMb:30,trafficTfpProfile:"b",trafficIncidentsEvery:3,fuelType:"e10",streetviewRadius:150,navFuelprices:false,googleStreetview:false,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}});
+  assert.deepEqual(def.options,{viewConfigMode:"global",connectServer:false,connectHosts:false,connectNossl:false,connectWizardFilter:false,carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,audioUpmix:"off",cockpitPhone:"vehicle",telemetryTraffic:true,telemetryTrafficTfp:true,trafficIntervalMin:7,trafficDaily:400,trafficMonthly:2400,trafficMb:30,trafficTfpProfile:"b",trafficIncidentsEvery:3,fuelType:"e10",streetviewRadius:150,navFuelprices:false,googleStreetview:false,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}});
   // key table: no power key; long-press selects only offer long-capable keys
   const table=clone(sys.keyTable());
   assert.ok(!table.some(k=>k.code==="13/88"),"power key not offered");
