@@ -3,8 +3,9 @@
 # For an OEM file the installer additionally needs the stock bytes (own ownership receipt
 # or a verified legacy backup); otherwise it blocks. No public data yet: add rows only
 # from measured unit states, never invent hashes.
-# beta10 named change: mibmqtt 644ac28a in the flash (connectsrv, route traffic); equivalent to the package state. a8181704 (beta9 candidate) stays a replaceable known state
-/mnt/app/root/mibr/telemetry/bin/mibmqtt 644ac28ac51e2f521abda6e48e83c443765db4bd025ceaec535c34b03366bd3b keep-mibmqtt-644ac28a
+# beta10 named change: mibmqtt c0fbb189 in the flash (connectsrv, traffic-online_v1); equivalent to the package state. 644ac28a and a8181704 stay replaceable known states
+/mnt/app/root/mibr/telemetry/bin/mibmqtt c0fbb189bc4da8e00705a1b58d154db374d0a70d4733634ada2c9cea7bd9ec57 keep-mibmqtt-c0fbb189
+/mnt/app/root/mibr/telemetry/bin/mibmqtt 644ac28ac51e2f521abda6e48e83c443765db4bd025ceaec535c34b03366bd3b known-mibmqtt-644ac28a
 /mnt/app/root/mibr/telemetry/bin/mibmqtt a81817040a8d8f961632462aecac3205d9bcf7551cbcc4d7aba1f332efdd8120 known-mibmqtt-a8181704
 /mnt/app/root/mibr/telemetry/bin/mibmqtt 8ea94f2b8ded39eef11853ec5f284427a3613fe4b458fb67d8b4febda1860b63 known-mibmqtt-8ea94f2b
 /mnt/app/root/mibr/telemetry/bin/mibmqtt 573fd413d49edfced48ecbbd9bcfd9bc81f558c73a4e9e1dda4eeca50f258538 known-mibmqtt-573fd413
