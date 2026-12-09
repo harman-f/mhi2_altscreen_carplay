@@ -52,7 +52,7 @@ Die automatische Browser-Sicherung unter `localStorage["mibr-project/1:autosave"
 }
 ```
 
-Optional (seit P0.10) kommen zwei Top-Level-Objekte hinzu, `options` und `keys` (Systemeinstellungen der Einheit, siehe Abschnitt „Systemeinstellungen“). Schema und Version bleiben `mibr-project/1` / `1`; fehlen die Felder (ältere Projektdateien), gelten die Standardwerte der Einheit.
+Optional (seit P0.10) kommen zwei Top-Level-Objekte hinzu, `options` und `keys` (seit Katalog 11 / beta10.2 ein drittes, `switches`, siehe „Schalterdateien“) (Systemeinstellungen der Einheit, siehe Abschnitt „Systemeinstellungen“). Schema und Version bleiben `mibr-project/1` / `1`; fehlen die Felder (ältere Projektdateien), gelten die Standardwerte der Einheit.
 
 Das Beispiel zeigt **nur die Struktur**, keine vollständige oder gültig installierbare Konfiguration: `menu.tree`, `viewProfiles.global` und die drei Views benötigen konkrete Werte. Ein echter Export enthält sie. Bei Import werden die drei Fahrzeugkontexte gegeneinander geprüft. Der Menüeditor verwendet sein bewährtes JSON-Modell mit den ursprünglichen IDs und Funktionen; die View-Profile enthalten die Safe Areas `{x,y,w,h}` (x/y Ursprung links oben, Pixel, in der derzeitigen Referenz `1010×376`).
 
@@ -74,7 +74,7 @@ SD-Karten-Stammverzeichnis/
     └── mibr-menu.txt
 ```
 
-Die Datei wird im unveränderten `MIBR_MENU/1`-Format mit `catalog=3`, `brand=skoda`, Zeilenstruktur und CRC32 erstellt.
+Die Datei wird im unveränderten `MIBR_MENU/1`-Format mit `catalog=11`, `brand=skoda`, Zeilenstruktur und CRC32 erstellt.
 
 Der aktuelle SD-Export ist ausdrücklich für **Škoda / MU1440 / AID10** freigegeben. Andere Hardwarekombinationen werden bis zu einer belegten Kompatibilität abgewiesen. Menüfehler verhindern den Export.
 
@@ -123,6 +123,9 @@ Projektweite Einstellungen der Einheit, im Reiter „View-Konfigurator“ unter 
 | `options.expertMode` | `expert_mode` | Boolean, `false` |
 | `options.sdLog` | `sd_log` | Boolean, `false` |
 | `options.telemetry` | `telemetry_enabled` | Boolean, `false`; startet den Telemetrie-Dienst von der SD-Karte (MQTT, r17) |
+| `options.audioUpmix` | `audio_upmix` | `off`, `normal`, `intense`; `off`. CarPlay UpMix, Aus / Normal / Intensiv; wirkt ab der nächsten Wiedergabe |
+| `options.cockpitPhone` | `cockpit_phone_mode` | `vehicle`, `carplay`; `vehicle`. Cockpit-Telefon: Fahrzeug / CarPlay, welches Telefon das Cockpit zeigt, solange CarPlay verbunden ist; wirkt ohne Neustart |
+| `options.googleEarth` | `google_earth_enabled` | Boolean, `false`; Ein/Aus der Satellitenkarte, nur wirksam mit installiertem Zusatzmodul, wirkt nach vollständigem Neustart |
 | `options.scaling.mainZoom` / `clusterZoom` | `scaling.main.zoomFactor` / `scaling.cluster.zoomFactor` | `AUTO`, `70`, `85`, `100`, `125`, `150`; `AUTO` |
 | `options.scaling.mainPhysical` / `clusterPhysical` | `scaling.main.physicalSize` / `scaling.cluster.physicalSize` | 50–200 % in 10-%-Schritten (r15j): 100/120/130/150 % als `BASE`/`P20`/`P30`/`P50`, alle anderen Stufen als Zahl `50` … `200`; `BASE` |
 | `keys.viewStep` | `key.view_step` | Taste aus der Tabelle, `4/40` |
@@ -163,7 +166,7 @@ Es handelt sich um einen Browser-Mock-up-Test, **nicht** um einen Fahrzeugtest. 
 | `/mibr-menu/mibr-menu.txt` | `MIBR_MENU/1`, unverändert (kein `export.id`, das Format ist streng) | ja |
 | `/mibr-config/view-profiles.conf` | `MIBR_NAV_VIEW_PROFILES/3` wie der `.conf`-Export, plus Zeile 3 `export.id=` | nein, Fahrzeugseite folgt |
 | `/mibr-config/keys.conf` | `MIBR_KEYS/1`: `version=1`, `export.id`, `key.view_step`, `key.view_resync_long`, `key.carplay_switch_long`, `key.menu`, `zoom.wheel_source`, `zoom.wheel_auto` (`0`/`1`) | nein |
-| `/mibr-config/options.conf` | `MIBR_OPTIONS/1`: `version=1`, `export.id`, `view_config_mode` (`global`/`per_view`), `carplay_nav`, `expert_mode`, `sd_log`, `telemetry_enabled` (`on`/`off`), `menu.language` (`AUTO`/`de`/`en`), `scaling.{main,cluster}.zoomFactor`, `scaling.{main,cluster}.physicalSize` | nein |
+| `/mibr-config/options.conf` | `MIBR_OPTIONS/1`: `version=1`, `export.id`, `view_config_mode` (`global`/`per_view`), `carplay_nav`, `expert_mode`, `sd_log`, `telemetry_enabled` (`on`/`off`), `google_earth_enabled` (`on`/`off`), `audio_upmix` (`off`/`normal`/`intense`), `cockpit_phone_mode` (`vehicle`/`carplay`), `menu.language` (`AUTO`/`de`/`en`), `scaling.{main,cluster}.zoomFactor`, `scaling.{main,cluster}.physicalSize` | nein |
 | `/mibr-config/mibr-project.json` | Projektdatei mit `exportId`, nur zum Zurückladen in den Editor | wird ignoriert |
 
 Alle `/mibr-config/*.conf` enden mit `crc32=<8 hex>`, berechnet über alle Bytes davor. Jede Datei ist höchstens 16384 Byte groß. Alle Dateien eines Exports tragen dieselbe `export.id=<JJJJMMTTThhmmssZ>-<8 hex>`. Eine `export.id`, die beim Import eines Profils als unbekannter Schlüssel übernommen wurde, ersetzt der nächste Export.
@@ -176,4 +179,25 @@ Steht die Head Unit auf MU1409 oder MU1447, verwendet der Editor die Vorgaben de
 - `zoom.wheel_auto=1`. Die Tasten sind wie bei Škoda, eine eigene SEAT-Tastenkarte ist nicht dokumentiert.
 
 Die Menüvorschau zeigt die Regler wie bei Škoda. Im Auto sind sie für SEAT noch gesperrt (Profil-Gate in `MibrSafeSliderSource`).
+
+## Menü-Reiter und neue Schlüssel (beta10.2, Katalog 11)
+
+Das Menü-Editor-Fenster hat drei Reiter am oberen Rand: MIBR-Hauptmenü (118 Zeilen), Connect-Langdruckmenü (22) und Erweiterungen nativer Skoda-Menüs (16); Zuordnung und Quelle siehe `MENU_FILE_FORMAT.md`. Das Projektformat bleibt `mibr-project/1` / `1`; ältere Projektdateien laden unverändert, fehlende Werte nehmen die Standardwerte.
+
+Neue Werte im Projekt:
+
+| JSON | Einheit | Werte, Standard |
+| --- | --- | --- |
+| `options.cockpitPhone` | `options.conf`: `cockpit_phone_mode` | `vehicle`, `carplay`; `vehicle` (schon im Export) |
+| `options.connectPin` | `options.conf`: `connect_pin` | 4–8 Ziffern; `1234` |
+| `options.navDestinationsHa` | `options.conf`: `nav_destinations_ha` | Boolean; `false`. Wirkt erst mit dem Gate-Starter |
+| `switches.popupInternet` | Schalterdatei `features/popup-internet.conf` | `ask`, `allow`, `deny`; `ask` |
+| `switches.popupSimInserted` / `popupSimDataonly` / `popupSimSap` / `popupCarplayMedia` / `popupBtAudioQuality` | `popup-sim-inserted.conf`, `popup-sim-dataonly.conf`, `popup-sim-sap.conf`, `popup-carplay-media.conf`, `popup-bt-audio-quality.conf` | `show`, `hide`; `show` |
+| `switches.simModeOnCarplay` | `sim-mode-on-carplay.conf` | `stock`, `keep`; `stock` (nur Live-Test) |
+
+### Schalterdateien
+
+Die Pop-up-Schalter und der SIM-Modus sind dauerhafte Schalter des Brokers, **keine** `options.conf`-Schlüssel (die Unit weist unbekannte Schlüssel in `options.conf` ab). Der SD-Export schreibt je Schalter `/mibr-config/features/<Datei>` in dem Format, das die Unit liest (`mibr_durable_switch.c`): Zeile 1 Magic (z. B. `MIBR_POPUP_INTERNET/1`), Zeile 2 `revision=1`, Zeile 3 `value=<Wert>`. Es gibt noch keinen Lader, der diese Dateien von der SD-Karte übernimmt; auf der Unit schreibt nur der Broker (`POPUP_*_SET`). Der Export enthält immer alle sieben Dateien.
+
+`mibr-config/mibr-project.json` im SD-Export trägt zusätzlich `configuratorBuild` (Build-Id der Seite, z. B. `1.5.0-beta.27+wireless10.2 / catalog 11`); dieselbe Id steht im Seitenkopf und als JS-Konstante `MIBR_BUILD_ID`.
 

@@ -34,7 +34,10 @@ async function main(){
   assert.deepEqual(failures,[],"Startup runtime exception");
   assert.equal(query("#appTitle").textContent,"MIB-Konfigurator");
   assert.equal(d.querySelectorAll("#tabs button").length,4);
-  assert.ok(d.querySelectorAll("#tree .row").length>15,"Missing existing menu tree");
+  assert.ok(d.querySelectorAll("#tree .row").length>=12,"Missing existing menu tree (six main entries plus the open CarPlay page)");
+  assert.equal(d.querySelectorAll("#menuSel button").length,3,"three menu tabs at the top of the menu editor");
+  assert.deepEqual(Array.from(d.querySelectorAll("#menuSel button")).map(b=>b.dataset.mt),["main","connect","native"]);
+  assert.ok(query("#buildId").textContent.includes("catalog 11"),"build id in the header");
   assert.ok(query("#menuTools")&&!query("#menuTools").hidden);
   assert.ok(query("#menuWorkspaceControls").contains(query("#menuTools")), "Menu toolbar must be owned by menu workspace");
   assert.ok(query("#menuWorkspaceControls").contains(query("#menuSections")), "Menu sub-navigation must be owned by menu workspace");
