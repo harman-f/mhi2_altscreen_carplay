@@ -114,7 +114,7 @@ async function main(){
   const p0=clone(w.MIBR_project.capture());
   assert.deepEqual(p0.options,def.options);assert.deepEqual(p0.keys,def.keys);
   const p1=clone(p0);
-  p1.options={viewConfigMode:"perView",carplayNav:true,language:"en",expertMode:true,sdLog:true,telemetry:true,googleEarth:true,audioUpmix:"intense",cockpitPhone:"carplay",telemetryTraffic:false,telemetryTrafficTfp:false,trafficIntervalMin:15,trafficDaily:250,trafficMonthly:1200,trafficMb:60,trafficTfpProfile:"sec",trafficIncidentsEvery:2,fuelType:"diesel",streetviewRadius:300,navFuelprices:true,googleStreetview:true,scaling:{mainZoom:"125",clusterZoom:"85",mainPhysical:"P30",clusterPhysical:"P50"}};
+  p1.options={viewConfigMode:"perView",carplayNav:true,connectServer:true,connectHosts:true,connectNossl:true,connectWizardFilter:true,language:"en",expertMode:true,sdLog:true,telemetry:true,googleEarth:true,audioUpmix:"intense",cockpitPhone:"carplay",telemetryTraffic:false,telemetryTrafficTfp:false,trafficIntervalMin:15,trafficDaily:250,trafficMonthly:1200,trafficMb:60,trafficTfpProfile:"sec",trafficIncidentsEvery:2,fuelType:"diesel",streetviewRadius:300,navFuelprices:true,googleStreetview:true,scaling:{mainZoom:"125",clusterZoom:"85",mainPhysical:"P30",clusterPhysical:"P50"}};
   p1.keys={viewStep:"4/46",viewResyncLong:"4/41",carplaySwitchLong:"4/40",menu:33,zoomWheelSource:44,zoomWheelAuto:true};
   w.MIBR_project.apply(p1);
   const p2=JSON.parse(JSON.stringify(w.MIBR_project.capture()));

@@ -14,11 +14,15 @@ const entry=catalog.functions.find(f=>f.id==="vehicle.values");
 assert.ok(entry&&entry.kind==="fixedpage"&&entry.parent==="root"&&entry.since===7,"vehicle.values: fixed page on the root level, since 7");
 assert.equal(entry.de,"Fahrzeugwerte");assert.equal(entry.en,"Vehicle values");
 /* the Connect page (module, catalog 10) follows Fahrzeugwerte in the catalog: Fahrzeugwerte is the last entry outside the Connect subtree */
-const outside=catalog.functions.filter(f=>f.id!=="connect"&&!f.id.startsWith("connect."));
+const parentOf={};catalog.functions.forEach(f=>{parentOf[f.id]=f.parent});
+const underConnect=id=>{for(let p=id;p&&p!=="root";p=parentOf[p])if(p==="connect")return true;return false};
+const outside=catalog.functions.filter(f=>!underConnect(f.id));
 assert.equal(outside.at(-1).id,"vehicle.values","last catalog entry outside the Connect page: the standard menu main level ends with it");
 const std=read("standard-menu.txt").split("\n").filter(Boolean);
 assert.equal(std[1],"catalog=10");
-assert.equal(std.at(-2),"vehicle.values\troot\t-\t\t","standard menu: Fahrzeugwerte at the end of the main level");
+const mainLevel=std.filter(l=>l.split("\t")[1]==="root");
+assert.equal(mainLevel.at(-2),"vehicle.values\troot\t-\t\t","standard menu: Fahrzeugwerte at the end of the main level (before the Connect page)");
+assert.ok(/^connect\troot/.test(mainLevel.at(-1)),"standard menu: the Connect page closes the main level");
 for(const f of ["mibr-menu-editor.html","mibr-menu-editor-nav-views-mockup.html"]){
   const m=read(f).match(/<script type="application\/json" id="catalogData">([\s\S]*?)<\/script>/);
   assert.ok(m,f+": embedded catalog");
