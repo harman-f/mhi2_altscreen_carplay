@@ -112,8 +112,8 @@ class AudioCoinstall(WirelessBase):
         self.assertEqual(r.returncode, 10, r.stdout)
         self.assertIn("foreign state", r.stdout)
 
-    # ---- beta9 named change: mibmqtt c0fbb189 in the flash, everything else about mibmqtt stays protected ----
-    MQTT_NEW = b"ELF-mibmqtt-c0fbb189-synthetic\n"
+    # ---- beta9 named change: mibmqtt 32f6bf1c in the flash, everything else about mibmqtt stays protected ----
+    MQTT_NEW = b"ELF-mibmqtt-32f6bf1c-synthetic\n"
 
     def mqtt_package(self, target):
         root = "profiles/%s/" % PROFILE
@@ -123,7 +123,7 @@ class AudioCoinstall(WirelessBase):
         self.files[root + "payload.manifest"] += row.encode()
         # the known state row (the profile list carries the real pin; the synthetic package pins its own bytes)
         kv = root + "integration/known-states.list"
-        self.files[kv] = self.files.get(kv, b"") + ("%s %s keep-mibmqtt-c0fbb189\n" % (target, sh(self.MQTT_NEW))).encode()
+        self.files[kv] = self.files.get(kv, b"") + ("%s %s keep-mibmqtt-32f6bf1c\n" % (target, sh(self.MQTT_NEW))).encode()
         self.seal()
 
     def flash_mqtt(self):
