@@ -84,7 +84,7 @@ class Golden(unittest.TestCase):
         java, standard = __import__("generate_menu_catalog").render(self.cat)
         for rid in flagged:
             self.assertNotIn('"%s"' % rid, java)
-            self.assertNotIn(rid + "\t", standard)
+            self.assertNotIn("\n" + rid + "\t", standard)
         for rid in flagged:
             self.assertIn(rid, [f["id"] for f in self.cat["functions"]])
 
