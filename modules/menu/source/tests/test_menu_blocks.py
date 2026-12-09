@@ -46,10 +46,14 @@ class Golden(unittest.TestCase):
         gold_ids = [f["id"] for f in self.gold["functions"]]
         skip = RETIRED_SINCE_BETA8 | MOVED_SINCE_BETA8
         mine = [f for f in self.cat["functions"] if f["id"] in set(gold_ids) and f["id"] not in MOVED_SINCE_BETA8]
-        self.assertEqual([f["id"] for f in mine], [i for i in gold_ids if i not in skip])
+        # catalog 11 re-sorted the menu by topic (MENU_STRUCTURE.md): the set of rows and their definitions are the beta8 ones, order, page and
+        # the renamed labels are not
+        self.assertEqual(sorted(f["id"] for f in mine), sorted(i for i in gold_ids if i not in skip))
         want = {f["id"]: f for f in self.gold["functions"]}
         for f in mine:
-            self.assertEqual(f, want[f["id"]], f["id"])
+            a = {k: v for k, v in f.items() if k not in ("parent", "moved", "de", "en", "desc_de", "desc_en")}
+            b = {k: v for k, v in want[f["id"]].items() if k not in ("parent", "moved", "de", "en", "desc_de", "desc_en")}
+            self.assertEqual(a, b, f["id"])
         self.assertTrue(MOVED_SINCE_BETA8 <= {f["id"] for f in self.cat["functions"]})
         new = {f["id"] for f in self.cat["functions"]} - set(gold_ids)
         self.assertEqual(new, NEW_SINCE_BETA8)
@@ -211,7 +215,7 @@ class Moves(Validation):
         def fn(d):
             d["rows"] = [r for r in d["rows"] if not str(r.get("source", "")).startswith("ref:")]
         m = mb.load_model(self.mutate("connect", fn))
-        self.assertFalse([r for r in m.rows if "moved" in r])
+        self.assertFalse([r for r in m.rows if r.get("moved", {}).get("since") == 10])   # catalog 11 moves come from the menu structure, not from a package
         self.assertEqual({r["id"]: r["parent"] for r in m.rows if r["id"].startswith("traffic.")}["traffic.today"], "network")
 
     def test_ref_rows_of_the_registry_move_the_existing_rows_to_kontingente(self):

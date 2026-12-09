@@ -297,6 +297,8 @@ def apply_structure(m):
             need(rid not in seen, "structure: %s listed twice" % rid)
             seen.add(rid)
             need(rid != parent, "structure: %s under itself" % rid)
+            if "moved" in r:
+                continue        # already placed by a module package (`moves`, e.g. the Connect rows): the package wins
             k += 1
             pos = spec["pos_base"] + 10 * k
             need(pos not in used, "structure: pos %d taken" % pos)
