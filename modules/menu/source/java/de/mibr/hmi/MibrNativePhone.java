@@ -43,6 +43,9 @@ public final class MibrNativePhone {
 
     private static boolean started;
     private static volatile boolean hide;
+    /** beta10.3 (F17): a wireless CarPlay session is up (the module status says connected). The stock type only knows the USB/BT side. */
+    private static volatile boolean wirelessSession;
+    private static boolean lastWireless;
     /* ASL thread only */
     private static Field slot;
     private static Service delegate;
@@ -93,10 +96,18 @@ public final class MibrNativePhone {
     private static void tick() {
         boolean vehicle = vehicleMode();
         String mode = vehicle ? "vehicle" : "carplay";
+        boolean wl = false;
+        try { wl = MibrWirelessStatus.connected(MibrWirelessStatus.read()); } catch (Throwable ignored) { }
+        wirelessSession = wl;
+        boolean wlChanged = wl != lastWireless;
+        lastWireless = wl;
+        if (wlChanged) log("wireless session " + (wl ? "connected" : "gone"));
         if (!mode.equals(lastMode)) {
             lastMode = mode;
             hide = vehicle;
             log("mode " + mode);
+            onAsl(new Runnable() { public void run() { applyOnAsl(); } });
+        } else if (wlChanged && !vehicle) {
             onAsl(new Runnable() { public void run() { applyOnAsl(); } });
         }
         if (simFallback(vehicle)) restoreSim();
@@ -177,12 +188,14 @@ public final class MibrNativePhone {
         }
         public int getSmarphoneIntegrationActiveConnectionType() {
             int type = stock.getSmarphoneIntegrationActiveConnectionType();
-            if (type != CARPLAY || !hide) return type;
+            if (type != CARPLAY && !(wirelessSession && !hide)) return type;
+            if (type == CARPLAY && !hide) return type;
             try {
                 String caller = caller();
                 boolean tel = caller != null && caller.indexOf("TelephoneFunctionControlUnit") >= 0;
-                if (decisionLogs < MAX_DECISION_LOGS) { decisionLogs++; log("CarPlay type asked by " + caller + (tel ? ": answered none" : ": answered CarPlay")); }
-                return tel ? 0 : type;
+                int answer = MibrPhoneTypeRule.decide(type, hide, wirelessSession, tel);
+                if (decisionLogs < MAX_DECISION_LOGS) { decisionLogs++; log("connection type " + type + " asked by " + caller + ": answered " + answer); }
+                return answer;
             } catch (Throwable t) { return type; }
         }
     }
