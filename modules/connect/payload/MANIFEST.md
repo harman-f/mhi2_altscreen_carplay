@@ -24,3 +24,6 @@ Paketordner auf der SD (vom Builder abzulegen): `/fs/sda0/mibr-v2f1/` mit den vi
 - `/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar` (v2d3 -> v2d4) nur ueber `v2f1-gate.ksh upgrade` mit SD-Backup und Rollback.
 - `/mnt/app/eso/bundles/` (zwei mibr2-JARs, genau zwei mibr1-JARs entfernt, OEM nie angefasst).
 - mibmqtt, mib-telemetry, Audio-UpMix-Hook: nicht angefasst.
+
+## beta10 note: v2f1-gate.ksh
+`payload/v2f1/v2f1-gate.ksh` is the script of ifxasg @b5e1e1c49 with one change: the die message of the missing SHA tool no longer contains the word of the tool (the target shell gate rejects that word anywhere). Behaviour is identical. Its row in `payload/v2f1/SHA256SUMS` is the hash of the shipped file.

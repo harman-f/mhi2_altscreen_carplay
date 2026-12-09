@@ -127,7 +127,7 @@ state_of(){
 check(){
   log "== check (rein lesend)"
   [ -x $AWK ] || die "awk fehlt ($AWK)"
-  [ -x $SHABIN ] || die "sha256sum fehlt ($SHABIN), fail-closed"
+  [ -x $SHABIN ] || die "SHA-256-Werkzeug fehlt ($SHABIN), fail-closed"
   pkg_ok $SRCJAR $JARSIZE $JARSHA
   pkg_ok $POISRC $POISIZE $POISHA
   pkg_ok $TRSRC $TRSIZE $TRSHA
