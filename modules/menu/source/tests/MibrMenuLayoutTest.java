@@ -41,9 +41,9 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         check("cbf43926".equals(MibrMenuLayout.crc32(known,known.length)),"CRC-32 check value");
         byte[] standard=read(System.getProperty("mibr.menu.standard"));
         MibrMenuLayout s=MibrMenuLayout.parse(standard);
-        check(s.skipped==0&&s.root.children.size()==15,"standard menu");
-        /* r18: Fahrzeugwerte is the last row of the main level, a fixed page that takes no entries */
-        MibrMenuLayout.Node vehicle=(MibrMenuLayout.Node)s.root.children.elementAt(14);
+        check(s.skipped==0&&s.root.children.size()==17,"standard menu");
+        /* r18: Fahrzeugwerte is the last row of the main level before the Connect page (catalog 10), a fixed page that takes no entries */
+        MibrMenuLayout.Node vehicle=(MibrMenuLayout.Node)s.root.children.elementAt(15);
         check("vehicle.values".equals(vehicle.id)&&vehicle.kind==MibrMenuLayout.VEHICLE&&vehicle.opens()&&vehicle.number>=0,"Fahrzeugwerte: last main row, opens a page");
         check(s.page(vehicle.number)==vehicle&&"Fahrzeugwerte".equals(vehicle.title()),"Fahrzeugwerte page number and title");
         check("PARENT".equals(refused(file("vehicle.values\troot\t-\t\t\nnav_side\tvehicle.values\t-\t\t\n",7))),"a fixed page takes no children");
@@ -82,7 +82,7 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         check(child(child(wl,"wireless_ctl"),"wireless.padmode").key==MibrPopupEditorModel.WL_PADMODE&&child(child(wl,"wireless_diag"),"wireless.debug").key==MibrPopupEditorModel.WL_DEBUG,"list rows map to keys");
         /* CarPlay page: wireless options, cockpit adapters and the cable CarPlay scaling/safe-area pages (moved here, one copy each) */
         MibrMenuLayout.Node cp=child(s.root,"carplay_cp");
-        String[] cpRows={"cp.wireless","cp.follow","cp.fps","cp.altscreen","cp.zoom","cp.calls","cp.cover","cp.forget","safe_voll","safe_wide","safe_center","scaling"};
+        String[] cpRows={"cp.wireless","cp.follow","cp.fps","cp.altscreen","cp.zoom","cp.calls","cp.cover","cp.phone","cp.forget","safe_voll","safe_wide","safe_center","scaling"};
         check(cp!=null&&cp.kind==MibrMenuLayout.PAGE&&cp.children.size()==cpRows.length,"CarPlay page in the root menu");
         for(int i=0;i<cpRows.length;i++)check(cpRows[i].equals(((MibrMenuLayout.Node)cp.children.elementAt(i)).id),"CarPlay page order "+cpRows[i]);
         check(child(cp,"cp.wireless").key==MibrPopupEditorModel.WIRELESS&&child(cp,"cp.fps").key==MibrPopupEditorModel.WL_FPS&&
@@ -228,13 +228,16 @@ public final class MibrMenuLayoutTest implements MibrCarPlayMenuModel.View {
         write(stored,"damaged\n".getBytes("US-ASCII"));
         MibrMenuLayout.loaded();
         menu.open();
-        check(view.rows[0].indexOf("Menüdatei defekt (CHECKSUM)")>=0,"damage is named");
+        check(view.rows[0].equals("Standardmenü wiederhergestellt")&&view.rows[1].indexOf("Menüdatei defekt (CHECKSUM)")>=0,"the restored notice leads once, then the damage is named: "+view.rows[0]+" | "+view.rows[1]);
 
-        /* a stored file with expert entries: the switch comes along, the entries follow it */
-        write(stored,file("advanced\troot\t-\t\t\nnav_lanes\tadvanced\tx\t\t\nmenu.load\tadvanced\t-\t\t\nversion\troot\t-\t\t\n",2));
+        /* the restored notice lives as long as the menu model: a fresh model for the next case */
+        menu.close();
+        menu=new MibrCarPlayMenuModel(view);
+        /* a stored file with expert entries: the switch comes along, the entries follow it */ /* current catalog: nothing newer is appended to the page */
+        write(stored,file("advanced\troot\t-\t\t\nnav_lanes\tadvanced\tx\t\t\nmenu.load\tadvanced\t-\t\t\nversion\troot\t-\t\t\n",MibrMenuCatalog.CATALOG));
         MibrMenuLayout.forget();
         menu.open();
-        check(view.rows.length==2&&"Erweitert".equals(view.rows[0]),"no note with a good file");
+        check(view.rows.length==2&&"Erweitert".equals(view.rows[0]),"no note with a good file: "+java.util.Arrays.asList(view.rows));
         menu.select(0);
         check(view.rows.length==2&&"Expertenmodus".equals(view.rows[1])&&menu.keyForRow(1)==MibrPopupEditorModel.EXPERT_MODE,"expert entry hidden");
         check(view.rows[0].equals("Menü laden: aus Datei"),"status from file");
