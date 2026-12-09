@@ -15,7 +15,7 @@ SRC = pathlib.Path(__file__).resolve().parents[1] / "java" / "de" / "mibr" / "hm
 
 
 def iface_methods(jar, cls):
-    out = subprocess.run(["javap", "-cp", jar, cls], check=True, capture_output=True, text=True).stdout
+    out = subprocess.run(["javap", "-classpath", jar, cls], check=True, capture_output=True, text=True).stdout
     return {m for m in re.findall(r"\b(\w+)\(", out)}
 
 
@@ -25,7 +25,7 @@ def main():
     bt_part, power_part = text.split("static final class Power", 1)
     bad = 0
     for cls, part in (("org.dsi.ifc.bluetooth.DSIBluetoothListener", bt_part), ("org.dsi.ifc.powermanagement.DSIPowerManagementListener", power_part)):
-        want = iface_methods(jar, cls)
+        want = iface_methods(jar, cls) | iface_methods(jar, "org.dsi.ifc.base.DSIListener")
         have = set(re.findall(r"public void (\w+)\(", part))
         for m in sorted(want - have):
             print("MISSING in adapter:", cls.rsplit(".", 1)[1], m); bad += 1
