@@ -148,4 +148,6 @@ mibr-carplay111-bit26.force-on config/features/mibr-carplay111-bit26.force-on pr
 # not_migrated: mibr/config/features/connect-wizard-filter.conf | mirror of the options value connect_wizard_filter for the Gate v2d4, written by connect-apply.ksh; nothing to move
 # not_migrated: mibr/modules/connect.installed | module marker written by connect-module.ksh install, state of the module not configuration
 # not_migrated: mibr/modules/connect/v2f1 | staged v2f.1 navi parts installed by the package, payload not state
+# not_migrated: mibr/modules/connect/v2f3 | staged v2f.3 fuel price parts installed by connect-module.ksh, payload not state
+# not_migrated: mibr/modules/connect/streetview | staged Street View package installed by connect-module.ksh, payload not state
 # not_migrated: mibr/modules/demo.installed | test-only module marker of the menu generator tests, never installed

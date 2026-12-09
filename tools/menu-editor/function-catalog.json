@@ -1321,6 +1321,16 @@
 "desc_en": "Experimental, off until unit evidence exists"
 },
 {
+"id": "nav.destinations_ha",
+"parent": "nav_main",
+"kind": "toggle",
+"since": 11,
+"de": "Navi-Ziele aus Home Assistant",
+"en": "Navigation destinations from Home Assistant",
+"desc_de": "Ziele aus HA anlegen, loeschen, als Favorit markieren. Aendert nur Ziele, die aus HA stammen. Wirkt erst mit dem Gate-Starter (naechstes Gate-Update); bis dahin ohne Wirkung.",
+"desc_en": "Add, delete and star destinations from HA. Only touches destinations created from HA. Takes effect only with the gate starter (next gate update); no effect until then."
+},
+{
 "id": "network.lteopen",
 "parent": "network",
 "kind": "toggle",

@@ -94,6 +94,7 @@ final class MibrMenuCatalog {
   "google.earth",
   "google.streetview",
   "streetview.radius",
+  "nav.destinations_ha",
   "connect",
   "connect.section.server",
   "connect.local_server",
@@ -249,6 +250,7 @@ final class MibrMenuCatalog {
   "toggle",
   "toggle",
   "list",
+  "toggle",
   "page",
   "hint",
   "toggle",
@@ -404,6 +406,7 @@ final class MibrMenuCatalog {
   "Google Earth (Satellitenkarte)",
   "Street View",
   "Street View: Suchradius",
+  "Navi-Ziele aus Home Assistant",
   "Connect",
   "Connect-Server",
   "Lokaler Connect-Server",
@@ -559,6 +562,7 @@ final class MibrMenuCatalog {
   "Google Earth (satellite map)",
   "Street View",
   "Street View: search radius",
+  "Navigation destinations from Home Assistant",
   "Connect",
   "Connect server",
   "Local Connect server",
@@ -714,6 +718,7 @@ final class MibrMenuCatalog {
   "nav_main",
   "nav_main",
   "nav_main",
+  "nav_main",
   "root",
   "connect",
   "connect",
@@ -778,7 +783,7 @@ final class MibrMenuCatalog {
   "advanced",
   "advanced"
  };
- static final int[] SINCE={6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,11,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,11,6,6,8,7,11,1,1,1,1,1,1,8,8,6,8,8,10,10,10,10,10,10,11,10,8,8,8,10,10,10,10,10,10,10,10,10,10,10,6,7,9,11,11,11,11,11,11,11,11,6,6,3,6,6,8,8,8,8,8,8,8,8,11,7,6,1,7,1,1,1,1,6,6,6,1,2,1,1,1};
+ static final int[] SINCE={6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,11,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,11,6,6,8,7,11,1,1,1,1,1,1,8,8,6,8,8,11,10,10,10,10,10,10,11,10,8,8,8,10,10,10,10,10,10,10,10,10,10,10,6,7,9,11,11,11,11,11,11,11,11,6,6,3,6,6,8,8,8,8,8,8,8,8,11,7,6,1,7,1,1,1,1,6,6,6,1,2,1,1,1};
  static final String[] MOVED_ID={
   "wireless_cp",
   "cp.follow",

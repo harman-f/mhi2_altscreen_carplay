@@ -288,6 +288,15 @@
     "off"
    ],
    "default": "off"
+  },
+  {
+   "key": "nav_destinations_ha",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
   }
  ]
 }

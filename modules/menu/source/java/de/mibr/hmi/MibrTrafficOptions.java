@@ -23,8 +23,8 @@ final class MibrTrafficOptions {
     static final int ACK_NONE=0,ACK_PENDING=1,ACK_OK=2,ACK_REJECTED=3,ACK_SD_FAIL=4;
     /** crc32 line of the request this HMI wrote last (matches request_crc of the ack), or null. */
     private static String lastCrc;
-    static final String[] KEYS={"telemetry_traffic_interval_min","telemetry_traffic_daily","telemetry_traffic_monthly","telemetry_traffic_mb","telemetry_traffic_tfp_profile","telemetry_fuel_type","telemetry_streetview_radius_m","telemetry_traffic_incidents_every","telemetry_connect_server","connect_hosts","connect_nossl","connect_wizard_filter","connect_pin"};
-    static final String[] DEFAULTS={"7","400","2400","30","b","e10","150","3","off","off","off","off","1234"};
+    static final String[] KEYS={"telemetry_traffic_interval_min","telemetry_traffic_daily","telemetry_traffic_monthly","telemetry_traffic_mb","telemetry_traffic_tfp_profile","telemetry_fuel_type","telemetry_streetview_radius_m","telemetry_traffic_incidents_every","telemetry_connect_server","connect_hosts","connect_nossl","connect_wizard_filter","connect_pin","nav_destinations_ha"};
+    static final String[] DEFAULTS={"7","400","2400","30","b","e10","150","3","off","off","off","off","1234","off"};
     static final String[][] OPTIONS={
         {"5","7","10","15","20","30","45","60"},
         {"10","50","100","200","300","400","500"},
@@ -35,9 +35,10 @@ final class MibrTrafficOptions {
         {"20","50","100","150","200","300","400","500"},
         {"0","1","2","3","4","5","6"},
         {"on","off"},{"on","off"},{"on","off"},{"on","off"},
-        {"1234","0000","1111","2580","4321","1357","2468","9999"}};
+        {"1234","0000","1111","2580","4321","1357","2468","9999"},
+        {"on","off"}};
     /** Slot of the Connect wizard PIN (not contiguous with the others: the key after the connect rows belongs to WLAN with SIM). */
-    static final int PIN_SLOT=12;
+    static final int PIN_SLOT=12,NAV_DEST_SLOT=13;
     private static final int FILE_MAX=16384;
     /** Host tests: 1 = rows available, 0 = not, -1 = the real switch and directory. */
     static int availableOverride=-1;
@@ -47,12 +48,13 @@ final class MibrTrafficOptions {
     /** 0..4 for the five rows, else -1. */
     static int slot(int key){
         if(key==MibrPopupEditorModel.CONNECT_PIN)return PIN_SLOT;
+        if(key==MibrPopupEditorModel.NAV_DEST_HA)return NAV_DEST_SLOT;
         int s=key-MibrPopupEditorModel.NET_TR_INTERVAL;
         return s>=0&&s<PIN_SLOT?s:-1;   // slots 0..11 are contiguous virtual keys; the PIN row has its own key
     }
     static boolean isRow(String id){
         return "traffic.interval".equals(id)||"traffic.daily".equals(id)||"traffic.monthly".equals(id)||"traffic.mb".equals(id)||"traffic.profile".equals(id)
-            ||"fuel.type".equals(id)||"streetview.radius".equals(id)||"traffic.incidents".equals(id)||MibrConnectMenu.isOptionsRow(id);
+            ||"fuel.type".equals(id)||"streetview.radius".equals(id)||"traffic.incidents".equals(id)||"nav.destinations_ha".equals(id)||MibrConnectMenu.isOptionsRow(id);
     }
     /** Rows are offered while the supervisor that applies them is on. */
     static boolean available(){

@@ -188,7 +188,9 @@ final class MibrMenuLayout {
         ensure(byId,"menu.load",fallback);
         ensure(byId,"version",root);
         /* functions newer than the file */
-        for(int c=0;c<MibrMenuCatalog.IDS.length;c++){
+        for(int pass=0;pass<2;pass++)for(int c=0;c<MibrMenuCatalog.IDS.length;c++){
+            /* pages first (a new page of the catalog must exist before the rows that belong below it, whatever the catalog order) */
+            if(("page".equals(MibrMenuCatalog.KINDS[c]))!=(pass==0))continue;
             if(MibrMenuCatalog.SINCE[c]<=fileCatalog||byId.get(MibrMenuCatalog.IDS[c])!=null)continue;
             /* below its own catalog parent when the file has that page (a page of a later catalog brings its rows along) */
             Node home=(Node)byId.get(MibrMenuCatalog.PARENT[c]);

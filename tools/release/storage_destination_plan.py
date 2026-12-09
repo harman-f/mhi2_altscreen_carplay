@@ -85,6 +85,8 @@ altscreen-u2/config/mibr-v3-single-writer.enabled|-|early-boot-safety-gate|hold-
 mibr/config/features/connect-wizard-filter.conf|-|connect-wizard-mirror|hold-mirror|KEEP_AT_LEGACY
 mibr/modules/connect.installed|-|module-marker|hold-presence|EXCLUDE_NONCONFIG
 mibr/modules/connect/v2f1|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
+mibr/modules/connect/v2f3|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
+mibr/modules/connect/streetview|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
 mibr/modules/demo.installed|-|test-only-candidate|hold-unproven-runtime|EXCLUDE_NONCONFIG
 """.strip()
 
@@ -149,6 +151,8 @@ ADDITIONAL_REASON = {
     "mibr/config/features/connect-wizard-filter.conf": "value-file-paired-writer",
     "mibr/modules/connect.installed": "payload-not-state",
     "mibr/modules/connect/v2f1": "payload-not-state",
+    "mibr/modules/connect/v2f3": "payload-not-state",
+    "mibr/modules/connect/streetview": "payload-not-state",
     "mibr/modules/demo.installed": "payload-not-state",
     "mibr-carplay111-backup": "early-boot-or-stock-backup-contract",
     "mibr-gen2-backup": "early-boot-or-stock-backup-contract",
@@ -239,6 +243,8 @@ mibr-pr93-visual-rollback.ksh|EXCLUDE_NONCONFIG|-|none|test reference only
 mibr/config/features/connect-wizard-filter.conf|KEEP_TECHNICALLY_REQUIRED|-|connect module apply hook|mirror of the options value read by the Gate v2d4; written together with the options store
 mibr/modules/connect.installed|EXCLUDE_NONCONFIG|-|installer payload|module marker written by connect-module.ksh install; follows the module layout
 mibr/modules/connect/v2f1|EXCLUDE_NONCONFIG|-|installer payload|staged v2f.1 navi parts; follows the payload layout
+mibr/modules/connect/v2f3|EXCLUDE_NONCONFIG|-|installer payload|staged v2f.3 fuel price parts; follows the payload layout
+mibr/modules/connect/streetview|EXCLUDE_NONCONFIG|-|installer payload|staged Street View package; follows the payload layout
 mibr/modules/demo.installed|EXCLUDE_NONCONFIG|-|none|test reference only
 mibr-deploy-most20-owned|MIGRATE_AS_PLANNED|version/ownership/most20.marker|installer|only together with the installer that replaces install.sh/uninstall.sh
 mibr-deploy-navignore-owned|MIGRATE_AS_PLANNED|version/ownership/navignore.marker|installer|only together with the installer that replaces install.sh/uninstall.sh

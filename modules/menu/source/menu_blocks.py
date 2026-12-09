@@ -180,7 +180,7 @@ def adapt_package(mod, base, notes):
             out["rows"].append(mir)
             continue
         pos += 10
-        row = {"pos": pos, "id": rid, "parent": page, "since": 10, "block": r["block"],
+        row = {"pos": pos, "id": rid, "parent": page, "since": r.get("since", 10), "block": r["block"],
                "label": r["label"], "profiles": list(r.get("profiles", mod.get("profiles", [])))}
         if "hint" in r:
             row["desc"] = r["hint"]

@@ -92,6 +92,7 @@ fuel.type	nav_main	-
 google.earth	nav_main	-		
 google.streetview	nav_main	-		
 streetview.radius	nav_main	-		
+nav.destinations_ha	nav_main	-		
 connect	root	-		
 connect.section.server	connect	-		
 connect.local_server	connect	-		
@@ -155,4 +156,4 @@ calib.image	advanced	-
 sourceVersion	advanced	-		
 expert.mode	advanced	-		
 menu.load	advanced	-		
-crc32=ffd7adfd
+crc32=10fba333

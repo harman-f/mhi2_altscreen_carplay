@@ -80,7 +80,9 @@ public final class MibrPopupEditorModel {
         NET_SIM_MODE = SAFE_END + 49,
         /** Connect page: owner PIN of the registration wizard (options.conf connect_pin, 4-8 digits, default 1234; slot 12 of MibrTrafficOptions). */
         CONNECT_PIN = SAFE_END + 50,
-        VIRTUAL_END = SAFE_END + 51;
+        /** Navigation page: destinations from Home Assistant (options.conf nav_destinations_ha on|off, slot 13 of MibrTrafficOptions, mirrored to the features file by the apply hook). */
+        NAV_DEST_HA = SAFE_END + 51,
+        VIRTUAL_END = SAFE_END + 52;
     /** The popup filter rows (all dropdowns). */
     static boolean isPopupFilter(int index){return index>=NET_POPUP_INTERNET&&index<=NET_SIM_MODE;}
     /** Menu row id of a popup filter row; the value labels are the i18n keys "<id>.v.<value>". */

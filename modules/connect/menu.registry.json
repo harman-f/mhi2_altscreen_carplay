@@ -120,6 +120,30 @@
       "section": "server"
     },
     {
+      "id": "nav.destinations_ha",
+      "block": "switch",
+      "page": "nav_main",
+      "label": {
+        "de": "Navi-Ziele aus Home Assistant",
+        "en": "Navigation destinations from Home Assistant"
+      },
+      "store": "options:nav_destinations_ha",
+      "default": "off",
+      "apply": "live",
+      "since": 11,
+      "mirror_file": "/mnt/app/root/mibr/config/features/nav-destinations-ha.conf",
+      "requires": [
+        "module:connect"
+      ],
+      "profiles": [
+        "skoda-mu1440"
+      ],
+      "hint": {
+        "de": "Ziele aus HA anlegen, loeschen, als Favorit markieren. Aendert nur Ziele, die aus HA stammen. Wirkt erst mit dem Gate-Starter (naechstes Gate-Update); bis dahin ohne Wirkung.",
+        "en": "Add, delete and star destinations from HA. Only touches destinations created from HA. Takes effect only with the gate starter (next gate update); no effect until then."
+      }
+    },
+    {
       "id": "quota.here.today",
       "block": "status",
       "page": "connect",
@@ -261,7 +285,8 @@
         "en": "not available"
       },
       "format": "count_of_limit",
-      "limit_source": "options:streetview_monthly (fehlt noch)"
+      "limit_source": "options:telemetry_streetview_monthly",
+      "note": "google-counter.json exportiert mibmqtt (work/192-sv-quota); entsteht erst bei plausibler Uhr"
     },
     {
       "id": "diag.here",

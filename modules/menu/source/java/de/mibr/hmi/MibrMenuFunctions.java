@@ -72,6 +72,7 @@ final class MibrMenuFunctions {
         {"connect.nossl",new Integer(MibrPopupEditorModel.CONNECT_NOSSL)},
         {"connect.wizard_filter",new Integer(MibrPopupEditorModel.CONNECT_WIZARD)},
         {"connect.pin",new Integer(MibrPopupEditorModel.CONNECT_PIN)},
+        {"nav.destinations_ha",new Integer(MibrPopupEditorModel.NAV_DEST_HA)},
         {"navi.quick",new Integer(MibrPopupEditorModel.NAVI_QUICK)},
         {"network.popup_internet",new Integer(MibrPopupEditorModel.NET_POPUP_INTERNET)},
         {"network.popup_sim_inserted",new Integer(MibrPopupEditorModel.NET_POPUP_SIM_INSERTED)},

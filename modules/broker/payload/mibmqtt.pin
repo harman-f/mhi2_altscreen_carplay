@@ -1,7 +1,7 @@
-# mibmqtt for the flash (beta10.1, named change to a protected path)
-sha256=ed2bf7a8c68289f3a7d74a5c7778a18c6e97a9de1b3d9ca216f383603148713c
-size=16.49 MB
-contents=ed2bf7a8 (work/192-go127-qnx @44de259d5, owner_v1 PUT with the Connect wizard PIN from options.conf connect_pin / telemetry_connect_pin, 4-8 digits, default 1234, never logged) supersedes c2b4535c, 6520070e, 32f6bf1c, c0fbb189, 644ac28a, a8181704, 573fd413, 8ea94f2b; a successor may still come
+# mibmqtt for the flash (beta10.2, named change to a protected path)
+sha256=b133597670fa7ba2889eaf4a61cfc016c056c9e6d32fb8112092b6abed45a699
+size=16.55 MB
+contents=b1335976 (work/192-go127-qnx @52bda934f: Street View quota/counter, owner_v1 PUT with the Connect wizard PIN from options.conf connect_pin / telemetry_connect_pin, 4-8 digits, default 1234, never logged) supersedes ed2bf7a8 (44de259d5), c2b4535c, 6520070e, 32f6bf1c, c0fbb189, 644ac28a, a8181704, 573fd413, 8ea94f2b; a successor may still come
 target=/mnt/app/root/mibr/telemetry/bin/mibmqtt
 rollback=modules/broker/runtime/mibr-control/mibr-mqtt-rollback.ksh 1|2|3
 # The binary is not stored in this repository: pass it to tools/release/build_modular.py with --mibmqtt FILE (SHA-256 is checked).

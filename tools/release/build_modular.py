@@ -149,9 +149,11 @@ NATIVE = [
 ]
 
 # boot.ksh / boot-guard.ksh are called by the lsd.sh block (installer/config/lsd-block.txt).
-MIBMQTT_SHA = "ed2bf7a8c68289f3a7d74a5c7778a18c6e97a9de1b3d9ca216f383603148713c"   # modules/broker/payload/mibmqtt.pin
+MIBMQTT_SHA = "b133597670fa7ba2889eaf4a61cfc016c056c9e6d32fb8112092b6abed45a699"   # modules/broker/payload/mibmqtt.pin
 BROKER_SCRIPTS = ("boot.ksh", "boot-guard.ksh", "mibr-engine.ksh", "mibr-menu.ksh", "mibr-v3-boot.ksh",
                   "mibr-telemetry.ksh", "mibr-mqtt-rollback.ksh", "mibr-options.lib.sh", "mibr-options.tab.sh", "mibr-view.ksh", "mibr-watch.ksh")
+CONNECT_V2F3 = ("service.dsi.poi_1.0.1.mibr3.jar", "v2f3-gate.ksh", "INSTALL.md", "SHA256SUMS")
+CONNECT_STREETVIEW = ("streetview.patched", "sv-binpatch.ksh", "mibr-streetview.ksh", "INSTALL.md", "STREETVIEW_TEST.md", "SHA256SUMS")
 CONNECT_SCRIPTS = ("connect-apply.ksh", "connect-module.ksh")
 CONNECT_V2F1 = ("MIBR-GoogleEarthGate.v2d4.jar", "service.dsi.poi_1.0.1.mibr2.jar", "service.onlinetraffic_1.0.1.mibr2.jar", "v2f1-gate.ksh", "SHA256SUMS")
 # cpvc holds cpvc_config.sh, called by boot.ksh.
@@ -477,6 +479,13 @@ def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, sco
         pkg = "common/connect/v2f1/" + name
         read_repo_file(repo, "modules/connect/payload/v2f1/" + name, files, prov, pkg)
         manifest.append((sha(files[pkg][0]), "755" if name.endswith(".ksh") else "644", APP + "/modules/connect/v2f1/" + name, pkg))
+    for sub, names, dest in (("v2f3", CONNECT_V2F3, "v2f3"), ("streetview", CONNECT_STREETVIEW, "streetview")):
+        # beta10.2: fuel prices (v2f.3, poi bundle mibr3) and Street View (binary patch of the OEM streetview), staged like v2f.1; installed only by the
+        # state-checked `connect-module.ksh install` (copies them to their SD folders, SD backups and rollback). No Google key in the package.
+        for name in names:
+            pkg = "common/connect/%s/%s" % (dest, name)
+            read_repo_file(repo, "modules/connect/payload/%s/%s" % (sub, name), files, prov, pkg)
+            manifest.append((sha(files[pkg][0]), "755" if name.endswith(".ksh") else "644", APP + "/modules/connect/%s/%s" % (dest, name), pkg))
     if mibmqtt is not None:
         # beta9 named change to a protected path: mibmqtt in the flash (SHA-pinned, see modules/broker/payload/mibmqtt.pin)
         data = Path(mibmqtt).read_bytes()

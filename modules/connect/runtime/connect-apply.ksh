@@ -144,6 +144,33 @@ wizard_set() {  # $1 on|off
   fi
 }
 
+# nav_destinations_ha (beta10.2): option -> features file read by MIBR-NavZiele every 15 s (live, no restart). Only an existing option is
+# mirrored; a missing option leaves the file alone (missing file = off). The other keys of the file (order_prefix, max_jobs_per_cycle,
+# backup_paths) survive.
+NDFILE="$R/mnt/app/root/mibr/config/features/nav-destinations-ha.conf"
+NDMAGIC="MIBR_NAV_DESTINATIONS_HA/1"
+navdest_set() {  # $1 on|off
+  cur=""; ndrest=""
+  if [ -f "$NDFILE" ]; then
+    while IFS= read -r l || [ -n "$l" ]; do
+      case "$l" in "$NDMAGIC"|revision=*) ;; value=*) cur=${l#value=} ;; *) ndrest="$ndrest$l
+" ;; esac
+    done < "$NDFILE"
+  fi
+  if [ "$cur" = "$1" ]; then say "Navi-Ziele HA: Datei schon $1 (ok)"; return 0; fi
+  if [ -z "$cur" ] && [ "$1" = off ] && [ ! -f "$NDFILE" ]; then say "Navi-Ziele HA: aus, keine Datei (ok)"; return 0; fi
+  [ -n "$ndrest" ] || ndrest="order_prefix=on
+max_jobs_per_cycle=5
+"
+  rwopen "$R/mnt/app"
+  mkdir -p "${NDFILE%/*}" 2>/dev/null
+  { print -r -- "$NDMAGIC"; print -r -- "revision=1"; print -r -- "value=$1"; print -rn -- "$ndrest"; } > "$NDFILE.new" || die "Navi-Ziele-Datei schreiben"
+  { mv "$NDFILE.new" "$NDFILE" 2>/dev/null || { cat "$NDFILE.new" > "$NDFILE"; rm -f "$NDFILE.new"; }; }
+  sync
+  rorestore
+  say "Navi-Ziele HA: Datei value=$1 (wirkt ohne Neustart, nur mit Gate-Starter)"
+}
+
 restart_hint() {
   if [ -n "$CHANGED" ]; then
     print -r -- "pending=yes" > "$RESTARTF"; print -r -- "changed=$CHANGED" >> "$RESTARTF"
@@ -167,6 +194,7 @@ do_apply() {
   hosts_set $hst
   flag_set $nsl
   wizard_set $wiz
+  if opt_present nav_destinations_ha; then ndh=$(opt nav_destinations_ha off); case $ndh in on|off) navdest_set $ndh ;; esac; fi
   restart_hint
   do_status >/dev/null 2>&1
   say "apply fertig"
@@ -199,7 +227,11 @@ do_status() {
     case $(kv last_error) in ''|none) ;; tls) err=tls ;; bind) err=bind ;; err16) err=err16 ;; *) err=other ;; esac
     [ "$err" = none ] || state=ERROR
   fi
-  { print -r -- "state=$state"; print -r -- "server=$server"; print -r -- "registration=$reg"; print -r -- "error=$err"; print -r -- "restart=$rst"; } > "$STATUSF.tmp" && { mv "$STATUSF.tmp" "$STATUSF" 2>/dev/null || { cat "$STATUSF.tmp" > "$STATUSF"; rm -f "$STATUSF.tmp"; }; }   # MMX /tmp is /dev/shmem: no rename
+  { print -r -- "state=$state"; print -r -- "server=$server"; print -r -- "registration=$reg"; print -r -- "error=$err"; print -r -- "restart=$rst"
+    # lines of other writers (mibmqtt: google=, here=, fuel=) survive the rewrite
+    if [ -f "$STATUSF" ]; then
+      while IFS= read -r l; do case "$l" in google=*|here=*|fuel=*) print -r -- "$l";; esac; done < "$STATUSF"
+    fi; } > "$STATUSF.tmp" && { mv "$STATUSF.tmp" "$STATUSF" 2>/dev/null || { cat "$STATUSF.tmp" > "$STATUSF"; rm -f "$STATUSF.tmp"; }; }   # MMX /tmp is /dev/shmem: no rename
   say "status: state=$state server=$server registration=$reg error=$err"
   say "hosts-Zeile: $(hosts_count)x  Flag: $([ -f "$FLAG" ] && print ja || print nein) ($(cat "$MK/noverify" 2>/dev/null))  Wizard-Datei: $([ -f "$WFILE" ] && print ja || print nein)"
 }

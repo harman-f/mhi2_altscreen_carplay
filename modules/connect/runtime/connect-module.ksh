@@ -34,7 +34,16 @@ MARKER="$R/mnt/app/root/mibr/modules/connect.installed"
 # Flash paths of the install default (constants; verify on the unit): CAS file of the switch google_earth_enabled and its state mirror
 EARTH_CAS="${CM_EARTH_CAS:-$R/mnt/app/root/mibr/config/features/google-earth.conf}"
 EARTH_STATE="${CM_EARTH_STATE:-$R/mnt/app/root/mibr/state/google_earth_enabled}"
-MODVER="connect-module/1 (v2f.1 + gate v2d4)"
+MODVER="connect-module/2 (v2f.1 + gate v2d4 + v2f.3 fuel prices + Street View)"
+# beta10.2: two more staged parts, installed from the exact v2f.1 state in this order (one reboot afterwards, then postboot):
+#   v2f.3 (mibr3 poi bundle, Ruecksprung auf v2f.1 per rollback) -> Street View (binary patch, proxy 127.0.0.1:8181, own switch default on).
+# Their scripts keep their state/backups/logs under /fs/sda0 and address their own SD folder, so the verified files are copied there first.
+# The Street View key file (/fs/sda0/mibr/google_maps_api_key) is NOT part of the package; the Street View installer only checks that it exists.
+V3SRC="${CM_V3SRC:-$R/mnt/app/root/mibr/modules/connect/v2f3}"; V3DST="${CM_V3DST:-$SD/mibr-v2f3}"
+SVSRC="${CM_SVSRC:-$R/mnt/app/root/mibr/modules/connect/streetview}"; SVDST="${CM_SVDST:-$SD/mibr-streetview}"
+V3GATE="$V3DST/v2f3-gate.ksh"; SVINST="$SVDST/mibr-streetview.ksh"
+V3FILES="service.dsi.poi_1.0.1.mibr3.jar:d4d32ea682250f84ead55e0812a53530dc5c07ec0a543ef576666561f66a369a v2f3-gate.ksh:1e733d9571001056f89c0c01063a206ee1364a37477d38a0baea0edfe020b9c4 INSTALL.md:e5c8736ae6c2e3e99d008ee676916333c8eb72b3442142e71239cacf1a1ca2a5"
+SVFILES="streetview.patched:ba66f583185e3b3fee0a0823efdd7eca8e14ea8f461f1ef01628f820bb960a8d sv-binpatch.ksh:2cadc0b7877db669a5943438a132c9bcc1e10fd016923ccb7e9b1fed963b9ace mibr-streetview.ksh:c0e9a0733b050dbc5e2de22bf7551abe09c5ca7c4d1ccfd97db2718b08e01397 INSTALL.md:d0c1a709c5ee03e2998dfc486eba98043a8f44a675a3f14913d2f569730fd923 STREETVIEW_TEST.md:81226066f0c2ba9d0ba92a2e4713d081b620971c6db1628a7cf6f118a784659e"
 # Soll-Werte der drei Paketdateien (packages/mibr-v2f1 @ ifxasg b5e1e1c49; Quelle: payload/MANIFEST.md)
 POI=service.dsi.poi_1.0.1.mibr2.jar;        POISIZE=244080; POISHA=c5d659ecd18c3848c39f25634c2bc4930d525dffab0304f472ba057e2ba0ce78
 TR=service.onlinetraffic_1.0.1.mibr2.jar;   TRSIZE=96792;   TRSHA=9099cd279848e497ee5bc08ebf0a4008f92a8cc72c57e0e2b5e1c1e29ba4de5d
@@ -66,15 +75,57 @@ SRCJAR_NAME=MIBR-GoogleEarthGate.jar; [ -f "$PKG/MIBR-GoogleEarthGate.v2d4.jar" 
 gate() { V2F1_SRC="$PKG" V2F1_SRCJAR="$SRCJAR_NAME" ksh "$GATE" "$@"; }
 gate_state() { gate status 2>&1 | $AWK '/Zustand: / { print $2; exit }'; }
 
+# stage_sd <srcdir> <dstdir> <name:sha ...>: verify every source file, copy missing or different ones to the SD folder, verify the copy
+stage_sd() {
+  _src=$1; _dst=$2; shift 2
+  [ -d "$_src" ] || { say "  Teilpaket nicht im Paket: $_src"; return 1; }
+  for t in "$@"; do
+    _n=${t%%:*}; _h=${t#*:}
+    [ -f "$_src/$_n" ] || { say "  Paketdatei fehlt: $_src/$_n"; return 1; }
+    [ "$(shaof "$_src/$_n")" = "$_h" ] || { say "  SHA256 falsch: $_src/$_n"; return 1; }
+  done
+  mkdir -p "$_dst" 2>/dev/null || { say "  Ordner nicht anlegbar: $_dst"; return 1; }
+  for t in "$@"; do
+    _n=${t%%:*}; _h=${t#*:}
+    if [ "$(shaof "$_dst/$_n")" != "$_h" ]; then
+      cat "$_src/$_n" > "$_dst/$_n" || { say "  Kopieren fehlgeschlagen: $_n"; return 1; }
+      [ "$(shaof "$_dst/$_n")" = "$_h" ] || { say "  SHA256 der Kopie falsch: $_dst/$_n"; return 1; }
+    fi
+  done
+  return 0
+}
+v3_state() { [ -f "$V3GATE" ] && ksh "$V3GATE" status 2>&1 | $AWK '/Zustand: / { print $2; exit }'; }
+sv_installed() { [ -f "$SVDST/state/pkg-installed" ]; }
+SUBFAIL=""
+sub_install() {
+  # v2f.3 (fuel prices in the navigation POI list): only from the exact v2f.1 state, its installer is fail-closed itself
+  if stage_sd "$V3SRC" "$V3DST" $V3FILES; then
+    if [ "$(v3_state)" = v2f3 ]; then say "v2f.3 schon installiert (idempotent)"
+    elif ksh "$V3GATE" check && ksh "$V3GATE" install; then say "v2f.3 installiert"
+    else SUBFAIL="$SUBFAIL v2f3"; say "FEHLER: v2f.3 nicht installiert (Gate-Log: $V3DST/v2f3-gate.log); v2f.1 bleibt wirksam"; fi
+  else SUBFAIL="$SUBFAIL v2f3-paket"; fi
+  # Street View: the new mibmqtt only listens after the reboot, so the listener check of the installer is skipped here (install force);
+  # postboot after the reboot reports a missing listener. Without the key file on the SD the proxy stays idle (no error, nothing printed).
+  if stage_sd "$SVSRC" "$SVDST" $SVFILES; then
+    if sv_installed; then say "Street View schon installiert (idempotent)"
+    elif ksh "$SVINST" check && ksh "$SVINST" install force; then say "Street View installiert"
+    else SUBFAIL="$SUBFAIL streetview"; say "FEHLER: Street View nicht installiert (Log: $SVDST/mibr-streetview.log); Original-streetview bleibt"; fi
+  else SUBFAIL="$SUBFAIL streetview-paket"; fi
+}
+
 do_check() {
   say "== connect-module check $(stamp) (rein lesend)"
   [ -x "$AWK" ] || die "awk fehlt ($AWK)"
   [ -f "$APPLY" ] || die "connect-apply.ksh fehlt ($APPLY)"
   pkg_check
-  gate check || die "v2f1-gate check fehlgeschlagen"
-  st=$(gate_state)
-  say "v2f.1-Zustand: $st (v2f = Ausgangszustand fuer install; v2f1 = schon installiert)"
-  case $st in v2f|v2f1) ;; *) die "Zustand $st nicht installierbar (fail-closed)" ;; esac
+  if [ "$(v3_state)" = v2f3 ]; then
+    say "v2f.3 schon installiert: v2f.1-Gate-Pruefung entfaellt (Zustand v2f3 ist der Folgezustand von v2f1)"
+  else
+    gate check || die "v2f1-gate check fehlgeschlagen"
+    st=$(gate_state)
+    say "v2f.1-Zustand: $st (v2f = Ausgangszustand fuer install; v2f1 = schon installiert)"
+    case $st in v2f|v2f1) ;; *) die "Zustand $st nicht installierbar (fail-closed)" ;; esac
+  fi
   say "Marker: $([ -f "$MARKER" ] && print vorhanden || print fehlt) ($MARKER)"
   say "check OK"
 }
@@ -111,22 +162,29 @@ seed_defaults() {
 do_install() {
   do_check
   st=$(gate_state)
-  if [ "$st" = v2f ]; then
+  if [ "$(v3_state)" = v2f3 ]; then
+    say "v2f.3 schon installiert (idempotent), kein v2f.1-upgrade"
+  elif [ "$st" = v2f ]; then
     gate upgrade || die "v2f1-gate upgrade fehlgeschlagen (Details im Gate-Log; Zustand pruefen: status)"
+    [ "$(gate_state)" = v2f1 ] || die "Zustand nach upgrade nicht v2f1"
   else
     say "v2f.1 schon installiert (idempotent), kein upgrade"
+    [ "$(gate_state)" = v2f1 ] || die "Zustand nicht v2f1"
   fi
-  [ "$(gate_state)" = v2f1 ] || die "Zustand nach upgrade nicht v2f1"
   put_marker
   seed_defaults
+  sub_install
   print -r -- installed > "$MK/installed"
-  say "install fertig. Alle Connect-Schalter bleiben aus (Standard), ausser dem Install-Standard earth.enabled=an (nur wenn noch kein Wert da war). Kein Neustart durch dieses Skript. Voller Neustart noetig: $RESTART"
+  say "install fertig. Alle Connect-Schalter bleiben aus (Standard), ausser dem Install-Standard earth.enabled=an (nur wenn noch kein Wert da war). Kein Neustart durch dieses Skript. Voller Neustart noetig: $RESTART; danach postboot."
+  [ -z "$SUBFAIL" ] || { say "TEILWEISE: nicht installiert:$SUBFAIL (siehe oben)"; exit 1; }
 }
 
 do_rollback() {
-  say "== connect-module rollback $(stamp) (Reihenfolge: apply off -> v2f1-gate rollback -> Marker)"
+  say "== connect-module rollback $(stamp) (Reihenfolge: apply off -> Street View -> v2f.3 -> v2f1-gate rollback -> Marker)"
   [ -f "$APPLY" ] || die "connect-apply.ksh fehlt ($APPLY): erst hosts/Flag/Wizard von Hand zuruecknehmen"
   ksh "$APPLY" off || die "connect-apply off fehlgeschlagen - nicht weitergemacht"
+  if sv_installed; then ksh "$SVINST" rollback || die "Street View rollback fehlgeschlagen - nicht weitergemacht"; else say "Street View nicht installiert"; fi
+  if [ "$(v3_state)" = v2f3 ]; then ksh "$V3GATE" rollback || die "v2f.3 rollback fehlgeschlagen - nicht weitergemacht"; else say "v2f.3 nicht installiert"; fi
   st=$(gate_state)
   case $st in
     v2f1) gate rollback || die "v2f1-gate rollback fehlgeschlagen (Marker bleibt)" ;;
@@ -142,6 +200,8 @@ do_status() {
   say "== connect-module status"
   say "Marker: $([ -f "$MARKER" ] && print vorhanden || print fehlt)  SD-Marker: $([ -f "$MK/installed" ] && print ja || print nein)"
   [ -f "$GATE" ] && say "v2f.1-Zustand: $(gate_state)" || say "v2f1-gate.ksh nicht gefunden ($GATE)"
+  [ -f "$V3GATE" ] && say "v2f.3-Zustand: $(v3_state)"
+  say "Street View: $(sv_installed && print installiert || print nicht installiert)  Key-Datei: $([ -s "$SD/mibr/google_maps_api_key" ] && print vorhanden || print fehlt)"
   [ -f "$APPLY" ] && ksh "$APPLY" status
 }
 
@@ -149,8 +209,10 @@ do_postboot() {
   do_status
   say "== postboot"
   [ -f "$GATE" ] && gate postboot
+  [ -f "$V3GATE" ] && [ "$(v3_state)" = v2f3 ] && ksh "$V3GATE" postboot
+  sv_installed && { ksh "$SVINST" postboot || say "WARNUNG: Street View postboot meldet Fehler (siehe Log; Rollback: $SVINST rollback)"; }
   if [ -f "$MK/installed" ] && [ ! -f "$MARKER" ]; then say "WARNUNG: Modul installiert, aber Marker $MARKER fehlt (Flash-Update?): requires module:connect waere falsch"; fi
-  if [ -f "$MK/installed" ] && [ "$(gate_state)" != v2f1 ]; then say "WARNUNG: Modul installiert, aber v2f.1-Zustand ist nicht v2f1"; fi
+  if [ -f "$MK/installed" ] && [ "$(gate_state)" != v2f1 ] && [ "$(v3_state)" != v2f3 ]; then say "WARNUNG: Modul installiert, aber v2f.1-Zustand ist nicht v2f1"; fi
   [ -f "$APPLY" ] && ksh "$APPLY" apply
 }
 

@@ -3189,6 +3189,8 @@
   ],
   "deployed_paths": [
     "/mnt/app/root/mibr/modules/connect/v2f1",
+    "/mnt/app/root/mibr/modules/connect/v2f3",
+    "/mnt/app/root/mibr/modules/connect/streetview",
     "/mnt/app/root/lib-target",
     "/mnt/app/root/mibr-gen2-reports",
     "/mnt/app/root/mibr-gen2-stage",
@@ -3207,6 +3209,14 @@
     {
       "prefix": "modules/connect/payload/v2f1/",
       "reason": "third-party v2f.1 upgrade script shipped unchanged (SD/flash/tmp paths of its own state-checked install)"
+    },
+    {
+      "prefix": "modules/connect/payload/v2f3/",
+      "reason": "v2f.3 upgrade script of the Connect/Earth thread (SD/flash paths of its own state-checked install)"
+    },
+    {
+      "prefix": "modules/connect/payload/streetview/",
+      "reason": "Street View installer and binary patch script of the Connect/Earth thread (SD/flash paths of its own state-checked install)"
     },
     {
       "prefix": "modules/connect/tests/",

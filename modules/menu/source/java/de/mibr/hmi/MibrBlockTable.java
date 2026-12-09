@@ -95,6 +95,7 @@ final class MibrBlockTable {
   "google.streetview",
   "streetview.radius",
   "navi.quick",
+  "nav.destinations_ha",
   "network.lteopen",
   "network.wlansim",
   "telemetry",
@@ -219,6 +220,7 @@ final class MibrBlockTable {
   "switch",
   "switch",
   "switch",
+  "switch",
   "dropdown",
   "switch",
   "switch",
@@ -323,6 +325,7 @@ final class MibrBlockTable {
   "cp_media",
   "cp_media",
   "cp_media",
+  "nav_main",
   "nav_main",
   "nav_main",
   "nav_main",
@@ -455,6 +458,7 @@ final class MibrBlockTable {
   "cas",
   "options:telemetry_streetview_radius_m",
   "cas",
+  "options:nav_destinations_ha",
   "cas",
   "cas",
   "cas",
@@ -575,6 +579,7 @@ final class MibrBlockTable {
   "google_streetview",
   "telemetry_streetview_radius_m",
   "navi_quick",
+  "nav_destinations_ha",
   "wireless_lteopen",
   "wireless_wlansim",
   "telemetry_enabled",
@@ -694,6 +699,7 @@ final class MibrBlockTable {
   "off",
   "off",
   "150",
+  "off",
   "off",
   "on",
   "off",
@@ -819,6 +825,7 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
   "lte_first|wlan_first|lte_only|wlan_only|system",
   "",
   "",
@@ -935,6 +942,7 @@ final class MibrBlockTable {
   "",
   "20 m|50 m|100 m|150 m|200 m|300 m|400 m|500 m",
   "Aus|Verkehr|Street View|Beides",
+  "",
   "",
   "",
   "",
@@ -1059,6 +1067,7 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
   "LTE first|WLAN first|LTE only|WLAN only|System default",
   "",
   "",
@@ -1174,6 +1183,7 @@ final class MibrBlockTable {
   "boot",
   "live",
   "module-restart",
+  "live",
   "live",
   "live",
   "live",
@@ -1295,6 +1305,7 @@ final class MibrBlockTable {
   "file:/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar",
   "switch:telemetry_enabled=on;file:/fs/sda0/mib-telemetry;file:/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar",
   "module:google-earth;file:/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar",
+  "module:connect",
   "",
   "",
   "",
@@ -1414,6 +1425,7 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "skoda-mu1440",
   "skoda-mu1440",
   "",
   "",
@@ -1562,10 +1574,11 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
   ""
  };
- static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,600,600,600,600,600,600,600,600,600,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
- static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
+ static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,600,600,600,600,600,600,600,600,600,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
+ static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
  static final String[] SW_ID={
   "carplay_nav",
   "sd_log",
@@ -1891,7 +1904,8 @@ final class MibrBlockTable {
   "telemetry_connect_server",
   "connect_hosts",
   "connect_nossl",
-  "connect_wizard_filter"
+  "connect_wizard_filter",
+  "nav_destinations_ha"
  };
  static final String[] OPT_DEFAULT={
   "7",
@@ -1906,10 +1920,11 @@ final class MibrBlockTable {
   "off",
   "off",
   "off",
+  "off",
   "off"
  };
- static final int[] OPT_MIN={1,10,100,1,0,0,0,20,4,0,0,0,0};
- static final int[] OPT_MAX={1440,500,2500,1000,0,6,0,500,8,0,0,0,0};
+ static final int[] OPT_MIN={1,10,100,1,0,0,0,20,4,0,0,0,0,0};
+ static final int[] OPT_MAX={1440,500,2500,1000,0,6,0,500,8,0,0,0,0,0};
  /** Row index of an id, or -1. */
  static int row(String id){for(int i=0;i<IDS.length;i++)if(IDS[i].equals(id))return i;return -1;}
  /** Switch index of a capability (switch id), or -1. */
