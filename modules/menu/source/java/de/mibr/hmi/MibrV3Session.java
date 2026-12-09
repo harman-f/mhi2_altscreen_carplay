@@ -175,8 +175,15 @@ final class MibrV3Session {
         viewRefresh();
         if(scalingRefreshPending)scaleRefresh();
         if(!languageAsked)menuLanguageRefresh();
-        for(int i=0;i<MibrDurableSwitch.ALL.length;i++)
+        switchRefreshPending();
+    }
+    /** beta10.3 (F12/F13): the durable readbacks go out in steps. All of them at once overflowed the 32-call wire queue (49 switches),
+     *  the overflow got QUEUE_LIMIT_UNSENT and its rows showed "Status unavailable" for good. Each reply asks for the next ones. */
+    private void switchRefreshPending(){
+        for(int i=0;i<MibrDurableSwitch.ALL.length;i++){
+            if(wireQueue.size()>=MAX_WIRE_QUEUE-12)return;
             if(!MibrDurableSwitch.ALL[i].asked)switchRefresh(MibrDurableSwitch.ALL[i],MibrPopupEditorModel.keyOf(MibrDurableSwitch.ALL[i]));
+        }
     }
     /** On SET, publish only one complete matching post-commit original-core revision. */
     private void read(final int version,final String committedKey,final String wanted,
@@ -369,7 +376,9 @@ final class MibrV3Session {
         final int version=epoch;
         issue(id(),sw.verb+"_GET",new String[0],new String[0],new MibrV3Client.Listener(){
             public void onReply(final MibrV3Protocol.Frame f,final String error){relay(version,new Runnable(){public void run(){
-                if(error!=null){
+                if("QUEUE_LIMIT_UNSENT".equals(error)){
+                    sw.asked=false;   // never sent: not a failure of the row, asked again by the next reply
+                }else if(error!=null){
                     /* beta9: service error and parse error show the same short neutral text; the raw code is only in the log */
                     sw.failed(MibrStatusBlock.serviceError(sw.verb,error));
                 }else try{
@@ -387,6 +396,7 @@ final class MibrV3Session {
                     }else MibrSafeArea.drop(sw);
                 }
                 changed();
+                switchRefreshPending();
             }});}
         });
     }

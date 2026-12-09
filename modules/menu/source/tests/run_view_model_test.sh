@@ -60,6 +60,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/tests/MibrV3BindingTest.java" \
   "$MODULE/tests/MibrV3BusyTest.java" \
   "$MODULE/tests/MibrV3QueueTest.java" \
+  "$MODULE/tests/MibrV3DurableRefreshTest.java" \
   "$MODULE/tests/MibrV3ShowTest.java" \
   "$MODULE/tests/MibrDurableRevisionTest.java" \
   "$MODULE/tests/MibrDropdownFrameTest.java" \
@@ -77,6 +78,7 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrV3BindingTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrV3BusyTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrV3QueueTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrV3DurableRefreshTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrV3ShowTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrDurableRevisionTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrDropdownFrameTest
