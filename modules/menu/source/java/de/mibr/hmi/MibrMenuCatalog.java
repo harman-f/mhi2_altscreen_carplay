@@ -100,6 +100,7 @@ final class MibrMenuCatalog {
   "connect.hosts_redirect",
   "connect.nossl",
   "connect.wizard_filter",
+  "connect.pin",
   "connect.section.kontingente",
   "traffic.today",
   "traffic.month",
@@ -251,6 +252,7 @@ final class MibrMenuCatalog {
   "toggle",
   "toggle",
   "toggle",
+  "list",
   "hint",
   "status",
   "status",
@@ -402,6 +404,7 @@ final class MibrMenuCatalog {
   "Connect-Umleitung (hosts)",
   "Zertifikatspruefung aus",
   "Registrierungs-Dialog ausblenden",
+  "Wizard-PIN (Besitzer)",
   "Kontingente",
   "HERE Verkehr heute",
   "HERE Verkehr diesen Monat",
@@ -553,6 +556,7 @@ final class MibrMenuCatalog {
   "Connect redirect (hosts)",
   "Certificate check off",
   "Hide registration dialog",
+  "Wizard PIN (owner)",
   "Quotas",
   "HERE traffic today",
   "HERE traffic this month",
@@ -719,6 +723,7 @@ final class MibrMenuCatalog {
   "connect",
   "connect",
   "connect",
+  "connect",
   "root",
   "network",
   "network",
@@ -758,7 +763,7 @@ final class MibrMenuCatalog {
   "advanced",
   "advanced"
  };
- static final int[] SINCE={6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,11,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,11,6,6,8,7,11,1,1,1,1,1,1,8,8,6,8,8,10,10,10,10,10,10,10,8,8,8,10,10,10,10,10,10,10,10,10,10,10,6,7,9,11,11,11,11,11,6,6,3,6,6,8,8,8,8,8,8,8,8,11,7,6,1,7,1,1,1,1,6,6,6,1,2,1,1,1};
+ static final int[] SINCE={6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,11,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,11,6,6,8,7,11,1,1,1,1,1,1,8,8,6,8,8,10,10,10,10,10,10,11,10,8,8,8,10,10,10,10,10,10,10,10,10,10,10,6,7,9,11,11,11,11,11,6,6,3,6,6,8,8,8,8,8,8,8,8,11,7,6,1,7,1,1,1,1,6,6,6,1,2,1,1,1};
  static final String[] MOVED_ID={
   "wireless_cp",
   "cp.follow",

@@ -558,6 +558,17 @@
 "desc_en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there"
 },
 {
+"id": "connect.pin",
+"parent": "connect",
+"kind": "list",
+"since": 11,
+"de": "Wizard-PIN (Besitzer)",
+"en": "Wizard PIN (owner)",
+"values": "1234, 0000, 1111, 2580, 4321, 1357, 2468, 9999",
+"desc_de": "PIN, mit der der Besitzer die Connect-Registrierung bestaetigt (4 bis 8 Ziffern). Der Telemetrie-Dienst nimmt die Besitzer-Registrierung nur mit dieser PIN an. Wird in options.conf gespeichert (Schluessel connect_pin); die Telemetrie startet danach selbst neu. Im Menue stehen gaengige Werte zur Wahl, der Konfigurator kann jede PIN mit 4 bis 8 Ziffern setzen. Die PIN wird nie protokolliert. Standard: 1234.",
+"desc_en": "PIN with which the owner confirms the Connect registration (4 to 8 digits). The telemetry service accepts the owner registration only with this PIN. Stored in options.conf (key connect_pin); telemetry restarts itself afterwards. The menu offers common values, the configurator can set any PIN of 4 to 8 digits. The PIN is never logged. Default: 1234."
+},
+{
 "id": "connect.section.kontingente",
 "parent": "connect",
 "kind": "hint",

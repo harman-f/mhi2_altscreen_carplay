@@ -132,6 +132,7 @@ public final class MibrDraftChoiceModel {
             if ("intense".equals(value)) return MibrI18n.pick("Intensiv","Intense");
             return MibrI18n.pick("Aus","Off");
         }
+        if (index == MibrPopupEditorModel.CONNECT_PIN) return value;   // the PIN itself, never translated
         if (MibrTrafficOptions.slot(index) >= 0) {
             if (index == MibrPopupEditorModel.NET_TR_INTERVAL) return value + MibrI18n.pick(" Min."," min");
             if (index == MibrPopupEditorModel.NET_TR_MB) return value + " MB";

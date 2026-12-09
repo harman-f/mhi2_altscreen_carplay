@@ -348,9 +348,11 @@ def validate(m):
         k = opt["key"]
         need(k not in optkeys, "duplicate option key " + k)
         optkeys[k] = opt
-        need(opt["kind"] in ("enum", "range"), k + ": kind enum|range")
+        need(opt["kind"] in ("enum", "range", "digits"), k + ": kind enum|range|digits")
         if opt["kind"] == "enum":
             need(opt["default"] in opt["allowed"], k + ": default not allowed")
+        elif opt["kind"] == "digits":
+            need(str(opt["default"]).isdigit() and opt["min"] <= len(str(opt["default"])) <= opt["max"], k + ": default not min..max digits")
         else:
             need(opt["min"] <= int(opt["default"]) <= opt["max"], k + ": default outside min..max")
     m.optkeys = optkeys
@@ -426,6 +428,8 @@ def validate_block(m, r, swids, optkeys):
             need(str(r["default"]) in vs, "%s: default not in values" % rid)
             if opt["kind"] == "range":
                 need(all(opt["min"] <= int(v) <= opt["max"] for v in vs), "%s: value outside min..max" % rid)
+            elif opt["kind"] == "digits":
+                need(all(v.isdigit() and opt["min"] <= len(v) <= opt["max"] for v in vs), "%s: value is not min..max digits" % rid)
             else:
                 need(set(vs) <= set(opt["allowed"]), "%s: value not allowed by option" % rid)
             for v in r["values"]:
@@ -607,7 +611,7 @@ def render_options_schema(m):
         e = {"key": o["key"], "kind": o["kind"]}
         if o["kind"] == "enum":
             e["allowed"] = o["allowed"]
-        elif o["kind"] == "range":
+        elif o["kind"] in ("range", "digits"):
             e["min"], e["max"] = o["min"], o["max"]
         e["default"] = str(o["default"])
         if o.get("editor") is False:
@@ -630,6 +634,8 @@ def render_options_tab_sh(m):
             s.append('        %s) case "$2" in %s) return 0 ;; esac; return 1 ;;\n' % (key, "|".join(o["allowed"])))
         elif o["kind"] == "range":
             s.append('        %s) mibr_opt_range "$2" %d %d; return $? ;;\n' % (key, o["min"], o["max"]))
+        elif o["kind"] == "digits":
+            s.append('        %s) mibr_opt_digits "$2" %d %d; return $? ;;\n' % (key, o["min"], o["max"]))
         else:
             s.append('        %s) mibr_opt_token "$2"; return $? ;;\n' % key)
     s.append("        *) return 2 ;;\n    esac\n}\n")

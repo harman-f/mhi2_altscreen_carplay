@@ -23,8 +23,8 @@ final class MibrTrafficOptions {
     static final int ACK_NONE=0,ACK_PENDING=1,ACK_OK=2,ACK_REJECTED=3,ACK_SD_FAIL=4;
     /** crc32 line of the request this HMI wrote last (matches request_crc of the ack), or null. */
     private static String lastCrc;
-    static final String[] KEYS={"telemetry_traffic_interval_min","telemetry_traffic_daily","telemetry_traffic_monthly","telemetry_traffic_mb","telemetry_traffic_tfp_profile","telemetry_fuel_type","telemetry_streetview_radius_m","telemetry_traffic_incidents_every","telemetry_connect_server","connect_hosts","connect_nossl","connect_wizard_filter"};
-    static final String[] DEFAULTS={"7","400","2400","30","b","e10","150","3","off","off","off","off"};
+    static final String[] KEYS={"telemetry_traffic_interval_min","telemetry_traffic_daily","telemetry_traffic_monthly","telemetry_traffic_mb","telemetry_traffic_tfp_profile","telemetry_fuel_type","telemetry_streetview_radius_m","telemetry_traffic_incidents_every","telemetry_connect_server","connect_hosts","connect_nossl","connect_wizard_filter","connect_pin"};
+    static final String[] DEFAULTS={"7","400","2400","30","b","e10","150","3","off","off","off","off","1234"};
     static final String[][] OPTIONS={
         {"5","7","10","15","20","30","45","60"},
         {"10","50","100","200","300","400","500"},
@@ -34,7 +34,10 @@ final class MibrTrafficOptions {
         {"e10","e5","diesel"},
         {"20","50","100","150","200","300","400","500"},
         {"0","1","2","3","4","5","6"},
-        {"on","off"},{"on","off"},{"on","off"},{"on","off"}};
+        {"on","off"},{"on","off"},{"on","off"},{"on","off"},
+        {"1234","0000","1111","2580","4321","1357","2468","9999"}};
+    /** Slot of the Connect wizard PIN (not contiguous with the others: the key after the connect rows belongs to WLAN with SIM). */
+    static final int PIN_SLOT=12;
     private static final int FILE_MAX=16384;
     /** Host tests: 1 = rows available, 0 = not, -1 = the real switch and directory. */
     static int availableOverride=-1;
@@ -43,8 +46,9 @@ final class MibrTrafficOptions {
 
     /** 0..4 for the five rows, else -1. */
     static int slot(int key){
+        if(key==MibrPopupEditorModel.CONNECT_PIN)return PIN_SLOT;
         int s=key-MibrPopupEditorModel.NET_TR_INTERVAL;
-        return s>=0&&s<KEYS.length?s:-1;
+        return s>=0&&s<PIN_SLOT?s:-1;   // slots 0..11 are contiguous virtual keys; the PIN row has its own key
     }
     static boolean isRow(String id){
         return "traffic.interval".equals(id)||"traffic.daily".equals(id)||"traffic.monthly".equals(id)||"traffic.mb".equals(id)||"traffic.profile".equals(id)
@@ -73,6 +77,7 @@ final class MibrTrafficOptions {
             if(text==null||!text.startsWith("MIBR_OPTIONS/1"))text=read(MibrTrafficStatus.optionsPath);
             String v=lineValue(text,KEYS[s]);
             if(v==null)return DEFAULTS[s];
+            if(s==PIN_SLOT)return validPin(v)?v:DEFAULTS[s];   // any 4 to 8 digits (the configurator may set one outside the menu's list)
             if(s==4||s==5||s>=8)return known(OPTIONS[s],v)?v:DEFAULTS[s];
             for(int i=0;i<v.length();i++)if(v.charAt(i)<'0'||v.charAt(i)>'9')return DEFAULTS[s];
             if(v.length()==0||v.length()>9)return DEFAULTS[s];
@@ -82,6 +87,12 @@ final class MibrTrafficOptions {
         }catch(Throwable t){
             return DEFAULTS[s];
         }
+    }
+    /** 4 to 8 digits, leading zeros allowed. */
+    static boolean validPin(String v){
+        if(v==null||v.length()<4||v.length()>8)return false;
+        for(int i=0;i<v.length();i++)if(v.charAt(i)<'0'||v.charAt(i)>'9')return false;
+        return true;
     }
     private static boolean known(String[] list,String v){
         for(int i=0;i<list.length;i++)if(list[i].equals(v))return true;

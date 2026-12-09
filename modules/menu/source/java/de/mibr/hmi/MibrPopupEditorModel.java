@@ -75,7 +75,9 @@ public final class MibrPopupEditorModel {
         NAVI_QUICK = SAFE_END + 42,
         /** Netzwerk > Pop-ups (beta10.1): popup filter switches (ask|allow|deny, show|hide), file read by MibrPopupGate. */
         POPUP_INTERNET = SAFE_END + 43, POPUP_SIM_INSERTED = SAFE_END + 44, POPUP_SIM_DATAONLY = SAFE_END + 45, POPUP_SIM_SAP = SAFE_END + 46,
-        VIRTUAL_END = SAFE_END + 47;
+        /** Connect page: owner PIN of the registration wizard (options.conf connect_pin, 4-8 digits, default 1234; slot 12 of MibrTrafficOptions). */
+        CONNECT_PIN = SAFE_END + 47,
+        VIRTUAL_END = SAFE_END + 48;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */

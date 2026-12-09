@@ -190,6 +190,13 @@
    "default": "150"
   },
   {
+   "key": "connect_pin",
+   "kind": "digits",
+   "min": 4,
+   "max": 8,
+   "default": "1234"
+  },
+  {
    "key": "cockpit_phone_mode",
    "kind": "enum",
    "allowed": [

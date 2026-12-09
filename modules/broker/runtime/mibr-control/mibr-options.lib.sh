@@ -21,6 +21,11 @@ mibr_opt_range(){
     [ ${#1} -le 9 ] || return 1
     [ "$1" -ge "$2" ] && [ "$1" -le "$3" ]
 }
+# PIN-like digit string (leading zeros allowed): mibr_opt_digits VALUE MINLEN MAXLEN
+mibr_opt_digits(){
+    case "$1" in ''|*[!0-9]*) return 1 ;; esac
+    [ ${#1} -ge "$2" ] && [ ${#1} -le "$3" ]
+}
 # short token: export id and similar free but bounded text
 mibr_opt_token(){
     case "$1" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac

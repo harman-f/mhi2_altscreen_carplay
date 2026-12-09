@@ -98,6 +98,7 @@ connect.local_server	connect	-
 connect.hosts_redirect	connect	-		
 connect.nossl	connect	-		
 connect.wizard_filter	connect	-		
+connect.pin	connect	-		
 connect.section.kontingente	connect	-		
 traffic.today	connect	-		
 traffic.month	connect	-		
@@ -151,4 +152,4 @@ calib.image	advanced	-
 sourceVersion	advanced	-		
 expert.mode	advanced	-		
 menu.load	advanced	-		
-crc32=f7bef432
+crc32=391268f5

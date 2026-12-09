@@ -27,6 +27,7 @@ mibr_opt_check(){
         telemetry_traffic_incidents_every) mibr_opt_range "$2" 0 6; return $? ;;
         telemetry_fuel_type) case "$2" in e10|e5|diesel) return 0 ;; esac; return 1 ;;
         telemetry_streetview_radius_m) mibr_opt_range "$2" 20 500; return $? ;;
+        connect_pin) mibr_opt_digits "$2" 4 8; return $? ;;
         cockpit_phone_mode) case "$2" in vehicle|carplay) return 0 ;; esac; return 1 ;;
         scaling.main.zoomFactor) case "$2" in AUTO|70|85|100|125|150) return 0 ;; esac; return 1 ;;
         scaling.cluster.zoomFactor) case "$2" in AUTO|70|85|100|125|150) return 0 ;; esac; return 1 ;;
@@ -39,4 +40,4 @@ mibr_opt_check(){
         *) return 2 ;;
     esac
 }
-MIBR_OPT_KEYS="version export.id view_config_mode carplay_nav menu.language expert_mode sd_log telemetry_enabled google_earth_enabled audio_upmix nav_fuelprices google_streetview telemetry_traffic telemetry_traffic_tfp telemetry_traffic_interval_min telemetry_traffic_daily telemetry_traffic_monthly telemetry_traffic_mb telemetry_traffic_tfp_profile telemetry_traffic_incidents_every telemetry_fuel_type telemetry_streetview_radius_m cockpit_phone_mode scaling.main.zoomFactor scaling.cluster.zoomFactor scaling.main.physicalSize scaling.cluster.physicalSize telemetry_connect_server connect_hosts connect_nossl connect_wizard_filter"
+MIBR_OPT_KEYS="version export.id view_config_mode carplay_nav menu.language expert_mode sd_log telemetry_enabled google_earth_enabled audio_upmix nav_fuelprices google_streetview telemetry_traffic telemetry_traffic_tfp telemetry_traffic_interval_min telemetry_traffic_daily telemetry_traffic_monthly telemetry_traffic_mb telemetry_traffic_tfp_profile telemetry_traffic_incidents_every telemetry_fuel_type telemetry_streetview_radius_m connect_pin cockpit_phone_mode scaling.main.zoomFactor scaling.cluster.zoomFactor scaling.main.physicalSize scaling.cluster.physicalSize telemetry_connect_server connect_hosts connect_nossl connect_wizard_filter"

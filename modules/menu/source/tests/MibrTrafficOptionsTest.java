@@ -137,6 +137,24 @@ public final class MibrTrafficOptionsTest {
         String t4=MibrTrafficOptions.build("MIBR_OPTIONS/1\r\nversion=1\r\ntelemetry_traffic_mb=5\r\ntelemetry_traffic_mb=6\r\ncrc32=12345678\r\n","telemetry_traffic_mb","50");
         check(t4.startsWith("MIBR_OPTIONS/1\nversion=1\ntelemetry_traffic_mb=50\ncrc32=")&&t4.indexOf("=5\n")<0&&crcOk(t4),"normalised build: "+t4);
         check(MibrTrafficOptions.isRow("traffic.mb")&&!MibrTrafficOptions.isRow("traffic.today"),"row ids");
+        // beta10.1: the Connect wizard PIN (options.conf connect_pin, 4 to 8 digits, default 1234)
+        int PIN=MibrPopupEditorModel.CONNECT_PIN;
+        MibrTrafficOptions.availableOverride=1;
+        opt.delete();req.delete();
+        check(MibrTrafficOptions.slot(PIN)==MibrTrafficOptions.PIN_SLOT&&MibrTrafficOptions.slot(MibrPopupEditorModel.NET_WLANSIM)==-1,"PIN has its own slot, the key after the connect rows stays WLAN with SIM");
+        check("1234".equals(MibrTrafficOptions.defaultValue(PIN))&&"1234".equals(MibrTrafficOptions.value(PIN)),"PIN default 1234");
+        write(opt,"MIBR_OPTIONS/1\nversion=1\nconnect_pin=0042\ncrc32=00000000\n");
+        check("0042".equals(MibrTrafficOptions.value(PIN)),"a configurator PIN outside the menu list (leading zeros) is shown as is");
+        write(opt,"MIBR_OPTIONS/1\nversion=1\nconnect_pin=12ab\ncrc32=00000000\n");
+        check("1234".equals(MibrTrafficOptions.value(PIN)),"junk PIN falls back to the default");
+        write(opt,"MIBR_OPTIONS/1\nversion=1\nconnect_pin=123456789\ncrc32=00000000\n");
+        check("1234".equals(MibrTrafficOptions.value(PIN)),"nine digits fall back to the default");
+        check(MibrTrafficOptions.validPin("1234")&&MibrTrafficOptions.validPin("00000000")&&!MibrTrafficOptions.validPin("123")&&!MibrTrafficOptions.validPin(null),"validPin");
+        check(!MibrTrafficOptions.set(PIN,"5555")&&MibrTrafficOptions.set(PIN,"2580"),"the menu sets only its listed values");
+        String tp=read(req);
+        check(tp.indexOf("connect_pin=2580\n")>0&&crcOk(tp),"PIN request: "+tp);
+        check("2580".equals(MibrTrafficOptions.value(PIN)),"a queued PIN is shown");
+        check(new MibrDraftChoiceModel(PIN).labelFor("2580").equals("2580"),"PIN label is the PIN");
         MibrTrafficOptions.availableOverride=-1;
         System.out.println("MIBR_TRAFFIC_OPTIONS_TEST_PASS checks="+checks);
     }
