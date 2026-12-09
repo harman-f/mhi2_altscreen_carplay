@@ -679,10 +679,6 @@ status_sync(){
             esac
         done < "$_sfl2"
         rm -f "$_sfl2" 2>/dev/null
-        _sr="$_sx|$_sy|$_spk|$_sch"
-        _sx=${_sr%%|*}; _sr=${_sr#*|}
-        _sy=${_sr%%|*}; _sr=${_sr#*|}
-        _spk=${_sr%%|*}; _sch=${_sr#*|}
         if [ -n "$_sx" ]; then _sst=$_sx; _sph=$_sy; fi
     fi
     # beta10.1 (hybrid): a second, log-independent witness for "streaming": the altScreen library rewrites its status file every
