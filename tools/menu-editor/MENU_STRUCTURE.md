@@ -128,6 +128,7 @@ New pages (since 11): Navigation (`nav_main`), Cockpit (`cp_cockpit`), Telefon/A
 | `network.popup_bt_audio_quality` | Hinweis: Bluetooth-Audioqualität | (new) | (new) | Netzwerk > Pop-ups |
 | `network.sim_mode_on_carplay` | SIM-Modus bei CarPlay | (new) | (new) | Netzwerk > Pop-ups |
 | `vehicle.values` | Fahrzeugwerte | Fahrzeugwerte | (Hauptebene) | Fahrzeug |
+| `vehicle.arrow_jump` | Pfeil-Sprung Sport | (new) | (new) | Fahrzeug |
 | `vehicle_data` | Fahrzeugdaten ans iPhone | Fahrzeugdaten ans iPhone | (Hauptebene) | Fahrzeug |
 | `engine.type` | Motorart | Motorart | Erweitert | Fahrzeug |
 | `auxheater.plan` | Standheizung aus HA planen | Standheizung aus HA planen | Erweitert > Netzwerk | Fahrzeug |

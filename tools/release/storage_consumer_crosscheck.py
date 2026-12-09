@@ -54,7 +54,7 @@ def inspect(source, inventory):
     matches = PATTERN.findall(j)
     # c_only switches (beta10: wireless_hookmode, read by the wireless shell script) have no Java reader
     c_only = {"wireless_hookmode"}
-    check(len(original) == 50 and len(matches) == 49, "broker/Java count drift")
+    check(len(original) == 51 and len(matches) == 50, "broker/Java count drift")
     by_id = {item[3]: item for item in matches}
     check(len(by_id) == len(matches), "duplicate Java capability")
     check("new FileInputStream(f)" in j and "persistedValue()" in j,

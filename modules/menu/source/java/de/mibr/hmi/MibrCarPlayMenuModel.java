@@ -154,11 +154,32 @@ public final class MibrCarPlayMenuModel {
         screen = CATEGORIES;
         String start = MibrConnectMenu.startPage;
         MibrConnectMenu.startPage = null;
-        MibrMenuLayout.Node target = start == null ? null : layout.pageById(start);
         entryPage = null;
-        if (target != null && target != layout.root) { page = target; screen = ITEMS; entryPage = target; }
-        render();
+        if (start == null || !enter(start, false)) render();
     }
+
+    /**
+     * Direct entry: opens the page with this menu id (long press on a home tile, arrow jump). False, and nothing changed, when the
+     * page does not exist, is not available or is the main list. Back on it leaves the menu ({@link #atDirectEntry()}).
+     */
+    public boolean openPage(String id) {
+        load();
+        selected = -1;
+        screen = CATEGORIES;
+        entryPage = null;
+        if (enter(id, true)) return true;
+        render();
+        return false;
+    }
+    private boolean enter(String id, boolean mustBeAvailable) {
+        MibrMenuLayout.Node target = layout.pageById(id);
+        if (target == null || target == layout.root || mustBeAvailable && !MibrMenuFunctions.available(id)) return false;
+        page = target; screen = ITEMS; entryPage = target;
+        render();
+        return true;
+    }
+    /** True while the page opened by openPage / a start page is shown: Back leaves the menu instead of going up. */
+    public boolean atDirectEntry() { return screen == ITEMS && entryPage != null && page == entryPage; }
 
     /** r15g: the edge whose slider row is expanded (-1 none); reset on every page change. */
     private int expandedSafe=-1;

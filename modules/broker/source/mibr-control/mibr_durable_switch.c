@@ -144,6 +144,9 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* beta10.2, LIVE TEST ONLY (MibrPopupGate.keepSimMode, TargetASLPhoneSetter override): keep = CarPlay / Android Auto connect no longer writes the SIM data-only flag nor shows its notice. */
     {"MIBR_SIM_MODE_ON_CARPLAY/1","stock|keep","stock",MIBR_CONFIG_DIR "/features/sim-mode-on-carplay.conf","SIM_MODE_ON_CARPLAY_GET","SIM_MODE_ON_CARPLAY_SET","sim_mode_on_carplay",
      "MIBR_V3_HOST_SIM_MODE_ON_CARPLAY_PATH","/tmp/mibr-sim-mode-on-carplay-readonly.conf"},
+    /* beta10.3 arrow jump: on = the right arrow on the factory sport stopwatch page opens the Fahrzeugwerte page (MibrCarArrowGate); off = factory behaviour */
+    {"MIBR_VEHICLE_ARROW_JUMP/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-arrow-jump.conf","VEHICLE_ARROW_JUMP_GET","VEHICLE_ARROW_JUMP_SET","vehicle_arrow_jump",
+     "MIBR_V3_HOST_VEHICLE_ARROW_JUMP_PATH","/tmp/mibr-vehicle-arrow-jump-readonly.conf"},
 };
 /* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,

@@ -119,6 +119,7 @@ final class MibrBlockTable {
   "vehicle_data",
   "engine.type",
   "auxheater.plan",
+  "vehicle.arrow_jump",
   "menu.language",
   "sd_log",
   "calib.image",
@@ -240,6 +241,7 @@ final class MibrBlockTable {
   "switch",
   "dropdown",
   "switch",
+  "switch",
   "dropdown",
   "switch",
   "dropdown",
@@ -358,6 +360,7 @@ final class MibrBlockTable {
   "popups",
   "popups",
   "popups",
+  "vehicle_page",
   "vehicle_page",
   "vehicle_page",
   "vehicle_page",
@@ -482,6 +485,7 @@ final class MibrBlockTable {
   "cas",
   "virtual",
   "cas",
+  "cas",
   "virtual",
   "cas",
   "virtual",
@@ -603,6 +607,7 @@ final class MibrBlockTable {
   "vehicle_data",
   "",
   "auxheater_plan",
+  "vehicle_arrow_jump",
   "",
   "sd_log",
   "",
@@ -724,6 +729,7 @@ final class MibrBlockTable {
   "on",
   "",
   "off",
+  "on",
   "",
   "off",
   "",
@@ -842,6 +848,7 @@ final class MibrBlockTable {
   "show|hide",
   "show|hide",
   "stock|keep",
+  "",
   "",
   "",
   "",
@@ -970,6 +977,7 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
   "Aus|Bis Neustart|Dauerhaft"
  };
  static final String[] VALUES_EN={
@@ -1091,6 +1099,7 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
   "Off|Until restart|Permanent"
  };
  static final String[] APPLY={
@@ -1198,6 +1207,7 @@ final class MibrBlockTable {
   "module-restart",
   "module-restart",
   "module-restart",
+  "live",
   "live",
   "live",
   "live",
@@ -1333,6 +1343,7 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
   ""
  };
  static final String[] PROFILES={
@@ -1447,6 +1458,7 @@ final class MibrBlockTable {
   "skoda-mu1440",
   "skoda-mu1440",
   "skoda-mu1440",
+  "",
   "",
   "",
   "",
@@ -1575,10 +1587,11 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
   ""
  };
- static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,600,600,600,600,600,600,600,600,600,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
- static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
+ static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,600,600,600,600,600,600,600,600,600,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
+ static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
  static final String[] SW_ID={
   "carplay_nav",
   "sd_log",
@@ -1629,7 +1642,8 @@ final class MibrBlockTable {
   "popup_sim_sap",
   "popup_carplay_media",
   "popup_bt_audio_quality",
-  "sim_mode_on_carplay"
+  "sim_mode_on_carplay",
+  "vehicle_arrow_jump"
  };
  static final String[] SW_VERB={
   "CARPLAY_NAV",
@@ -1681,7 +1695,8 @@ final class MibrBlockTable {
   "POPUP_SIM_SAP",
   "POPUP_CARPLAY_MEDIA",
   "POPUP_BT_AUDIO_QUALITY",
-  "SIM_MODE_ON_CARPLAY"
+  "SIM_MODE_ON_CARPLAY",
+  "VEHICLE_ARROW_JUMP"
  };
  static final String[] SW_FILE={
   "/mnt/app/root/mibr/config/navigation/carplay-nav.conf",
@@ -1733,7 +1748,8 @@ final class MibrBlockTable {
   "/mnt/app/root/mibr/config/features/popup-sim-sap.conf",
   "/mnt/app/root/mibr/config/features/popup-carplay-media.conf",
   "/mnt/app/root/mibr/config/features/popup-bt-audio-quality.conf",
-  "/mnt/app/root/mibr/config/features/sim-mode-on-carplay.conf"
+  "/mnt/app/root/mibr/config/features/sim-mode-on-carplay.conf",
+  "/mnt/app/root/mibr/config/features/vehicle-arrow-jump.conf"
  };
  static final String[] SW_MAGIC={
   "MIBR_CARPLAY_NAV/1",
@@ -1785,7 +1801,8 @@ final class MibrBlockTable {
   "MIBR_POPUP_SIM_SAP/1",
   "MIBR_POPUP_CARPLAY_MEDIA/1",
   "MIBR_POPUP_BT_AUDIO_QUALITY/1",
-  "MIBR_SIM_MODE_ON_CARPLAY/1"
+  "MIBR_SIM_MODE_ON_CARPLAY/1",
+  "MIBR_VEHICLE_ARROW_JUMP/1"
  };
  static final String[] SW_VALUES={
   "on|off",
@@ -1837,7 +1854,8 @@ final class MibrBlockTable {
   "show|hide",
   "show|hide",
   "show|hide",
-  "stock|keep"
+  "stock|keep",
+  "on|off"
  };
  static final String[] SW_DEFAULT={
   "off",
@@ -1889,7 +1907,8 @@ final class MibrBlockTable {
   "show",
   "show",
   "show",
-  "stock"
+  "stock",
+  "on"
  };
  static final String[] OPT_KEY={
   "telemetry_traffic_interval_min",

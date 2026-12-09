@@ -3232,6 +3232,33 @@
    "default": "off"
   },
   {
+   "id": "vehicle.arrow_jump",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Pfeil-Sprung Sport",
+   "en": "Sport arrow jump",
+   "parent": "vehicle_page",
+   "store": {
+    "type": "switch",
+    "switch": "vehicle_arrow_jump",
+    "file": "features/vehicle-arrow-jump.conf",
+    "magic": "MIBR_VEHICLE_ARROW_JUMP/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
    "id": "version",
    "tab": "main",
    "kind": "fixedpage",

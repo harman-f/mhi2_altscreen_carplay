@@ -28,7 +28,7 @@ public final class MibrOemPageEntry {
     private static ChildBack childBack;
     private static TypedChild typedChild;
     private static NativePage page;
-    private static boolean opening,opened;
+    private static boolean opening,opened,stopwatchSource;
     private MibrOemPageEntry() {}
     public static synchronized boolean bind(NativePage candidate) {
         if(candidate==null || page!=null || opened || opening)return false;
@@ -62,6 +62,20 @@ public final class MibrOemPageEntry {
             return false;
         } finally { opening=false; }
     }
+    /**
+     * Direct entry (arrow jump): opens the owned page on menu page {@code pageId} instead of the main list. With
+     * {@code fromStopwatch} the page is entered over the factory stopwatch view (not HOME) and Back returns to that view.
+     */
+    static synchronized boolean requestOpenAt(String pageId,boolean fromStopwatch){
+        if(opened)return false; // never steal an open menu
+        if(page==null || opening)return false;
+        MibrConnectMenu.startPage=pageId;stopwatchSource=fromStopwatch;
+        boolean ok=requestOpen();
+        if(!ok){MibrConnectMenu.startPage=null;stopwatchSource=false;}
+        return ok;
+    }
+    /** True once for the open that came from requestOpenAt(.., true); read by the page driver when it enters. */
+    static synchronized boolean takeStopwatchSource(){boolean s=stopwatchSource;stopwatchSource=false;return s;}
     public static synchronized boolean isOpen() { return opened; }
     static synchronized void completed(NativePage candidate) {
         if(page==candidate){opened=false;opening=false;}
@@ -81,7 +95,7 @@ public final class MibrOemPageEntry {
         // Detach means leave the entire owner, even when a child is open.
         // Never interpret it as only one nested Back.
         NativePage closing=page;boolean mustClose=opened || opening;
-        childBack=null;typedChild=null;page=null;opening=false;opened=false;
+        childBack=null;typedChild=null;page=null;opening=false;opened=false;stopwatchSource=false;
         if(mustClose && closing!=null)try{closing.close();}
         catch(Throwable failure){System.err.println("MIBR_OEM_DETACH_CLOSE_FAILED "+failure);}
     }

@@ -122,6 +122,8 @@ public final class MibrHomeCio {
         } else stage("FAIL_ACTIVATION_PREREQUISITE");
         // Research recorder: does nothing unless /fs/sda0/mibr-debug/sm-journal.on exists.
         try { MibrSmJournal.start(); } catch (Throwable ignored) { }
+        // Arrow jump (sport stopwatch > Fahrzeugwerte): wraps the factory event consumer; passes everything through if off.
+        try { MibrCarArrowGate.install(); } catch (Throwable ignored) { }
     }
 
     private static synchronized void maybeRegister(CioIntent candidate) {
@@ -164,6 +166,7 @@ public final class MibrHomeCio {
     public static synchronized void deactivate() {
         boolean detachFailed = false;
         try { MibrSmJournal.stop(); } catch (Throwable ignored) { }
+        try { MibrCarArrowGate.uninstall(); } catch (Throwable ignored) { }
         try { MibrSsmNativePage.disable(); }
         catch(Throwable t){detachFailed=true;stage("FAIL_CIO_DETACH");}
         if (listening && dictionary != null && registrationListener != null) {
@@ -217,6 +220,7 @@ public final class MibrHomeCio {
             return false; // OEM Factory convention: false = permit.
         }
         public void execute(ContentInformationObject cio, CioActionParameters parameters) {
+            try { MibrCarArrowGate.install(); } catch (Throwable ignored) { } // the factory may have replaced the consumer since activate
             stage("HOME_CIO_EXECUTED");
             System.out.println("MIBR_R4_HOME_CIO_EXECUTED");
             if (!MibrOemPageEntry.requestOpen()) {

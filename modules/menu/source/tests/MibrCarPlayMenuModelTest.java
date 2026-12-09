@@ -247,8 +247,12 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
 
         // ---- Fahrzeug ----
         into(menu, view, "Fahrzeug", "Fahrzeug");
-        check(view.rows.length == 4 && "Fahrzeugwerte".equals(view.rows[0]) && "Fahrzeugdaten ans iPhone".equals(view.rows[1]) && "Motorart".equals(view.rows[2])
-              && "Standheizung aus HA planen".equals(view.rows[3]), "Fahrzeug rows");
+        check(view.rows.length == 5 && "Fahrzeugwerte".equals(view.rows[0]) && "Fahrzeugdaten ans iPhone".equals(view.rows[1]) && "Motorart".equals(view.rows[2])
+              && "Standheizung aus HA planen".equals(view.rows[3]) && "Pfeil-Sprung Sport".equals(view.rows[4]), "Fahrzeug rows");
+        check(menu.keyForRow(4) == MibrPopupEditorModel.VEHICLE_ARROW && menu.groupForRow(4) == -1 &&
+              MibrPopupEditorModel.durable(MibrPopupEditorModel.VEHICLE_ARROW) == MibrDurableSwitch.VEHICLE_ARROW_JUMP &&
+              MibrPopupEditorModel.durableCheck(MibrPopupEditorModel.VEHICLE_ARROW) &&
+              "on".equals(MibrDurableSwitch.VEHICLE_ARROW_JUMP.defaultValue()), "arrow jump is a durable checkbox, default on");
         check(menu.keyForRow(1) == MibrPopupEditorModel.VEHICLE_DATA && menu.groupForRow(1) == -1, "Fahrzeugdaten ans iPhone is a checkbox key");
         check(menu.keyForRow(2) == MibrPopupEditorModel.ENGINE && menu.groupForRow(2) == -1, "engine row is a value row (virtual key), never a link");
         check(MibrPopupEditorModel.ENGINE == MibrSettingsCatalog.KEYS.length, "virtual key sits after the 48 registry keys");
@@ -354,6 +358,17 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(view.screen == MibrCarPlayMenuModel.ITEMS && "Netzwerk".equals(view.title), "start page opens directly");
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.HOME, "back from the entry page leaves the menu (home), not the CarPlay settings list");
+        // arrow jump: direct entry on the Fahrzeugwerte page by id; Back leaves the menu (the host then re-enters the factory stopwatch)
+        menu.close();
+        check(!menu.atDirectEntry(), "closed menu is no direct entry");
+        check(menu.openPage("vehicle.values"), "openPage finds the Fahrzeugwerte page");
+        check(view.screen == MibrCarPlayMenuModel.ITEMS && "Fahrzeugwerte".equals(view.title) && menu.onVehicle(), "openPage shows the page");
+        check(menu.atDirectEntry(), "page opened by id is a direct entry");
+        menu.back();
+        check(view.screen == MibrCarPlayMenuModel.HOME && !menu.atDirectEntry(), "back from the direct entry leaves the menu");
+        check(!menu.openPage("no.such.page") && view.screen == MibrCarPlayMenuModel.CATEGORIES && !menu.atDirectEntry(), "unknown id: main list, no direct entry");
+        check(!menu.openPage("root") && !menu.atDirectEntry(), "the root is no page");
+        menu.close();
         menu.open();
         into(menu, view, "Netzwerk", "Netzwerk");
         menu.back();

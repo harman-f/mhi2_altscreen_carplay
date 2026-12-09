@@ -21,6 +21,7 @@ const mainLevel=std.filter(l=>l.split("\t")[1]==="root").map(l=>l.split("\t")[0]
 assert.deepEqual(mainLevel,["carplay_cp","nav_main","connect","network","vehicle_page","advanced"],"standard menu: six main entries CarPlay, Navigation, Connect, Netzwerk, Fahrzeug, System");
 const under=(id,page)=>{const parentOf={};catalog.functions.forEach(f=>{parentOf[f.id]=f.parent});for(let p=id;p&&p!=="root";p=parentOf[p])if(p===page)return true;return false};
 assert.ok(under("vehicle.values","vehicle_page"),"Fahrzeugwerte is below the Fahrzeug page");
+assert.ok(under("vehicle.arrow_jump","vehicle_page")&&catalog.functions.find(f=>f.id==="vehicle.arrow_jump").kind==="toggle","arrow jump switch row is on the Fahrzeug page");
 for(const f of ["mibr-menu-editor.html","mibr-menu-editor-nav-views-mockup.html"]){
   const m=read(f).match(/<script type="application\/json" id="catalogData">([\s\S]*?)<\/script>/);
   assert.ok(m,f+": embedded catalog");
@@ -32,7 +33,7 @@ const rowMeta=JSON.parse(read("row-meta.json"));
   assert.ok(m,"embedded row meta");assert.deepEqual(JSON.parse(m[1]),rowMeta,"embedded row meta equals row-meta.json");
   assert.deepEqual(rowMeta.rows.map(r=>r.id),catalog.functions.map(f=>f.id),"row meta lists every catalog row in catalog order");
   const tabs={main:0,connect:0,native:0};rowMeta.rows.forEach(r=>{tabs[r.tab]++});
-  assert.deepEqual(tabs,{main:118,connect:22,native:16},"rows per tab");
+  assert.deepEqual(tabs,{main:119,connect:22,native:16},"rows per tab");
   const tabOf=Object.fromEntries(rowMeta.rows.map(r=>[r.id,r.tab]));
   for(const id of ["connect","connect.pin","connect.section.server","connect.section.kontingente","connect.section.diagnose","traffic.today","diag.here","connect.status.error"])assert.equal(tabOf[id],"connect",id+" in the Connect tab");
   for(const id of ["popups","network.popup_internet","network.popup_sim_inserted","network.popup_sim_dataonly","network.popup_sim_sap","network.popup_carplay_media","network.popup_bt_audio_quality","network.sim_mode_on_carplay","network.wlansim","network.lteopen","nav.fuelprices","fuel.type","google.earth","google.streetview","streetview.radius","nav.destinations_ha"])assert.equal(tabOf[id],"native",id+" in the native-menu tab");
@@ -94,7 +95,7 @@ async function tabs(){
   assert.deepEqual(Object.keys(seen).sort(),catalog.functions.map(f=>f.id).sort(),"every catalog row is in one tab");
   // tab 1: six entries; Connect is an entry only (its rows are in tab 2); native rows are not listed
   click("#menuSel [data-mt=main]");
-  assert.equal(tableIds().length,118);
+  assert.equal(tableIds().length,119);
   let ids=treeIds();
   for(const e of ["carplay_cp","nav_main","connect","network","vehicle_page","advanced"])assert.ok(ids.includes(e),"main tab shows "+e);
   assert.ok(!ids.includes("connect.pin")&&!ids.includes("popups")&&!ids.includes("network.wlansim")&&!ids.includes("nav.fuelprices"),"rows of the other tabs are not in the main tree");

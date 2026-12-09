@@ -1624,6 +1624,16 @@
 "desc_en": "Writes the departure time from Home Assistant into timer 1 of the factory aux heater and activates it. Only active while telemetry is running. The heater itself is never switched on or off directly."
 },
 {
+"id": "vehicle.arrow_jump",
+"parent": "vehicle_page",
+"kind": "toggle",
+"since": 11,
+"de": "Pfeil-Sprung Sport",
+"en": "Sport arrow jump",
+"desc_de": "Auf der Sport-Seite des Fahrzeugmenüs (Rundinstrumente, Stoppuhr) öffnet der rechte Pfeil auf der Stoppuhr die Seite Fahrzeugwerte. Dort führen der linke Pfeil und Zurück zur Stoppuhr, der rechte Pfeil zu den Rundinstrumenten. Aus: Werksverhalten. Standard: an.",
+"desc_en": "On the sport page of the vehicle menu (gauges, stopwatch) the right arrow on the stopwatch opens the Vehicle values page. There the left arrow and Back return to the stopwatch, the right arrow goes to the gauges. Off: factory behaviour. Default: on."
+},
+{
 "id": "version",
 "parent": "advanced",
 "kind": "fixedpage",

@@ -129,6 +129,8 @@ final class MibrHomeAnimationMirror {static int ended;static void ownTransitionS
 class MibrOemSsmTemplate {static class Title {String text;void set_text(String t){text=t;Trace.title=t;Trace.rowsAtTitle=Trace.rows;}}static class Binding {final Title title=new Title();}static Binding inspect(de.vw.mib.widgets.models.ViewModel v){return v!=null && v.get_targetId()==24786208?new Binding():null;}}
 """,
 "de/mibr/hmi/MibrControlClient.java": "package de.mibr.hmi; class MibrControlClient {}",
+"de/mibr/hmi/MibrConnectMenu.java": "package de.mibr.hmi; class MibrConnectMenu {static volatile String startPage;}",
+"de/mibr/hmi/MibrCarArrowGate.java": "package de.mibr.hmi; class MibrCarArrowGate {static int closed,failed;static void pageClosed(boolean f){closed++;if(f)failed++;}static void install(){}}",
 "de/vw/mib/asl/api/system/KeyListener.java": "package de.vw.mib.asl.api.system; public interface KeyListener { int KEY_MENU=17; void onReleased(int k); }",
 "de/vw/mib/asl/api/system/KeyAdapter.java": "package de.vw.mib.asl.api.system; public class KeyAdapter implements KeyListener { public void onReleased(int k){} }",
 "de/vw/mib/asl/api/system/ASLSystemAPI.java": "package de.vw.mib.asl.api.system; public interface ASLSystemAPI { void addKeyListener(int k,KeyListener l); void removeKeyListener(int k,KeyListener l); }",
@@ -194,13 +196,39 @@ public class Trace {
    MibrI18n.forced="de_DE";final String test=args[0];Trace.test=test;failSetup=test.equals("partial-setup");failFocus=false;ServiceManager.desktopManager=new DesktopManagerImpl();ServiceManager.screenAreaTree=new ScreenTree();
   de.vw.mib.widgets.internal.ServiceManager.eventDispatcher=new de.vw.mib.event.dispatcher.ViewEventDispatcher(){public void invoke(Runnable r){queue.add(r);}};
    ServiceManager.timerManager=test.equals("missing-timer")?null:new de.vw.mib.timer.TimerManager(){public de.vw.mib.timer.Timer createTimer(String n,long d,boolean repeat,Runnable r,de.vw.mib.timer.Invoker invoker){check("MibrSsmTransitionCheck".equals(n)&&d==100L&&!repeat,"one-shot timer contract");timer=new FakeTimer(invoker);return timer;}};
-  ServiceManager.smartViewHandlerProvider=new SmartViewHandlerProvider(){public SmartViewHandler getViewHandler(ViewHandlerProvider p,String n,boolean create){check(p==provider && "Sgm".equals(n),"only original HOME uses global cache");providerCalls++;return home();}};
+  ServiceManager.smartViewHandlerProvider=new SmartViewHandlerProvider(){public SmartViewHandler getViewHandler(ViewHandlerProvider p,String n,boolean create){check(p==provider && ("Sgm".equals(n)||"Csc".equals(n)),"only the original source view uses the global cache");providerCalls++;if("Csc".equals(n)){SmartViewHandler c=new SmartViewHandler(handler(55301,"Csc"),"Csc",provider);c.create();return c;}return home();}};
   ServiceManager.skinClassLoader=new de.vw.mib.skin.SkinClassLoader(){public de.vw.mib.viewmanager.internal.ViewHandler getViewHandler(String name){check(name.equals("generated.de.vw.mib.smartphoneintegration.view.internal.Ssm_5458"),"exact load name");loads++;return test.equals("not-fresh")?initialHome.handler:new AbstractViewHandler(new View(test.equals("malformed")?999:24786208,"SMI_SETUP_MAIN"));}};
   SmartViewHandler root=new SmartViewHandler(handler(1,"Screen"),"Screen",provider);root.create();root.setup();root.link();root.init();root.getView().onEnter();root.activate();ViewNode rootNode=new ViewNode(root);rootNode.areas.add(ServiceManager.screenAreaTree.area);ServiceManager.screenAreaTree.root.views.add(rootNode);
   SmartViewHandler original=home();original.setup();original.link();original.init();original.getView().onEnter();original.activate();ServiceManager.screenAreaTree.registerViewHandler("ScreenAreaMenu",original);ServiceManager.desktopManager.area.current=original;
   initialHome=original;if(test.equals("duplicate-home"))ServiceManager.screenAreaTree.registerViewHandler("ScreenAreaMenu",original);
   homeList.selected=2;homeList.focused=2;homeList.first=1;
   if(test.equals("missing-services"))original.handler.clearServices();
+  if(test.equals("stopwatch-source")){
+   // arrow jump: the factory stopwatch (Csc) is foreground, HOME is not; our page is entered over it and Back re-enters it
+   SmartViewHandler csc=new SmartViewHandler(handler(55301,"Csc"),"Csc",provider);csc.create();
+   ScreenAreaDude dude=ServiceManager.desktopManager.area;
+   java.lang.reflect.Method em=ScreenAreaDude.class.getDeclaredMethod("enterView",SmartViewHandler.class);em.setAccessible(true);em.invoke(dude,csc);drain();
+   check(dude.current==csc && csc.isActive() && csc.isLinked(),"stopwatch is foreground");
+   MibrSsmNativePage.enable();
+   check(MibrOemPageEntry.requestOpenAt("vehicle.values",true),"direct entry queued");
+   check(MibrConnectMenu.startPage==null || "vehicle.values".equals(MibrConnectMenu.startPage),"start page carried to the model");
+   drain();
+   check(dude.current.getView().get_targetId()==24786208 && MibrOemPageEntry.isOpen() && rows==1,"own page over the stopwatch without HOME");
+   check(!MibrOemPageEntry.requestOpenAt("vehicle.values",true),"a second jump never steals an open page");
+   MibrOemPageEntry.back();drain();
+   check(dude.current.getView().get_targetId()==55301 && dude.current.isActive() && !MibrOemPageEntry.isOpen(),"Back returns to the stopwatch");
+   check(MibrCarArrowGate.closed==1 && MibrCarArrowGate.failed==0 && rowDetach==1 && destroyed==1,"closed once, not counted as failure, cleaned up");
+   check(MibrConnectMenu.startPage==null,"start page cleared on close");
+   // jump again, then the factory SM replaces the page (right arrow on our page): external leave is not a failure
+   check(MibrOemPageEntry.requestOpenAt("vehicle.values",true),"second jump");drain();
+   check(dude.current.getView().get_targetId()==24786208,"own page again");
+   SmartViewHandler gauges=new SmartViewHandler(handler(55302,"Csd"),"Csd",provider);gauges.create();em.invoke(dude,gauges);drain();
+   check(dude.current==gauges && !MibrOemPageEntry.isOpen() && MibrCarArrowGate.failed==0 && MibrCarArrowGate.closed==2,"factory navigation closes the page without a failure count");
+   // no unique active stopwatch: the jump fails closed and is counted
+   check(MibrOemPageEntry.requestOpenAt("vehicle.values",true),"request accepted, entry fails asynchronously");drain();
+   check(dude.current==gauges && !MibrOemPageEntry.isOpen() && MibrCarArrowGate.failed==1 && MibrConnectMenu.startPage==null,"no stopwatch: factory view stays, failure counted");
+   MibrSsmNativePage.disable();MibrOemPageEntry.detach();drain();System.out.println("ACTUAL_NATIVE_HOST_DOUBLE_PASS "+test);return;
+  }
   MibrSsmNativePage.enable();check(MibrOemPageEntry.requestOpen(),"entry queued");check(MibrOemPageEntry.requestOpen(),"CIO duplicate coalesced");
   if(test.equals("cancel-pending"))MibrOemPageEntry.back();
   drain();
@@ -300,7 +328,7 @@ class NativeRuntimeIntegration(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(body, encoding="utf-8")
             sources.append(str(path))
-        for name in ("MibrSsmNativePage", "MibrSsmSourceBinding", "MibrOwnedSsmPageHost", "MibrOemPageEntry", "MibrMenuKeyBack", "MibrPlatformDefaults", "MibrMenuDefinition", "MibrI18n", "MibrI18nTable", "MibrStatusBlock", "MibrSafeArea", "MibrDurableSwitch", "MibrViewProfile"):
+        for name in ("MibrSsmNativePage", "MibrSsmSourceBinding", "MibrOwnedSsmPageHost", "MibrOemPageEntry", "MibrMenuKeyBack", "MibrPlatformDefaults", "MibrMenuDefinition", "MibrI18n", "MibrI18nTable", "MibrStatusBlock", "MibrSafeArea", "MibrDurableSwitch", "MibrViewProfile", "MibrArrowJumpRule"):
             sources.append(str(H / (name + ".java")))
         cls.out = cls.root / "classes"
         cls.out.mkdir()
@@ -312,7 +340,7 @@ class NativeRuntimeIntegration(unittest.TestCase):
     def test_actual_host_native_contract_scenarios(self):
         for case in ("normal", "reopen", "missing-services", "malformed", "cancel-pending", "external-navigation",
                      "partial-setup", "not-fresh", "duplicate-home", "detach-active", "async-entry",
-                     "delayed-unlink", "focus-failure-reopen", "timeout-late", "missing-timer", "null-foreground-return", "no-foreign-child"):
+                     "delayed-unlink", "focus-failure-reopen", "timeout-late", "missing-timer", "null-foreground-return", "no-foreign-child", "stopwatch-source"):
             with self.subTest(case=case):
                 run = subprocess.run([self.java, "-cp", str(self.out), "de.mibr.hmi.Trace", case],
                                      capture_output=True, text=True, timeout=20)
