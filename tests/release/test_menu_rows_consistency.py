@@ -30,21 +30,22 @@ class MenuRowsConsistency(unittest.TestCase):
     def test_google_earth_row(self):
         f = [x for x in self.catalog["functions"] if x["id"] == "google.earth"]
         self.assertEqual(len(f), 1)
-        self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"]), ("advanced", "toggle", 6))
+        # catalog 11 structure: the rows live on the pages of the new menu structure
+        self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"]), ("nav_main", "toggle", 6))
 
     def test_vehicle_values_row(self):
         f = [x for x in self.catalog["functions"] if x["id"] == "vehicle.values"]
         self.assertEqual(len(f), 1)
-        self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"]), ("root", "fixedpage", 7))
+        self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"]), ("vehicle_page", "fixedpage", 7))
     def test_audio_upmix_row(self):
         f = [x for x in self.catalog["functions"] if x["id"] == "audio.upmix"]
         self.assertEqual(len(f), 1)
-        self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"]), ("root", "list", 7))
+        self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"]), ("carplay_cp", "list", 7))
 
     def test_cockpit_phone_row(self):
         f = [x for x in self.catalog["functions"] if x["id"] == "cp.phone"]
         self.assertEqual(len(f), 1)
-        self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"], f[0]["values"]), ("carplay_cp", "list", 8, "Fahrzeug, CarPlay"))
+        self.assertEqual((f[0]["parent"], f[0]["kind"], f[0]["since"], f[0]["values"]), ("cp_media", "list", 8, "Fahrzeug, CarPlay"))
 
     def test_configurator_embeds_the_same_catalog(self):
         for html in ("mibr-menu-editor.html", "mibr-menu-editor-nav-views-mockup.html"):

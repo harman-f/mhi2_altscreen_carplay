@@ -83,11 +83,9 @@ mibr-kit/components.manifest|version/components.manifest|component-version-recei
 mibr-kit/installed-version.properties|version/installed-version.properties|product-version-receipt|preserve-native|BLOCKED_INPUT
 altscreen-u2/config/mibr-v3-single-writer.enabled|-|early-boot-safety-gate|hold-exact-two-byte-contract|KEEP_AT_LEGACY
 mibr/config/features/connect-wizard-filter.conf|-|connect-wizard-mirror|hold-mirror|KEEP_AT_LEGACY
+mibr/config/features/nav-destinations-ha.conf|-|navi-destinations-mirror|hold-mirror|KEEP_AT_LEGACY
 mibr/modules/connect.installed|-|module-marker|hold-presence|EXCLUDE_NONCONFIG
 mibr/modules/connect/v2f1|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
-mibr/modules/connect/v2f3|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
-mibr/modules/connect/streetview|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
-mibr/modules/connect/navziele|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
 mibr/modules/demo.installed|-|test-only-candidate|hold-unproven-runtime|EXCLUDE_NONCONFIG
 """.strip()
 
@@ -150,11 +148,9 @@ ADDITIONAL_REASON = {
     "mibr-kit/disabled": "early-boot-or-stock-backup-contract",
     "mibr-rgi": "payload-not-state",
     "mibr/config/features/connect-wizard-filter.conf": "value-file-paired-writer",
+    "mibr/config/features/nav-destinations-ha.conf": "value-file-paired-writer",
     "mibr/modules/connect.installed": "payload-not-state",
     "mibr/modules/connect/v2f1": "payload-not-state",
-    "mibr/modules/connect/v2f3": "payload-not-state",
-    "mibr/modules/connect/streetview": "payload-not-state",
-    "mibr/modules/connect/navziele": "payload-not-state",
     "mibr/modules/demo.installed": "payload-not-state",
     "mibr-carplay111-backup": "early-boot-or-stock-backup-contract",
     "mibr-gen2-backup": "early-boot-or-stock-backup-contract",
@@ -243,11 +239,9 @@ mibr-gen2-backup|EXCLUDE_NONCONFIG|-|gen2 prerequisite script|exact backup
 mibr-isotx2-gate-backup|EXCLUDE_NONCONFIG|-|isoTX2 installer|exact stock startup.sh backup
 mibr-pr93-visual-rollback.ksh|EXCLUDE_NONCONFIG|-|none|test reference only
 mibr/config/features/connect-wizard-filter.conf|KEEP_TECHNICALLY_REQUIRED|-|connect module apply hook|mirror of the options value read by the Gate v2d4; written together with the options store
+mibr/config/features/nav-destinations-ha.conf|KEEP_TECHNICALLY_REQUIRED|-|connect module apply hook (beta10.2)|mirror of the options value nav_destinations_ha read by MIBR-NavZiele (revision/value lines, other keys kept); written by connect-apply.ksh
 mibr/modules/connect.installed|EXCLUDE_NONCONFIG|-|installer payload|module marker written by connect-module.ksh install; follows the module layout
 mibr/modules/connect/v2f1|EXCLUDE_NONCONFIG|-|installer payload|staged v2f.1 navi parts; follows the payload layout
-mibr/modules/connect/v2f3|EXCLUDE_NONCONFIG|-|installer payload|staged v2f.3 fuel price parts; follows the payload layout
-mibr/modules/connect/streetview|EXCLUDE_NONCONFIG|-|installer payload|staged Street View package; follows the payload layout
-mibr/modules/connect/navziele|EXCLUDE_NONCONFIG|-|installer payload|staged Navi destinations worker jar; follows the payload layout
 mibr/modules/demo.installed|EXCLUDE_NONCONFIG|-|none|test reference only
 mibr-deploy-most20-owned|MIGRATE_AS_PLANNED|version/ownership/most20.marker|installer|only together with the installer that replaces install.sh/uninstall.sh
 mibr-deploy-navignore-owned|MIGRATE_AS_PLANNED|version/ownership/navignore.marker|installer|only together with the installer that replaces install.sh/uninstall.sh
@@ -317,7 +311,7 @@ def source_spec():
                        "owner_role": owner, "format_policy": policy,
                        "disposition": disposition, "reason": reason,
                        "writer": MIGRATE_WRITERS.get(old)}
-    require(len(specs) == 46, "unexpected additional storage candidates")
+    require(len(specs) == 47, "unexpected additional storage candidates")
     return specs
 
 
@@ -420,8 +414,8 @@ def build(graph, specs=None, arch=None):
         arch = arch_spec()
     require(graph["migration_authorized"] is False,
             "graph unexpectedly authorized runtime writes")
-    require(len(graph["records"]) == 109, "source candidate count changed")
-    require(len({r["current_path"] for r in graph["records"]}) == 109,
+    require(len(graph["records"]) == 110, "source candidate count changed")
+    require(len({r["current_path"] for r in graph["records"]}) == 110,
             "duplicate current storage paths")
     require(all(r["destination_path"] is None for r in graph["records"]),
             "unexpected independently authorized graph destination")
@@ -433,7 +427,7 @@ def build(graph, specs=None, arch=None):
     expected = {r["current_path"] for r in graph["records"]
                 if r["kind"] not in ("carplay-registry-group",
                                      "broker-durable-switch")}
-    require(set(specs) == expected and len(specs) == 46,
+    require(set(specs) == expected and len(specs) == 47,
             "added/removed unreviewed legacy store or source classification")
     rows, targets = [], {}
     for original in sorted(graph["records"], key=lambda r: r["current_path"]):

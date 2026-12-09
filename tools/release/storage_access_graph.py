@@ -84,7 +84,7 @@ def build(root=ROOT):
     marker_report = markers.build(marker_src)
     require(not any(x.get("migration_authorized") for x in (base, rev, tri, checked, marker_report)),
             "a partial source tool claims migration is authorized")
-    require(len(checked["broker_c_java_consistency"]) == 42,
+    require(len(checked["broker_c_java_consistency"]) == 49,
             "missing validated broker C/Java source pairs")
     require(marker_report["case_count"] == 6, "marker provenance drift")
 

@@ -56,7 +56,7 @@ def inspect(source, inventory):
     c_only = {"wireless_hookmode"}
     check(len(original) == 50 and len(matches) == 49, "broker/Java count drift")
     by_id = {item[3]: item for item in matches}
-    check(len(by_id) == 42, "duplicate Java capability")
+    check(len(by_id) == len(matches), "duplicate Java capability")
     check("new FileInputStream(f)" in j and "persistedValue()" in j,
           "Java direct reader absent")
     check(not any(t in j for t in ("FileOutputStream", "FileWriter", "RandomAccessFile")),

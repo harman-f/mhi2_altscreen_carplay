@@ -33,6 +33,8 @@ class NoGoogleKey(unittest.TestCase):
         for p in tracked():
             if p.suffix not in (".ksh", ".sh", ".py", ".java", ".c"):
                 continue
+            if "/tests/" in p.as_posix() or p.name.startswith("test_"):
+                continue  # test fixtures write a fake key file; the gate is for shipped scripts
             data = p.read_bytes()
             if KEYFILE not in data:
                 continue
