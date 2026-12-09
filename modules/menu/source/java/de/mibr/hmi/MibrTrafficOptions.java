@@ -142,14 +142,15 @@ final class MibrTrafficOptions {
             // registry "implies": switching the local Connect server on also switches the certificate check off (connect_nossl=on)
             if(text!=null&&key==MibrPopupEditorModel.CONNECT_SERVER&&"on".equals(wish))text=build(text,KEYS[MibrPopupEditorModel.CONNECT_NOSSL-MibrPopupEditorModel.NET_TR_INTERVAL],"on");
             if(text==null||text.length()>FILE_MAX)return false;
-            File tmp=new File(requestPath+".tmp"),req=new File(requestPath);
-            out=new FileOutputStream(tmp);
+            // File.renameTo fails on the MMX /tmp (/dev/shmem has no rename): write the small request file in place in one write.
+            // The supervisor accepts it only with a valid crc32 trailer, so a reader that sees a half-written file rejects it and retries.
+            File req=new File(requestPath);
+            if(req.exists())req.delete();
+            out=new FileOutputStream(req);
             out.write(text.getBytes("UTF-8"));
             out.close();out=null;
-            if(req.exists())req.delete();
-            boolean renamed=tmp.renameTo(req);
-            if(renamed)lastCrc=lineValue(text,"crc32");
-            return renamed;
+            lastCrc=lineValue(text,"crc32");
+            return true;
         }catch(Throwable t){
             return false;
         }finally{

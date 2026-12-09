@@ -147,6 +147,7 @@ ZOOM_MARK=${WCP_ZOOM_MARK:-/tmp/mibr-alt111-zoom-v1.enabled}    # opt-in marker 
 LOCK=$T/mibr-wireless.lock
 RCLOCK=$T/mibr-wireless.reconcile.lock
 STATUSF=${WCP_STATUS_FILE:-$T/mibr-wireless.status}
+G2STATUS=${WCP_G2_STATUS:-$T/mibr-alt111-gen2.status}   # altScreen library status (see status_sync)
 LOGF=$T/mibr-wireless.log
 DIOPID=${WCP_DIO_PID:-$T/mibr-wireless-dio.pid}
 RGIPID=${WCP_RGI_PID:-$T/mibr-wireless-rgi.pid}
@@ -225,7 +226,7 @@ write_status(){
     if alive "$DIOPID"; then _wp=$(pid_of "$DIOPID"); fi
     { echo "state=$_ws"; echo "phase=$_wph"; echo "phone=$_wn"; echo "channel=$_wc"; echo "receiver_pid=$_wp"
       echo "backend=$BACKEND"; echo "capabilities=$BACKEND_CAPS"; echo "last_error=$_we"; } > "$STATUSF.tmp.$$" 2>/dev/null \
-        && mv -f "$STATUSF.tmp.$$" "$STATUSF" 2>/dev/null || rm -f "$STATUSF.tmp.$$" 2>/dev/null
+        && { mv -f "$STATUSF.tmp.$$" "$STATUSF" 2>/dev/null || { cat "$STATUSF.tmp.$$" > "$STATUSF" 2>/dev/null; rm -f "$STATUSF.tmp.$$" 2>/dev/null; }; } || rm -f "$STATUSF.tmp.$$" 2>/dev/null
     return 0
 }
 
@@ -244,7 +245,7 @@ wr_end(){
     for _m in $CHANGED; do sync; mount -ur "$_m" 2>/dev/null || note "WARN could not restore $_m read-only"; done
     CHANGED=
 }
-put_marker(){ echo "$2" > "$1.tmp" 2>/dev/null && mv -f "$1.tmp" "$1" 2>/dev/null; }
+put_marker(){ echo "$2" > "$1.tmp" 2>/dev/null && { mv -f "$1.tmp" "$1" 2>/dev/null || { cat "$1.tmp" > "$1" 2>/dev/null; rm -f "$1.tmp"; }; }; }   # MMX /tmp is /dev/shmem: no rename there, copy in place
 
 # sw_read: SW_VAL (on|off) and SW_REV of the file SW; anything unexpected reads as off, revision 0.
 sw_read(){
@@ -682,6 +683,17 @@ status_sync(){
         _spk=${_sr%%|*}; _sch=${_sr#*|}
         if [ -n "$_sx" ]; then _sst=$_sx; _sph=$_sy; fi
     fi
+    # beta10.1 (hybrid): a second, log-independent witness for "streaming": the altScreen library rewrites its status file every
+    # 250 ms while a session is shown (command_ready=1, config_valid=1). Counted only when the file is newer than the end of the
+    # previous sync tick (a stale file of an ended session never counts).
+    if [ "$_sst" != connected ] && [ -r "$G2STATUS" ] && [ "$G2STATUS" -nt "$STATUSF.tick" ]; then
+        _g1=0; _g2=0
+        while IFS= read -r _gl || [ -n "$_gl" ]; do
+            case "$_gl" in command_ready=1) _g1=1 ;; config_valid=1) _g2=1 ;; esac
+        done < "$G2STATUS"
+        if [ "$_g1$_g2" = 11 ]; then _sst=connected; _sph=streaming; fi
+    fi
+    : > "$STATUSF.tick" 2>/dev/null
     _sname=
     if [ "$_sst" = connected ]; then
         [ -n "$_spk" ] || { _spk=$(policy_get last_used); _spk=${_spk#bt:}; }
@@ -1116,7 +1128,7 @@ apenv_set_chan(){
               *) rawout "$_al" ;;
           esac
       done < "$APENV"
-      [ "$_done" = 1 ] || echo "CP_CHANNEL=$1"; } > "$APENV.tmp.$$" 2>/dev/null ) && mv -f "$APENV.tmp.$$" "$APENV" 2>/dev/null \
+      [ "$_done" = 1 ] || echo "CP_CHANNEL=$1"; } > "$APENV.tmp.$$" 2>/dev/null ) && { mv -f "$APENV.tmp.$$" "$APENV" 2>/dev/null || { cat "$APENV.tmp.$$" > "$APENV" 2>/dev/null; rm -f "$APENV.tmp.$$"; }; } \
         || { rm -f "$APENV.tmp.$$" 2>/dev/null; return 1; }
     return 0
 }

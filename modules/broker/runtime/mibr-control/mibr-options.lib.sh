@@ -91,5 +91,5 @@ opts_ack(){
         echo "request_crc=$_crc"
         echo "keys=${OPT_KEYS%,}"
         [ -z "$OPT_BAD" ] || echo "bad=${OPT_BAD%,}"
-    } > "$OPTACK.tmp" 2>/dev/null && mv -f "$OPTACK.tmp" "$OPTACK" 2>/dev/null
+    } > "$OPTACK.tmp" 2>/dev/null && { mv -f "$OPTACK.tmp" "$OPTACK" 2>/dev/null || { cat "$OPTACK.tmp" > "$OPTACK" 2>/dev/null; rm -f "$OPTACK.tmp"; }; }   # MMX /tmp is /dev/shmem: no rename
 }

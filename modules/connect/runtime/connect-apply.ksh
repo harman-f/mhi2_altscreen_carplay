@@ -194,7 +194,7 @@ do_status() {
     case $(kv last_error) in ''|none) ;; tls) err=tls ;; bind) err=bind ;; err16) err=err16 ;; *) err=other ;; esac
     [ "$err" = none ] || state=ERROR
   fi
-  { print -r -- "state=$state"; print -r -- "server=$server"; print -r -- "registration=$reg"; print -r -- "error=$err"; } > "$STATUSF.tmp" && mv "$STATUSF.tmp" "$STATUSF"
+  { print -r -- "state=$state"; print -r -- "server=$server"; print -r -- "registration=$reg"; print -r -- "error=$err"; } > "$STATUSF.tmp" && { mv "$STATUSF.tmp" "$STATUSF" 2>/dev/null || { cat "$STATUSF.tmp" > "$STATUSF"; rm -f "$STATUSF.tmp"; }; }   # MMX /tmp is /dev/shmem: no rename
   say "status: state=$state server=$server registration=$reg error=$err"
   say "hosts-Zeile: $(hosts_count)x  Flag: $([ -f "$FLAG" ] && print ja || print nein) ($(cat "$MK/noverify" 2>/dev/null))  Wizard-Datei: $([ -f "$WFILE" ] && print ja || print nein)"
 }

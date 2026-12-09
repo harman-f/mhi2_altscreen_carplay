@@ -2344,6 +2344,19 @@ class TestStatusSync(Base):
         self.assertEqual((st["phase"], st["phone"], st["channel"]), ("streaming", "Mathias iPhone", "6"))
         self.assertEqual(st["receiver_pid"], (self.t / "mibr-wireless-dio.pid").read_text().strip())
 
+    def test_altscreen_status_file_is_a_second_witness_for_streaming(self):
+        # beta10.1: the hybrid chain may log no "generation N: Streaming" line; a fresh library status with command_ready=1 and
+        # config_valid=1 then means connected/streaming. A file that is not rewritten between two ticks does not count.
+        g2 = self.t / "g2.status"
+        self.env["WCP_G2_STATUS"] = px(g2)
+        self.start_now()
+        self.assertEqual(self.status()["state"], "starting")
+        put(g2, "gen2=1" + NL + "control_session=7" + NL + "command_ready=1" + NL + "config_valid=1" + NL)
+        self.assertTrue(self.wait_state("connected"), self.status())
+        self.assertEqual(self.status()["phase"], "streaming")
+        # stale: no rewrite any more -> back to the log evidence (none -> starting)
+        self.assertTrue(self.wait_state("starting", 20), self.status())
+
     def test_status_follows_the_log_without_any_awk(self):
         # beta5 car: file stayed starting/bluetooth while the log held "generation 3: Streaming"; no dependency on awk now
         self.env["WCP_AWK"] = px(self.tmp / "no-awk")
