@@ -667,6 +667,22 @@
       "writer": "broker"
     },
     {
+      "id": "wireless_hookmode",
+      "magic": "MIBR_WIRELESS_HOOKMODE/1",
+      "format": "cas",
+      "basename": "wireless-hookmode.conf",
+      "type": "enum",
+      "allowed": [
+        "hybrid",
+        "gate"
+      ],
+      "default": "hybrid",
+      "get_op": "WIRELESS_HOOKMODE_GET",
+      "set_op": "WIRELESS_HOOKMODE_SET",
+      "storage_group": "broker.wireless_hookmode",
+      "writer": "broker"
+    },
+    {
       "id": "navi_quick",
       "magic": "MIBR_NAVI_QUICKBUTTONS/1",
       "format": "cas",
@@ -2728,6 +2744,18 @@
       }
     },
     {
+      "id": "broker.wireless_hookmode",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-wireless-hookmode.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/wireless-hookmode.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
       "id": "broker.google_streetview",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target_path": "/mnt/app/root/mibr/config/features/google-streetview.conf",
@@ -2949,9 +2977,13 @@
     "/tmp/mibr-navi-quick-readonly.conf",
     "/tmp/mibr-connect.status",
     "/tmp/mibr-connect.restart-needed",
-    "/tmp/mibr-wlansim-gate.log"
+    "/tmp/mibr-wlansim-gate.log",
+    "/tmp/mibr-bt-wake.status",
+    "/tmp/mibr-daemon-settings.status",
+    "/tmp/mibr-wireless-hookmode-readonly.conf"
   ],
   "deployed_paths": [
+    "/mnt/app/root/mibr/modules/connect/v2f1",
     "/mnt/app/root/lib-target",
     "/mnt/app/root/mibr-gen2-reports",
     "/mnt/app/root/mibr-gen2-stage",
@@ -2967,6 +2999,10 @@
     "/mnt/app/root/mibr/config/cockpit/%s.conf"
   ],
   "scan_exempt": [
+    {
+      "prefix": "modules/connect/payload/v2f1/",
+      "reason": "third-party v2f.1 upgrade script shipped unchanged (SD/flash/tmp paths of its own state-checked install)"
+    },
     {
       "prefix": "modules/connect/tests/",
       "reason": "module host tests carry path inventories and mock roots"
@@ -3047,7 +3083,9 @@
         "en": "Status: line with a value computed by the code, display only"
       }
     },
-    "configurator_only": [],
+    "configurator_only": [
+      "wireless.hookmode"
+    ],
     "status_labels": {
       "STALE": {
         "de": "Status unbekannt",

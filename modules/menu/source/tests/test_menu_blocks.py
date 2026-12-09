@@ -16,11 +16,11 @@ import menu_blocks as mb
 
 # Rows that beta9 adds or retires relative to beta8 (the Connect module, see modules/connect).
 NEW_SINCE_BETA8 = {"connect", "connect.nossl", "connect.restart_hint", "connect.status.error", "connect.status.registration",
-                   "connect.status.server", "navi.quick", "traffic.live", "fuel.online", "earth.enabled", "streetview.enabled"}
+                   "connect.status.server", "navi.quick", "wireless.hookmode", "traffic.live", "fuel.online", "earth.enabled", "streetview.enabled"}
 RETIRED_SINCE_BETA8 = set()
 # configurator_only in beta8 (id, no HMI function), now rows of the Connect module registry on the page "connect": same id, new place
 MOVED_SINCE_BETA8 = {"connect.wizard_filter", "connect.local_server", "connect.hosts_redirect"}
-NEW_SWITCHES_SINCE_BETA8 = {"navi_quick"}
+NEW_SWITCHES_SINCE_BETA8 = {"navi_quick", "wireless_hookmode"}
 
 
 def golden_catalog():
@@ -65,7 +65,7 @@ class Golden(unittest.TestCase):
         it = iter(newlines)
         self.assertTrue(all(line in it for line in oldlines), "beta8 switch table is no longer a subsequence of the generated one")
         extra = [l for l in newlines if l not in set(oldlines)]
-        self.assertTrue(all("NAVI_QUICK" in l or "Connect module" in l or "navi_quick" in l or "navi-quick" in l or l.strip().startswith("*") or l.strip().startswith("/*") for l in extra), extra)
+        self.assertTrue(all("NAVI_QUICK" in l or "HOOKMODE" in l or "hookmode" in l or "Connect module" in l or "navi_quick" in l or "navi-quick" in l or l.strip().startswith("*") or l.strip().startswith("/*") for l in extra), extra)
 
     def test_registry_switches_and_defaults_equal_beta8(self):
         gold = {s["id"]: s for s in json.loads((GOLDEN / "registry-switches.json").read_text(encoding="utf-8"))}

@@ -566,6 +566,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.wireless_hookmode": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-wireless-hookmode.conf",
+      "target": "/mnt/app/root/mibr/config/features/wireless-hookmode.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "broker.google_streetview": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target": "/mnt/app/root/mibr/config/features/google-streetview.conf",

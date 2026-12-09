@@ -15,7 +15,13 @@ R="${CM_ROOT:-}"
 SD="${CM_SD:-/fs/sda0}"
 AWK="${CM_AWK:-/mnt/app/armle/usr/bin/awk}"
 SHABIN="${CM_SHA:-$SD/esd/isotx2-gate/sha256sum}"
-PKG="${CM_PKG:-$SD/mibr-v2f1}"
+# v2f.1 parts: the package copies the three JARs and v2f1-gate.ksh into the flash staging dir (permanent, installer payload); the SD folder is the
+# fallback (hand-copied package). State, backups and logs of the gate are on the SD in both cases.
+PKG="${CM_PKG:-}"
+if [ -z "$PKG" ]; then
+  PKG="$SD/mibr-v2f1"
+  for d in "$R/mnt/app/root/mibr/modules/connect/v2f1" "$SD/mibr-v2f1"; do [ -f "$d/v2f1-gate.ksh" ] && { PKG="$d"; break; }; done
+fi
 GATE="$PKG/v2f1-gate.ksh"
 HERE="${0%/*}"
 APPLY="${CM_APPLY:-$HERE/connect-apply.ksh}"
@@ -52,7 +58,7 @@ pkg_check() {
     say "  Paket ok: $1 $2 B"
   done
 }
-gate() { ksh "$GATE" "$@"; }
+gate() { V2F1_SRC="$PKG" ksh "$GATE" "$@"; }
 gate_state() { gate status 2>&1 | $AWK '/Zustand: / { print $2; exit }'; }
 
 do_check() {

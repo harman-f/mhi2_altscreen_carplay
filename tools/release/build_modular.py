@@ -149,10 +149,11 @@ NATIVE = [
 ]
 
 # boot.ksh / boot-guard.ksh are called by the lsd.sh block (installer/config/lsd-block.txt).
-MIBMQTT_SHA = "a81817040a8d8f961632462aecac3205d9bcf7551cbcc4d7aba1f332efdd8120"   # modules/broker/payload/mibmqtt.pin
+MIBMQTT_SHA = "644ac28ac51e2f521abda6e48e83c443765db4bd025ceaec535c34b03366bd3b"   # modules/broker/payload/mibmqtt.pin
 BROKER_SCRIPTS = ("boot.ksh", "boot-guard.ksh", "mibr-engine.ksh", "mibr-menu.ksh", "mibr-v3-boot.ksh",
                   "mibr-telemetry.ksh", "mibr-mqtt-rollback.ksh", "mibr-options.lib.sh", "mibr-options.tab.sh", "mibr-view.ksh", "mibr-watch.ksh")
 CONNECT_SCRIPTS = ("connect-apply.ksh", "connect-module.ksh")
+CONNECT_V2F1 = ("MIBR-GoogleEarthGate.jar", "service.dsi.poi_1.0.1.mibr2.jar", "service.onlinetraffic_1.0.1.mibr2.jar", "v2f1-gate.ksh", "SHA256SUMS")
 # cpvc holds cpvc_config.sh, called by boot.ksh.
 CARPLAY_RUNTIME = ("auto-direct", "parity", "isotx2-gate", "cpvc")
 # The boot classpath of the lsd.sh block loads these from $BASE_DIR/lsd/jars.
@@ -470,6 +471,12 @@ def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, sco
         pkg = "common/connect/bin/" + name
         read_repo_file(repo, "modules/connect/runtime/" + name, files, prov, pkg)
         manifest.append((sha(files[pkg][0]), "755", APP + "/modules/connect/bin/" + name, pkg))
+    for name in CONNECT_V2F1:
+        # v2f.1 navi parts (POI/online-traffic bundles mibr2 + Gate JAR v2d4 + the upgrade script): staged in the flash below the module dir; the
+        # OEM replacement itself is the separate, state-checked step `connect-module.ksh install` (v2f1-gate.ksh, SD backup, rollback)
+        pkg = "common/connect/v2f1/" + name
+        read_repo_file(repo, "modules/connect/payload/v2f1/" + name, files, prov, pkg)
+        manifest.append((sha(files[pkg][0]), "755" if name.endswith(".ksh") else "644", APP + "/modules/connect/v2f1/" + name, pkg))
     if mibmqtt is not None:
         # beta9 named change to a protected path: mibmqtt in the flash (SHA-pinned, see modules/broker/payload/mibmqtt.pin)
         data = Path(mibmqtt).read_bytes()

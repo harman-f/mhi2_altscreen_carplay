@@ -116,6 +116,9 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      * link (ecm0) is up and the pf anchor mibr_wlan routes mlan0-sourced traffic out through mlan0 (RAM only), see modules/wireless/runtime. */
     {"MIBR_WIRELESS_WLANSIM/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-wlansim.conf","WIRELESS_WLANSIM_GET","WIRELESS_WLANSIM_SET","wireless_wlansim",
      "MIBR_V3_HOST_WIRELESS_WLANSIM_PATH","/tmp/mibr-wireless-wlansim-readonly.conf"},
+    /* beta10: hook/library pair of the wireless dio_manager (hybrid = seam hook, gate = beta9 gate hook + inline library). No Java switch: configurator/ssh only. */
+    {"MIBR_WIRELESS_HOOKMODE/1","hybrid|gate","hybrid",MIBR_CONFIG_DIR "/features/wireless-hookmode.conf","WIRELESS_HOOKMODE_GET","WIRELESS_HOOKMODE_SET","wireless_hookmode",
+     "MIBR_V3_HOST_WIRELESS_HOOKMODE_PATH","/tmp/mibr-wireless-hookmode-readonly.conf"},
     /* Connect module (beta9): navi.quick. No Java switch yet (c_only); the Gate reads the file. */
     {"MIBR_NAVI_QUICKBUTTONS/1","off|traffic|streetview|both","off",MIBR_CONFIG_DIR "/features/navi-quickbuttons.conf","NAVI_QUICK_GET","NAVI_QUICK_SET","navi_quick",
      "MIBR_V3_HOST_NAVI_QUICK_PATH","/tmp/mibr-navi-quick-readonly.conf"},

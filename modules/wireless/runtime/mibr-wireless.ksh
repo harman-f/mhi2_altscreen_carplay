@@ -50,6 +50,10 @@
 #   the wireless hook applies it to every display of the /info answer (hook/wireless/advertisement.c). With altscreen on the same
 #   file carries CP_WIRELESS_ALT=1 (experimental wireless cockpit stream; absent = off, the default). Effective with the
 #   next phone connection; "set fps" while the runtime runs rewrites the file at once. Not part of policy.conf.
+#   hookmode hybrid|gate (default hybrid): which hook/library pair wireless-dio-start.sh preloads into the wireless dio_manager.
+#   hybrid = lib/libcarplay_hook.so + lib/libmibr_carplay111-wl.so (seam-only library, beta10); gate = lib/libcarplay_hook.gate.so +
+#   lib/libmibr_carplay111-wl.gate.so (beta9 gate-trampoline hook with the inline altScreen library). All four files are rows of
+#   MANIFEST.sha256, so verify_payload covers the pair that is not selected too. Takes effect with the next dio_manager start.
 #   zoom on|off (default off): stage 3. Only with altscreen on: arms the alt library's rotary-zoom opt-in marker
 #   ($ZOOM_MARK, RAM) while the runtime runs and removes it again on stop; policy key wireless_zoom. The marker is global to
 #   the alt library (a wired session sees it too while it exists); the shell removes it only when this script created it.
@@ -181,6 +185,7 @@ opt_def(){
         altscreen) OPT_FILE=wireless-altscreen.conf; OPT_MAGIC=MIBR_WIRELESS_ALTSCREEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
         fps) OPT_FILE=wireless-fps.conf; OPT_MAGIC=MIBR_WIRELESS_FPS/1; OPT_ALLOWED="30 60"; OPT_DEFAULT=30 ;;
         zoom) OPT_FILE=wireless-zoom.conf; OPT_MAGIC=MIBR_WIRELESS_ZOOM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
+        hookmode) OPT_FILE=wireless-hookmode.conf; OPT_MAGIC=MIBR_WIRELESS_HOOKMODE/1; OPT_ALLOWED="hybrid gate"; OPT_DEFAULT=hybrid ;;
         debug) OPT_FILE=wireless-debug.conf; OPT_MAGIC=MIBR_WIRELESS_DEBUG/1; OPT_ALLOWED="off normal intense"; OPT_DEFAULT=off ;;
         *) return 1 ;;
     esac
@@ -905,7 +910,7 @@ dio_stop(){
 # name a dead process (car 2026-12: file 3666046, running child 6635660). The SI child shows up in pidin as plain
 # "/mnt/app/eso/bin/apps/dio_manager" without arguments, so no args marker works: the chain counts as running when a dio_manager
 # has the wireless hook (libcarplay_hook.so) mapped ("pidin -p <pid> mem"). Without a usable mem listing a living dio_manager counts.
-DIO_SI_HOOK=${WCP_SI_HOOK:-libcarplay_hook.so}
+DIO_SI_HOOK=${WCP_SI_HOOK:-libcarplay_hook}
 si_child_running(){
     _sio=$(pidin -p dio_manager 2>/dev/null)
     _alive=0
@@ -1300,7 +1305,7 @@ start_runtime(){
     if stock_btstack_ok; then note "btstack: stock hash matches, patched copy usable"; else note "btstack: stock hash differs, wrapper keeps stock"; fi
     # refresh the pid in the status file unless the daemon has already moved the state on
     if [ ! -r "$STATUSF" ] || grep -q '^state=starting$' "$STATUSF" 2>/dev/null; then write_status starting bluetooth; fi
-    note "runtime started"
+    note "runtime started (hookmode=$(opt_get hookmode))"
     rm -f "$LOCK"
     return 0
 }
@@ -1406,7 +1411,7 @@ do_status(){
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on"; else echo "wireless=off"; fi
     echo "backend=$BACKEND capabilities=$BACKEND_CAPS"
-    for _o in usb auto keys padmode speed internet lteopen wlansim follow rearm altscreen zoom fps debug; do echo "option.$_o=$(opt_get $_o)"; done
+    for _o in usb auto keys padmode speed internet lteopen wlansim follow rearm altscreen zoom fps hookmode debug; do echo "option.$_o=$(opt_get $_o)"; done
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
     else

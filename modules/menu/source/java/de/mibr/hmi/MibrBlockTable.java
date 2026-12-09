@@ -64,6 +64,7 @@ final class MibrBlockTable {
   "wireless.keys",
   "wireless.padmode",
   "wireless.speed",
+  "wireless.hookmode",
   "wireless.internet",
   "wireless.debug",
   "carplay.enabled",
@@ -171,6 +172,7 @@ final class MibrBlockTable {
   "switch",
   "switch",
   "switch",
+  "dropdown",
   "dropdown",
   "dropdown",
   "switch",
@@ -282,6 +284,7 @@ final class MibrBlockTable {
   "wireless_ctl",
   "wireless_ctl",
   "wireless_ctl",
+  "wireless_ctl",
   "wireless_net",
   "wireless_diag",
   "advanced",
@@ -385,6 +388,7 @@ final class MibrBlockTable {
   "none",
   "none",
   "none",
+  "cas",
   "cas",
   "cas",
   "cas",
@@ -500,6 +504,7 @@ final class MibrBlockTable {
   "wireless_keys",
   "wireless_padmode",
   "wireless_speed",
+  "wireless_hookmode",
   "wireless_internet",
   "wireless_debug",
   "",
@@ -609,6 +614,7 @@ final class MibrBlockTable {
   "on",
   "cursor",
   "normal",
+  "hybrid",
   "off",
   "off",
   "",
@@ -718,6 +724,7 @@ final class MibrBlockTable {
   "",
   "cursor|dpad",
   "veryslow|slow|normal|fast",
+  "hybrid|gate",
   "",
   "off|normal|intense",
   "",
@@ -827,6 +834,7 @@ final class MibrBlockTable {
   "",
   "Cursor|Richtungstasten (D-Pad)",
   "Sehr langsam|Langsam|Normal|Schnell",
+  "Hybrid (Standard)|Gate (Fallback)",
   "",
   "Aus|Normal|Intensiv",
   "",
@@ -936,6 +944,7 @@ final class MibrBlockTable {
   "",
   "Cursor|Direction keys (D-pad)",
   "Very slow|Slow|Normal|Fast",
+  "Hybrid (default)|Gate (fallback)",
   "",
   "Off|Normal|Intense",
   "",
@@ -1040,6 +1049,7 @@ final class MibrBlockTable {
   "live",
   "live",
   "boot",
+  "module-restart",
   "module-restart",
   "module-restart",
   "module-restart",
@@ -1154,6 +1164,7 @@ final class MibrBlockTable {
   "file:/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless.ksh;capability:keys",
   "file:/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless.ksh;capability:touchpad",
   "file:/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless.ksh;capability:cursor_speed",
+  "file:/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless.ksh",
   "file:/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless.ksh;capability:hotspot_internet",
   "file:/mnt/app/root/mibr/addons/wireless/bin/mibr-wireless.ksh;capability:policy",
   "",
@@ -1298,6 +1309,7 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
   "skoda-mu1440",
   "skoda-mu1440",
   "skoda-mu1440",
@@ -1312,8 +1324,8 @@ final class MibrBlockTable {
   "skoda-mu1440",
   "skoda-mu1440"
  };
- static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,600,600,600,0};
- static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
+ static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,600,600,600,0};
+ static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
  static final String[] SW_ID={
   "carplay_nav",
   "sd_log",
@@ -1356,6 +1368,7 @@ final class MibrBlockTable {
   "nav_fuelprices",
   "google_streetview",
   "wireless_wlansim",
+  "wireless_hookmode",
   "navi_quick"
  };
  static final String[] SW_VERB={
@@ -1400,6 +1413,7 @@ final class MibrBlockTable {
   "NAV_FUELPRICES",
   "GOOGLE_STREETVIEW",
   "WIRELESS_WLANSIM",
+  "WIRELESS_HOOKMODE",
   "NAVI_QUICK"
  };
  static final String[] SW_FILE={
@@ -1444,6 +1458,7 @@ final class MibrBlockTable {
   "/mnt/app/root/mibr/config/features/nav-fuelprices.conf",
   "/mnt/app/root/mibr/config/features/google-streetview.conf",
   "/mnt/app/root/mibr/config/features/wireless-wlansim.conf",
+  "/mnt/app/root/mibr/config/features/wireless-hookmode.conf",
   "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf"
  };
  static final String[] SW_MAGIC={
@@ -1488,6 +1503,7 @@ final class MibrBlockTable {
   "MIBR_NAV_FUELPRICES/1",
   "MIBR_STREETVIEW/1",
   "MIBR_WIRELESS_WLANSIM/1",
+  "MIBR_WIRELESS_HOOKMODE/1",
   "MIBR_NAVI_QUICKBUTTONS/1"
  };
  static final String[] SW_VALUES={
@@ -1532,6 +1548,7 @@ final class MibrBlockTable {
   "on|off",
   "on|off",
   "on|off",
+  "hybrid|gate",
   "off|traffic|streetview|both"
  };
  static final String[] SW_DEFAULT={
@@ -1576,6 +1593,7 @@ final class MibrBlockTable {
   "off",
   "off",
   "off",
+  "hybrid",
   "off"
  };
  static final String[] OPT_KEY={

@@ -55,7 +55,7 @@ class MenuRowsConsistency(unittest.TestCase):
         that equal the texts the unit shows (MibrDraftChoiceModel), as for every other MIBR page."""
         same_in_both = {"Wireless CarPlay", "Wireless CarPlay (Beta)", "Status", "Phase", "iPhone", "Alt-Screen", "Zoom",
                         "USB CarPlay"}
-        rows = [f for f in self.catalog["functions"] if f["id"].startswith(("wireless", "cp."))]
+        rows = [f for f in self.catalog["functions"] if f["id"].startswith(("wireless", "cp.")) and not f.get("configurator_only")]
         self.assertGreaterEqual(len(rows), 30)
         model = (JAVA.parent / "MibrDraftChoiceModel.java").read_text(encoding="utf-8")
         for f in rows:

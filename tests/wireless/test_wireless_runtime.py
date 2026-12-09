@@ -30,7 +30,7 @@ BTW = RT / "mibr-wireless-btstack.ksh"
 SIW = RT / "mibr-wireless-si.ksh"
 SHA = shutil.which("sha256sum")
 OPTS = {"usb": ("on", ("on", "off")), "auto": ("on", ("on", "off")), "keys": ("on", ("on", "off")),
-        "padmode": ("cursor", ("cursor", "dpad")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
+        "padmode": ("cursor", ("cursor", "dpad")), "hookmode": ("hybrid", ("hybrid", "gate")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
         "internet": ("off", ("on", "off")), "lteopen": ("on", ("on", "off")), "wlansim": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "fps": ("30", ("30", "60")), "debug": ("off", ("off", "normal", "intense"))}
 
 
@@ -115,6 +115,9 @@ class Base(unittest.TestCase):
         put(a / "bin/wireless-dio-start.sh", "#!/bin/sh" + NL + "exit 0" + NL, 0o755)
         (a / "lib").mkdir(parents=True, exist_ok=True)
         (a / "lib/libcarplay_hook.so").write_bytes(b"hook")
+        # beta10: the hybrid pair plus the gate fallback pair; every file is a manifest row, so a damaged unselected pair stops the runtime too
+        for n in ("libmibr_carplay111-wl.so", "libcarplay_hook.gate.so", "libmibr_carplay111-wl.gate.so"):
+            (a / "lib" / n).write_bytes(n.encode())
         put(a / "btstack/btstack.patched", "#!/bin/sh" + NL + "echo patched" + NL, 0o755)
         h = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
         put(a / "btstack/btstack.stock.sha256", h(self.tmp / "stock-btstack") + "  btstack" + NL)
@@ -669,7 +672,8 @@ class TestRuntime(Base):
         self.assertEqual(self.marker(), "0")
 
     def test_corrupt_payload_fails_closed(self):
-        for rel in ("bin/wireless-daemon", "bin/wireless-dio-ctl", "bin/dio_owner_exec", "lib/libcarplay_hook.so", "btstack/btstack.patched"):
+        for rel in ("bin/wireless-daemon", "bin/wireless-dio-ctl", "bin/dio_owner_exec", "lib/libcarplay_hook.so", "btstack/btstack.patched",
+                    "lib/libmibr_carplay111-wl.so", "lib/libcarplay_hook.gate.so", "lib/libmibr_carplay111-wl.gate.so"):
             with self.subTest(rel):
                 shutil.rmtree(self.addon, True)
                 (self.tmp / "dio.calls").unlink(missing_ok=True)
