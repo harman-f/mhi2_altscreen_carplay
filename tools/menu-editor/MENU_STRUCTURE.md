@@ -1,5 +1,7 @@
 # Menu structure, catalog 11 (beta10.1)
 
+Note for this branch: `editor-catalog.json` and `editor-standard-menu.txt` are the catalog-11 copies used by the configurator (embedded in the HTML). `function-catalog.json` and `standard-menu.txt` stay the files the Java menu of this branch is generated from and tested against.
+
 Owner rule: nothing is deleted; every row is sorted by topic. Six main entries: CarPlay, Navigation, Connect, Netzwerk, Fahrzeug, System (the German pages are named CarPlay, Navigation, Connect, Netzwerk, Fahrzeug, System).
 
 Mechanism: `structure` of `modules/menu/menu.registry.json` (parent and order per page, optional `labels`), applied by `menu_blocks.apply_structure`. A row or page that was already in catalog 10 and changes its page gets `moved{since:11,from:<old parent>}` in the generated catalog (MOVED_* arrays of MibrMenuCatalog). A saved menu of catalog <= 10 is migrated by `MibrMenuLayout.build`: a row moves only while it still sits on its old page, never duplicates, a row the user left out stays out, a page moves with everything below it. `MibrMenuMoveTest` proves that the catalog-10 standard menu migrates to exactly the catalog-11 standard menu.

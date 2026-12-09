@@ -10,12 +10,12 @@ const assert=require("node:assert/strict");
 const {TextEncoder,TextDecoder}=require("node:util");
 const {JSDOM,VirtualConsole}=require("jsdom");
 const read=f=>fs.readFileSync(path.join(__dirname,f),"utf8");
-const catalog=JSON.parse(read("function-catalog.json"));
+const catalog=JSON.parse(read("editor-catalog.json"));
 assert.equal(catalog.catalog,11,"catalog 11 (beta10.1)");
 const entry=catalog.functions.find(f=>f.id==="vehicle.values");
 assert.ok(entry&&entry.kind==="fixedpage"&&entry.parent==="vehicle_page"&&entry.since===7,"vehicle.values: fixed page on the Fahrzeug page, since 7");
 assert.equal(entry.de,"Fahrzeugwerte");assert.equal(entry.en,"Vehicle values");
-const std=read("standard-menu.txt").split("\n").filter(Boolean);
+const std=read("editor-standard-menu.txt").split("\n").filter(Boolean);
 assert.equal(std[1],"catalog=11");
 const mainLevel=std.filter(l=>l.split("\t")[1]==="root").map(l=>l.split("\t")[0]);
 assert.deepEqual(mainLevel,["carplay_cp","nav_main","connect","network","vehicle_page","advanced"],"standard menu: six main entries CarPlay, Navigation, Connect, Netzwerk, Fahrzeug, System");
@@ -24,7 +24,7 @@ assert.ok(under("vehicle.values","vehicle_page"),"Fahrzeugwerte is below the Fah
 for(const f of ["mibr-menu-editor.html","mibr-menu-editor-nav-views-mockup.html"]){
   const m=read(f).match(/<script type="application\/json" id="catalogData">([\s\S]*?)<\/script>/);
   assert.ok(m,f+": embedded catalog");
-  assert.deepEqual(JSON.parse(m[1]),catalog,f+": embedded catalog equals function-catalog.json");
+  assert.deepEqual(JSON.parse(m[1]),catalog,f+": embedded catalog equals editor-catalog.json");
 }
 const rowMeta=JSON.parse(read("row-meta.json"));
 {
@@ -61,7 +61,7 @@ async function main(){
   assert.equal(page.at(-1),"Min/Max zurücksetzen","action row last");
   assert.ok(!page.some(l=>/\d/.test(l.replace("(absolut)",""))),"no numbers in the preview: nothing invented");
   /* rows a later catalog moved to another page (registry `moves`): the catalog names old and new page; vacuous while no registry moves a row */
-  const fs=require("fs"),cat=JSON.parse(fs.readFileSync(__dirname+"/function-catalog.json","utf8")),ids=new Set(cat.functions.map(f=>f.id));
+  const fs=require("fs"),cat=JSON.parse(fs.readFileSync(__dirname+"/editor-catalog.json","utf8")),ids=new Set(cat.functions.map(f=>f.id));
   for(const f of cat.functions.filter(f=>f.moved)){
     assert.ok(f.moved.from&&f.moved.from!==f.parent&&(f.moved.from==="root"||ids.has(f.moved.from))&&(f.parent==="root"||ids.has(f.parent)),"moved row "+f.id+": old and new page are catalog pages or the main level");
     assert.ok(f.moved.since>(f.since||1)-1&&f.moved.since<=cat.catalog,"moved row "+f.id+": moved in a known catalog");

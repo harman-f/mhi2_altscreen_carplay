@@ -6069,7 +6069,7 @@ function renderTree(){
 }
 /* ================= three menus (tabs at the top) =================
    The menu tree is one model (MIBR_MENU/1, catalog 11). The tabs show three scopes of it, taken from the embedded row meta
-   (tools/menu-editor/row-meta.json, built from function-catalog.json and the menu.registry.json files of the modules):
+   (tools/menu-editor/row-meta.json, built from editor-catalog.json and the menu.registry.json files of the modules):
    main = MIBR main menu, connect = page "connect" (long-press menu), native = rows MIBR adds inside native Skoda menus.
    Every catalog row belongs to exactly one tab; pages that only host rows of another tab are shown dimmed as context. */
 var ROWMETA=JSON.parse(document.getElementById("rowMeta").textContent),RM={};
