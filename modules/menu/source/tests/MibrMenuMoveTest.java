@@ -33,6 +33,22 @@ public final class MibrMenuMoveTest {
         }
         return n;
     }
+    private static void parents(MibrMenuLayout.Node n,java.util.Hashtable m){
+        for(int i=0;i<n.children.size();i++){
+            MibrMenuLayout.Node c=(MibrMenuLayout.Node)n.children.elementAt(i);
+            check(m.put(c.id,n.id)==null,"row once: "+c.id);
+            parents(c,m);
+        }
+    }
+    private static MibrMenuLayout.Node find(MibrMenuLayout.Node n,String id){
+        if(id.equals(n.id))return n;
+        for(int i=0;i<n.children.size();i++){
+            MibrMenuLayout.Node f=find((MibrMenuLayout.Node)n.children.elementAt(i),id);
+            if(f!=null)return f;
+        }
+        return null;
+    }
+    private static String parentOf(MibrMenuLayout.Node root,String id){MibrMenuLayout.Node f=find(root,id);return f==null||f.parent==null?null:f.parent.id;}
     public static void main(String[] args) throws Exception {
         MibrI18n.forced="de_DE";
         check(MibrMenuLayout.movedId.length==MibrMenuLayout.movedFrom.length&&MibrMenuLayout.movedId.length==MibrMenuLayout.movedTo.length&&
@@ -58,6 +74,24 @@ public final class MibrMenuMoveTest {
         }finally{
             MibrMenuLayout.movedId=sId;MibrMenuLayout.movedFrom=sFrom;MibrMenuLayout.movedTo=sTo;MibrMenuLayout.movedSince=sSince;
         }
+        /* catalog 11 (six main pages): the standard menu of catalog 10 migrates to exactly the standard menu of this build */
+        MibrMenuLayout old=MibrMenuLayout.parse(MibrMenuLayout.read(System.getProperty("mibr.menu.catalog10")));
+        MibrMenuLayout now=MibrMenuLayout.parse(MibrMenuLayout.read(System.getProperty("mibr.menu.standard")));
+        java.util.Hashtable po=new java.util.Hashtable(),pn=new java.util.Hashtable();
+        parents(old.root,po);parents(now.root,pn);
+        check(old.skipped==0&&po.size()==pn.size()&&po.size()>140,"same number of rows after the migration: "+po.size()+" vs "+pn.size());
+        for(java.util.Enumeration e=pn.keys();e.hasMoreElements();){
+            String id=(String)e.nextElement();
+            check(id.equals("root")||pn.get(id).equals(po.get(id)),"row "+id+" is on "+pn.get(id)+" after the migration (was "+po.get(id)+")");
+        }
+        check("root".equals(po.get("nav_main"))&&"nav_main".equals(po.get("navigation.surface"))&&"carplay_cp".equals(po.get("wireless_cp"))&&"cp_cockpit".equals(po.get("scaling"))
+              &&"popups".equals(po.get("network.popup_sim_sap"))&&"advanced".equals(po.get("calib.image"))&&"vehicle_page".equals(po.get("vehicle.values")),"spot checks of the old to new mapping");
+        /* a customised catalog-10 menu: the user's own place and his deletions survive */
+        String custom="carplay_cp\troot\t-\t\t\ncp.zoom\tcarplay_cp\tx\tMein Zoom\t\nadvanced\troot\t-\t\t\nnav_lanes\tadvanced\t-\t\t\n";
+        MibrMenuLayout cm=MibrMenuLayout.parse(file(custom,10));
+        check(all(cm.root,"cp.zoom")==1&&all(cm.root,"nav_lanes")==1&&all(cm.root,"cp.fps")==0,"custom: no row doubled, a row left out of the file stays out");
+        check("cp_cockpit".equals(parentOf(cm.root,"cp.zoom"))&&"Mein Zoom".equals(find(cm.root,"cp.zoom").title()),"custom: the moved row keeps title");
+        check("advanced".equals(parentOf(cm.root,"nav_lanes")),"custom: a row the user placed on another page stays there");
         System.out.println("MIBR_MENU_MOVE_TEST_PASS checks="+checks);
     }
 }

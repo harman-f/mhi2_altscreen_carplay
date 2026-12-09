@@ -95,4 +95,4 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrConnectMenuTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrSmJournalLogTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrMenuBlocksTest
-"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrMenuMoveTest
+"$JAVA" -Dmibr.menu.standard="$REPO/tools/menu-editor/standard-menu.txt" -Dmibr.menu.catalog10="$MODULE/tests/fixtures/standard-menu-catalog10.txt" -cp "$OUT/classes" de.mibr.hmi.MibrMenuMoveTest
