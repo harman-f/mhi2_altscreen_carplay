@@ -2418,5 +2418,48 @@ class TestScriptHygiene(unittest.TestCase):
             self.assertTrue(script.read_text(encoding="utf-8").startswith("#!/bin/ksh\n"))
 
 
+class TestBeta9WatchLoopAndSiChain(Base):
+    def test_no_background_sleep_with_wait_anywhere(self):
+        # car 2026-12: "sleep N & _sp=$!; wait $_sp" hung the status-watch loop on QNX (SIGSUSPEND, no child)
+        text = CTL.read_text(encoding="utf-8")
+        self.assertNotIn('sleep "$SW_INT" &', text)
+        for n, line in enumerate(text.splitlines(), 1):
+            code = line.split("#", 1)[0]
+            self.assertFalse(code.strip().startswith("wait ") or "; wait " in code or "&& wait " in code, "wait in line %d: %s" % (n, line))
+        self.assertIn('sleep "$SW_INT"\n', text)
+
+    def test_status_watch_logs_state_changes_and_a_heartbeat(self):
+        self.make_payload()
+        self.arm_switch()
+        self.env.update(WCP_STATUS_INTERVAL="1", WCP_PFW_INTERVAL="1")
+        put(self.t / "mibr-wireless.status", "state=starting" + NL + "phase=bluetooth" + NL)
+        e = dict(self.env)
+        p = subprocess.Popen([BASH, px(CTL), "status-watch"], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            log = self.t / "mibr-wireless.log"
+            end = time.time() + 15
+            while time.time() < end and not (log.exists() and "status-watch: state=" in log.read_text()):
+                time.sleep(0.3)
+            self.assertIn("status-watch: running", log.read_text())
+            self.assertIn("status-watch: state=", log.read_text())
+        finally:
+            p.kill()
+
+    def test_dio_running_in_si_mode_checks_the_real_child_not_the_stale_pid_file(self):
+        self.make_payload()
+        put(self.t / "mibr-wireless-dio.pid", "3666046" + NL)  # dead pid, as on the car
+        wrap = self.tmp / "si-wrap.ksh"
+        put(wrap, '#!/bin/sh\necho "armed rearm"\n', 0o755)
+        marker = "addon-marker-" + str(os.getpid())
+        put(self.stubs / "pidin", '#!/bin/sh\n[ -f "%s/si-child" ] && echo "6635660 dio_manager %s"\nexit 0\n' % (px(self.tmp), marker), 0o755)
+        self.env.update(WCP_SI_WRAPPER=px(wrap), WCP_SI_MARK=marker)
+        self.assertIn("dio=stopped", self.run_ctl("status").stdout)
+        put(self.tmp / "si-child", "1")
+        self.assertIn("dio=running", self.run_ctl("status").stdout)
+        # stock mode: the stale pid file alone still means stopped
+        put(wrap, '#!/bin/sh\necho "stock no"\n', 0o755)
+        self.assertIn("dio=stopped", self.run_ctl("status").stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

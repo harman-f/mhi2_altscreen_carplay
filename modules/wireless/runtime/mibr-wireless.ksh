@@ -590,17 +590,31 @@ status_watch_stop(){
     return 0
 }
 # status_watch_loop: ends by itself when the pid file no longer names this process or the module is off.
+# beta9: plain foreground sleep. The earlier "sleep & wait $!" hung on the unit (ksh in SIGSUSPEND with no child, status file frozen
+# at boot): the TERM trap now runs when the sleep returns (at most one interval later).
+sw_state(){
+    _ws=; _wp=
+    if [ -r "$STATUSF" ]; then
+        while IFS= read -r _wl || [ -n "$_wl" ]; do
+            case "$_wl" in state=*) _ws=${_wl#state=} ;; phase=*) _wp=${_wl#phase=} ;; esac
+        done < "$STATUSF"
+    fi
+    echo "${_ws:--}/${_wp:--}"
+}
 status_watch_loop(){
-    _me=$$; _sp=
+    _me=$$; _swl=; _swn=0
     case "$SW_INT" in ""|*[!0-9]*|0) SW_INT=5 ;; esac
     case "$PFW_INT" in ""|*[!0-9]*|0) PFW_INT=20 ;; esac
     [ "$PFW_INT" -lt "$SW_INT" ] && SW_INT=$PFW_INT   # same step as before the split: the status is never older than a follow tick needs
-    trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null; exit 0' TERM INT
+    _swhb=$((60 / SW_INT)); [ "$_swhb" -ge 1 ] || _swhb=1
+    trap 'exit 0' TERM INT
     note "status-watch: running pid=$_me interval=$SW_INT"
     while :; do
         status_sync
-        sleep "$SW_INT" &
-        _sp=$!; wait "$_sp"; _sp=
+        _swc=$(sw_state)
+        if [ "$_swc" != "$_swl" ]; then note "status-watch: state=$_swc"; _swl=$_swc; _swn=0
+        else _swn=$((_swn+1)); [ "$_swn" -ge "$_swhb" ] && { note "status-watch: heartbeat state=$_swc"; _swn=0; }; fi
+        sleep "$SW_INT"
         [ "$(pid_of "$SWPID")" = "$_me" ] || break
         pf_wl_wanted || break
     done
@@ -686,15 +700,14 @@ status_sync(){
 # pf_watch_loop: ends by itself when the pid file no longer names this process. It runs while the wireless module OR the LTE option
 # is on; with both off it puts the stock ruleset back and ends. Logs only on a state change.
 pf_watch_loop(){
-    _me=$$; _sp=; _last=; _tick=0
+    _me=$$; _last=; _tick=0
     case "$SW_INT" in ""|*[!0-9]*|0) SW_INT=5 ;; esac
     case "$PFW_INT" in ""|*[!0-9]*|0) PFW_INT=20 ;; esac
     [ "$PFW_INT" -lt "$SW_INT" ] && SW_INT=$PFW_INT
     _per=$((PFW_INT / SW_INT)); [ "$_per" -ge 1 ] || _per=1
-    trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null; exit 0' TERM INT
+    trap 'exit 0' TERM INT
     while :; do
-        sleep "$SW_INT" &
-        _sp=$!; wait "$_sp"; _sp=
+        sleep "$SW_INT"
         [ "$(pid_of "$PFWPID")" = "$_me" ] || break
         if pf_wl_wanted; then rgi_respawn_check; fi
         _tick=$((_tick+1)); [ "$_tick" -ge "$_per" ] || continue
@@ -888,7 +901,21 @@ dio_stop(){
     fi
     return 0
 }
-dio_running(){ alive "$DIOPID"; }
+# SI mode: the unit's smartphone_integrator launches the dio_manager child itself, so the pid file written by the control program can
+# name a dead process (car 2026-12: file 3666046, running child 6635660). Then the process table decides: a dio_manager whose
+# command line carries our marker (default: the addon root, WCP_SI_MARK) counts as the running chain.
+DIO_SI_MARK=${WCP_SI_MARK:-$ROOT}
+si_child_running(){
+    _sio=$(pidin -p dio_manager arg 2>/dev/null)
+    case "$_sio" in *"$DIO_SI_MARK"*) return 0 ;; esac
+    return 1
+}
+dio_running(){
+    alive "$DIOPID" && return 0
+    [ -n "$SI_MODE" ] || si_decide    # the detached watchers start without the boot decision
+    [ "$SI_MODE" = armed ] || return 1
+    si_child_running
+}
 
 # ---- stage 3: rotary zoom opt-in of the alt library (only on request, RAM marker, removed again by whoever set it) ----
 # zoom_arm: with altscreen on AND zoom on the marker is created (never touched when it already exists: then somebody else,
