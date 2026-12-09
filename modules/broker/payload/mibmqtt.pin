@@ -1,7 +1,7 @@
 # mibmqtt for the flash (beta9, named change to a protected path)
-sha256=8ea94f2b8ded39eef11853ec5f284427a3613fe4b458fb67d8b4febda1860b63
+sha256=573fd413d49edfced48ecbbd9bcfd9bc81f558c73a4e9e1dda4eeca50f258538
 size=16.49 MB
-contents=everything of 6e16d060 (prev25), connectsrv (default off), the navigation targets, build tag noconnect
+contents=8ea94f2b (prev25 6e16d060 + connectsrv default off + navigation targets, tag noconnect) plus the trip archive
 target=/mnt/app/root/mibr/telemetry/bin/mibmqtt
 rollback=modules/broker/runtime/mibr-control/mibr-mqtt-rollback.ksh 1|2|3
 # The binary is not stored in this repository: pass it to tools/release/build_modular.py with --mibmqtt FILE (SHA-256 is checked).

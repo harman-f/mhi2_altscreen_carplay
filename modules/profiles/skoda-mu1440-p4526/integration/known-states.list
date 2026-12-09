@@ -47,5 +47,6 @@
 # Wireless module control script live-installed on the unit during the beta5 LTE tests (2026-12-07, = commit 989c03e of the LTE
 # thread: beta4 script + lteopen + boot-time lte_boot, no status sync). Recognised so that the next install replaces it instead of BLOCKing.
 /mnt/app/root/mibr/addons/wireless/bin/mibr-wireless.ksh b65fc022840c4f2c57a63ae1728b01c980fde3c96fcd3f3e26f003e16d19c759 live-lte-989c03e
-# beta9 named change: mibmqtt 8ea94f2b in the flash (connectsrv default off, navigation targets); equivalent to the package state
-/mnt/app/root/mibr/telemetry/bin/mibmqtt 8ea94f2b8ded39eef11853ec5f284427a3613fe4b458fb67d8b4febda1860b63 keep-mibmqtt-8ea94f2b
+# beta9 named change: mibmqtt 573fd413 in the flash (connectsrv default off, navigation targets); equivalent to the package state
+/mnt/app/root/mibr/telemetry/bin/mibmqtt 573fd413d49edfced48ecbbd9bcfd9bc81f558c73a4e9e1dda4eeca50f258538 keep-mibmqtt-573fd413
+/mnt/app/root/mibr/telemetry/bin/mibmqtt 8ea94f2b8ded39eef11853ec5f284427a3613fe4b458fb67d8b4febda1860b63 known-mibmqtt-8ea94f2b
