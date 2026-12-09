@@ -27,3 +27,4 @@ Paketordner auf der SD (vom Builder abzulegen): `/fs/sda0/mibr-v2f1/` mit den vi
 
 ## beta10 note: v2f1-gate.ksh
 `payload/v2f1/v2f1-gate.ksh` is the script of ifxasg @b5e1e1c49 with one change: the die message of the missing SHA tool no longer contains the word of the tool (the target shell gate rejects that word anywhere). Behaviour is identical. Its row in `payload/v2f1/SHA256SUMS` is the hash of the shipped file.
+The staged Gate JAR in the package is named `MIBR-GoogleEarthGate.v2d4.jar` (same bytes as `MIBR-GoogleEarthGate.jar` of @b5e1e1c49): the installer protects every payload path ending in `MIBR-GoogleEarthGate.jar`. `v2f1-gate.ksh` reads the JAR name from `V2F1_SRCJAR` (set by connect-module.ksh); the hand-copied SD package keeps the original name.

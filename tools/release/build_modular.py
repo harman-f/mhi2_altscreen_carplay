@@ -153,7 +153,7 @@ MIBMQTT_SHA = "c2b4535c888099ce1e5366ec2b29ddcd92f11408e45bffbc2eca84691ca21c7a"
 BROKER_SCRIPTS = ("boot.ksh", "boot-guard.ksh", "mibr-engine.ksh", "mibr-menu.ksh", "mibr-v3-boot.ksh",
                   "mibr-telemetry.ksh", "mibr-mqtt-rollback.ksh", "mibr-options.lib.sh", "mibr-options.tab.sh", "mibr-view.ksh", "mibr-watch.ksh")
 CONNECT_SCRIPTS = ("connect-apply.ksh", "connect-module.ksh")
-CONNECT_V2F1 = ("MIBR-GoogleEarthGate.jar", "service.dsi.poi_1.0.1.mibr2.jar", "service.onlinetraffic_1.0.1.mibr2.jar", "v2f1-gate.ksh", "SHA256SUMS")
+CONNECT_V2F1 = ("MIBR-GoogleEarthGate.v2d4.jar", "service.dsi.poi_1.0.1.mibr2.jar", "service.onlinetraffic_1.0.1.mibr2.jar", "v2f1-gate.ksh", "SHA256SUMS")
 # cpvc holds cpvc_config.sh, called by boot.ksh.
 CARPLAY_RUNTIME = ("auto-direct", "parity", "isotx2-gate", "cpvc")
 # The boot classpath of the lsd.sh block loads these from $BASE_DIR/lsd/jars.

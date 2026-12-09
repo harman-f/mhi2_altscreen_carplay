@@ -29,7 +29,8 @@ BUNDLES=/mnt/app/eso/bundles
 JAR=/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar
 # beta10: the three JARs are read from SRC (flash staging dir of the package, default = PKG on the SD); state, backups and log stay on the SD (PKG)
 SRC=${V2F1_SRC:-$PKG}
-SRCJAR=$SRC/MIBR-GoogleEarthGate.jar
+# the staged copy in the flash has another file name (the installer protects every path ending in MIBR-GoogleEarthGate.jar); same bytes, same pins
+SRCJAR=$SRC/${V2F1_SRCJAR:-MIBR-GoogleEarthGate.jar}
 # v2f (Vorzustand)
 OLDPOI=service.dsi.poi_1.0.1.mibr1.jar
 OLDTR=service.onlinetraffic_1.0.1.mibr1.jar

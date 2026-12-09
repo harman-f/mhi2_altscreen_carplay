@@ -52,13 +52,16 @@ pkg_check() {
   [ -f "$GATE" ] || die "v2f1-gate.ksh fehlt in $PKG"
   for t in "$POI $POISIZE $POISHA" "$TR $TRSIZE $TRSHA" "$GJ $GJSIZE $GJSHA"; do
     set -- $t
-    [ -f "$PKG/$1" ] || die "Paketdatei fehlt: $PKG/$1"
-    [ "$(fsize "$PKG/$1")" = "$2" ] || die "Groesse falsch: $1 ($(fsize "$PKG/$1") statt $2)"
-    [ "$(shaof "$PKG/$1")" = "$3" ] || die "SHA256 falsch: $1"
+    f="$1"; [ "$f" = "$GJ" ] && f="$SRCJAR_NAME"
+    [ -f "$PKG/$f" ] || die "Paketdatei fehlt: $PKG/$f"
+    [ "$(fsize "$PKG/$f")" = "$2" ] || die "Groesse falsch: $f ($(fsize "$PKG/$f") statt $2)"
+    [ "$(shaof "$PKG/$f")" = "$3" ] || die "SHA256 falsch: $f"
     say "  Paket ok: $1 $2 B"
   done
 }
-gate() { V2F1_SRC="$PKG" ksh "$GATE" "$@"; }
+# the staged JAR in the flash is named MIBR-GoogleEarthGate.v2d4.jar (installer path protection), the SD package keeps the original name
+SRCJAR_NAME=MIBR-GoogleEarthGate.jar; [ -f "$PKG/MIBR-GoogleEarthGate.v2d4.jar" ] && SRCJAR_NAME=MIBR-GoogleEarthGate.v2d4.jar
+gate() { V2F1_SRC="$PKG" V2F1_SRCJAR="$SRCJAR_NAME" ksh "$GATE" "$@"; }
 gate_state() { gate status 2>&1 | $AWK '/Zustand: / { print $2; exit }'; }
 
 do_check() {
