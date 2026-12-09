@@ -87,6 +87,7 @@ mibr/modules/connect.installed|-|module-marker|hold-presence|EXCLUDE_NONCONFIG
 mibr/modules/connect/v2f1|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
 mibr/modules/connect/v2f3|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
 mibr/modules/connect/streetview|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
+mibr/modules/connect/navziele|-|navigation-payload-directory|hold-payload|EXCLUDE_NONCONFIG
 mibr/modules/demo.installed|-|test-only-candidate|hold-unproven-runtime|EXCLUDE_NONCONFIG
 """.strip()
 
@@ -153,6 +154,7 @@ ADDITIONAL_REASON = {
     "mibr/modules/connect/v2f1": "payload-not-state",
     "mibr/modules/connect/v2f3": "payload-not-state",
     "mibr/modules/connect/streetview": "payload-not-state",
+    "mibr/modules/connect/navziele": "payload-not-state",
     "mibr/modules/demo.installed": "payload-not-state",
     "mibr-carplay111-backup": "early-boot-or-stock-backup-contract",
     "mibr-gen2-backup": "early-boot-or-stock-backup-contract",
@@ -245,6 +247,7 @@ mibr/modules/connect.installed|EXCLUDE_NONCONFIG|-|installer payload|module mark
 mibr/modules/connect/v2f1|EXCLUDE_NONCONFIG|-|installer payload|staged v2f.1 navi parts; follows the payload layout
 mibr/modules/connect/v2f3|EXCLUDE_NONCONFIG|-|installer payload|staged v2f.3 fuel price parts; follows the payload layout
 mibr/modules/connect/streetview|EXCLUDE_NONCONFIG|-|installer payload|staged Street View package; follows the payload layout
+mibr/modules/connect/navziele|EXCLUDE_NONCONFIG|-|installer payload|staged Navi destinations worker jar; follows the payload layout
 mibr/modules/demo.installed|EXCLUDE_NONCONFIG|-|none|test reference only
 mibr-deploy-most20-owned|MIGRATE_AS_PLANNED|version/ownership/most20.marker|installer|only together with the installer that replaces install.sh/uninstall.sh
 mibr-deploy-navignore-owned|MIGRATE_AS_PLANNED|version/ownership/navignore.marker|installer|only together with the installer that replaces install.sh/uninstall.sh

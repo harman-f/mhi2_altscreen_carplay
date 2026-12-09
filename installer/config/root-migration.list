@@ -149,5 +149,6 @@ mibr-carplay111-bit26.force-on config/features/mibr-carplay111-bit26.force-on pr
 # not_migrated: mibr/modules/connect.installed | module marker written by connect-module.ksh install, state of the module not configuration
 # not_migrated: mibr/modules/connect/v2f1 | staged v2f.1 navi parts installed by the package, payload not state
 # not_migrated: mibr/modules/connect/v2f3 | staged v2f.3 fuel price parts installed by connect-module.ksh, payload not state
+# not_migrated: mibr/modules/connect/navziele | staged Navi destinations worker jar (boot class path via the lsd.sh block), payload not state
 # not_migrated: mibr/modules/connect/streetview | staged Street View package installed by connect-module.ksh, payload not state
 # not_migrated: mibr/modules/demo.installed | test-only module marker of the menu generator tests, never installed
