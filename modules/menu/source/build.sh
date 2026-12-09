@@ -26,6 +26,28 @@ ACTUAL_API_JAR=$(sha256sum "$LSD_JAR" | awk '{print $1}')
 [ "$ACTUAL_API_JAR" = "$EXPECTED_API_JAR" ] || {
   echo "ERROR: LSD_JAR sha256 $ACTUAL_API_JAR does not match $PROFILE api_jar_sha256 $EXPECTED_API_JAR" >&2; exit 1; }
 echo "API_JAR=PASS profile=$PROFILE sha256=$ACTUAL_API_JAR"
+# beta10.3 ASM mode: the six OEM overrides (StateWLANMain, TargetASLNetworking, SystemEventDispatcherImpl, TargetASLPhoneSetter,
+# TelephoneBindingFactoryCarPlay, MobileServiceSupportCarPlay) are the EXACT OEM classes (lsd.jxe through LuKa jxe2jar) with call-site
+# hooks added by oem-asm/OemAsmPatch.java, not recompiled decompiler output (whose integer ids were byte-swapped). OEM_ASM_CLASSES_DIR holds the
+# patched classes, OEM_LUKA_JAR the exact OEM jar; the constant gate below must PASS or the build aborts.
+OEM_ASM_CLASSES_DIR="${OEM_ASM_CLASSES_DIR:-}"
+ASM_CLASSES=(de/vw/mib/asl/internal/connectivity/StateWLANMain de/vw/mib/asl/internal/connectivity/TargetASLNetworking
+  de/vw/mib/event/internal/dispatcher/SystemEventDispatcherImpl de/vw/mib/asl/internal/phone/TargetASLPhoneSetter
+  de/vw/mib/bap/mqbab2/telephone/functions/carplay/TelephoneBindingFactoryCarPlay de/vw/mib/bap/mqbab2/telephone/functions/carplay/MobileServiceSupportCarPlay)
+ASM_JAR_CLASSES=()
+if [ -n "$OEM_ASM_CLASSES_DIR" ]; then
+  : "${OEM_LUKA_JAR:?Set OEM_LUKA_JAR to the exact OEM jar (lsd.jxe through LuKa jxe2jar)}"
+  [ -z "${OEM_WLAN_MAIN_SOURCE:-}${OEM_NETWORKING_SOURCE:-}${OEM_EVENT_DISPATCHER_SOURCE:-}${OEM_PHONE_SETTER_SOURCE:-}${OEM_PHONE_BATTERY_BINDING_SOURCE:-}${OEM_PHONE_BATTERY_SUPPORT_SOURCE:-}" ] || {
+    echo "ERROR: OEM_ASM_CLASSES_DIR replaces the six OEM_*_SOURCE overrides; unset them" >&2; exit 24; }
+  EXPECTED_PIN=$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1])).get("hmi") or {}).get("oem_classes_pin_sha256") or "")'     "$MODULE/../../profiles/$PROFILE/profile.json")
+  [ -n "$EXPECTED_PIN" ] || { echo "ERROR: profile $PROFILE has no hmi.oem_classes_pin_sha256" >&2; exit 24; }
+  python3 "$MODULE/oem-asm/oem_jar_pin.py" "$OEM_LUKA_JAR" --expect "$EXPECTED_PIN" || exit 24
+  for c in "${ASM_CLASSES[@]}"; do
+    test -s "$OEM_ASM_CLASSES_DIR/$c.class" || { echo "ASM_CLASS_MISSING=$c" >&2; exit 24; }
+    ASM_JAR_CLASSES+=("$c.class")
+  done
+  echo "WLAN_SIM_GATE=ASM POPUP_INTERNET_GATE=ASM POPUP_SIM_GATE=ASM SIM_MODE_ON_CARPLAY=ASM PHONE_BATTERY=ASM"
+fi
 mkdir -p "$OUT"
 python3 "$MODULE/generate_catalog.py" --registry "$REGISTRY_JSON" --menu "$MODULE/menu-definition.json" --out-dir "$OUT/catalog"
 python3 "$MODULE/prepare_oem_sources.py" \
@@ -116,6 +138,14 @@ mapfile -t SOURCES < <(find "$MODULE/java/de/mibr/hmi" "$MODULE/java/mib/mu1440/
   "$OUT/oem-source/generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java" \
   ${EXTRA_SOURCES[@]+"${EXTRA_SOURCES[@]}"} \
   ${STUB_SOURCES[@]+"${STUB_SOURCES[@]}"}
+if [ -n "$OEM_ASM_CLASSES_DIR" ]; then
+  # the patched OEM classes keep the major of the OEM class (49 from jxe2jar); they join the class tree and the jar like any override
+  for c in "${ASM_JAR_CLASSES[@]}"; do
+    mkdir -p "$OUT/classes/$(dirname "$c")"
+    cp "$OEM_ASM_CLASSES_DIR/$c" "$OUT/classes/$c"
+    EXTRA_CLASSES+=("$c")
+  done
+fi
 (
   cd "$OUT/classes"
   "$J9_HOME/bin/jar" cf "$OUT/MIBR-HMI-CarPlay-Settings-Home.jar" \
@@ -124,7 +154,17 @@ mapfile -t SOURCES < <(find "$MODULE/java/de/mibr/hmi" "$MODULE/java/mib/mu1440/
     de/vw/mib/cio/internal/Activator.class \
     ${EXTRA_CLASSES[@]+"${EXTRA_CLASSES[@]}"}
 )
-python3 "$MODULE/verify_class_major.py" "$OUT/MIBR-HMI-CarPlay-Settings-Home.jar" --major 46
+OEM_MAJOR_ARGS=()
+for c in ${ASM_JAR_CLASSES[@]+"${ASM_JAR_CLASSES[@]}"}; do OEM_MAJOR_ARGS+=(--allow "$c=46,49"); done
+python3 "$MODULE/verify_class_major.py" "$OUT/MIBR-HMI-CarPlay-Settings-Home.jar" --major 46 ${OEM_MAJOR_ARGS[@]+"${OEM_MAJOR_ARGS[@]}"}
+# build gates (a FAIL aborts the build): integer/long constants of every same-name class against the exact OEM jar, and swapped ids in de.mibr.*
+if [ -n "${OEM_LUKA_JAR:-}" ]; then
+  python3 "$MODULE/oem-asm/oem_const_gate.py" --oem "$OEM_LUKA_JAR" --mibr "$OUT/MIBR-HMI-CarPlay-Settings-Home.jar"     --allowlist "$MODULE/oem-asm/allowlist.json" --report "$OUT/oem-const-gate.json" || { echo "OEM_CONST_GATE=FAIL" >&2; exit 25; }
+  python3 "$MODULE/oem-asm/oem_id_gate.py" --oem "$OEM_LUKA_JAR" --mibr "$OUT/MIBR-HMI-CarPlay-Settings-Home.jar"     --allowlist "$MODULE/oem-asm/id-allowlist.json" || { echo "OEM_ID_GATE=FAIL" >&2; exit 26; }
+  echo "OEM_CONST_GATE=PASS OEM_ID_GATE=PASS"
+else
+  echo "OEM_CONST_GATE=NOT_RUN (OEM_LUKA_JAR not set)"
+fi
 if command -v sha256sum >/dev/null 2>&1; then
   sha256sum "$OUT/MIBR-HMI-CarPlay-Settings-Home.jar"
 fi

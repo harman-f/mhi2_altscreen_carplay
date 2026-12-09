@@ -45,9 +45,9 @@ class PopupGateRegistry(unittest.TestCase):
 
     def test_event_ids_are_the_pinned_ones(self):
         self.assertIn("EV_SIM_INSERTED = 576;", GATE)
-        self.assertIn("EV_SIM_DATAONLY = -461171456;", GATE)
-        self.assertIn("EV_SIM_SAP = -427617024;", GATE)
-        self.assertIn("EV_CARPLAY_START = 879176704;", GATE)
+        self.assertIn("EV_SIM_DATAONLY = 1410020;", GATE)
+        self.assertIn("EV_SIM_SAP = 1410022;", GATE)
+        self.assertIn("EV_CARPLAY_START = 2910004;", GATE)
         self.assertIn("EV_A2DP_ENABLED = 485;", GATE)
 
     def test_anchor_guard_uses_the_gate_constants(self):

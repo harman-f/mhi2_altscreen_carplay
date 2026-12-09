@@ -39,6 +39,11 @@ public final class MibrWlanSimGate {
 
     private MibrWlanSimGate() { }
 
+    /** Applied by the ASM patch to the result of the stock isSimOrSurfstickInserted() in StateWLANMain.dsiWLANUpdateRole: the hotspot role is forced only if the stock check holds and the switch does not allow a client with SIM. Never throws. */
+    public static boolean filterSimAp(boolean stockSimInserted) {
+        return stockSimInserted && !allowClientWithSim();
+    }
+
     /** True if the stock "SIM inserted: force hotspot role" step must be skipped. Never throws. */
     public static boolean allowClientWithSim() {
         boolean r = false;

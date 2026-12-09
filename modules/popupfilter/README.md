@@ -7,8 +7,8 @@ behaviour; a missing, unreadable or damaged switch file, an unknown value and an
 |---|---|---|---|
 | `popup_internet` (`POPUP_INTERNET`) | `popup-internet.conf` | `ask`, `allow`, `deny` | The data request ("Internet access") is answered like the yes/no button of the popup, also after a restart. `ask` = stock question. |
 | `popup_sim_inserted` | `popup-sim-inserted.conf` | `show`, `hide` | Question after a new SIM was inserted (data only or phone too). `hide`: the HMI event 576 is dropped. |
-| `popup_sim_dataonly` | `popup-sim-dataonly.conf` | `show`, `hide` | Notice "SIM data only" while CarPlay / Android Auto is connected (event -461171456). Only the display is suppressed. |
-| `popup_sim_sap` | `popup-sim-sap.conf` | `show`, `hide` | Notice "SAP downgrade" (event -427617024). Only the display is suppressed. |
+| `popup_sim_dataonly` | `popup-sim-dataonly.conf` | `show`, `hide` | Notice "SIM data only" while CarPlay / Android Auto is connected (event 1410020). Only the display is suppressed. |
+| `popup_sim_sap` | `popup-sim-sap.conf` | `show`, `hide` | Notice "SAP downgrade" (event 1410022). Only the display is suppressed. |
 
 File format = every MIBR durable switch: line 1 magic (`MIBR_POPUP_INTERNET/1`, `MIBR_POPUP_SIM_INSERTED/1`,
 `MIBR_POPUP_SIM_DATAONLY/1`, `MIBR_POPUP_SIM_SAP/1`), line 2 `revision=N`, line 3 `value=X`. The broker is the only writer,

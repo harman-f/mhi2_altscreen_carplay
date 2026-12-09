@@ -12,9 +12,9 @@ import java.io.FileOutputStream;
  *
  *   popup-internet.conf      MIBR_POPUP_INTERNET/1       ask (default) | allow | deny
  *   popup-sim-inserted.conf  MIBR_POPUP_SIM_INSERTED/1   show (default) | hide   "SIM: data only or phone too?"  (event 576)
- *   popup-sim-dataonly.conf  MIBR_POPUP_SIM_DATAONLY/1   show (default) | hide   "SIM only data" notice         (event -461171456)
- *   popup-sim-sap.conf       MIBR_POPUP_SIM_SAP/1        show (default) | hide   "SAP downgrade" notice         (event -427617024)
- *   popup-carplay-media.conf     MIBR_POPUP_CARPLAY_MEDIA/1      show | hide  "connection via CarPlay, no longer a Media source" (event 879176704, beta10.1, hypothesis)
+ *   popup-sim-dataonly.conf  MIBR_POPUP_SIM_DATAONLY/1   show (default) | hide   "SIM only data" notice         (event 1410020)
+ *   popup-sim-sap.conf       MIBR_POPUP_SIM_SAP/1        show (default) | hide   "SAP downgrade" notice         (event 1410022)
+ *   popup-carplay-media.conf     MIBR_POPUP_CARPLAY_MEDIA/1      show | hide  "connection via CarPlay, no longer a Media source" (event 2910004, beta10.1, hypothesis)
  *   popup-bt-audio-quality.conf  MIBR_POPUP_BT_AUDIO_QUALITY/1   show | hide  Bluetooth audio quality hint (A2DP enabled, event 485, beta10.1, hypothesis)
  *
  * internetMode() is called by the stock TargetASLNetworking.dsiDataConfigurationUpdateDataRequest (an OEM override):
@@ -33,12 +33,12 @@ public final class MibrPopupGate {
     /** switches 1..EVENT_END-1 are event filters; the others (internet, sim mode) are read by their OEM call site. */
     static final int EVENT_END = 6;
 
-    /** Stock event ids sent with sendHMIEvent in the pinned MU1440 P4526 lsd.jar. */
+    /** Stock event ids sent with sendHMIEvent, as in the exact OEM classes of the MU1440 P4526 lsd.jxe (a55d9cfb, LuKa jxe2jar); the earlier values were byte-swapped by the old converter. */
     public static final int EV_SIM_INSERTED = 576;
-    public static final int EV_SIM_DATAONLY = -461171456;
-    public static final int EV_SIM_SAP = -427617024;
+    public static final int EV_SIM_DATAONLY = 1410020;
+    public static final int EV_SIM_SAP = 1410022;
     /** beta10.1, found in the decompile, NOT yet proven on the unit (see the diagnostic log): ASLHandler.updateConnectingPopUp... = SMARTPHONEINTEGRATION_CONNECTION_START. */
-    public static final int EV_CARPLAY_START = 879176704;
+    public static final int EV_CARPLAY_START = 2910004;
     /** beta10.1: TargetASLPhoneBluetoothSetup.sendA2DPEnabled = ASLPhoneSystemEventConstants.A2DP_ENABLED (a small id, not scrambled). */
     public static final int EV_A2DP_ENABLED = 485;
 

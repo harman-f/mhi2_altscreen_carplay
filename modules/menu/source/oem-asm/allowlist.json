@@ -1,0 +1,8 @@
+{
+  "de/vw/mib/asl/internal/connectivity/TargetASLNetworking": {
+    "dsiDataConfigurationUpdateDataRequest(II)V": {
+      "added": [100, 100],
+      "reason": "internet popup answer hook (MibrPopupGate.internetMode allow/deny): two extra acceptDataRequest(100, x) calls; every other constant stays the OEM one"
+    }
+  }
+}

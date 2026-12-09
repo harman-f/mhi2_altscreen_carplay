@@ -48,8 +48,8 @@ public final class MibrPopupGateTest {
             check(MibrPopupGate.parse(s, conf(magic[(s % 5) + 1], 1, "hide")) == 0, "wrong magic " + s);
         }
         /* the event ids are the verified ones and nothing else is ever dropped */
-        check(MibrPopupGate.EV_SIM_INSERTED == 576 && MibrPopupGate.EV_SIM_DATAONLY == -461171456 && MibrPopupGate.EV_SIM_SAP == -427617024, "ids");
-        check(MibrPopupGate.EV_CARPLAY_START == 879176704 && MibrPopupGate.EV_A2DP_ENABLED == 485, "beta10.1 ids");
+        check(MibrPopupGate.EV_SIM_INSERTED == 576 && MibrPopupGate.EV_SIM_DATAONLY == 1410020 && MibrPopupGate.EV_SIM_SAP == 1410022, "ids");
+        check(MibrPopupGate.EV_CARPLAY_START == 2910004 && MibrPopupGate.EV_A2DP_ENABLED == 485, "beta10.1 ids");
 
         File dir = File.createTempFile("popupgate", "");
         dir.delete();
@@ -62,7 +62,7 @@ public final class MibrPopupGateTest {
 
         /* nothing there = stock */
         check(MibrPopupGate.internetMode() == 0, "missing internet file = ask");
-        check(!MibrPopupGate.dropEvent(576) && !MibrPopupGate.dropEvent(-461171456) && !MibrPopupGate.dropEvent(-427617024), "missing files = no drop");
+        check(!MibrPopupGate.dropEvent(576) && !MibrPopupGate.dropEvent(1410020) && !MibrPopupGate.dropEvent(1410022), "missing files = no drop");
         check(!MibrPopupGate.dropEvent(15) && !MibrPopupGate.dropEvent(0) && !MibrPopupGate.dropEvent(1410020), "other ids never dropped");
 
         /* each key on its own; the others stay stock */
@@ -79,12 +79,12 @@ public final class MibrPopupGateTest {
         MibrPopupGate.fakeNow += 600L;
         check(MibrPopupGate.internetMode() == 1, "allow picked up early");
         check(MibrPopupGate.dropEvent(576), "sim_inserted hide drops 576");
-        check(!MibrPopupGate.dropEvent(-461171456), "dataonly stays (no file)");
-        check(!MibrPopupGate.dropEvent(-427617024), "sap stays (no file)");
+        check(!MibrPopupGate.dropEvent(1410020), "dataonly stays (no file)");
+        check(!MibrPopupGate.dropEvent(1410022), "sap stays (no file)");
         write(f2, conf(magic[2], 1, "hide"));
         write(f3, conf(magic[3], 1, "hide"));
         MibrPopupGate.fakeNow += 1100L;
-        check(MibrPopupGate.dropEvent(-461171456) && MibrPopupGate.dropEvent(-427617024) && MibrPopupGate.dropEvent(576), "all three drop");
+        check(MibrPopupGate.dropEvent(1410020) && MibrPopupGate.dropEvent(1410022) && MibrPopupGate.dropEvent(576), "all three drop");
         /* deny */
         write(fi, conf(magic[0], 2, "deny"));
         fi.setLastModified(2000000000L);
@@ -151,18 +151,18 @@ public final class MibrPopupGateTest {
         MibrPopupGate.reset();
         File f4 = new File(dir, "popup-carplay-media.conf");
         File f5 = new File(dir, "popup-bt-audio-quality.conf");
-        check(!MibrPopupGate.onEvent(879176704) && !MibrPopupGate.onEvent(485), "new popups show by default");
+        check(!MibrPopupGate.onEvent(2910004) && !MibrPopupGate.onEvent(485), "new popups show by default");
         write(f4, conf(magic[4], 1, "hide"));
         f4.setLastModified(9000000000L);
         MibrPopupGate.fakeNow += 1100L;
-        check(MibrPopupGate.onEvent(879176704) && !MibrPopupGate.onEvent(485), "carplay_media hides only 879176704");
+        check(MibrPopupGate.onEvent(2910004) && !MibrPopupGate.onEvent(485), "carplay_media hides only 2910004");
         write(f5, conf(magic[5], 1, "hide"));
         f5.setLastModified(9000000000L);
         MibrPopupGate.fakeNow += 1100L;
-        check(MibrPopupGate.onEvent(485) && MibrPopupGate.dropEvent(879176704), "bt_audio_quality hides 485");
+        check(MibrPopupGate.onEvent(485) && MibrPopupGate.dropEvent(2910004), "bt_audio_quality hides 485");
         check(!MibrPopupGate.onEvent(486) && !MibrPopupGate.onEvent(2910004) && !MibrPopupGate.onEvent(15), "neighbour ids pass");
         String txt = new String(readAll(log), "US-ASCII");
-        check(txt.indexOf("id=879176704 [carplay_media] n=1") >= 0 && txt.indexOf("id=485 [bt_audio_quality] n=1") >= 0, "diag lines with the switch tag");
+        check(txt.indexOf("id=2910004 [carplay_media] n=1") >= 0 && txt.indexOf("id=485 [bt_audio_quality] n=1") >= 0, "diag lines with the switch tag");
         check(txt.indexOf("id=486 n=1") >= 0 && txt.indexOf("id=15 n=1") >= 0, "diag lines for other ids");
         /* repeats are counted, not logged each time */
         log.delete();

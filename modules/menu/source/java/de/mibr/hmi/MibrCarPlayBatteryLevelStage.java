@@ -140,4 +140,9 @@ TimerNotifier {
             this.timer.retrigger(new Integer(0));
         }
     }
+
+    /** Applied by the ASM patch in place of the stock null of TelephoneBindingFactoryCarPlay.createNewMobileBatteryLevelStage(). */
+    public static BAPStage newLevelStage() {
+        return MibrPhoneBattery.enabled() ? new MibrCarPlayBatteryLevelStage() : null;
+    }
 }
