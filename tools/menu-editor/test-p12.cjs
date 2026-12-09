@@ -43,6 +43,12 @@ async function main(){
   assert.ok(page.includes("Quelle: DSI  ·  keine Daten"),"status row");
   assert.equal(page.at(-1),"Min/Max zurücksetzen","action row last");
   assert.ok(!page.some(l=>/\d/.test(l.replace("(absolut)",""))),"no numbers in the preview: nothing invented");
+  /* rows a later catalog moved to another page (registry `moves`): the catalog names old and new page; vacuous while no registry moves a row */
+  const fs=require("fs"),cat=JSON.parse(fs.readFileSync(__dirname+"/function-catalog.json","utf8")),ids=new Set(cat.functions.map(f=>f.id));
+  for(const f of cat.functions.filter(f=>f.moved)){
+    assert.ok(f.moved.from&&f.moved.from!==f.parent&&ids.has(f.moved.from)&&ids.has(f.parent),"moved row "+f.id+": old and new page are catalog pages");
+    assert.ok(f.moved.since>(f.since||1)-1&&f.moved.since<=cat.catalog,"moved row "+f.id+": moved in a known catalog");
+  }
   console.log("P0.12 vehicle values page tests PASS");
 }
 main().catch(e=>{console.error(e);process.exit(1)});

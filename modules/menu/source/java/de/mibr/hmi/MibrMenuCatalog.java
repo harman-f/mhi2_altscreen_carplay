@@ -694,5 +694,15 @@ final class MibrMenuCatalog {
   "connect"
  };
  static final int[] SINCE={1,1,1,1,1,1,1,7,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,8,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,7,9,8,8,8,8,8,8,8,8,8,8,8,8,8,6,8,8,1,1,7,10,10,10,10,10,10,10,10,10,10,10,10,10,10};
+ static final String[] MOVED_ID={
+  
+ };
+ static final String[] MOVED_FROM={
+  
+ };
+ static final String[] MOVED_TO={
+  
+ };
+ static final int[] MOVED_SINCE={};
  static final String BASIC="MIBR_MENU/1\ncatalog=10\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=808282d0\n";
 }

@@ -61,7 +61,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/tests/MibrV3ShowTest.java" \
   "$MODULE/tests/MibrDurableRevisionTest.java" \
   "$MODULE/tests/MibrDropdownFrameTest.java" \
-  "$MODULE/tests/MibrMenuRestoredNoticeTest.java"   "$MODULE/tests/MibrSafeSliderTest.java"   "$MODULE/tests/MibrSafeRevisionTest.java" \
+  "$MODULE/tests/MibrMenuRestoredNoticeTest.java" "$MODULE/tests/MibrMenuMoveTest.java"   "$MODULE/tests/MibrSafeSliderTest.java"   "$MODULE/tests/MibrSafeRevisionTest.java" \
   "$MODULE/tests/MibrWirelessMenuTest.java" "$MODULE/tests/MibrGoogleEarthRowTest.java" "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java" "$MODULE/tests/MibrFuelPopupGateTest.java" "$MODULE/java/de/mibr/hmi/MibrWlanSimGate.java" "$MODULE/tests/MibrWlanSimGateTest.java" "$MODULE/java/de/mibr/hmi/MibrTrafficStatus.java" "$MODULE/java/de/mibr/hmi/MibrTrafficOptions.java" "$MODULE/tests/MibrTrafficOptionsTest.java" "$MODULE/tests/MibrTrafficStatusTest.java" "$MODULE/java/de/mibr/hmi/MibrSmJournalLog.java" "$MODULE/java/de/mibr/hmi/MibrSmJournalSink.java" "$MODULE/tests/MibrSmJournalLogTest.java" "$MODULE/java/de/mibr/hmi/MibrI18nTable.java" "$MODULE/java/de/mibr/hmi/MibrBlockTable.java" "$MODULE/java/de/mibr/hmi/MibrStatusBlock.java" "$MODULE/tests/MibrMenuBlocksTest.java"
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrViewStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrComfortStateTest
@@ -93,3 +93,4 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrConnectMenuTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrSmJournalLogTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrMenuBlocksTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrMenuMoveTest

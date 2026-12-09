@@ -126,6 +126,10 @@ final class MibrMenuLayout {
     }
     private static int depth(Node n){int d=0;while(n.parent!=null){d++;n=n.parent;}return d;}
 
+    /* catalog rows that moved to another page (generated, empty without registry `moves`); not final so the host test can set a table */
+    static String[] movedId=MibrMenuCatalog.MOVED_ID,movedFrom=MibrMenuCatalog.MOVED_FROM,movedTo=MibrMenuCatalog.MOVED_TO;
+    static int[] movedSince=MibrMenuCatalog.MOVED_SINCE;
+
     private int build(String text) throws Invalid {
         Hashtable byId=new Hashtable();
         Hashtable dropped=new Hashtable();
@@ -187,6 +191,18 @@ final class MibrMenuLayout {
             /* below its own catalog parent when the file has that page (a page of a later catalog brings its rows along) */
             Node home=(Node)byId.get(MibrMenuCatalog.PARENT[c]);
             byId.put(MibrMenuCatalog.IDS[c],catalogNode(c,false,home!=null&&home.kind==PAGE&&home!=root?home:fallback,"",""));
+        }
+        /* rows the catalog moved to another page after the file was saved: moved, never duplicated. Only a row still on its old page
+           moves (a row the user placed elsewhere stays), and only when the new page is in the file; a row the user left out stays out. */
+        for(int i=0;i<movedId.length;i++){
+            if(movedSince[i]<=fileCatalog)continue;
+            Node old=(Node)byId.get(movedId[i]);
+            Node to=(Node)byId.get(movedTo[i]);
+            if(old==null||to==null||to.kind!=PAGE||old.parent==null||!movedFrom[i].equals(old.parent.id)||old.parent==to)continue;
+            int c=catalogIndex(movedId[i]);
+            if(c<0||depth(to)>=MAX_DEPTH)continue;
+            old.parent.children.removeElement(old);
+            byId.put(movedId[i],catalogNode(c,old.expert,to,old.de,old.en));
         }
         /* expert entries need their switch */
         if(anyExpert)ensure(byId,"expert.mode",fallback);

@@ -190,6 +190,53 @@ class Validation(unittest.TestCase):
             mb.load_model(self.mutate("audio", lambda d: self.row(d, "audio.upmix").update(profiles=["bmw"])))
 
 
+class Moves(Validation):
+    """A package registry may move rows of another module onto its page (registry `moves`): page assignment only."""
+    def moved(self, moves, since=None):
+        def fn(d):
+            d["moves"] = moves
+            if since:
+                d["moves_since"] = since
+        return mb.load_model(self.mutate("connect", fn))
+
+    def test_without_moves_nothing_moves(self):
+        m = mb.load_model(self.tree())
+        self.assertFalse([r for r in m.rows if "moved" in r])
+        self.assertEqual({r["id"]: r["parent"] for r in m.rows if r["id"].startswith("traffic.")}["traffic.today"], "network")
+
+    def test_moves_reparent_by_page_assignment_only(self):
+        base = {r["id"]: r for r in mb.load_model(self.tree()).rows}
+        m = self.moved(["traffic.today", {"id": "traffic.month"}, "traffic.pause"])
+        rows = {r["id"]: r for r in m.rows}
+        for rid in ("traffic.today", "traffic.month", "traffic.pause"):
+            self.assertEqual(rows[rid]["parent"], "connect")
+            self.assertEqual(rows[rid]["moved"], {"since": 10, "from": "network"})
+            for k in ("kind", "block", "switch", "store", "source", "label"):
+                self.assertEqual(rows[rid].get(k), base[rid].get(k), rid + ":" + k)
+        self.assertGreater(rows["traffic.today"]["pos"], max(r["pos"] for r in m.rows if r["parent"] == "connect" and "moved" not in r))
+        self.assertLess(rows["traffic.today"]["pos"], rows["traffic.month"]["pos"])
+        self.assertEqual(rows["traffic.interval"]["parent"], "network")
+        cat = {f["id"]: f for f in mb.catalog_rows(m)}
+        self.assertEqual(cat["traffic.pause"]["parent"], "connect")
+        self.assertEqual(cat["traffic.pause"]["moved"]["from"], "network")
+
+    def test_move_validation(self):
+        with self.assertRaises(mb.RegistryError):
+            self.moved(["no.such.row"])
+        with self.assertRaises(mb.RegistryError):
+            self.moved(["traffic.today", "traffic.today"])
+        with self.assertRaises(mb.RegistryError):
+            self.moved(["connect.status.server"])      # a row of the page itself
+
+    def test_moved_rows_reach_the_unit_catalog_table(self):
+        import generate_menu_catalog as g
+        m = self.moved(["traffic.today"], since=11)
+        cat = {"catalog": 11, "functions": mb.catalog_rows(m)}
+        java, _ = g.render(cat)
+        self.assertIn('"traffic.today"', java.split("MOVED_ID")[1].split("};")[0])
+        self.assertIn("MOVED_SINCE={11}", java)
+
+
 class NewModule(unittest.TestCase):
     """A new module registry (the Connect module is one) joins without touching the generator."""
 

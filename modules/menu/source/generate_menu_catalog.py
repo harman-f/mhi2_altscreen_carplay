@@ -68,6 +68,11 @@ def render(catalog):
             array("EN", [f["en"] for f in functions]),
             array("PARENT", [f["parent"] for f in functions]),
             " static final int[] SINCE={%s};\n" % ",".join(str(f.get("since", 1)) for f in functions),
+            # rows that moved to another page in a later catalog (registry `moves`); empty when no row moved
+            array("MOVED_ID", [f["id"] for f in functions if f.get("moved")]),
+            array("MOVED_FROM", [f["moved"]["from"] for f in functions if f.get("moved")]),
+            array("MOVED_TO", [f["parent"] for f in functions if f.get("moved")]),
+            " static final int[] MOVED_SINCE={%s};\n" % ",".join(str(f["moved"]["since"]) for f in functions if f.get("moved")),
             " static final String BASIC=%s;\n" % java_string(basic_file(catalog)),
             "}\n"]
     return "".join(java), standard

@@ -107,6 +107,7 @@ def load_model(root=ROOT, registry_path=None, extra_registries=()):
             m.markers[mod["module"]] = mod["marker"]
         for name, path in mod.get("marker_vocabulary", {}).items():
             m.markers.setdefault(name.split(":", 1)[1], path)
+    apply_moves(m)
     validate(m)
     return m
 
@@ -203,7 +204,47 @@ def adapt_package(mod, base, notes):
     for k in out["install_defaults"]:
         need(k in known, "install_defaults: unknown row %s" % k)
     out["configurator_only"] = []
+    # `moves`: rows of ANOTHER module that move onto this package page by page assignment only (parent changes, id/switch/store stay).
+    #   "moves": ["traffic.today", ...] or [{"id": "traffic.today", "pos": 1400}], optional "moves_since" (catalog version of the move, default
+    #   the version of the package rows). A saved menu of an older catalog gets the row moved (not duplicated), see MibrMenuLayout.
+    if mod.get("moves"):
+        need(isinstance(mod["moves"], list), "moves: list expected")
+        out["moves"] = [dict(x) if isinstance(x, dict) else {"id": x} for x in mod["moves"]]
+        out["moves_since"] = mod.get("moves_since", 10)
+        out["moves_page"] = page
     return out
+
+
+def apply_moves(m):
+    """Reparent the rows named in a package registry's `moves` onto its page. Without `moves` nothing changes."""
+    byid = {r["id"]: r for r in m.rows}
+    for mod in m.modules:
+        moves = mod.get("moves")
+        if not moves:
+            continue
+        page = mod["moves_page"]
+        need(page in byid and byid[page]["kind"] == "page", "moves: page %s missing" % page)
+        last = max([r["pos"] for r in m.rows if r["parent"] == page] or [byid[page]["pos"]])
+        for mv in moves:
+            rid = mv["id"]
+            r = byid.get(rid)
+            need(r is not None, "moves: unknown row %s" % rid)
+            need(r["kind"] != "page" and not r.get("module") == mod["module"], "moves: %s must be a row of another module" % rid)
+            need("moved" not in r, "moves: %s moved twice" % rid)
+            old = r["parent"]
+            need(old != page, "moves: %s is already on page %s" % (rid, page))
+            used = {x["pos"] for x in m.rows}
+            if "pos" in mv:
+                need(mv["pos"] not in used, "moves: %s pos %s taken" % (rid, mv["pos"]))
+                r["pos"] = mv["pos"]
+            else:
+                last += 10
+                while last in used:
+                    last += 1
+                r["pos"] = last
+            r["parent"] = page
+            r["moved"] = {"since": mod["moves_since"], "from": old}
+    m.rows.sort(key=lambda r: r["pos"])
 
 
 def sw_verb(sw):
@@ -333,6 +374,8 @@ def catalog_rows(m):
         d = {"id": r["id"], "parent": r["parent"], "kind": r["kind"]}
         if "since" in r:
             d["since"] = r["since"]
+        if "moved" in r:
+            d["moved"] = r["moved"]
         d["de"], d["en"] = r["label"]["de"], r["label"]["en"]
         for k in ("values_text", "warn", "locked", "configurator_only"):
             if k in r:
