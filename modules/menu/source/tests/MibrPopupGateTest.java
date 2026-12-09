@@ -40,7 +40,7 @@ public final class MibrPopupGateTest {
         check(MibrPopupGate.parse(I, "MIBR_POPUP_INTERNET/1\nrevision=1\n") == 0, "too short");
         check(MibrPopupGate.parse(I, "junk") == 0 && MibrPopupGate.parse(I, "") == 0 && MibrPopupGate.parse(I, null) == 0, "junk/empty/null");
         String[] magic = {"MIBR_POPUP_INTERNET/1", "MIBR_POPUP_SIM_INSERTED/1", "MIBR_POPUP_SIM_DATAONLY/1", "MIBR_POPUP_SIM_SAP/1",
-            "MIBR_POPUP_CARPLAY_MEDIA/1", "MIBR_POPUP_BT_AUDIO_QUALITY/1"};
+            "MIBR_POPUP_CARPLAY_MEDIA/1", "MIBR_POPUP_BT_AUDIO_QUALITY/1", "MIBR_SIM_MODE_ON_CARPLAY/1"};
         for (int s = 1; s <= 5; s++) {
             check(MibrPopupGate.parse(s, conf(magic[s], 1, "show")) == 0, "show " + s);
             check(MibrPopupGate.parse(s, conf(magic[s], 1, "hide")) == 1, "hide " + s);
@@ -182,6 +182,30 @@ public final class MibrPopupGateTest {
         MibrPopupGate.reset();
         for (int i = 0; i < 5000; i++) MibrPopupGate.onEvent(100000 + i);
         check(log.length() < MibrPopupGate.LOG_MAX + 200L, "diag bounded by the id table");
+        /* beta10.2: sim_mode_on_carplay (read by the TargetASLPhoneSetter override, no event) */
+        log.delete();
+        MibrPopupGate.reset();
+        File f6 = new File(dir, "sim-mode-on-carplay.conf");
+        f6.delete();
+        MibrPopupGate.fakeNow += 5000L;
+        check(!MibrPopupGate.keepSimMode(), "missing sim-mode file = stock");
+        check(MibrPopupGate.parse(6, "MIBR_SIM_MODE_ON_CARPLAY/1\nrevision=1\nvalue=keep\n") == 1, "keep parsed");
+        check(MibrPopupGate.parse(6, "MIBR_SIM_MODE_ON_CARPLAY/1\nrevision=1\nvalue=stock\n") == 0, "stock parsed");
+        check(MibrPopupGate.parse(6, "MIBR_SIM_MODE_ON_CARPLAY/1\nrevision=1\nvalue=hide\n") == 0, "hide is no sim-mode value");
+        check(MibrPopupGate.parse(6, "MIBR_POPUP_SIM_SAP/1\nrevision=1\nvalue=keep\n") == 0, "foreign magic");
+        write(f6, "MIBR_SIM_MODE_ON_CARPLAY/1\nrevision=1\nvalue=keep\n");
+        f6.setLastModified(9500000000L);
+        MibrPopupGate.fakeNow += 1100L;
+        check(MibrPopupGate.keepSimMode(), "keep picked up");
+        check(!MibrPopupGate.dropEvent(0) && !MibrPopupGate.onEvent(0), "id 0 is never an event filter id (the sim-mode switch has no event)");
+        write(f6, "garbage");
+        f6.setLastModified(9600000000L);
+        MibrPopupGate.fakeNow += 1100L;
+        check(!MibrPopupGate.keepSimMode(), "damaged = stock");
+        MibrPopupGate.dir = "/nonexistent-dir-xyz/";
+        MibrPopupGate.reset();
+        check(!MibrPopupGate.keepSimMode(), "unreadable = stock");
+        MibrPopupGate.dir = dir.getPath() + File.separator;
         /* a full log stops the trace (and never throws) */
         write(log, "x");
         FileOutputStream fo = new FileOutputStream(log, true);

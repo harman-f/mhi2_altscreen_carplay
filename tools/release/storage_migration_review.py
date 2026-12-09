@@ -72,6 +72,7 @@ BROKER_GROUPS = {
     "popup_sim_sap": "features",
     "popup_carplay_media": "features",
     "popup_bt_audio_quality": "features",
+    "sim_mode_on_carplay": "features",
 }
 
 
@@ -97,7 +98,7 @@ def compile_review(inventory):
     counts = inventory["counts"]
     require(counts["carplay_settings"] == 48, "CarPlay registry count drift")
     require(counts["carplay_storage_groups"] == 13, "CarPlay file-group count drift")
-    require(counts["broker_switches"] == 49, "broker switch count drift")
+    require(counts["broker_switches"] == 50, "broker switch count drift")
     require(inventory.get("migration_authorized") is False,
             "source inventory unexpectedly authorizes migration")
     paths = inventory["unit_path_evidence"]
@@ -161,7 +162,7 @@ def compile_review(inventory):
             "review_state": "PENDING",
         })
 
-    require(len(records) == 62, "unexpected record count")
+    require(len(records) == 63, "unexpected record count")
     require(len({record["id"] for record in records}) == len(records),
             "duplicate logical configuration identity")
     known_paths = {
@@ -227,7 +228,7 @@ def migration_ready(review):
 def self_test():
     inventory = source_inventory.build()
     review = compile_review(inventory)
-    assert review["counts"]["review_records"] == 62
+    assert review["counts"]["review_records"] == 63
     assert review["migration_authorized"] is False
     assert not migration_ready(review)
     ids = {row["id"] for row in review["records"]}

@@ -79,6 +79,7 @@ final class MibrMenuFunctions {
         {"network.popup_sim_sap",new Integer(MibrPopupEditorModel.NET_POPUP_SIM_SAP)},
         {"network.popup_carplay_media",new Integer(MibrPopupEditorModel.NET_POPUP_CARPLAY_MEDIA)},
         {"network.popup_bt_audio_quality",new Integer(MibrPopupEditorModel.NET_POPUP_BT_AUDIO)},
+        {"network.sim_mode_on_carplay",new Integer(MibrPopupEditorModel.NET_SIM_MODE)},
         /* Connect page mirrors of existing switches (same durable switch / options as the Netzwerk and Erweitert rows) */
         {"traffic.live",new Integer(MibrPopupEditorModel.NET_TRAFFIC)},
         {"fuel.online",new Integer(MibrPopupEditorModel.NAV_FUELPRICES)},

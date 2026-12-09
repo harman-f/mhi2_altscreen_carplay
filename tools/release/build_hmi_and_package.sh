@@ -160,6 +160,8 @@ for profile in "${PROFILES[@]}"; do
   [[ "$profile" == skoda-mu1440-p4526 && -f "$private_profile/TargetASLNetworking.java" ]] && popup_net="$private_profile/TargetASLNetworking.java"
   popup_disp=
   [[ "$profile" == skoda-mu1440-p4526 && -f "$private_profile/SystemEventDispatcherImpl.java" ]] && popup_disp="$private_profile/SystemEventDispatcherImpl.java"
+  popup_setter=
+  [[ "$profile" == skoda-mu1440-p4526 && -f "$private_profile/TargetASLPhoneSetter.java" ]] && popup_setter="$private_profile/TargetASLPhoneSetter.java"
 
   profile_out="$WORK/$profile"
   mkdir -p "$profile_out"
@@ -174,6 +176,7 @@ for profile in "${PROFILES[@]}"; do
       OEM_WLAN_MAIN_SOURCE="$wlan_main" \
       OEM_NETWORKING_SOURCE="$popup_net" \
       OEM_EVENT_DISPATCHER_SOURCE="$popup_disp" \
+      OEM_PHONE_SETTER_SOURCE="$popup_setter" \
       PROFILE="$profile" \
       OUT="$profile_out" \
       bash "$BUILD_SCRIPT"

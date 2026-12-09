@@ -411,8 +411,8 @@ def build(graph, specs=None, arch=None):
         arch = arch_spec()
     require(graph["migration_authorized"] is False,
             "graph unexpectedly authorized runtime writes")
-    require(len(graph["records"]) == 108, "source candidate count changed")
-    require(len({r["current_path"] for r in graph["records"]}) == 108,
+    require(len(graph["records"]) == 109, "source candidate count changed")
+    require(len({r["current_path"] for r in graph["records"]}) == 109,
             "duplicate current storage paths")
     require(all(r["destination_path"] is None for r in graph["records"]),
             "unexpected independently authorized graph destination")

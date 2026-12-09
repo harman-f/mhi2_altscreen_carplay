@@ -124,6 +124,7 @@ network.popup_sim_dataonly	popups	-
 network.popup_sim_sap	popups	-		
 network.popup_carplay_media	popups	-		
 network.popup_bt_audio_quality	popups	-		
+network.sim_mode_on_carplay	popups	-		
 wireless_net	network	-		
 wireless.internet	wireless_net	-		
 telemetry	network	-		
@@ -154,4 +155,4 @@ calib.image	advanced	-
 sourceVersion	advanced	-		
 expert.mode	advanced	-		
 menu.load	advanced	-		
-crc32=0f7d8a22
+crc32=ffd7adfd

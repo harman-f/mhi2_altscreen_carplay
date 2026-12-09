@@ -608,6 +608,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.sim_mode_on_carplay": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-sim-mode-on-carplay.conf",
+      "target": "/mnt/app/root/mibr/config/features/sim-mode-on-carplay.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "broker.google_streetview": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target": "/mnt/app/root/mibr/config/features/google-streetview.conf",

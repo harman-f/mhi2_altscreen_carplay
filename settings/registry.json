@@ -796,6 +796,22 @@
       "set_op": "POPUP_BT_AUDIO_QUALITY_SET",
       "storage_group": "broker.popup_bt_audio_quality",
       "writer": "broker"
+    },
+    {
+      "id": "sim_mode_on_carplay",
+      "magic": "MIBR_SIM_MODE_ON_CARPLAY/1",
+      "format": "cas",
+      "basename": "sim-mode-on-carplay.conf",
+      "type": "enum",
+      "allowed": [
+        "stock",
+        "keep"
+      ],
+      "default": "stock",
+      "get_op": "SIM_MODE_ON_CARPLAY_GET",
+      "set_op": "SIM_MODE_ON_CARPLAY_SET",
+      "storage_group": "broker.sim_mode_on_carplay",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -2925,6 +2941,18 @@
       }
     },
     {
+      "id": "broker.sim_mode_on_carplay",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-sim-mode-on-carplay.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/sim-mode-on-carplay.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read directly by modules/menu/source/java/de/mibr/hmi/MibrPopupGate.java)"
+      }
+    },
+    {
       "id": "broker.google_streetview",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target_path": "/mnt/app/root/mibr/config/features/google-streetview.conf",
@@ -3156,7 +3184,8 @@
     "/tmp/mibr-popup-sim-dataonly-readonly.conf",
     "/tmp/mibr-popup-sim-sap-readonly.conf",
     "/tmp/mibr-popup-carplay-media-readonly.conf",
-    "/tmp/mibr-popup-bt-audio-quality-readonly.conf"
+    "/tmp/mibr-popup-bt-audio-quality-readonly.conf",
+    "/tmp/mibr-sim-mode-on-carplay-readonly.conf"
   ],
   "deployed_paths": [
     "/mnt/app/root/mibr/modules/connect/v2f1",

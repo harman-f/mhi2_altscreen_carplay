@@ -141,6 +141,9 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* popup filter (beta10.1, hypothesis): stock Bluetooth audio quality hint (A2DP enabled, event 485). hide = the HMI event is dropped. */
     {"MIBR_POPUP_BT_AUDIO_QUALITY/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-bt-audio-quality.conf","POPUP_BT_AUDIO_QUALITY_GET","POPUP_BT_AUDIO_QUALITY_SET","popup_bt_audio_quality",
      "MIBR_V3_HOST_POPUP_BT_AUDIO_QUALITY_PATH","/tmp/mibr-popup-bt-audio-quality-readonly.conf"},
+    /* beta10.2, LIVE TEST ONLY (MibrPopupGate.keepSimMode, TargetASLPhoneSetter override): keep = CarPlay / Android Auto connect no longer writes the SIM data-only flag nor shows its notice. */
+    {"MIBR_SIM_MODE_ON_CARPLAY/1","stock|keep","stock",MIBR_CONFIG_DIR "/features/sim-mode-on-carplay.conf","SIM_MODE_ON_CARPLAY_GET","SIM_MODE_ON_CARPLAY_SET","sim_mode_on_carplay",
+     "MIBR_V3_HOST_SIM_MODE_ON_CARPLAY_PATH","/tmp/mibr-sim-mode-on-carplay-readonly.conf"},
 };
 /* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,

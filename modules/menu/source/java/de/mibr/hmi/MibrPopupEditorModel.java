@@ -76,16 +76,18 @@ public final class MibrPopupEditorModel {
         /** Netzwerk page (beta10 popup filter, MibrPopupGate): factory popups. Internet ask|allow|deny, the others show|hide (broker POPUP_*), default = stock. */
         NET_POPUP_INTERNET = SAFE_END + 43, NET_POPUP_SIM_INSERTED = SAFE_END + 44, NET_POPUP_SIM_DATAONLY = SAFE_END + 45,
         NET_POPUP_SIM_SAP = SAFE_END + 46, NET_POPUP_CARPLAY_MEDIA = SAFE_END + 47, NET_POPUP_BT_AUDIO = SAFE_END + 48,
+        /** Netzwerk page (beta10.2, live test only): keep the SIM mode when CarPlay connects, stock | keep. */
+        NET_SIM_MODE = SAFE_END + 49,
         /** Connect page: owner PIN of the registration wizard (options.conf connect_pin, 4-8 digits, default 1234; slot 12 of MibrTrafficOptions). */
-        CONNECT_PIN = SAFE_END + 49,
-        VIRTUAL_END = SAFE_END + 50;
+        CONNECT_PIN = SAFE_END + 50,
+        VIRTUAL_END = SAFE_END + 51;
     /** The popup filter rows (all dropdowns). */
-    static boolean isPopupFilter(int index){return index>=NET_POPUP_INTERNET&&index<=NET_POPUP_BT_AUDIO;}
+    static boolean isPopupFilter(int index){return index>=NET_POPUP_INTERNET&&index<=NET_SIM_MODE;}
     /** Menu row id of a popup filter row; the value labels are the i18n keys "<id>.v.<value>". */
     static String popupRowId(int index){
         return index==NET_POPUP_INTERNET?"network.popup_internet":index==NET_POPUP_SIM_INSERTED?"network.popup_sim_inserted":
             index==NET_POPUP_SIM_DATAONLY?"network.popup_sim_dataonly":index==NET_POPUP_SIM_SAP?"network.popup_sim_sap":
-            index==NET_POPUP_CARPLAY_MEDIA?"network.popup_carplay_media":"network.popup_bt_audio_quality";
+            index==NET_POPUP_CARPLAY_MEDIA?"network.popup_carplay_media":index==NET_POPUP_BT_AUDIO?"network.popup_bt_audio_quality":"network.sim_mode_on_carplay";
     }
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
@@ -138,6 +140,7 @@ public final class MibrPopupEditorModel {
         if(index==NET_POPUP_SIM_SAP)return MibrDurableSwitch.POPUP_SIM_SAP;
         if(index==NET_POPUP_CARPLAY_MEDIA)return MibrDurableSwitch.POPUP_CARPLAY_MEDIA;
         if(index==NET_POPUP_BT_AUDIO)return MibrDurableSwitch.POPUP_BT_AUDIO_QUALITY;
+        if(index==NET_SIM_MODE)return MibrDurableSwitch.SIM_MODE_ON_CARPLAY;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;

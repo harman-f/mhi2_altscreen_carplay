@@ -114,5 +114,22 @@
       }
     ]
   },
+  "phone_setter": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPopupGate"
+    ],
+    "edits": [
+      {
+        "label": "PHONE_SETTER_CARPLAY_KEEP_SIM_MODE",
+        "old": "        if (bl && ServiceManager.configManagerDiag.isFeatureFlagSet(74)) {\n            if (ASLPhoneData.getInstance().internalSIMConnected) {\n                ASLPhoneData.persistence.setConnectedSimDataOnlyStateDifferentThanAdaptationDefault(ASLPhoneData.getInstance().defaultSimCardModeVoice);\n            }\n            if (ASLPhoneData.getInstance().nadMode != 2 && ASLPhoneData.getInstance().internalSIMConnected) {\n                this.sendHMIEvent(-461171456);\n            }\n        }\n    }\n",
+        "new": "        if (bl && ServiceManager.configManagerDiag.isFeatureFlagSet(74)) {\n            boolean mibrKeep = false;\n            try {\n                mibrKeep = de.mibr.hmi.MibrPopupGate.keepSimMode();\n            }\n            catch (Throwable throwable) {\n                mibrKeep = false;\n            }\n            if (ASLPhoneData.getInstance().internalSIMConnected && !mibrKeep) {\n                ASLPhoneData.persistence.setConnectedSimDataOnlyStateDifferentThanAdaptationDefault(ASLPhoneData.getInstance().defaultSimCardModeVoice);\n            }\n            if (ASLPhoneData.getInstance().nadMode != 2 && ASLPhoneData.getInstance().internalSIMConnected && !mibrKeep) {\n                this.sendHMIEvent(-461171456);\n            }\n        }\n    }\n"
+      },
+      {
+        "label": "PHONE_SETTER_ANDROIDAUTO_KEEP_SIM_MODE",
+        "old": "        if (bl && ServiceManager.configManagerDiag.isFeatureFlagSet(74)) {\n            ASLPhoneData.persistence.setConnectedSimDataOnlyStateDifferentThanAdaptationDefault(ASLPhoneData.getInstance().defaultSimCardModeVoice);\n            if (ASLPhoneData.getInstance().nadMode != 2 && ASLPhoneData.getInstance().internalSIMConnected) {\n                this.sendHMIEvent(-461171456);\n            } else if (ASLPhoneData.getInstance().rSapConnected) {\n",
+        "new": "        if (bl && ServiceManager.configManagerDiag.isFeatureFlagSet(74)) {\n            boolean mibrKeep = false;\n            try {\n                mibrKeep = de.mibr.hmi.MibrPopupGate.keepSimMode();\n            }\n            catch (Throwable throwable) {\n                mibrKeep = false;\n            }\n            if (!mibrKeep) {\n                ASLPhoneData.persistence.setConnectedSimDataOnlyStateDifferentThanAdaptationDefault(ASLPhoneData.getInstance().defaultSimCardModeVoice);\n            }\n            if (ASLPhoneData.getInstance().nadMode != 2 && ASLPhoneData.getInstance().internalSIMConnected) {\n                if (!mibrKeep) {\n                    this.sendHMIEvent(-461171456);\n                }\n            } else if (ASLPhoneData.getInstance().rSapConnected) {\n"
+      }
+    ]
+  },
   "adapter_from": []
 }

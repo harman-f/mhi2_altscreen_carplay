@@ -19,11 +19,11 @@ def str_array(name):
 class PopupGateRegistry(unittest.TestCase):
     def test_switch_tables_equal_registry(self):
         files, magics, names = str_array("FILE"), str_array("MAGIC"), str_array("NAME")
-        sws = REG["switches"]
-        self.assertEqual(len(sws), 6)
+        sws = sorted(REG["switches"], key=lambda s: s["pos"])
+        self.assertEqual(len(sws), 7)
         self.assertEqual([s["basename"] for s in sws], files)
         self.assertEqual([s["magic"] for s in sws], magics)
-        self.assertEqual(["popup_" + n for n in names], [s["id"] for s in sws])
+        self.assertEqual([n if n == "sim_mode_on_carplay" else "popup_" + n for n in names], [s["id"] for s in sws])
         m = re.search(r"static final String\[\]\[\] VALUES = \{(.*)\};\n    static final String LOG", GATE, re.S)
         rows = re.findall(r"\{([^{}]*)\}", m.group(1))
         values = [re.findall(r'"([^"]*)"', r) for r in rows]

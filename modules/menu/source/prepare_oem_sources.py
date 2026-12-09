@@ -23,6 +23,7 @@ FUEL_WARNING_PATH = "de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/P
 WLAN_MAIN_PATH = "de/vw/mib/asl/internal/connectivity/StateWLANMain.java"
 NETWORKING_PATH = "de/vw/mib/asl/internal/connectivity/TargetASLNetworking.java"
 EVENT_DISPATCHER_PATH = "de/vw/mib/event/internal/dispatcher/SystemEventDispatcherImpl.java"
+PHONE_SETTER_PATH = "de/vw/mib/asl/internal/phone/TargetASLPhoneSetter.java"
 _CACHE = {}
 
 
@@ -136,6 +137,11 @@ def patch_event_dispatcher(text, anchors=None):
     return patch_popup_input(text, "event_dispatcher", "EVENT_DISPATCHER", anchors)
 
 
+def patch_phone_setter(text, anchors=None):
+    """TargetASLPhoneSetter: keep the SIM voice mode when CarPlay / Android Auto connects (sim_mode_on_carplay = keep; popup filter beta10.2)."""
+    return patch_popup_input(text, "phone_setter", "PHONE_SETTER", anchors)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activator", required=True, type=Path,
@@ -150,6 +156,8 @@ def main():
                         help="optional local source for TargetASLNetworking (popup filter: internet access popup)")
     parser.add_argument("--event-dispatcher", type=Path, default=None,
                         help="optional local source for SystemEventDispatcherImpl (popup filter: SIM/NAD popup events)")
+    parser.add_argument("--phone-setter", type=Path, default=None,
+                        help="optional local source for TargetASLPhoneSetter (popup filter: sim_mode_on_carplay)")
     parser.add_argument("--out-dir", required=True, type=Path,
                         help="private generated-source directory")
     parser.add_argument("--profile", default=DEFAULT_PROFILE,
@@ -173,6 +181,9 @@ def main():
         disp = None
         if args.event_dispatcher is not None:
             disp = patch_event_dispatcher(args.event_dispatcher.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)
+        setter = None
+        if args.phone_setter is not None:
+            setter = patch_phone_setter(args.phone_setter.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)
         a_path = args.out_dir / "de/vw/mib/cio/internal/Activator.java"
         w_path = args.out_dir / "generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java"
         a_path.parent.mkdir(parents=True, exist_ok=True)
@@ -187,12 +198,12 @@ def main():
             wl_path = args.out_dir / WLAN_MAIN_PATH
             wl_path.parent.mkdir(parents=True, exist_ok=True)
             wl_path.write_text(wlan, encoding="utf-8", newline="\n")
-        for patched, rel in ((net, NETWORKING_PATH), (disp, EVENT_DISPATCHER_PATH)):
+        for patched, rel in ((net, NETWORKING_PATH), (disp, EVENT_DISPATCHER_PATH), (setter, PHONE_SETTER_PATH)):
             if patched is not None:
                 o_path = args.out_dir / rel
                 o_path.parent.mkdir(parents=True, exist_ok=True)
                 o_path.write_text(patched, encoding="utf-8", newline="\n")
-        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(2 + (fuel is not None) + (wlan is not None) + (net is not None) + (disp is not None)) + " outputs=private-build-only")
+        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(2 + (fuel is not None) + (wlan is not None) + (net is not None) + (disp is not None) + (setter is not None)) + " outputs=private-build-only")
         return 0
     except (OSError, UnicodeError, ValueError) as error:
         raise SystemExit(str(error))

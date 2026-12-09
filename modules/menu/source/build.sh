@@ -14,7 +14,7 @@ REGISTRY_JSON="${REGISTRY_JSON:-$REPO/settings/registry.json}"
 for executable in "$J9_HOME/bin/javac" "$J9_HOME/bin/jar"; do
   test -x "$executable" || { echo "J9_EXECUTABLE_MISSING=$executable" >&2; exit 21; }
 done
-for input in "$LSD_JAR" "$OEM_ACTIVATOR_SOURCE" "$OEM_WIDGET_FACTORY_SOURCE" "$REGISTRY_JSON" ${OEM_FUEL_WARNING_SOURCE:+"$OEM_FUEL_WARNING_SOURCE"} ${OEM_WLAN_MAIN_SOURCE:+"$OEM_WLAN_MAIN_SOURCE"} ${OEM_NETWORKING_SOURCE:+"$OEM_NETWORKING_SOURCE"} ${OEM_EVENT_DISPATCHER_SOURCE:+"$OEM_EVENT_DISPATCHER_SOURCE"}; do
+for input in "$LSD_JAR" "$OEM_ACTIVATOR_SOURCE" "$OEM_WIDGET_FACTORY_SOURCE" "$REGISTRY_JSON" ${OEM_FUEL_WARNING_SOURCE:+"$OEM_FUEL_WARNING_SOURCE"} ${OEM_WLAN_MAIN_SOURCE:+"$OEM_WLAN_MAIN_SOURCE"} ${OEM_NETWORKING_SOURCE:+"$OEM_NETWORKING_SOURCE"} ${OEM_EVENT_DISPATCHER_SOURCE:+"$OEM_EVENT_DISPATCHER_SOURCE"} ${OEM_PHONE_SETTER_SOURCE:+"$OEM_PHONE_SETTER_SOURCE"}; do
   test -s "$input" || { echo "BUILD_INPUT_MISSING=$input" >&2; exit 22; }
 done
 # The API lsd.jar is a build input pinned per firmware profile (profile.json hmi.api_jar_sha256).
@@ -35,6 +35,7 @@ python3 "$MODULE/prepare_oem_sources.py" \
   ${OEM_WLAN_MAIN_SOURCE:+--wlan-main "$OEM_WLAN_MAIN_SOURCE"} \
   ${OEM_NETWORKING_SOURCE:+--networking "$OEM_NETWORKING_SOURCE"} \
   ${OEM_EVENT_DISPATCHER_SOURCE:+--event-dispatcher "$OEM_EVENT_DISPATCHER_SOURCE"} \
+  ${OEM_PHONE_SETTER_SOURCE:+--phone-setter "$OEM_PHONE_SETTER_SOURCE"} \
   --out-dir "$OUT/oem-source" \
   --profile "$PROFILE"
 FUEL_CLASS=de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/PoiTargetFuelWarning
@@ -63,7 +64,7 @@ STUB_SOURCES=()
 if [ -n "${OEM_NETWORKING_SOURCE:-}" ]; then
   EXTRA_SOURCES+=("$OUT/oem-source/$NET_CLASS.java")
   EXTRA_CLASSES+=("$NET_CLASS.class")
-  mapfile -t STUB_SOURCES < <(find "$MODULE/oem-stubs" -type f -name '*.java' -print | sort)
+  mapfile -t STUB_SOURCES < <(find "$MODULE/oem-stubs/de/vw/mib/asl/internal/connectivity" -type f -name '*.java' -print | sort)
 else
   echo "POPUP_INTERNET_GATE=NOT_WIRED (OEM_NETWORKING_SOURCE not set; the stock internet access popup always asks)"
 fi
@@ -72,6 +73,16 @@ if [ -n "${OEM_EVENT_DISPATCHER_SOURCE:-}" ]; then
   EXTRA_CLASSES+=("$DISPATCHER_CLASS.class")
 else
   echo "POPUP_SIM_GATE=NOT_WIRED (OEM_EVENT_DISPATCHER_SOURCE not set; the stock SIM/NAD popups always show)"
+fi
+# SIM mode on CarPlay (beta10.2, MibrPopupGate.keepSimMode): TargetASLPhoneSetter, same stub rule (inner classes $1, $Reset, $ValetParkingListenerBT stay stock).
+PHONE_SETTER_CLASS=de/vw/mib/asl/internal/phone/TargetASLPhoneSetter
+if [ -n "${OEM_PHONE_SETTER_SOURCE:-}" ]; then
+  EXTRA_SOURCES+=("$OUT/oem-source/$PHONE_SETTER_CLASS.java")
+  EXTRA_CLASSES+=("$PHONE_SETTER_CLASS.class")
+  mapfile -t PHONE_STUBS < <(find "$MODULE/oem-stubs/de/vw/mib/asl/internal/phone" -type f -name '*.java' -print | sort)
+  STUB_SOURCES+=("${PHONE_STUBS[@]}")
+else
+  echo "SIM_MODE_ON_CARPLAY=NOT_WIRED (OEM_PHONE_SETTER_SOURCE not set; CarPlay connect always writes the SIM data-only flag and shows its notice)"
 fi
 mkdir -p "$OUT/classes"
 # The committed MibrSettingsCatalog/MibrMenuDefinition are the production menu snapshot and are
