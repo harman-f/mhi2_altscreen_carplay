@@ -3,7 +3,8 @@ PASS alles aus: rc0, nichts geaendert, kein mount-Aufruf, kein Restart-Hinweis
 PASS options.conf ohne Connect-Schluessel: Defaults aus, nichts geaendert
 PASS options.conf fehlt: Defaults aus, rc0
 PASS Server an, connect_nossl fehlt: Flag folgt dem Server (angelegt), Marker created auf SD
-PASS Server an, hosts aus: hosts unveraendert, Wizard-Datei fehlt
+PASS Server an, hosts aus: hosts unveraendert, connect_wizard_filter fehlt: Filter folgt dem Server (Datei angelegt)
+PASS Server an, connect_wizard_filter=off ausdruecklich: Wizard-Datei fehlt (Wert gewinnt)
 PASS mount: jedes -uw hat ein -ur, letzter Aufruf ist -ur
 PASS Restart-Hinweis geschrieben (pending=yes)
 PASS hosts an: genau eine Zeile, Rest unveraendert
@@ -51,6 +52,14 @@ PASS kein Listener: Flag + Wizard-Filter weiter nach Option (Flag da), hosts-Bac
 PASS Listener da: spaeterer apply holt hosts nach (rc0, genau eine Zeile, error=none)
 PASS Listener weg: apply entfernt die Zeile wieder (rc3), hosts = Original
 PASS status bei gesetzter Zeile ohne Listener: error=bind, aendert hosts nicht, Warnung
+PASS status: Server an, hosts gewuenscht, Zertifikate da, Zeile fehlt -> hosts=pending
+PASS apply nowait mit Listener: Zeile gesetzt, hosts=set
+PASS Boot-Rennen: apply vor dem Listener -> rc3, Zeile fehlt, hosts=pending
+PASS Listener kam zwischen zwei apply-Laeufen: status zeigt weiter hosts=pending, error=none (kein bind)
+PASS naechster Supervisor-Versuch (apply nowait): Zeile gesetzt, rc0, genau eine Zeile
+PASS hosts nicht gewuenscht: hosts=off
+PASS Zertifikate fehlen: hosts=nocerts (kein Retry-Sturm)
+PASS Kill-Datei: hosts=off
 PASS Boot-Reihenfolge: Listener kommt nach 2 s, apply mit Wartezeit setzt hosts (rc0)
 PASS apply nowait: wartet nicht (< 5 s), rc3
 PASS ohne netstat: Statusdatei listening=yes fehlt -> kein Listener, rc3
@@ -94,6 +103,7 @@ PASS module check: Server an, Zertifikate fehlen, kein Weg -> FAIL, rein lesend,
 PASS module install: bricht vor dem upgrade ab (fail-closed), kein Marker
 PASS module check: Weg vorhanden (certs-in) -> OK, noch nichts erzeugt
 PASS module certs: erzeugt, key 600
+PASS module check: Zertifikate von Hand im Zustandsordner (wie auf der Einheit) -> OK, Dateien unveraendert
 PASS module check: Server aus -> Zertifikate nicht noetig, OK
 PASS rollback: Reihenfolge apply off VOR gate rollback
 PASS rollback: hosts = Original, Flag weg, Wizard weg, Zustand v2f, Marker weg
@@ -104,4 +114,4 @@ PASS rollback: gate rollback scheitert -> Marker bleibt (Zustand nachvollziehbar
 PASS rollback danach sauber
 PASS kein Neustartbefehl ausser Hinweistext: Skript ruft reboot nie aus
 PASS Logs nur auf SD
-== 101 PASS, 0 FAIL
+== 111 PASS, 0 FAIL

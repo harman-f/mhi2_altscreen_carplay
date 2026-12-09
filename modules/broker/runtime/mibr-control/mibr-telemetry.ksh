@@ -130,16 +130,18 @@ connect_tick(){
         [ "$ct_last" = status ] || note "CONNECT_STATUS_REWRITTEN"
         ct_last=status
     fi
-    cte=
+    cte=; cth=
     if [ -r "$CONNECT_STATUS" ]; then
-        while IFS= read -r ctl; do case "$ctl" in error=*) cte=${ctl#error=} ;; esac; done < "$CONNECT_STATUS"
+        while IFS= read -r ctl; do case "$ctl" in error=*) cte=${ctl#error=} ;; hosts=*) cth=${ctl#hosts=} ;; esac; done < "$CONNECT_STATUS"
     fi
-    if [ "$cte" = bind ]; then
-        [ "$ct_last" = bind ] || note "CONNECT_BIND_RETRY (connectsrv not listening)"
+    # boot race: retry while the listener is missing (error=bind) AND while the redirect is wanted but its line is not set (hosts=pending,
+    # for example the listener came up between two apply runs); "apply nowait" sets the line only if the listener is up. One try per CONNECT_TICK.
+    if [ "$cte" = bind ] || [ "$cth" = pending ]; then
+        [ "$ct_last" = bind ] || note "CONNECT_BIND_RETRY (error=${cte:-none} hosts=${cth:-?})"
         ct_last=bind
         "$SHELLX" "$CONNECT_APPLY" apply nowait >/dev/null 2>&1 || note "CONNECT_APPLY_FAILED"
     elif [ "$ct_last" = bind ]; then
-        note "CONNECT_BIND_OK (error=${cte:-none})"; ct_last=
+        note "CONNECT_BIND_OK (error=${cte:-none} hosts=${cth:-?})"; ct_last=
     fi
     return 0
 }

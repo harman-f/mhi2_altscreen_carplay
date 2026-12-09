@@ -77,7 +77,7 @@ if [ -n "${OEM_WLAN_MAIN_SOURCE:-}" ]; then
   EXTRA_SOURCES+=("$OUT/oem-source/$WLAN_CLASS.java")
   EXTRA_CLASSES+=("$WLAN_CLASS.class")
 else
-  echo "WLAN_SIM_GATE=NOT_WIRED (OEM_WLAN_MAIN_SOURCE not set; the stock WLAN menu forces the hotspot role with a SIM)"
+  [ -n "$OEM_ASM_CLASSES_DIR" ] || echo "WLAN_SIM_GATE=NOT_WIRED (OEM_WLAN_MAIN_SOURCE not set; the stock WLAN menu forces the hotspot role with a SIM)"
 fi
 # Popup filter (MibrPopupGate). Both inputs are optional and independent; without them the stock popups stay.
 # TargetASLNetworking has stock inner classes ($NadListener, $Reset with a synthetic constructor): only the outer class is
@@ -90,13 +90,13 @@ if [ -n "${OEM_NETWORKING_SOURCE:-}" ]; then
   EXTRA_CLASSES+=("$NET_CLASS.class")
   mapfile -t STUB_SOURCES < <(find "$MODULE/oem-stubs/de/vw/mib/asl/internal/connectivity" -type f -name '*.java' -print | sort)
 else
-  echo "POPUP_INTERNET_GATE=NOT_WIRED (OEM_NETWORKING_SOURCE not set; the stock internet access popup always asks)"
+  [ -n "$OEM_ASM_CLASSES_DIR" ] || echo "POPUP_INTERNET_GATE=NOT_WIRED (OEM_NETWORKING_SOURCE not set; the stock internet access popup always asks)"
 fi
 if [ -n "${OEM_EVENT_DISPATCHER_SOURCE:-}" ]; then
   EXTRA_SOURCES+=("$OUT/oem-source/$DISPATCHER_CLASS.java")
   EXTRA_CLASSES+=("$DISPATCHER_CLASS.class")
 else
-  echo "POPUP_SIM_GATE=NOT_WIRED (OEM_EVENT_DISPATCHER_SOURCE not set; the stock SIM/NAD popups always show)"
+  [ -n "$OEM_ASM_CLASSES_DIR" ] || echo "POPUP_SIM_GATE=NOT_WIRED (OEM_EVENT_DISPATCHER_SOURCE not set; the stock SIM/NAD popups always show)"
 fi
 # SIM mode on CarPlay (beta10.2, MibrPopupGate.keepSimMode): TargetASLPhoneSetter, same stub rule (inner classes $1, $Reset, $ValetParkingListenerBT stay stock).
 PHONE_SETTER_CLASS=de/vw/mib/asl/internal/phone/TargetASLPhoneSetter
@@ -106,7 +106,7 @@ if [ -n "${OEM_PHONE_SETTER_SOURCE:-}" ]; then
   mapfile -t PHONE_STUBS < <(find "$MODULE/oem-stubs/de/vw/mib/asl/internal/phone" -type f -name '*.java' -print | sort)
   STUB_SOURCES+=("${PHONE_STUBS[@]}")
 else
-  echo "SIM_MODE_ON_CARPLAY=NOT_WIRED (OEM_PHONE_SETTER_SOURCE not set; CarPlay connect always writes the SIM data-only flag and shows its notice)"
+  [ -n "$OEM_ASM_CLASSES_DIR" ] || echo "SIM_MODE_ON_CARPLAY=NOT_WIRED (OEM_PHONE_SETTER_SOURCE not set; CarPlay connect always writes the SIM data-only flag and shows its notice)"
 fi
 # Phone battery in the cluster: both patched OEM files are needed together (the stage is created by the
 # binding, the support flag announces it); one without the other would announce a function that is missing.
@@ -117,7 +117,7 @@ if [ -n "${OEM_PHONE_BATTERY_BINDING_SOURCE:-}" ] && [ -n "${OEM_PHONE_BATTERY_S
 elif [ -n "${OEM_PHONE_BATTERY_BINDING_SOURCE:-}${OEM_PHONE_BATTERY_SUPPORT_SOURCE:-}" ]; then
   echo "ERROR: set both OEM_PHONE_BATTERY_BINDING_SOURCE and OEM_PHONE_BATTERY_SUPPORT_SOURCE or neither" >&2; exit 23
 else
-  echo "PHONE_BATTERY=NOT_WIRED (OEM_PHONE_BATTERY_*_SOURCE not set; no iPhone battery in the cluster)"
+  [ -n "$OEM_ASM_CLASSES_DIR" ] || echo "PHONE_BATTERY=NOT_WIRED (OEM_PHONE_BATTERY_*_SOURCE not set; no iPhone battery in the cluster)"
 fi
 mkdir -p "$OUT/classes"
 # The committed MibrSettingsCatalog/MibrMenuDefinition are the production menu snapshot and are

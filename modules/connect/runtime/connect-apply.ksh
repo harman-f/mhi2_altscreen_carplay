@@ -325,12 +325,19 @@ do_status() {
     fi
     [ "$err" = none ] || state=ERROR
   fi
-  { print -r -- "state=$state"; print -r -- "server=$server"; print -r -- "registration=$reg"; print -r -- "error=$err"; print -r -- "restart=$rst"
+  # beta10.3 boot race: hosts=pending = the redirect is wanted (server on, connect_hosts=on, no kill file, certificates present) but the line is not
+  # set; the supervisor (mibr-telemetry connect_tick) then runs "apply nowait" until the listener is up and the line is set, also when no
+  # error=bind was recorded (listener came up between two apply runs). set = line present, off = not wanted, nocerts = wanted but certificates missing.
+  hk=off
+  if [ "$srv" = on ] && [ ! -f "$CSTATE/disable" ] && [ "$(opt connect_hosts off)" = on ]; then
+    if [ "$(hosts_count)" != 0 ]; then hk=set; elif certs_ok; then hk=pending; else hk=nocerts; fi
+  fi
+  { print -r -- "state=$state"; print -r -- "server=$server"; print -r -- "registration=$reg"; print -r -- "error=$err"; print -r -- "restart=$rst"; print -r -- "hosts=$hk"
     # lines of other writers (mibmqtt: google=, here=, fuel=) survive the rewrite
     if [ -f "$STATUSF" ]; then
       while IFS= read -r l; do case "$l" in google=*|here=*|fuel=*) print -r -- "$l";; esac; done < "$STATUSF"
     fi; } > "$STATUSF.tmp" && { mv "$STATUSF.tmp" "$STATUSF" 2>/dev/null || { cat "$STATUSF.tmp" > "$STATUSF"; rm -f "$STATUSF.tmp"; }; }   # MMX /tmp is /dev/shmem: no rename
-  say "status: state=$state server=$server registration=$reg error=$err"
+  say "status: state=$state server=$server registration=$reg error=$err hosts=$hk"
   if [ "$(hosts_count)" != 0 ] && ! listener_up; then say "WARNUNG: hosts-Zeile gesetzt, aber kein Listener auf 127.0.0.1:$PORT - naechster apply entfernt sie"; fi
   say "hosts-Zeile: $(hosts_count)x  Flag: $([ -f "$FLAG" ] && print ja || print nein) ($(cat "$MK/noverify" 2>/dev/null))  Wizard-Datei: $([ -f "$WFILE" ] && print ja || print nein)"
 }

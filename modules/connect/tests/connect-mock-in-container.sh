@@ -111,6 +111,17 @@ t "kein Listener: Flag + Wizard-Filter weiter nach Option (Flag da), hosts-Backu
 touch /tmp/ns.listen; ksh $AP apply >/dev/null 2>&1; rc=$?; t "Listener da: spaeterer apply holt hosts nach (rc0, genau eine Zeile, error=none)" '[ $rc = 0 ] && [ "$(hc)" = 1 ] && grep -q "^error=none" /tmp/ca/mibr-connect.status'
 rm -f /tmp/ns.listen; ksh $AP apply >/dev/null 2>&1; rc=$?; t "Listener weg: apply entfernt die Zeile wieder (rc3), hosts = Original" '[ $rc = 3 ] && [ "$(hc)" = 0 ] && [ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ]'
 touch /tmp/ns.listen; ksh $AP apply >/dev/null 2>&1; rm -f /tmp/ns.listen; ksh $AP status >/dev/null 2>&1; t "status bei gesetzter Zeile ohne Listener: error=bind, aendert hosts nicht, Warnung" '[ "$(hc)" = 1 ] && grep -q "^error=bind" /tmp/ca/mibr-connect.status && grep -q "naechster apply entfernt sie" /sd/mibr-connect/connect-apply.log'
+# boot race (beta10.3): hosts=pending in the status = redirect wanted, certificates there, line missing -> the supervisor runs "apply nowait"
+reset; opts telemetry_connect_server=on connect_hosts=on; ksh $AP status >/dev/null 2>&1
+t "status: Server an, hosts gewuenscht, Zertifikate da, Zeile fehlt -> hosts=pending" 'grep -q "^hosts=pending" /tmp/ca/mibr-connect.status && [ "$(hc)" = 0 ]'
+ksh $AP apply nowait >/dev/null 2>&1; t "apply nowait mit Listener: Zeile gesetzt, hosts=set" '[ "$(hc)" = 1 ] && grep -q "^hosts=set" /tmp/ca/mibr-connect.status'
+reset; opts telemetry_connect_server=on connect_hosts=on; rm -f /tmp/ns.listen; ksh $AP apply nowait >/dev/null 2>&1; rc=$?; touch /tmp/ns.listen
+t "Boot-Rennen: apply vor dem Listener -> rc3, Zeile fehlt, hosts=pending" '[ $rc = 3 ] && [ "$(hc)" = 0 ] && grep -q "^hosts=pending" /tmp/ca/mibr-connect.status'
+ksh $AP status >/dev/null 2>&1; t "Listener kam zwischen zwei apply-Laeufen: status zeigt weiter hosts=pending, error=none (kein bind)" 'grep -q "^hosts=pending" /tmp/ca/mibr-connect.status && grep -q "^error=none" /tmp/ca/mibr-connect.status'
+ksh $AP apply nowait >/dev/null 2>&1; rc=$?; t "naechster Supervisor-Versuch (apply nowait): Zeile gesetzt, rc0, genau eine Zeile" '[ $rc = 0 ] && [ "$(hc)" = 1 ] && grep -q "^hosts=set" /tmp/ca/mibr-connect.status'
+reset; opts telemetry_connect_server=on connect_hosts=off; ksh $AP status >/dev/null 2>&1; t "hosts nicht gewuenscht: hosts=off" 'grep -q "^hosts=off" /tmp/ca/mibr-connect.status'
+reset; opts telemetry_connect_server=on connect_hosts=on; rmcerts; ksh $AP status >/dev/null 2>&1; t "Zertifikate fehlen: hosts=nocerts (kein Retry-Sturm)" 'grep -q "^hosts=nocerts" /tmp/ca/mibr-connect.status'
+reset; opts telemetry_connect_server=on connect_hosts=on; touch /sd/mib-telemetry/state/connect/disable; ksh $AP status >/dev/null 2>&1; t "Kill-Datei: hosts=off" 'grep -q "^hosts=off" /tmp/ca/mibr-connect.status'; rm -f /sd/mib-telemetry/state/connect/disable
 reset; opts telemetry_connect_server=on connect_hosts=on; rm -f /tmp/ns.listen; ( sleep 2; touch /tmp/ns.listen ) & CA_WAIT=6 ksh $AP apply >/dev/null 2>&1; rc=$?; wait
 t "Boot-Reihenfolge: Listener kommt nach 2 s, apply mit Wartezeit setzt hosts (rc0)" '[ $rc = 0 ] && [ "$(hc)" = 1 ]'
 reset; opts telemetry_connect_server=on connect_hosts=on; rm -f /tmp/ns.listen; T0=$(date +%s); CA_WAIT=30 ksh $AP apply nowait >/dev/null 2>&1; rc=$?; T1=$(date +%s)
