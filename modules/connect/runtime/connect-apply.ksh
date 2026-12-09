@@ -73,8 +73,9 @@ note_change() { CHANGED="$CHANGED $1"; }
 
 # ---- Zertifikate (connectsrv startet ohne server.crt/server.key/ca.crt im State-Dir nie) ---------------------------
 certs_ok() { for f in $CERTFILES; do [ -s "$CSTATE/$f" ] || return 1; done; return 0; }
+BIN_FLASH=${MIBR_TELEMETRY_BIN_FLASH:-${MIBR_ROOT:-/mnt/app/root/mibr}/telemetry/bin/mibmqtt}
 mibmqtt_bin() {
-  for b in "$MIBMQTT" "${MIBR_ROOT:-/mnt/app/root/mibr}/telemetry/bin/mibmqtt" "$SD/mib-telemetry/bin/mibmqtt"; do
+  for b in "$MIBMQTT" "$BIN_FLASH" "$SD/mib-telemetry/bin/mibmqtt"; do
     [ -n "$b" ] && [ -x "$b" ] && { print -r -- "$b"; return 0; }
   done
   return 1
