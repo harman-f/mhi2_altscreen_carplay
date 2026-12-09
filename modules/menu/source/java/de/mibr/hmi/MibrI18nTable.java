@@ -1,4 +1,4 @@
-/* Generated from modules/*/menu.registry.json by generate_catalog.py --blocks. Do not edit. */
+/* Generated from modules/<module>/menu.registry.json by generate_catalog.py --blocks. Do not edit. */
 package de.mibr.hmi;
 
 /** key -> {de, en}; keys are sorted. Code asks MibrI18n.t(key). */

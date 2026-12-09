@@ -18,6 +18,11 @@ import java.util.zip.CRC32;
  */
 final class MibrTrafficOptions {
     static String requestPath="/tmp/mibr-traffic-options.new";
+    /** Receipt of the options applier (the telemetry supervisor): MIBR_OPTIONS_ACK/1, generation, result, request_crc, keys. */
+    static String ackPath="/tmp/mibr-options.ack";
+    static final int ACK_NONE=0,ACK_PENDING=1,ACK_OK=2,ACK_REJECTED=3,ACK_SD_FAIL=4;
+    /** crc32 line of the request this HMI wrote last (matches request_crc of the ack), or null. */
+    private static String lastCrc;
     static final String[] KEYS={"telemetry_traffic_interval_min","telemetry_traffic_daily","telemetry_traffic_monthly","telemetry_traffic_mb","telemetry_traffic_tfp_profile","telemetry_fuel_type","telemetry_streetview_radius_m","telemetry_traffic_incidents_every"};
     static final String[] DEFAULTS={"7","400","2400","30","b","e10","150","3"};
     static final String[][] OPTIONS={
@@ -139,11 +144,46 @@ final class MibrTrafficOptions {
             out.write(text.getBytes("UTF-8"));
             out.close();out=null;
             if(req.exists())req.delete();
-            return tmp.renameTo(req);
+            boolean renamed=tmp.renameTo(req);
+            if(renamed)lastCrc=lineValue(text,"crc32");
+            return renamed;
         }catch(Throwable t){
             return false;
         }finally{
             if(out!=null)try{out.close();}catch(Throwable ignored){}
+        }
+    }
+
+    /** State of the last request written by this HMI: waiting in the queue, applied, rejected, SD write failed, or unknown (no ack). */
+    static int ack(){
+        if(lastCrc==null)return ACK_NONE;
+        String queued=read(requestPath);
+        if(queued!=null&&queued.startsWith("MIBR_OPTIONS/1"))return ACK_PENDING;
+        String text=read(ackPath);
+        if(text==null||!text.startsWith("MIBR_OPTIONS_ACK/1"))return ACK_NONE;
+        if(!lastCrc.equals(ackLine(text,"request_crc")))return ACK_NONE;
+        String r=ackLine(text,"result");
+        if("OK".equals(r))return ACK_OK;
+        if("REJECTED".equals(r))return ACK_REJECTED;
+        if("SD_FAIL".equals(r))return ACK_SD_FAIL;
+        return ACK_NONE;
+    }
+    private static String ackLine(String text,String key){
+        int pos=text.indexOf('\n'+key+"=");
+        if(pos<0)return null;
+        int end=text.indexOf('\n',pos+1);
+        if(end<0)end=text.length();
+        return text.substring(pos+key.length()+2,end).trim();
+    }
+    /** Text behind the title of an options row: waiting, applied or a short error; empty when there is nothing to say. */
+    static String ackSuffix(String id){
+        if(!isRow(id))return "";
+        switch(ack()){
+            case ACK_PENDING:return " ("+MibrI18n.pick("wartet","pending")+")";
+            case ACK_OK:return " ("+MibrI18n.pick("übernommen","applied")+")";
+            case ACK_REJECTED:return " ("+MibrI18n.pick("abgelehnt","rejected")+")";
+            case ACK_SD_FAIL:return " ("+MibrI18n.pick("SD-Karte nicht schreibbar","SD card not writable")+")";
+            default:return "";
         }
     }
 

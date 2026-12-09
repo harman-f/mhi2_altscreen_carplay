@@ -1,4 +1,4 @@
-# Generated from modules/*/menu.registry.json by generate_catalog.py --blocks. Do not edit.
+# Generated from modules/<module>/menu.registry.json by generate_catalog.py --blocks. Do not edit.
 # Option table of mibr-options.lib.sh: every key options.conf may carry and the values it accepts.
 MIBR_OPT_MAGIC=MIBR_OPTIONS/1
 MIBR_OPT_MAX_BYTES=16384

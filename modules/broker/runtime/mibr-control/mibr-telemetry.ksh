@@ -60,6 +60,10 @@ OPTF=${MIBR_TELEMETRY_OPTIONS:-$SDMNT/mibr-config/options.conf}
 # Debounce: the request is applied only after it stayed unchanged for this many seconds (several menu changes = one mibmqtt restart).
 OPTDEBOUNCE=${MIBR_TELEMETRY_OPTION_DEBOUNCE:-10}
 case "$0" in /*) SELF=$0 ;; *) SELF=$PWD/$0 ;; esac
+# Options applier (validation and receipt /tmp/mibr-options.ack): without the library the supervisor behaves as before.
+OPTLIB=${MIBR_OPTIONS_LIB:-${SELF%/*}/mibr-options.lib.sh}
+OPTLIB_OK=0
+if [ -r "$OPTLIB" ]; then OPTLIB_DIR=${OPTLIB%/*}; . "$OPTLIB" && OPTLIB_OK=1; fi
 
 note(){ echo "$$ $1" >> "$LOG" 2>/dev/null; }
 say(){ echo "$1"; }
@@ -85,16 +89,25 @@ optsig(){ osg=; while IFS= read -r ol; do osg="$osg$ol|"; done < "$OPTNEW" 2>/de
 apply_options(){
     [ -s "$OPTNEW" ] || return 1
     first=; read first < "$OPTNEW"
-    if [ "$first" != "MIBR_OPTIONS/1" ]; then note "OPTIONS_REQUEST_INVALID"; rm -f "$OPTNEW"; return 1; fi
-    sd_assure || return 1
+    if [ "$first" != "MIBR_OPTIONS/1" ]; then
+        note "OPTIONS_REQUEST_INVALID"; rm -f "$OPTNEW"
+        if [ "$OPTLIB_OK" = 1 ]; then OPT_CRC=; OPT_KEYS=; OPT_BAD="header,"; opts_ack REJECTED; fi
+        return 1
+    fi
+    if [ "$OPTLIB_OK" = 1 ] && ! opts_validate "$OPTNEW"; then
+        note "OPTIONS_REQUEST_REJECTED bad=${OPT_BAD%,}"; rm -f "$OPTNEW"; opts_ack REJECTED; return 1
+    fi
+    if ! sd_assure; then [ "$OPTLIB_OK" = 1 ] && opts_ack SD_FAIL; return 1; fi
     mkdir -p "${OPTF%/*}" 2>/dev/null
     if cp "$OPTNEW" "$OPTF.tmp" 2>/dev/null && mv -f "$OPTF.tmp" "$OPTF" 2>/dev/null; then
         rm -f "$OPTNEW"
         note "OPTIONS_WRITTEN"
+        [ "$OPTLIB_OK" = 1 ] && opts_ack OK
         return 0
     fi
     rm -f "$OPTF.tmp" 2>/dev/null
     note "OPTIONS_WRITE_FAILED"
+    [ "$OPTLIB_OK" = 1 ] && opts_ack SD_FAIL
     return 1
 }
 files_ok(){ [ -d "$SDMNT" ] && [ -f "$BIN" ] && [ -f "$CFG" ]; }

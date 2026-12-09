@@ -57,7 +57,8 @@ class TelemetryScript(unittest.TestCase):
                         MIBR_TELEMETRY_STATE=str(t / "state"), MIBR_TELEMETRY_PARITY_PID=str(t / "nopar"),
                         MIBR_TELEMETRY_ON=str(t / "tools" / "on"), MIBR_TELEMETRY_SHELL=SHELL,
                         MIBR_TELEMETRY_SETTLE="0", MIBR_TELEMETRY_STOP_WAIT="3",
-                        MIBR_TELEMETRY_B1="1", MIBR_TELEMETRY_B2="1", MIBR_TELEMETRY_B3="1", MIBR_TELEMETRY_B4="1")
+                        MIBR_TELEMETRY_B1="1", MIBR_TELEMETRY_B2="1", MIBR_TELEMETRY_B3="1", MIBR_TELEMETRY_B4="1",
+                        MIBR_OPTIONS_ACK=str(t / "options.ack"))
         self.addCleanup(self.reap)
 
     def reap(self):
@@ -246,6 +247,59 @@ class TelemetryScript(unittest.TestCase):
         self.assertIn("OPTIONS_RELOAD", log)
         self.assertEqual(log.count("OPTIONS_RELOAD"), 1, "one restart for several changes")
         self.assertNotIn("RESTART mibmqtt", log, "a requested restart is not a crash")
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def ack(self):
+        p = self.t / "options.ack"
+        return dict(l.split("=", 1) for l in p.read_text().splitlines()[1:] if "=" in l) if p.exists() else {}
+
+    def test_options_request_is_validated_and_acknowledged(self):
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        opt = self.sd / "mibr-config" / "options.conf"
+        self.env.update(MIBR_TELEMETRY_OPTNEW=str(req), MIBR_TELEMETRY_OPTION_DEBOUNCE="2")
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        # a valid request: written (directory and file are created) and acknowledged with its crc
+        req.write_text("MIBR_OPTIONS/1\nversion=1\ntelemetry_traffic_daily=250\ncarplay_nav=on\ncrc32=0badf00d\n")
+        self.assertTrue(self.until(lambda: opt.exists() and not req.exists()))
+        self.assertTrue(self.until(lambda: self.ack().get("result") == "OK"))
+        a = self.ack()
+        self.assertEqual((a["generation"], a["request_crc"], a["keys"]),
+                         ("1", "0badf00d", "version,telemetry_traffic_daily,carplay_nav"))
+        self.assertTrue((self.t / "options.ack").read_text().startswith("MIBR_OPTIONS_ACK/1\n"))
+        # an unknown key, a value outside the range and a bad value reject the whole request: nothing is written
+        before = opt.read_text()
+        for bad, key in (("bogus_key=1\n", "bogus_key"), ("telemetry_traffic_daily=99999\n", "telemetry_traffic_daily"),
+                         ("carplay_nav=maybe\n", "carplay_nav")):
+            gen = int(self.ack()["generation"])
+            req.write_text("MIBR_OPTIONS/1\nversion=1\n" + bad + "crc32=0badf00d\n")
+            self.assertTrue(self.until(lambda: int(self.ack().get("generation", 0)) > gen and not req.exists(), 20), key)
+            a = self.ack()
+            self.assertEqual((a["result"], a["bad"]), ("REJECTED", key))
+            self.assertEqual(opt.read_text(), before, "a rejected request never reaches options.conf")
+        gen = int(self.ack()["generation"])
+        req.write_text("MIBR_OPTIONS/1\nversion=1\n")
+        self.assertTrue(self.until(lambda: int(self.ack().get("generation", 0)) > gen and not req.exists(), 20))
+        self.assertIn("crc32-missing", self.ack()["bad"])
+        self.assertIn("OPTIONS_REQUEST_REJECTED", (self.t / "tele.log").read_text())
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def test_without_the_options_library_the_supervisor_behaves_as_before(self):
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        opt = self.sd / "mibr-config" / "options.conf"
+        self.env.update(MIBR_TELEMETRY_OPTNEW=str(req), MIBR_TELEMETRY_OPTION_DEBOUNCE="2",
+                        MIBR_OPTIONS_LIB=str(self.t / "missing.lib.sh"))
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        req.write_text("MIBR_OPTIONS/1\nunknown_key=1\ncrc32=00000000\n")
+        self.assertTrue(self.until(lambda: opt.exists() and not req.exists()))
+        self.assertFalse((self.t / "options.ack").exists())
         self.run_script("stop")
         self.assertTrue(self.until(lambda: not self.alive()))
 

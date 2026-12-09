@@ -263,7 +263,7 @@ def render_registry(m):
     return json.dumps(reg, indent=2, ensure_ascii=False) + "\n"
 
 
-C_BEGIN = "/* BEGIN GENERATED mibr_switch_defs (modules/*/menu.registry.json via generate_catalog.py --blocks; do not edit) */\n"
+C_BEGIN = "/* BEGIN GENERATED mibr_switch_defs (modules/<module>/menu.registry.json via generate_catalog.py --blocks; do not edit) */\n"
 C_END = "/* END GENERATED mibr_switch_defs */\n"
 
 
@@ -309,7 +309,7 @@ def block_rows(m):
 
 def render_block_table(m):
     rows = block_rows(m)
-    s = ["/* Generated from modules/*/menu.registry.json by generate_catalog.py --blocks. Do not edit. */\n",
+    s = ["/* Generated from modules/<module>/menu.registry.json by generate_catalog.py --blocks. Do not edit. */\n",
          "package de.mibr.hmi;\n\n/** Flat row and switch table of the menu blocks (Java 1.2: arrays only, no parser on the unit). */\n",
          "final class MibrBlockTable {\n private MibrBlockTable(){}\n"]
     s.append(jarr("IDS", [jstr(r["id"]) for r in rows]))
@@ -361,7 +361,7 @@ def i18n_entries(m):
 
 def render_i18n_table(m):
     e = i18n_entries(m)
-    s = ["/* Generated from modules/*/menu.registry.json by generate_catalog.py --blocks. Do not edit. */\n",
+    s = ["/* Generated from modules/<module>/menu.registry.json by generate_catalog.py --blocks. Do not edit. */\n",
          "package de.mibr.hmi;\n\n/** key -> {de, en}; keys are sorted. Code asks MibrI18n.t(key). */\n",
          "final class MibrI18nTable {\n private MibrI18nTable(){}\n"]
     s.append(jarr("KEYS", [jstr(k) for k in e]))
@@ -402,7 +402,7 @@ def render_options_schema(m):
 
 def render_options_tab_sh(m):
     of = m.menu["options_file"]
-    s = ["# Generated from modules/*/menu.registry.json by generate_catalog.py --blocks. Do not edit.\n",
+    s = ["# Generated from modules/<module>/menu.registry.json by generate_catalog.py --blocks. Do not edit.\n",
          "# Option table of mibr-options.lib.sh: every key options.conf may carry and the values it accepts.\n",
          "MIBR_OPT_MAGIC=%s\n" % of["magic"],
          "MIBR_OPT_MAX_BYTES=%d\n" % of["max_bytes"],

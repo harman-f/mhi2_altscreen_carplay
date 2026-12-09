@@ -150,7 +150,7 @@ NATIVE = [
 
 # boot.ksh / boot-guard.ksh are called by the lsd.sh block (installer/config/lsd-block.txt).
 BROKER_SCRIPTS = ("boot.ksh", "boot-guard.ksh", "mibr-engine.ksh", "mibr-menu.ksh", "mibr-v3-boot.ksh",
-                  "mibr-telemetry.ksh", "mibr-view.ksh", "mibr-watch.ksh")
+                  "mibr-telemetry.ksh", "mibr-options.lib.sh", "mibr-options.tab.sh", "mibr-view.ksh", "mibr-watch.ksh")
 # cpvc holds cpvc_config.sh, called by boot.ksh.
 CARPLAY_RUNTIME = ("auto-direct", "parity", "isotx2-gate", "cpvc")
 # The boot classpath of the lsd.sh block loads these from $BASE_DIR/lsd/jars.

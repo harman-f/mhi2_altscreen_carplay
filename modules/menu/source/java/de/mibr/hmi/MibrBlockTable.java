@@ -1,4 +1,4 @@
-/* Generated from modules/*/menu.registry.json by generate_catalog.py --blocks. Do not edit. */
+/* Generated from modules/<module>/menu.registry.json by generate_catalog.py --blocks. Do not edit. */
 package de.mibr.hmi;
 
 /** Flat row and switch table of the menu blocks (Java 1.2: arrays only, no parser on the unit). */
