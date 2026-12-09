@@ -2717,7 +2717,7 @@
     },
     {
       "id": "broker.navi_quick",
-      "current_path": "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-navi-quickbuttons.conf",
       "target_path": "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf",
       "format": "cas",
       "writer": "broker",

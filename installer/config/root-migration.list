@@ -79,6 +79,7 @@ altscreen-u2/config/mibr-telemetry-traffic-tfp.conf config/features/telemetry-tr
 altscreen-u2/config/mibr-nav-fuelprices.conf config/features/nav-fuelprices.conf file
 # beta6: Google Street View, switch of the Gate v2d JAR (new)
 altscreen-u2/config/mibr-google-streetview.conf config/features/google-streetview.conf file
+altscreen-u2/config/mibr-navi-quickbuttons.conf config/features/navi-quickbuttons.conf file
 # plan: KEEP_AT_LEGACY cpvc-r5.profile; planned name kept
 altscreen-u2/config/cpvc-r5.profile config/cockpit/cpvc-r5.profile file
 # zoom boot autostart (cpvc_config.sh ZOOM_AUTOSTART=$BASE/config/cockpit/cpvc-r5-zoom.autostart); added 2026-11-05
