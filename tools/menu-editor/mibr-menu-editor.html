@@ -202,7 +202,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 <div id="notice" role="status" aria-live="polite"></div>
 <div class="wrap">
   <header>
-    <div class="head"><h1 id="appTitle"></h1><span id="status"></span><div class="seg" id="langSeg"><button data-l="de">DE</button><button data-l="en">EN</button></div></div>
+    <div class="head"><h1 id="appTitle"></h1><span id="buildId" style="font:12px ui-monospace,Consolas,monospace;opacity:.7;margin-left:10px"></span><span id="status"></span><div class="seg" id="langSeg"><button data-l="de">DE</button><button data-l="en">EN</button></div></div>
     <div class="tools" id="tools1">
       <button id="undo" class="fl" disabled></button>
       <button id="addPage" class="fl"></button>
@@ -234,6 +234,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
     </section>
   </div>
 </div>
+<script>var MIBR_BUILD_ID="1.5.0-beta.27+wireless10.2 / catalog 11";window.MIBR_BUILD_ID=MIBR_BUILD_ID;</script>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
 "catalog": 11,
@@ -2978,7 +2979,7 @@ function renderHeader(){
 }
 function applyLang(){
   document.documentElement.lang=lang;
-  $("appTitle").textContent=t("appTitle");if(S&&document.activeElement!==$("fname"))$("fname").value=S.name||"";
+  $("appTitle").textContent=t("appTitle");$("buildId").textContent="Build "+MIBR_BUILD_ID;if(S&&document.activeElement!==$("fname"))$("fname").value=S.name||"";
   $("undo").textContent=t("undo");$("addPage").textContent=t("addPage");$("addHint").textContent=t("addHint");
   $("brandL").textContent=t("brand");$("fname").placeholder=t("name");$("fname").setAttribute("aria-label",t("name"));
   $("save").textContent=t("save");$("load").textContent=t("load");$("copy").textContent=t("copy");

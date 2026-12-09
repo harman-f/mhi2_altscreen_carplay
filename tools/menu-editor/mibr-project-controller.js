@@ -21,7 +21,7 @@ function car(){return window.MIBR_getVehicle()}
 function system(){return window.MIBR_system}
 function capture(){var v=car(),n=window.MIBR_views.get();n.vehicle=clone(v);
   var s=system().get();
-  return {schema:SCHEMA,version:1,vehicle:clone(v),menu:window.MIBR_menu.get(),viewProfiles:n,options:s.options,keys:s.keys};}
+  return {schema:SCHEMA,version:1,vehicle:clone(v),menu:window.MIBR_menu.get(),viewProfiles:n,options:s.options,keys:s.keys,switches:s.switches};}
 function identical(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function validate(p){
   if(!p||p.schema!==SCHEMA||p.version!==1||!p.vehicle||!p.menu||!p.viewProfiles)throw Error(tr("Kein gültiges MIB-Projekt","Invalid MIB project"));
@@ -30,8 +30,8 @@ function validate(p){
   if(p.menu.brand!==v.brand||!p.viewProfiles.vehicle||!identical(p.viewProfiles.vehicle,v))throw Error(tr("Fahrzeugkontext stimmt nicht überein","Vehicle contexts disagree"));
   var m=window.MIBR_menu.validate(p.menu);
   window.MIBR_views.validate(p.viewProfiles);
-  /* options/keys are optional (older project files): missing parts take the unit defaults, invalid values are rejected. */
-  system().validate({options:p.options,keys:p.keys});
+  /* options/keys/switches are optional (older project files): missing parts take the unit defaults, invalid values are rejected. */
+  system().validate({options:p.options,keys:p.keys,switches:p.switches});
   return {errors:m.errors||[]};
 }
 function persist(){
@@ -52,9 +52,9 @@ function applyProject(p){
     window.MIBR_menu.set(p.menu);
     window.MIBR_setHardware(p.vehicle);
     window.MIBR_views.set(p.viewProfiles);
-    system().set({options:p.options,keys:p.keys});
+    system().set({options:p.options,keys:p.keys,switches:p.switches});
   }catch(e){
-    try{window.MIBR_menu.set(old.menu);window.MIBR_setHardware(old.vehicle);window.MIBR_views.set(old.viewProfiles);system().set({options:old.options,keys:old.keys})}catch(ignored){}
+    try{window.MIBR_menu.set(old.menu);window.MIBR_setHardware(old.vehicle);window.MIBR_views.set(old.viewProfiles);system().set({options:old.options,keys:old.keys,switches:old.switches})}catch(ignored){}
     throw e;
   }finally{applying=false}
   persist();
@@ -117,6 +117,14 @@ function optionsText(id,o){
     "scaling.main.zoomFactor="+o.scaling.mainZoom,"scaling.cluster.zoomFactor="+o.scaling.clusterZoom,
     "scaling.main.physicalSize="+o.scaling.mainPhysical,"scaling.cluster.physicalSize="+o.scaling.clusterPhysical]);
 }
+/* Durable switch files (not options.conf keys): the exact format the unit reads, see mibr_durable_switch.c:
+   line 1 magic, line 2 revision=N, line 3 value=X. The broker is the only writer on the unit; the configurator exports
+   revision=1 as the transport of the wanted value (applied through the broker verbs, loader follows). */
+function switchFiles(sw){
+  return system().switchTable().map(function(w){
+    return {path:"mibr-config/features/"+w.file,text:w.magic+"\n"+"revision=1"+"\n"+"value="+sw[w.name]+"\n"};
+  });
+}
 /* All SD files, validated; throws (with the reason) instead of exporting a partial set. */
 function sdFiles(id){
   var menu=nativeFile(),p=capture();validate(p);id=id||exportId();
@@ -124,7 +132,8 @@ function sdFiles(id){
     {path:"mibr-config/view-profiles.conf",text:profileText(id)},
     {path:"mibr-config/keys.conf",text:keysText(id,p.keys)},
     {path:"mibr-config/options.conf",text:optionsText(id,p.options)},
-    {path:"mibr-config/mibr-project.json",text:JSON.stringify(Object.assign({exportId:id},p),null,2)+"\n"}];
+    {path:"mibr-config/mibr-project.json",text:JSON.stringify(Object.assign({exportId:id,configuratorBuild:window.MIBR_BUILD_ID||""},p),null,2)+"\n"}]
+    .concat(switchFiles(p.switches));
   files.forEach(function(f){if(!/\.json$/.test(f.path)&&encode(f.text).length>SD_LIMIT)throw Error(tr("Datei zu groß: ","File too large: ")+f.path)});
   return files;
 }
@@ -148,13 +157,13 @@ async function sdExport(){
     if(!window.confirm(tr("Bitte bestätigen: gewählter Ordner ist das SD-Karten-Stammverzeichnis. Geschrieben werden: ","Confirm: the selected folder is the SD-card root. Files written: ")+sdList(files)))return;
     var dirs={},existing=[];
     for(var f of files){
-      var parts=f.path.split("/"),dn=parts[0];
-      if(!dirs[dn])dirs[dn]=await root.getDirectoryHandle(dn,{create:true});
-      try{await dirs[dn].getFileHandle(parts[1]);existing.push("/"+f.path)}catch(e){if(e.name!=="NotFoundError")throw e}
+      var parts=f.path.split("/"),dn=parts.slice(0,-1).join("/");
+      if(!dirs[dn]){var h=root;for(var seg of parts.slice(0,-1))h=await h.getDirectoryHandle(seg,{create:true});dirs[dn]=h}
+      try{await dirs[dn].getFileHandle(parts[parts.length-1]);existing.push("/"+f.path)}catch(e){if(e.name!=="NotFoundError")throw e}
     }
     if(existing.length&&!window.confirm(tr("Vorhandene Dateien überschreiben: ","Overwrite existing files: ")+existing.join(", ")+"?"))return;
     for(var g of files){
-      var q=g.path.split("/"),handle=await dirs[q[0]].getFileHandle(q[1],{create:true}),writer=await handle.createWritable();
+      var q=g.path.split("/"),handle=await dirs[q.slice(0,-1).join("/")].getFileHandle(q[q.length-1],{create:true}),writer=await handle.createWritable();
       try{await writer.write(g.text);await writer.close()}catch(e){try{await writer.abort()}catch(ignored){}throw e}
     }
     sdDone(files,tr("SD-Dateien geschrieben: ","SD files written: ")+sdList(files));

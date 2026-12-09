@@ -366,16 +366,17 @@ async function main(){
 
   // SD export: menu unchanged plus /mibr-config files with one shared export.id
   const written={};
-  w.showDirectoryPicker=async ()=>({
-    getDirectoryHandle:async (dir,opts)=>{assert.ok(opts.create);return{
-      getFileHandle:async (fname,opts)=>{
-        if(!opts){const e=new Error("Missing file");e.name="NotFoundError";throw e}
-        return {createWritable:async()=>({write:async text=>{written[dir+"/"+fname]=text},close:async()=>{},abort:async()=>{}})}
-      }
-    }}
+  const mkDir=prefix=>({
+    getDirectoryHandle:async (dir,opts)=>{assert.ok(opts.create);return mkDir(prefix?prefix+"/"+dir:dir)},
+    getFileHandle:async (fname,opts)=>{
+      if(!opts){const e=new Error("Missing file");e.name="NotFoundError";throw e}
+      return {createWritable:async()=>({write:async text=>{written[prefix+"/"+fname]=text},close:async()=>{},abort:async()=>{}})}
+    }
   });
+  w.showDirectoryPicker=async ()=>mkDir("");
   click("#sdExport");await delay(50);
-  assert.deepEqual(Object.keys(written).sort(),["mibr-config/keys.conf","mibr-config/mibr-project.json","mibr-config/options.conf","mibr-config/view-profiles.conf","mibr-menu/mibr-menu.txt"]);
+  assert.deepEqual(Object.keys(written).sort(),["mibr-config/features/popup-bt-audio-quality.conf","mibr-config/features/popup-carplay-media.conf","mibr-config/features/popup-internet.conf","mibr-config/features/popup-sim-dataonly.conf","mibr-config/features/popup-sim-inserted.conf","mibr-config/features/popup-sim-sap.conf","mibr-config/features/sim-mode-on-carplay.conf","mibr-config/keys.conf","mibr-config/mibr-project.json","mibr-config/options.conf","mibr-config/view-profiles.conf","mibr-menu/mibr-menu.txt"]);
+  assert.equal(written["mibr-config/features/popup-internet.conf"],"MIBR_POPUP_INTERNET/1\nrevision=1\nvalue=ask\n","durable switch file in the unit format, default value");
   assert.equal(written["mibr-menu/mibr-menu.txt"],native,"menu file stays the native menu");
   const crcOk=t=>{const i=t.lastIndexOf("crc32=");const body=t.slice(0,i);return t.slice(i)==="crc32="+(require("node:zlib").crc32(Buffer.from(body,"utf8"))>>>0).toString(16).padStart(8,"0")+"\n"};
   const ids=new Set();
@@ -392,10 +393,10 @@ async function main(){
   // the exported profile re-imports in the editor; its export.id is dropped again on the next export
   w.MIBR_project.apply(proj);
   assert.equal(w.MIBR_project.sdFiles("20260101T000000Z-00000000")[1].text.split("\n").filter(l=>l.startsWith("export.id=")).length,1,"no duplicate export.id after round trip");
-  // ZIP fallback carries the same five files
+  // ZIP fallback carries the same twelve files
   const all=w.MIBR_project.sdFiles();
   const zipAll=await JSZip.loadAsync(Buffer.from(w.MIBR_project.zipFiles(all)));
-  assert.equal(Object.keys(zipAll.files).length,5,"ZIP holds all SD files");
+  assert.equal(Object.keys(zipAll.files).length,12,"ZIP holds all SD files");
 
   set("#unitModel","MU1447");
   assert.throws(()=>w.MIBR_project.nativeFile(),/MU1440/,"Unverified hardware must be blocked");
