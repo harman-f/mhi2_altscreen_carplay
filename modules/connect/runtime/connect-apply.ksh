@@ -34,6 +34,8 @@ RESTARTF="$TMPD/mibr-connect.restart-needed"
 
 CHANGED=""
 mkdir -p "$WORK" "$BK" "$MK" 2>/dev/null
+# the unit has no date binary (car test beta10): a time stamp only where one exists
+stamp() { if whence date >/dev/null 2>&1; then date '+%Y-%m-%d %H:%M:%S'; else print -r -- "ohne-Uhr"; fi; }
 say() { print -r -- "$*"; print -r -- "$*" >> "$LOG" 2>/dev/null; }
 RW_OPEN=""
 rorestore() { for m in $RW_OPEN; do sync; mount -ur "$m" && say "mount -ur $m (wiederhergestellt)" || say "WARNUNG: mount -ur $m fehlgeschlagen"; done; RW_OPEN=""; }
@@ -150,7 +152,7 @@ restart_hint() {
 }
 
 do_apply() {
-  say "== apply $(date '+%Y-%m-%d %H:%M:%S') options=$OPTF"
+  say "== apply $(stamp) options=$OPTF"
   srv=$(opt telemetry_connect_server off)
   hst=$(opt connect_hosts off)
   wiz=$(opt connect_wizard_filter off)
@@ -170,7 +172,7 @@ do_apply() {
 }
 
 do_off() {
-  say "== off $(date '+%Y-%m-%d %H:%M:%S') (Rollback-Teil 1, Reihenfolge: hosts, Flag, Wizard-Filter)"
+  say "== off $(stamp) (Rollback-Teil 1, Reihenfolge: hosts, Flag, Wizard-Filter)"
   hosts_set off
   flag_set off
   wizard_set off
