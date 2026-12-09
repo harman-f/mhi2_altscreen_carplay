@@ -246,9 +246,44 @@ public class OemAsmPatch {
 
     static Set<String> exp(String... s) { return new TreeSet<String>(Arrays.asList(s)); }
 
+
+    // Most20FPS: ChangeDataRateSequence._stepChangeDataRate() requests data rate "10" -> "20" (the whole patch).
+    static final String M20 = "de/vw/mib/asl/internal/mostkombi/streamsink/usecases/ChangeDataRateSequence";
+    static void most20(ClassNode cn) {
+        MethodNode m = method(cn, "_stepChangeDataRate", "()V");
+        int n = 0;
+        for (AbstractInsnNode a : m.instructions.toArray())
+            if (a.getOpcode() == Opcodes.BIPUSH && ((IntInsnNode) a).operand == 10) { ((IntInsnNode) a).operand = 20; n++; }
+        if (n != 1) fail("MOST20 bipush 10 expected 1 got " + n);
+        ok("MOST20_DATA_RATE_20", n);
+    }
+
+    static void patchOne(ZipFile z, String name, String outDir) throws Exception {
+        ZipEntry e = z.getEntry(name + ".class");
+        if (e == null) fail("OEM class missing " + name);
+        byte[] b;
+        try (InputStream in = z.getInputStream(e)) { b = in.readAllBytes(); }
+        ClassNode cn = new ClassNode();
+        new ClassReader(b).accept(cn, 0);
+        most20(cn);
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cn.accept(w);
+        byte[] outb = w.toByteArray();
+        selfCheck(name, b, outb, exp("_stepChangeDataRate"));
+        File f = new File(outDir, name + ".class");
+        f.getParentFile().mkdirs();
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(outb); }
+    }
+
     public static void main(String[] a) throws Exception {
-        if (a.length != 2) { System.err.println("usage: OemAsmPatch OEM_JAR OUT_DIR"); System.exit(2); }
+        if (a.length < 2 || a.length > 3) { System.err.println("usage: OemAsmPatch OEM_JAR OUT_DIR [most20]"); System.exit(2); }
         ZipFile z = new ZipFile(a[0]);
+        if (a.length == 3) {
+            if (!a[2].equals("most20")) { System.err.println("unknown set " + a[2]); System.exit(2); }
+            patchOne(z, M20, a[1]);
+            System.out.println("OEM_ASM_PATCH_PASS");
+            return;
+        }
         for (String name : CLASSES) {
             ZipEntry e = z.getEntry(name + ".class");
             if (e == null) fail("OEM class missing " + name);
