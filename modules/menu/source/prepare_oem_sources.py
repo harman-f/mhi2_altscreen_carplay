@@ -24,6 +24,8 @@ WLAN_MAIN_PATH = "de/vw/mib/asl/internal/connectivity/StateWLANMain.java"
 NETWORKING_PATH = "de/vw/mib/asl/internal/connectivity/TargetASLNetworking.java"
 EVENT_DISPATCHER_PATH = "de/vw/mib/event/internal/dispatcher/SystemEventDispatcherImpl.java"
 PHONE_SETTER_PATH = "de/vw/mib/asl/internal/phone/TargetASLPhoneSetter.java"
+PHONE_BATTERY_BINDING_PATH = "de/vw/mib/bap/mqbab2/telephone/functions/carplay/TelephoneBindingFactoryCarPlay.java"
+PHONE_BATTERY_SUPPORT_PATH = "de/vw/mib/bap/mqbab2/telephone/functions/carplay/MobileServiceSupportCarPlay.java"
 _CACHE = {}
 
 
@@ -142,6 +144,22 @@ def patch_phone_setter(text, anchors=None):
     return patch_popup_input(text, "phone_setter", "PHONE_SETTER", anchors)
 
 
+def patch_phone_battery_binding(text, anchors=None):
+    """Optional input (profiles that define a phone_battery_binding section only)."""
+    anchors = anchors or load_anchors()
+    if "phone_battery_binding" not in anchors:
+        raise ValueError("PHONE_BATTERY_NOT_DEFINED_FOR_PROFILE")
+    return apply_anchor_set(text, anchors["phone_battery_binding"], "PHONE_BATTERY_BINDING_ALREADY_PATCHED")
+
+
+def patch_phone_battery_support(text, anchors=None):
+    """Optional input (profiles that define a phone_battery_support section only)."""
+    anchors = anchors or load_anchors()
+    if "phone_battery_support" not in anchors:
+        raise ValueError("PHONE_BATTERY_NOT_DEFINED_FOR_PROFILE")
+    return apply_anchor_set(text, anchors["phone_battery_support"], "PHONE_BATTERY_SUPPORT_ALREADY_PATCHED")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activator", required=True, type=Path,
@@ -158,6 +176,10 @@ def main():
                         help="optional local source for SystemEventDispatcherImpl (popup filter: SIM/NAD popup events)")
     parser.add_argument("--phone-setter", type=Path, default=None,
                         help="optional local source for TargetASLPhoneSetter (popup filter: sim_mode_on_carplay)")
+    parser.add_argument("--phone-battery-binding", type=Path, default=None,
+                        help="optional local source for TelephoneBindingFactoryCarPlay (phone battery stage)")
+    parser.add_argument("--phone-battery-support", type=Path, default=None,
+                        help="optional local source for MobileServiceSupportCarPlay (phone battery support flag)")
     parser.add_argument("--out-dir", required=True, type=Path,
                         help="private generated-source directory")
     parser.add_argument("--profile", default=DEFAULT_PROFILE,
@@ -184,6 +206,11 @@ def main():
         setter = None
         if args.phone_setter is not None:
             setter = patch_phone_setter(args.phone_setter.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)
+        extra = []
+        for given, patcher, rel in ((args.phone_battery_binding, patch_phone_battery_binding, PHONE_BATTERY_BINDING_PATH),
+                                    (args.phone_battery_support, patch_phone_battery_support, PHONE_BATTERY_SUPPORT_PATH)):
+            if given is not None:
+                extra.append((rel, patcher(given.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)))
         a_path = args.out_dir / "de/vw/mib/cio/internal/Activator.java"
         w_path = args.out_dir / "generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java"
         a_path.parent.mkdir(parents=True, exist_ok=True)
@@ -203,7 +230,11 @@ def main():
                 o_path = args.out_dir / rel
                 o_path.parent.mkdir(parents=True, exist_ok=True)
                 o_path.write_text(patched, encoding="utf-8", newline="\n")
-        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(2 + (fuel is not None) + (wlan is not None) + (net is not None) + (disp is not None) + (setter is not None)) + " outputs=private-build-only")
+        for rel, patched in extra:
+            e_path = args.out_dir / rel
+            e_path.parent.mkdir(parents=True, exist_ok=True)
+            e_path.write_text(patched, encoding="utf-8", newline="\n")
+        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(2 + (fuel is not None) + (wlan is not None) + (net is not None) + (disp is not None) + (setter is not None) + len(extra)) + " outputs=private-build-only")
         return 0
     except (OSError, UnicodeError, ValueError) as error:
         raise SystemExit(str(error))

@@ -131,5 +131,29 @@
       }
     ]
   },
-  "adapter_from": []
+  "adapter_from": [],
+  "phone_battery_binding": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPhoneBattery"
+    ],
+    "edits": [
+      {
+        "label": "PHONE_BATTERY_BINDING_STAGE",
+        "old": "public BAPStage createNewMobileBatteryLevelStage() {\n        return null;\n    }",
+        "new": "public BAPStage createNewMobileBatteryLevelStage() {\n        return de.mibr.hmi.MibrPhoneBattery.enabled() ? new de.mibr.hmi.MibrCarPlayBatteryLevelStage() : null;\n    }"
+      }
+    ]
+  },
+  "phone_battery_support": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPhoneBattery"
+    ],
+    "edits": [
+      {
+        "label": "PHONE_BATTERY_SUPPORT_FLAG",
+        "old": "fctMobileBatteryLevelSupported = false;",
+        "new": "fctMobileBatteryLevelSupported = de.mibr.hmi.MibrPhoneBattery.enabled();"
+      }
+    ]
+  }
 }

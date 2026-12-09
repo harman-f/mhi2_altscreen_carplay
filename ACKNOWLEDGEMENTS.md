@@ -18,7 +18,8 @@ Several project decisions became much easier once those pieces were available pu
 - treating route-guidance metadata separately from full-screen video;
 - using small, focused native hooks rather than replacing more of the stack than necessary;
 - reconstructing IBM J9/JXE Java in a reproducible way;
-- building project-owned QNX/ARM components with a public toolchain.
+- building project-owned QNX/ARM components with a public toolchain;
+- showing the phone battery level in the instrument cluster (Luka did a similar cluster battery display for Audi).
 
 ## Wireless CarPlay (in progress)
 
