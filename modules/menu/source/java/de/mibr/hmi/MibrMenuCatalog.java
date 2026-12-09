@@ -2,7 +2,7 @@
 package de.mibr.hmi;
 final class MibrMenuCatalog {
  private MibrMenuCatalog(){}
- static final int CATALOG=9;
+ static final int CATALOG=10;
  static final String[] IDS={
   "viewarea.selected",
   "navigation.surface",
@@ -125,7 +125,21 @@ final class MibrMenuCatalog {
   "google.streetview",
   "diagnostics",
   "version",
-  "vehicle.values"
+  "vehicle.values",
+  "connect",
+  "connect.local_server",
+  "connect.hosts_redirect",
+  "connect.nossl",
+  "connect.wizard_filter",
+  "traffic.live",
+  "fuel.online",
+  "streetview.enabled",
+  "earth.enabled",
+  "navi.quick",
+  "connect.status.server",
+  "connect.status.registration",
+  "connect.status.error",
+  "connect.restart_hint"
  };
  static final String[] KINDS={
   "list",
@@ -249,7 +263,21 @@ final class MibrMenuCatalog {
   "toggle",
   "fixedpage",
   "fixedpage",
-  "fixedpage"
+  "fixedpage",
+  "page",
+  "toggle",
+  "toggle",
+  "toggle",
+  "toggle",
+  "toggle",
+  "toggle",
+  "toggle",
+  "toggle",
+  "list",
+  "status",
+  "status",
+  "status",
+  "status"
  };
  static final String[] DE={
   "Ansicht",
@@ -373,7 +401,21 @@ final class MibrMenuCatalog {
   "Street View",
   "Diagnose",
   "Version",
-  "Fahrzeugwerte"
+  "Fahrzeugwerte",
+  "Connect",
+  "Lokaler Connect-Server",
+  "Connect-Umleitung (hosts)",
+  "Zertifikatspruefung aus",
+  "Registrierungs-Dialog ausblenden",
+  "Live-Verkehr",
+  "Online-Tankstellen (E10, Preis)",
+  "Street View",
+  "Google Earth",
+  "Navi-Schnelltasten (experimentell)",
+  "Server",
+  "Registrierung",
+  "Letzter Fehler",
+  "Neustart"
  };
  static final String[] EN={
   "View",
@@ -497,7 +539,21 @@ final class MibrMenuCatalog {
   "Street View",
   "Diagnostics",
   "Version",
-  "Vehicle values"
+  "Vehicle values",
+  "Connect",
+  "Local Connect server",
+  "Connect redirect (hosts)",
+  "Certificate check off",
+  "Hide registration dialog",
+  "Live traffic",
+  "Online fuel stations (E10, price)",
+  "Street View",
+  "Google Earth",
+  "Navi quick buttons (experimental)",
+  "Server",
+  "Registration",
+  "Last error",
+  "Restart"
  };
  static final String[] PARENT={
   "root",
@@ -621,8 +677,22 @@ final class MibrMenuCatalog {
   "advanced",
   "advanced",
   "root",
-  "root"
+  "root",
+  "root",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect",
+  "connect"
  };
- static final int[] SINCE={1,1,1,1,1,1,1,7,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,8,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,7,9,8,8,8,8,8,8,8,8,8,8,8,8,8,6,8,8,1,1,7};
- static final String BASIC="MIBR_MENU/1\ncatalog=9\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=a0797fb6\n";
+ static final int[] SINCE={1,1,1,1,1,1,1,7,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,6,6,6,6,6,6,6,6,8,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,6,3,6,6,7,7,9,8,8,8,8,8,8,8,8,8,8,8,8,8,6,8,8,1,1,7,10,10,10,10,10,10,10,10,10,10,10,10,10,10};
+ static final String BASIC="MIBR_MENU/1\ncatalog=10\nbrand=skoda\nname=Basic\nversion\troot\t-\t\t\nadvanced\troot\t-\t\t\nmenu.load\tadvanced\t-\t\t\ncrc32=808282d0\n";
 }

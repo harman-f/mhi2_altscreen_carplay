@@ -16,7 +16,7 @@ import menu_blocks as mb
 
 # Rows that beta9 adds or retires relative to beta8 (the Connect module, see modules/connect).
 NEW_SINCE_BETA8 = {"connect", "connect.nossl", "connect.restart_hint", "connect.status.error", "connect.status.registration",
-                   "connect.status.server", "navi.quick"}
+                   "connect.status.server", "navi.quick", "traffic.live", "fuel.online", "earth.enabled", "streetview.enabled"}
 RETIRED_SINCE_BETA8 = set()
 # configurator_only in beta8 (id, no HMI function), now rows of the Connect module registry on the page "connect": same id, new place
 MOVED_SINCE_BETA8 = {"connect.wizard_filter", "connect.local_server", "connect.hosts_redirect"}

@@ -253,8 +253,7 @@
     "on",
     "off"
    ],
-   "default": "off",
-   "editor": false
+   "default": "off"
   },
   {
    "key": "connect_hosts",
@@ -263,8 +262,7 @@
     "on",
     "off"
    ],
-   "default": "off",
-   "editor": false
+   "default": "off"
   },
   {
    "key": "connect_nossl",
@@ -273,8 +271,7 @@
     "on",
     "off"
    ],
-   "default": "off",
-   "editor": false
+   "default": "off"
   },
   {
    "key": "connect_wizard_filter",
@@ -283,8 +280,7 @@
     "on",
     "off"
    ],
-   "default": "off",
-   "editor": false
+   "default": "off"
   }
  ]
 }

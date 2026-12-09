@@ -1,5 +1,5 @@
 MIBR_MENU/1
-catalog=9
+catalog=10
 brand=skoda
 name=Standard
 viewarea.selected	root	-		
@@ -124,4 +124,18 @@ google.streetview	advanced	-
 diagnostics	advanced	-		
 version	root	-		
 vehicle.values	root	-		
-crc32=99fbfeca
+connect	root	-		
+connect.local_server	connect	-		
+connect.hosts_redirect	connect	-		
+connect.nossl	connect	-		
+connect.wizard_filter	connect	-		
+traffic.live	connect	-		
+fuel.online	connect	-		
+streetview.enabled	connect	-		
+earth.enabled	connect	-		
+navi.quick	connect	-		
+connect.status.server	connect	-		
+connect.status.registration	connect	-		
+connect.status.error	connect	-		
+connect.restart_hint	connect	-		
+crc32=ea82684c

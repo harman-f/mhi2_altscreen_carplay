@@ -67,6 +67,16 @@ final class MibrMenuFunctions {
         {"streetview.radius",new Integer(MibrPopupEditorModel.NET_TR_SVRADIUS)},
         {"traffic.incidents",new Integer(MibrPopupEditorModel.NET_TR_INCIDENTS)},
         {"calib.image",new Integer(MibrPopupEditorModel.CALIB_IMAGE)},
+        {"connect.local_server",new Integer(MibrPopupEditorModel.CONNECT_SERVER)},
+        {"connect.hosts_redirect",new Integer(MibrPopupEditorModel.CONNECT_HOSTS)},
+        {"connect.nossl",new Integer(MibrPopupEditorModel.CONNECT_NOSSL)},
+        {"connect.wizard_filter",new Integer(MibrPopupEditorModel.CONNECT_WIZARD)},
+        {"navi.quick",new Integer(MibrPopupEditorModel.NAVI_QUICK)},
+        /* Connect page mirrors of existing switches (same durable switch / options as the Netzwerk and Erweitert rows) */
+        {"traffic.live",new Integer(MibrPopupEditorModel.NET_TRAFFIC)},
+        {"fuel.online",new Integer(MibrPopupEditorModel.NAV_FUELPRICES)},
+        {"streetview.enabled",new Integer(MibrPopupEditorModel.GOOGLE_STREETVIEW)},
+        {"earth.enabled",new Integer(MibrPopupEditorModel.GOOGLE_EARTH)},
     };
     /** The optional Google Earth module: its gate JAR in the HMI jar directory; without it the row does not exist (the path is only reassigned by host tests). */
     static String googleEarthGate="/mnt/app/eso/hmi/lsd/jars/MIBR-GoogleEarthGate.jar";
@@ -75,6 +85,7 @@ final class MibrMenuFunctions {
 
     /** Entries of an optional module exist only while the module is installed and, below its first row, switched on. */
     static boolean available(String id){
+        if(MibrConnectMenu.known(id))return MibrConnectMenu.available(id);
         if("google.earth".equals(id))return new java.io.File(googleEarthGate).exists();
         // the two Gate v2d switches only mean something with the gate JAR (it reads their files)
         if("nav.fuelprices".equals(id)||"google.streetview".equals(id))return new java.io.File(googleEarthGate).exists();

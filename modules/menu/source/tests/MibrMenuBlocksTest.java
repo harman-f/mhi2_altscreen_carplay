@@ -31,8 +31,7 @@ public final class MibrMenuBlocksTest {
 
     public static void main(String[] args)throws Exception{
         /* 1. switches: the generated table equals MibrDurableSwitch.ALL (file, magic, verb, capability, values, default) */
-        /* beta9: the Connect module adds navi_quick, a broker (C) switch without a Java constant until the HMI page is wired */
-        check(MibrBlockTable.SW_ID.length==MibrDurableSwitch.ALL.length+1&&MibrBlockTable.sw("navi_quick")>=0,"switch count "+MibrBlockTable.SW_ID.length+" vs "+MibrDurableSwitch.ALL.length);
+        check(MibrBlockTable.SW_ID.length==MibrDurableSwitch.ALL.length&&MibrBlockTable.sw("navi_quick")>=0,"switch count "+MibrBlockTable.SW_ID.length+" vs "+MibrDurableSwitch.ALL.length);
         for(int i=0;i<MibrDurableSwitch.ALL.length;i++){
             MibrDurableSwitch s=MibrDurableSwitch.ALL[i];
             int k=MibrBlockTable.sw(s.capability);
@@ -88,6 +87,11 @@ public final class MibrMenuBlocksTest {
                 check(slot>=0,"options slot "+id);
                 check(MibrTrafficOptions.KEYS[slot].equals(store.substring(8)),"options key "+id);
                 check(MibrTrafficOptions.DEFAULTS[slot].equals(MibrBlockTable.DEFAULT[r]),"options default "+id);
+                if(MibrBlockTable.VALUES[r].length()==0){
+                    /* toggle row on an options key (Connect page): on|off, labels from the common table */
+                    check(join(MibrTrafficOptions.OPTIONS[slot]).equals("on|off"),"options toggle values "+id);
+                    continue;
+                }
                 String[] want=MibrBlockTable.VALUES[r].split("\\|");
                 check(join(MibrTrafficOptions.OPTIONS[slot]).equals(join(want)),"options values "+id);
                 String[] de=MibrBlockTable.VALUES_DE[r].split("\\|");

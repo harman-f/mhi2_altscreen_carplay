@@ -152,6 +152,7 @@ NATIVE = [
 MIBMQTT_SHA = "a81817040a8d8f961632462aecac3205d9bcf7551cbcc4d7aba1f332efdd8120"   # modules/broker/payload/mibmqtt.pin
 BROKER_SCRIPTS = ("boot.ksh", "boot-guard.ksh", "mibr-engine.ksh", "mibr-menu.ksh", "mibr-v3-boot.ksh",
                   "mibr-telemetry.ksh", "mibr-mqtt-rollback.ksh", "mibr-options.lib.sh", "mibr-options.tab.sh", "mibr-view.ksh", "mibr-watch.ksh")
+CONNECT_SCRIPTS = ("connect-apply.ksh", "connect-module.ksh")
 # cpvc holds cpvc_config.sh, called by boot.ksh.
 CARPLAY_RUNTIME = ("auto-direct", "parity", "isotx2-gate", "cpvc")
 # The boot classpath of the lsd.sh block loads these from $BASE_DIR/lsd/jars.
@@ -463,6 +464,12 @@ def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, sco
         pkg = "common/broker/scripts/" + name
         read_repo_file(repo, "modules/broker/runtime/mibr-control/" + name, files, prov, pkg)
         manifest.append((sha(files[pkg][0]), "755", APP + "/scripts/" + name, pkg))
+    for name in CONNECT_SCRIPTS:
+        # Connect module (beta9): the options hook (called by mibr-telemetry.ksh apply_options) and the module installer; the page stays
+        # hidden until `connect-module.ksh install` wrote the marker modules/connect.installed (the Earth/v2f1 parts are a separate SD package).
+        pkg = "common/connect/bin/" + name
+        read_repo_file(repo, "modules/connect/runtime/" + name, files, prov, pkg)
+        manifest.append((sha(files[pkg][0]), "755", APP + "/modules/connect/bin/" + name, pkg))
     if mibmqtt is not None:
         # beta9 named change to a protected path: mibmqtt in the flash (SHA-pinned, see modules/broker/payload/mibmqtt.pin)
         data = Path(mibmqtt).read_bytes()

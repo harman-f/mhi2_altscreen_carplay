@@ -266,7 +266,7 @@ public final class MibrCarPlayMenuModel {
                 for (int j = 0; j < nodes.length; j++) {
                     rows[j] = nodes[j].title();
                     if (nodes[j].kind == MibrMenuLayout.LOAD) rows[j] += ": " + MibrMenuLayout.status();
-                    else rows[j] += MibrWirelessMenu.suffix(nodes[j].id) + MibrTrafficStatus.suffix(nodes[j].id) + MibrTrafficOptions.ackSuffix(nodes[j].id);
+                    else rows[j] += MibrWirelessMenu.suffix(nodes[j].id) + MibrTrafficStatus.suffix(nodes[j].id) + MibrTrafficOptions.ackSuffix(nodes[j].id) + MibrConnectMenu.suffix(nodes[j].id);
                 }
             }
         } else if (screen == DETAIL && selected >= 0) {

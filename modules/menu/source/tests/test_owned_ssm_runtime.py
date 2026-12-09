@@ -300,7 +300,7 @@ class NativeRuntimeIntegration(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(body, encoding="utf-8")
             sources.append(str(path))
-        for name in ("MibrSsmNativePage", "MibrSsmSourceBinding", "MibrOwnedSsmPageHost", "MibrOemPageEntry", "MibrMenuKeyBack", "MibrPlatformDefaults", "MibrMenuDefinition", "MibrI18n"):
+        for name in ("MibrSsmNativePage", "MibrSsmSourceBinding", "MibrOwnedSsmPageHost", "MibrOemPageEntry", "MibrMenuKeyBack", "MibrPlatformDefaults", "MibrMenuDefinition", "MibrI18n", "MibrI18nTable", "MibrStatusBlock", "MibrSafeArea", "MibrDurableSwitch", "MibrViewProfile"):
             sources.append(str(H / (name + ".java")))
         cls.out = cls.root / "classes"
         cls.out.mkdir()

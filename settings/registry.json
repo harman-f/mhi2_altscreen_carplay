@@ -3003,7 +3003,7 @@
   "profile_defaults": {},
   "menu": {
     "schema": 1,
-    "catalog": 9,
+    "catalog": 10,
     "registries": [
       "modules/menu/menu.registry.json",
       "modules/broker/menu.registry.json",
@@ -3047,18 +3047,7 @@
         "en": "Status: line with a value computed by the code, display only"
       }
     },
-    "configurator_only": [
-      "connect",
-      "connect.hosts_redirect",
-      "connect.local_server",
-      "connect.nossl",
-      "connect.restart_hint",
-      "connect.status.error",
-      "connect.status.registration",
-      "connect.status.server",
-      "connect.wizard_filter",
-      "navi.quick"
-    ],
+    "configurator_only": [],
     "status_labels": {
       "STALE": {
         "de": "Status unbekannt",

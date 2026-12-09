@@ -96,6 +96,7 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlanLogic.java" \
  "$SRC/java/de/mibr/hmi/MibrTrafficStatus.java" \
  "$SRC/java/de/mibr/hmi/MibrTrafficOptions.java" \
+ "$SRC/java/de/mibr/hmi/MibrConnectMenu.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlan.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterSource.java" \

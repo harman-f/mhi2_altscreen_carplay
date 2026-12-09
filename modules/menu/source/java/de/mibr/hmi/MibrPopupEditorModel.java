@@ -68,7 +68,11 @@ public final class MibrPopupEditorModel {
         /** Netzwerk/Erweitert: options.conf rows of the same mechanism: fuel type (e10|e5|diesel), Street View radius (m), traffic incidents every Nth fetch (0..6). */
         NET_TR_FUEL = SAFE_END + 34, NET_TR_SVRADIUS = SAFE_END + 35, NET_TR_INCIDENTS = SAFE_END + 36,
         /** Netzwerk page: WLAN alongside SIM (broker WIRELESS_WLANSIM_*, values on/off, default off). */
-        NET_WLANSIM = SAFE_END + 37, VIRTUAL_END = SAFE_END + 38;
+        /** Connect page (beta9): options.conf on/off rows in the slots after NET_TR_INCIDENTS (MibrTrafficOptions keeps them contiguous). */
+        CONNECT_SERVER = SAFE_END + 37, CONNECT_HOSTS = SAFE_END + 38, CONNECT_NOSSL = SAFE_END + 39, CONNECT_WIZARD = SAFE_END + 40,
+        NET_WLANSIM = SAFE_END + 41,
+        /** Connect page: navigation quick buttons (broker NAVI_QUICK_*, off|traffic|streetview|both, default off). */
+        NAVI_QUICK = SAFE_END + 42, VIRTUAL_END = SAFE_END + 43;
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -113,6 +117,7 @@ public final class MibrPopupEditorModel {
         if(index==NET_TRAFFIC_TFP)return MibrDurableSwitch.TELEMETRY_TRAFFIC_TFP;
         if(index==NAV_FUELPRICES)return MibrDurableSwitch.NAV_FUELPRICES;
         if(index==GOOGLE_STREETVIEW)return MibrDurableSwitch.GOOGLE_STREETVIEW;
+        if(index==NAVI_QUICK)return MibrDurableSwitch.NAVI_QUICK;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;

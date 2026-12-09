@@ -38,6 +38,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrVehicleValues.java" "$MODULE/tests/MibrVehicleValuesTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrRgiManeuvers.java" "$MODULE/java/de/mibr/hmi/MibrRgiGuidance.java" \
   "$MODULE/java/de/mibr/hmi/MibrFuelPopupGate.java" \
+  "$MODULE/java/de/mibr/hmi/MibrConnectMenu.java" \
   "$MODULE/java/de/mibr/hmi/MibrCarPlayMenuModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Protocol.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Client.java" \
@@ -53,6 +54,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/tests/MibrViewStateTest.java" \
   "$MODULE/tests/MibrCanonicalElementMenuTest.java" \
   "$MODULE/tests/MibrCarPlayMenuModelTest.java" \
+  "$MODULE/tests/MibrConnectMenuTest.java" \
   "$MODULE/tests/MibrV3BindingTest.java" \
   "$MODULE/tests/MibrV3BusyTest.java" \
   "$MODULE/tests/MibrV3QueueTest.java" \
@@ -88,5 +90,6 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrWlanSimGateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrTrafficStatusTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrTrafficOptionsTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrConnectMenuTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrSmJournalLogTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrMenuBlocksTest

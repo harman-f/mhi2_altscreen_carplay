@@ -1,6 +1,6 @@
 {
 "schema": "mibr-menu-catalog/1",
-"catalog": 9,
+"catalog": 10,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -1230,10 +1230,9 @@
 "id": "connect",
 "parent": "root",
 "kind": "page",
-"since": 9,
+"since": 10,
 "de": "Connect",
 "en": "Connect",
-"configurator_only": true,
 "desc_de": "Seite der Connect-Kachel (Langdruck). Nur mit installiertem Modul.",
 "desc_en": "Page of the Connect tile (long press). Only with the module installed."
 },
@@ -1241,10 +1240,9 @@
 "id": "connect.local_server",
 "parent": "connect",
 "kind": "toggle",
-"since": 9,
+"since": 10,
 "de": "Lokaler Connect-Server",
 "en": "Local Connect server",
-"configurator_only": true,
 "desc_de": "Listener 127.0.0.1:443 muss vor dem HMI-Start laufen; wirkt voll nach Neustart",
 "desc_en": "Listener 127.0.0.1:443 must be up before HMI start; fully effective after restart"
 },
@@ -1252,10 +1250,9 @@
 "id": "connect.hosts_redirect",
 "parent": "connect",
 "kind": "toggle",
-"since": 9,
+"since": 10,
 "de": "Connect-Umleitung (hosts)",
 "en": "Connect redirect (hosts)",
-"configurator_only": true,
 "desc_de": "Nur mit lokalem Server; ohne Server wird die Umleitung nicht gesetzt",
 "desc_en": "Only with the local server; without it the redirect is not set"
 },
@@ -1263,10 +1260,9 @@
 "id": "connect.nossl",
 "parent": "connect",
 "kind": "toggle",
-"since": 9,
+"since": 10,
 "de": "Zertifikatspruefung aus",
 "en": "Certificate check off",
-"configurator_only": true,
 "desc_de": "Flag /eso/hmi/no-ssl-cert-check; Schluessel fehlt = folgt dem lokalen Server (an sobald Server an). Betrifft alle Java-TLS-Verbindungen",
 "desc_en": "Flag /eso/hmi/no-ssl-cert-check; key unset = follows the local server (on once the server is on). Affects all Java TLS connections"
 },
@@ -1274,22 +1270,54 @@
 "id": "connect.wizard_filter",
 "parent": "connect",
 "kind": "toggle",
-"since": 9,
+"since": 10,
 "de": "Registrierungs-Dialog ausblenden",
 "en": "Hide registration dialog",
-"configurator_only": true,
 "desc_de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin",
 "desc_en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there"
+},
+{
+"id": "traffic.live",
+"parent": "connect",
+"kind": "toggle",
+"since": 10,
+"de": "Live-Verkehr",
+"en": "Live traffic"
+},
+{
+"id": "fuel.online",
+"parent": "connect",
+"kind": "toggle",
+"since": 10,
+"de": "Online-Tankstellen (E10, Preis)",
+"en": "Online fuel stations (E10, price)",
+"desc_de": "Sorte ueber bestehendes fuel.type (Standard E10)",
+"desc_en": "Fuel type via existing fuel.type (default E10)"
+},
+{
+"id": "streetview.enabled",
+"parent": "connect",
+"kind": "toggle",
+"since": 10,
+"de": "Street View",
+"en": "Street View"
+},
+{
+"id": "earth.enabled",
+"parent": "connect",
+"kind": "toggle",
+"since": 10,
+"de": "Google Earth",
+"en": "Google Earth"
 },
 {
 "id": "navi.quick",
 "parent": "connect",
 "kind": "list",
-"since": 9,
+"since": 10,
 "de": "Navi-Schnelltasten (experimentell)",
 "en": "Navi quick buttons (experimental)",
 "values": "Aus, Verkehr, Street View, Beides",
-"configurator_only": true,
 "desc_de": "Experimentell, Standard aus bis Unit-Evidenz vorliegt",
 "desc_en": "Experimental, off until unit evidence exists"
 },
@@ -1297,37 +1325,33 @@
 "id": "connect.status.server",
 "parent": "connect",
 "kind": "status",
-"since": 9,
+"since": 10,
 "de": "Server",
-"en": "Server",
-"configurator_only": true
+"en": "Server"
 },
 {
 "id": "connect.status.registration",
 "parent": "connect",
 "kind": "status",
-"since": 9,
+"since": 10,
 "de": "Registrierung",
-"en": "Registration",
-"configurator_only": true
+"en": "Registration"
 },
 {
 "id": "connect.status.error",
 "parent": "connect",
 "kind": "status",
-"since": 9,
+"since": 10,
 "de": "Letzter Fehler",
-"en": "Last error",
-"configurator_only": true
+"en": "Last error"
 },
 {
 "id": "connect.restart_hint",
 "parent": "connect",
 "kind": "status",
-"since": 9,
+"since": 10,
 "de": "Neustart",
-"en": "Restart",
-"configurator_only": true
+"en": "Restart"
 }
 ]
 }

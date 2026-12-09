@@ -147,11 +147,15 @@ final class MibrDurableSwitch {
     /** Netzwerk page: "WLAN parallel zur SIM" (mibr-wireless.ksh option wlansim, pf anchor mibr_wlan, RAM only). Default off. */
     static final MibrDurableSwitch WIRELESS_WLANSIM=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/wireless-wlansim.conf","MIBR_WIRELESS_WLANSIM/1","WIRELESS_WLANSIM","wireless_wlansim",ON_OFF,"off");
+    /** Connect module (beta9): navigation quick buttons; the Gate reads the file (line 1 magic, value=...). */
+    static final MibrDurableSwitch NAVI_QUICK=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf","MIBR_NAVI_QUICKBUTTONS/1","NAVI_QUICK","navi_quick",
+        new String[]{"off","traffic","streetview","both"},"off");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
         SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
         WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG,
         WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT,
-        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX,COCKPIT_PHONE_MODE,TELEMETRY_TRAFFIC,TELEMETRY_TRAFFIC_TFP,NAV_FUELPRICES,GOOGLE_STREETVIEW,WIRELESS_WLANSIM};
+        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX,COCKPIT_PHONE_MODE,TELEMETRY_TRAFFIC,TELEMETRY_TRAFFIC_TFP,NAV_FUELPRICES,GOOGLE_STREETVIEW,NAVI_QUICK,WIRELESS_WLANSIM};
 
     final String file,verb,capability;
     private final String magic;

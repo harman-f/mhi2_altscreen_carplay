@@ -375,7 +375,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 </div>
 <script type="application/json" id="catalogData">{
 "schema": "mibr-menu-catalog/1",
-"catalog": 9,
+"catalog": 10,
 "kinds": {
 "page": {
 "de": "Seite: öffnet eine Unterebene",
@@ -1605,10 +1605,9 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "id": "connect",
 "parent": "root",
 "kind": "page",
-"since": 9,
+"since": 10,
 "de": "Connect",
 "en": "Connect",
-"configurator_only": true,
 "desc_de": "Seite der Connect-Kachel (Langdruck). Nur mit installiertem Modul.",
 "desc_en": "Page of the Connect tile (long press). Only with the module installed."
 },
@@ -1616,10 +1615,9 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "id": "connect.local_server",
 "parent": "connect",
 "kind": "toggle",
-"since": 9,
+"since": 10,
 "de": "Lokaler Connect-Server",
 "en": "Local Connect server",
-"configurator_only": true,
 "desc_de": "Listener 127.0.0.1:443 muss vor dem HMI-Start laufen; wirkt voll nach Neustart",
 "desc_en": "Listener 127.0.0.1:443 must be up before HMI start; fully effective after restart"
 },
@@ -1627,10 +1625,9 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "id": "connect.hosts_redirect",
 "parent": "connect",
 "kind": "toggle",
-"since": 9,
+"since": 10,
 "de": "Connect-Umleitung (hosts)",
 "en": "Connect redirect (hosts)",
-"configurator_only": true,
 "desc_de": "Nur mit lokalem Server; ohne Server wird die Umleitung nicht gesetzt",
 "desc_en": "Only with the local server; without it the redirect is not set"
 },
@@ -1638,10 +1635,9 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "id": "connect.nossl",
 "parent": "connect",
 "kind": "toggle",
-"since": 9,
+"since": 10,
 "de": "Zertifikatspruefung aus",
 "en": "Certificate check off",
-"configurator_only": true,
 "desc_de": "Flag /eso/hmi/no-ssl-cert-check; Schluessel fehlt = folgt dem lokalen Server (an sobald Server an). Betrifft alle Java-TLS-Verbindungen",
 "desc_en": "Flag /eso/hmi/no-ssl-cert-check; key unset = follows the local server (on once the server is on). Affects all Java TLS connections"
 },
@@ -1649,22 +1645,54 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "id": "connect.wizard_filter",
 "parent": "connect",
 "kind": "toggle",
-"since": 9,
+"since": 10,
 "de": "Registrierungs-Dialog ausblenden",
 "en": "Hide registration dialog",
-"configurator_only": true,
 "desc_de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin",
 "desc_en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there"
+},
+{
+"id": "traffic.live",
+"parent": "connect",
+"kind": "toggle",
+"since": 10,
+"de": "Live-Verkehr",
+"en": "Live traffic"
+},
+{
+"id": "fuel.online",
+"parent": "connect",
+"kind": "toggle",
+"since": 10,
+"de": "Online-Tankstellen (E10, Preis)",
+"en": "Online fuel stations (E10, price)",
+"desc_de": "Sorte ueber bestehendes fuel.type (Standard E10)",
+"desc_en": "Fuel type via existing fuel.type (default E10)"
+},
+{
+"id": "streetview.enabled",
+"parent": "connect",
+"kind": "toggle",
+"since": 10,
+"de": "Street View",
+"en": "Street View"
+},
+{
+"id": "earth.enabled",
+"parent": "connect",
+"kind": "toggle",
+"since": 10,
+"de": "Google Earth",
+"en": "Google Earth"
 },
 {
 "id": "navi.quick",
 "parent": "connect",
 "kind": "list",
-"since": 9,
+"since": 10,
 "de": "Navi-Schnelltasten (experimentell)",
 "en": "Navi quick buttons (experimental)",
 "values": "Aus, Verkehr, Street View, Beides",
-"configurator_only": true,
 "desc_de": "Experimentell, Standard aus bis Unit-Evidenz vorliegt",
 "desc_en": "Experimental, off until unit evidence exists"
 },
@@ -1672,37 +1700,33 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "id": "connect.status.server",
 "parent": "connect",
 "kind": "status",
-"since": 9,
+"since": 10,
 "de": "Server",
-"en": "Server",
-"configurator_only": true
+"en": "Server"
 },
 {
 "id": "connect.status.registration",
 "parent": "connect",
 "kind": "status",
-"since": 9,
+"since": 10,
 "de": "Registrierung",
-"en": "Registration",
-"configurator_only": true
+"en": "Registration"
 },
 {
 "id": "connect.status.error",
 "parent": "connect",
 "kind": "status",
-"since": 9,
+"since": 10,
 "de": "Letzter Fehler",
-"en": "Last error",
-"configurator_only": true
+"en": "Last error"
 },
 {
 "id": "connect.restart_hint",
 "parent": "connect",
 "kind": "status",
-"since": 9,
+"since": 10,
 "de": "Neustart",
-"en": "Restart",
-"configurator_only": true
+"en": "Restart"
 }
 ]
 }</script>
@@ -3739,6 +3763,10 @@ connect();
 <p class="navv-note">Cockpit-Telefon: Fahrzeug lässt das Telefon des Autos im Cockpit und die interne SIM im Sprachmodus, solange CarPlay verbunden ist; CarPlay zeigt das iPhone-Telefon. Wirkt ohne Neustart.</p>
 <div class="navv-row"><label for="sys-options-telemetryTraffic">Live-Verkehr (HERE) (telemetry_traffic)</label><input type="checkbox" id="sys-options-telemetryTraffic" data-sys="options.telemetryTraffic"></div>
 <div class="navv-row"><label for="sys-options-telemetryTrafficTfp">Verkehrsfluss (TFP) (telemetry_traffic_tfp)</label><input type="checkbox" id="sys-options-telemetryTrafficTfp" data-sys="options.telemetryTrafficTfp"></div>
+<div class="navv-row"><label for="sys-options-connectServer">Connect: lokaler Server (telemetry_connect_server)</label><input type="checkbox" id="sys-options-connectServer" data-sys="options.connectServer"></div>
+<div class="navv-row"><label for="sys-options-connectHosts">Connect: hosts-Umleitung (connect_hosts)</label><input type="checkbox" id="sys-options-connectHosts" data-sys="options.connectHosts"></div>
+<div class="navv-row"><label for="sys-options-connectNossl">Connect: Zertifikatspruefung aus (connect_nossl)</label><input type="checkbox" id="sys-options-connectNossl" data-sys="options.connectNossl"></div>
+<div class="navv-row"><label for="sys-options-connectWizardFilter">Connect: Wizard-Filter (connect_wizard_filter)</label><input type="checkbox" id="sys-options-connectWizardFilter" data-sys="options.connectWizardFilter"></div>
 <div class="navv-row"><label for="sys-options-trafficIntervalMin">Verkehr: Abruf-Takt in Minuten, 5–60 (telemetry_traffic_interval_min)</label><input type="number" id="sys-options-trafficIntervalMin" data-sys="options.trafficIntervalMin" min="5" max="60" step="1" inputmode="numeric"></div>
 <div class="navv-row"><label for="sys-options-trafficDaily">Verkehr: HERE-Abrufe pro Tag, 10–500 (telemetry_traffic_daily)</label><input type="number" id="sys-options-trafficDaily" data-sys="options.trafficDaily" min="10" max="500" step="1" inputmode="numeric"></div>
 <div class="navv-row"><label for="sys-options-trafficMonthly">Verkehr: HERE-Abrufe pro Monat, 100–2500 (telemetry_traffic_monthly)</label><input type="number" id="sys-options-trafficMonthly" data-sys="options.trafficMonthly" min="100" max="2500" step="1" inputmode="numeric"></div>
@@ -4129,7 +4157,7 @@ var PHYS_TOKEN={100:"BASE",120:"P20",130:"P30",150:"P50"},PHYS=[];
 for(var pp=50;pp<=200;pp+=10)PHYS.push(PHYS_TOKEN[pp]||String(pp));
 function physPct(v){for(var k in PHYS_TOKEN)if(PHYS_TOKEN[k]===v)return Number(k);return Number(v)}
 function defaults(){return {
- options:{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,audioUpmix:"off",navFuelprices:false,googleStreetview:false,telemetryTraffic:true,telemetryTrafficTfp:true,trafficIntervalMin:7,trafficDaily:400,trafficMonthly:2400,trafficMb:30,trafficTfpProfile:"b",trafficIncidentsEvery:3,fuelType:"e10",streetviewRadius:150,cockpitPhone:"vehicle",scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}},
+ options:{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,audioUpmix:"off",navFuelprices:false,googleStreetview:false,telemetryTraffic:true,telemetryTrafficTfp:true,connectServer:false,connectHosts:false,connectNossl:false,connectWizardFilter:false,trafficIntervalMin:7,trafficDaily:400,trafficMonthly:2400,trafficMb:30,trafficTfpProfile:"b",trafficIncidentsEvery:3,fuelType:"e10",streetviewRadius:150,cockpitPhone:"vehicle",scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}},
  keys:{viewStep:"4/40",viewResyncLong:"4/40",carplaySwitchLong:"4/44",menu:16,zoomWheelSource:40,zoomWheelAuto:seatUnit()}}}
 /* SEAT platform defaults set zoom.wheel_auto=1 (seat-mu14xx.conf); Škoda 0. */
 function seatUnit(){try{return !!window.MIBR_getVehicle&&window.MIBR_getVehicle().headUnit!=="MU1440"}catch(e){return false}}
@@ -4161,6 +4189,10 @@ function validate(x){
  d.options.googleStreetview=bool(o,d.options.googleStreetview,"googleStreetview","options");
  d.options.telemetryTraffic=bool(o,d.options.telemetryTraffic,"telemetryTraffic","options");
  d.options.telemetryTrafficTfp=bool(o,d.options.telemetryTrafficTfp,"telemetryTrafficTfp","options");
+ d.options.connectServer=bool(o,d.options.connectServer,"connectServer","options");
+ d.options.connectHosts=bool(o,d.options.connectHosts,"connectHosts","options");
+ d.options.connectNossl=bool(o,d.options.connectNossl,"connectNossl","options");
+ d.options.connectWizardFilter=bool(o,d.options.connectWizardFilter,"connectWizardFilter","options");
  d.options.trafficIntervalMin=int(o,d.options.trafficIntervalMin,"trafficIntervalMin",5,60,"options");
  d.options.trafficDaily=int(o,d.options.trafficDaily,"trafficDaily",10,500,"options");
  d.options.trafficMonthly=int(o,d.options.trafficMonthly,"trafficMonthly",100,2500,"options");
@@ -4334,7 +4366,7 @@ function keysText(id,k){
 }
 function optionsText(id,o){
   return withCrc(["MIBR_OPTIONS/1","version=1","export.id="+id,"view_config_mode="+(o.viewConfigMode==="perView"?"per_view":"global"),
-    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),"google_earth_enabled="+onOff(o.googleEarth),"audio_upmix="+o.audioUpmix,"nav_fuelprices="+onOff(o.navFuelprices),"google_streetview="+onOff(o.googleStreetview),"telemetry_traffic="+onOff(o.telemetryTraffic),"telemetry_traffic_tfp="+onOff(o.telemetryTrafficTfp),"telemetry_traffic_interval_min="+o.trafficIntervalMin,"telemetry_traffic_daily="+o.trafficDaily,"telemetry_traffic_monthly="+o.trafficMonthly,"telemetry_traffic_mb="+o.trafficMb,"telemetry_traffic_tfp_profile="+o.trafficTfpProfile,"telemetry_traffic_incidents_every="+o.trafficIncidentsEvery,"telemetry_fuel_type="+o.fuelType,"telemetry_streetview_radius_m="+o.streetviewRadius,"cockpit_phone_mode="+o.cockpitPhone,
+    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),"google_earth_enabled="+onOff(o.googleEarth),"audio_upmix="+o.audioUpmix,"nav_fuelprices="+onOff(o.navFuelprices),"google_streetview="+onOff(o.googleStreetview),"telemetry_traffic="+onOff(o.telemetryTraffic),"telemetry_traffic_tfp="+onOff(o.telemetryTrafficTfp),"telemetry_traffic_interval_min="+o.trafficIntervalMin,"telemetry_traffic_daily="+o.trafficDaily,"telemetry_traffic_monthly="+o.trafficMonthly,"telemetry_traffic_mb="+o.trafficMb,"telemetry_traffic_tfp_profile="+o.trafficTfpProfile,"telemetry_traffic_incidents_every="+o.trafficIncidentsEvery,"telemetry_connect_server="+onOff(o.connectServer),"connect_hosts="+onOff(o.connectHosts),"connect_nossl="+onOff(o.connectNossl),"connect_wizard_filter="+onOff(o.connectWizardFilter),"telemetry_fuel_type="+o.fuelType,"telemetry_streetview_radius_m="+o.streetviewRadius,"cockpit_phone_mode="+o.cockpitPhone,
     "scaling.main.zoomFactor="+o.scaling.mainZoom,"scaling.cluster.zoomFactor="+o.scaling.clusterZoom,
     "scaling.main.physicalSize="+o.scaling.mainPhysical,"scaling.cluster.physicalSize="+o.scaling.clusterPhysical]);
 }

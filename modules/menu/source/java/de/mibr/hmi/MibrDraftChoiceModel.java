@@ -139,6 +139,7 @@ public final class MibrDraftChoiceModel {
             if (index == MibrPopupEditorModel.NET_TR_SVRADIUS) return value + " m";
             if (index == MibrPopupEditorModel.NET_TR_INCIDENTS) return "0".equals(value) ? MibrI18n.pick("Aus","Off") : "1".equals(value) ? MibrI18n.pick("Jeder Abruf","Every fetch") : MibrI18n.pick("Jeder " + value + ". Abruf","Every " + value + " fetches");
             if (index == MibrPopupEditorModel.NET_TR_PROFILE) return "a".equals(value) ? "a" : "ab".equals(value) ? "ab" : "sec".equals(value) ? MibrI18n.pick("sec (Abschnittsbyte)","sec (section byte)") : "los".equals(value) ? MibrI18n.pick("los (Klasse aus jamFactor)","los (class from jamFactor)") : MibrI18n.pick("b (Standard)","b (default)");
+            if (MibrTrafficOptions.slot(index) >= 8) return MibrI18n.t(MibrConnectMenu.valueKey(value));
             return value + MibrI18n.pick(" Anfragen"," requests");
         }
         if (index == MibrPopupEditorModel.CP_PHONE) {
@@ -174,6 +175,7 @@ public final class MibrDraftChoiceModel {
             return value;
         }
         if (index > MibrPopupEditorModel.ENGINE && index < MibrPopupEditorModel.SCALE_MAIN) return MibrViewState.valueLabel(index - MibrPopupEditorModel.VIEW_FOLLOW, value);
+        if (index == MibrPopupEditorModel.NAVI_QUICK) return MibrI18n.t("navi.quick.v." + value);
         if (MibrPopupEditorModel.durableCheck(index)||index==MibrPopupEditorModel.NAV_DEMO) return "on".equals(value) ? MibrI18n.pick("Ein","On") : MibrI18n.pick("Aus","Off");
         if ("user".equals(value) && "TRISTATE".equals(MibrSettingsCatalog.UI_KINDS[index]))
             return MibrI18n.pick("App-Vorgabe", "App default");

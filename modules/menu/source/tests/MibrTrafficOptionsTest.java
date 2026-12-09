@@ -50,7 +50,7 @@ public final class MibrTrafficOptionsTest {
             F=MibrPopupEditorModel.NET_TR_FUEL,R=MibrPopupEditorModel.NET_TR_SVRADIUS,N=MibrPopupEditorModel.NET_TR_INCIDENTS;
 
         // rows, keys, choices
-        check(MibrTrafficOptions.slot(I)==0&&MibrTrafficOptions.slot(P)==4&&MibrTrafficOptions.slot(F)==5&&MibrTrafficOptions.slot(R)==6&&MibrTrafficOptions.slot(N)==7&&MibrTrafficOptions.slot(N+1)==-1&&MibrTrafficOptions.slot(I-1)==-1,"slots");
+        check(MibrTrafficOptions.slot(I)==0&&MibrTrafficOptions.slot(P)==4&&MibrTrafficOptions.slot(F)==5&&MibrTrafficOptions.slot(R)==6&&MibrTrafficOptions.slot(N)==7&&MibrTrafficOptions.slot(MibrPopupEditorModel.CONNECT_WIZARD+1)==-1&&MibrTrafficOptions.slot(I-1)==-1,"slots");
         check(MibrMenuFunctions.key("traffic.interval")==I&&MibrMenuFunctions.key("traffic.daily")==D&&MibrMenuFunctions.key("traffic.monthly")==M
               &&MibrMenuFunctions.key("traffic.mb")==B&&MibrMenuFunctions.key("traffic.profile")==P,"catalog ids map to the virtual keys");
         check(MibrPopupEditorModel.isVirtual(P)&&MibrPopupEditorModel.durable(P)==null&&!new MibrPopupEditorModel().directToggle(P),"dropdown rows, no durable switch");

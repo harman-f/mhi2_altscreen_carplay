@@ -124,10 +124,10 @@ def adapt_package(mod, base, notes):
            "_package": True, "_path": mod.get("_path")}
     page = mod["page"]
     pos = PACKAGE_POS
-    out["rows"].append({"pos": pos, "id": page, "parent": "root", "kind": "page", "since": 9, "block": "page",
+    out["rows"].append({"pos": pos, "id": page, "parent": "root", "kind": "page", "since": 10, "block": "page",
                         "label": {"de": mod.get("page_label", {}).get("de", "Connect"), "en": mod.get("page_label", {}).get("en", "Connect")},
                         "desc": {"de": "Seite der Connect-Kachel (Langdruck). Nur mit installiertem Modul.", "en": "Page of the Connect tile (long press). Only with the module installed."},
-                        "configurator_only": True, "requires": ["module:" + name], "profiles": list(mod.get("profiles", []))})
+                        "requires": ["module:" + name], "profiles": list(mod.get("profiles", []))})
     opos, spos = 300, 420
     for r in mod["rows"]:
         r = dict(r)
@@ -144,9 +144,20 @@ def adapt_package(mod, base, notes):
             if "default" in r and sw is not None and r["default"] != sw["default"]:
                 notes.append("default %s: module %s, existing %s (%s)" % (rid, r["default"], sw["default"], alias["id"]))
             out.setdefault("aliases", []).append({"id": rid, "row": alias["id"]})
+            # a mirror row on the page: same switch / store as the existing row, own id (like cp.wireless), module labels
+            pos += 10
+            mir = {k: alias[k] for k in ("kind", "block", "store", "switch", "default", "apply", "values", "values_text") if k in alias}
+            mir.update({"pos": pos, "id": rid, "parent": page, "since": 10, "label": r["label"],
+                        "profiles": list(r.get("profiles", mod.get("profiles", [])))})
+            if "hint" in r:
+                mir["desc"] = r["hint"]
+            reqs = [("switch:telemetry_enabled=on" if q == "switch:telemetry=on" else q) for q in r.get("requires", [])]
+            if reqs:
+                mir["requires"] = reqs
+            out["rows"].append(mir)
             continue
         pos += 10
-        row = {"pos": pos, "id": rid, "parent": page, "since": 9, "block": r["block"], "configurator_only": True,
+        row = {"pos": pos, "id": rid, "parent": page, "since": 10, "block": r["block"],
                "label": r["label"], "profiles": list(r.get("profiles", mod.get("profiles", [])))}
         if "hint" in r:
             row["desc"] = r["hint"]
@@ -167,8 +178,7 @@ def adapt_package(mod, base, notes):
         elif r["block"] == "switch":
             row.update({"kind": "toggle", "store": r["store"], "default": r["default"], "apply": r["apply"]})
             key = r["store"][8:]
-            out["options"].append({"key": key, "pos": opos, "kind": "enum", "allowed": ["on", "off"], "default": r["default"],
-                                   "editor": False})
+            out["options"].append({"key": key, "pos": opos, "kind": "enum", "allowed": ["on", "off"], "default": r["default"]})
             opos += 10
             for extra in ("mirror_file", "default_effective", "implies"):
                 if extra in r:
@@ -192,7 +202,7 @@ def adapt_package(mod, base, notes):
     known = {r["id"] for r in out["rows"]} | {a["id"] for a in out.get("aliases", [])}
     for k in out["install_defaults"]:
         need(k in known, "install_defaults: unknown row %s" % k)
-    out["configurator_only"] = [r["id"] for r in out["rows"]]
+    out["configurator_only"] = []
     return out
 
 
