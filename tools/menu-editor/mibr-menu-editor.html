@@ -516,9 +516,9 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "kind": "list",
 "de": "Sporttacho vorhanden",
 "en": "Sport speedometer present",
+"values": "Ja, Nein",
 "desc_de": "Sagt der Ansichts-Erkennung, ob das Fahrzeug die Sporttacho-Ansicht hat.",
-"desc_en": "Tells view detection whether the car has the sport speedometer view.",
-"values": "Ja, Nein"
+"desc_en": "Tells view detection whether the car has the sport speedometer view."
 },
 {
 "id": "calib.image",
@@ -1065,10 +1065,10 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "kind": "list",
 "de": "CarPlay im Cockpit",
 "en": "CarPlay in cockpit",
+"values": "Aktiviert, Deaktiviert",
 "warn": true,
 "desc_de": "Grundschalter für das CarPlay-Bild im Cockpit.",
-"desc_en": "Main switch for the CarPlay picture in the cockpit.",
-"values": "Aktiviert, Deaktiviert"
+"desc_en": "Main switch for the CarPlay picture in the cockpit."
 },
 {
 "id": "maxFPS",
@@ -1086,9 +1086,9 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "kind": "list",
 "de": "Quellversion",
 "en": "Source version",
+"values": "950.7.1, 1005.8.1",
 "desc_de": "Version, die gegenüber dem iPhone gemeldet wird.",
-"desc_en": "Version reported to the iPhone.",
-"values": "950.7.1, 1005.8.1"
+"desc_en": "Version reported to the iPhone."
 },
 {
 "id": "engine.type",
@@ -1122,9 +1122,9 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "id": "menu.load",
 "parent": "advanced",
 "kind": "action",
-"locked": true,
 "de": "Menü laden",
 "en": "Load menu",
+"locked": true,
 "desc_de": "Lädt /mibr-menu/mibr-menu.txt von der SD-Karte und speichert es auf der Unit. Kann nicht entfernt werden.",
 "desc_en": "Loads /mibr-menu/mibr-menu.txt from the SD card and stores it on the unit. Cannot be removed."
 },
@@ -1238,39 +1238,6 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "WLAN alongside SIM",
 "desc_de": "Verbindet das Heim-WLAN der Unit zusätzlich, solange die SIM-Karte (LTE) die Verbindung ist. Dienste, die sich an die WLAN-Adresse binden (z. B. Telemetrie mit Verbindungswahl), gehen dann über WLAN, der Rest bleibt auf LTE. Übernimmt die Unit das WLAN selbst (SIM entfernt), wird alles zurückgegeben. Nur im RAM, Hotspot unberührt. Standard: aus.",
 "desc_en": "Additionally joins the unit's home WLAN while the SIM card (LTE) is the connection. Services that bind to the WLAN address (for example telemetry with uplink choice) then use WLAN, everything else stays on LTE. When the unit takes WLAN itself (SIM removed), everything is handed back. RAM only, hotspot untouched. Default: off."
-},
-{
-"id": "connect.wizard_filter",
-"parent": "network",
-"kind": "toggle",
-"since": 9,
-"configurator_only": true,
-"de": "Connect: Registrierungs-Dialog ausblenden",
-"en": "Connect: hide registration dialog",
-"desc_de": "Notlösung: unterdrückt den Skoda-Connect-Assistenten (z. B. bei Tankstellen und Weltkarte), indem der Registrierungsstatus 1/2 als 'registriert' gemeldet wird. Datei /mnt/app/root/mibr/config/features/connect-wizard-filter.conf; wirkt ab der nächsten Statusänderung, sicher nach Neustart. Erfordert das Google-Earth-Modul (Gate v2d4). Standard: aus.",
-"desc_en": "Workaround: suppresses the Skoda Connect wizard (e.g. on fuel stations and world map) by reporting registration state 1/2 as 'registered'. File /mnt/app/root/mibr/config/features/connect-wizard-filter.conf; applies from the next state change, reliably after restart. Requires the Google Earth module (gate v2d4). Default: off."
-},
-{
-"id": "connect.local_server",
-"parent": "network",
-"kind": "toggle",
-"since": 9,
-"configurator_only": true,
-"de": "Connect: lokaler Ersatz-Server",
-"en": "Connect: local replacement server",
-"desc_de": "Startet den lokalen Connect-Server in der Telemetrie (nur 127.0.0.1:443). Er beantwortet Registrierung und Dienstkatalog, damit Assistent und Fehler 16 verschwinden; Anfragen werden ohne VIN/Zugangsdaten auf der SD protokolliert. Schalter telemetry_connect_server in options.conf; Notaus per Datei state/connect/disable. Braucht Zertifikat (Paket connect-local) und die hosts-Umleitung. Standard: aus.",
-"desc_en": "Starts the local Connect server inside telemetry (127.0.0.1:443 only). It answers registration and the service catalog so the wizard and error 16 go away; requests are logged to SD without VIN/credentials. Switch telemetry_connect_server in options.conf; kill file state/connect/disable. Needs the certificate (connect-local package) and the hosts redirect. Default: off."
-},
-{
-"id": "connect.hosts_redirect",
-"parent": "network",
-"kind": "toggle",
-"since": 9,
-"configurator_only": true,
-"de": "Connect: Backend auf lokalen Server umleiten",
-"en": "Connect: redirect backend to local server",
-"desc_de": "Trägt er-mib2high-mbbservices.audi-connect.de -> 127.0.0.1 in /etc/hosts ein (Backup und Rückweg auf SD). Schalter connect_hosts, getrennt vom Server-Schalter. Nur zusammen mit dem lokalen Server sinnvoll, sonst schlagen Online-Dienste fehl. Wirkt nach Neustart. Standard: aus.",
-"desc_en": "Adds er-mib2high-mbbservices.audi-connect.de -> 127.0.0.1 to /etc/hosts (backup and rollback on SD). Switch connect_hosts, separate from the server switch. Only useful together with the local server, otherwise online services fail. Applies after restart. Default: off."
 },
 {
 "id": "telemetry.traffic",
@@ -1479,9 +1446,9 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "id": "version",
 "parent": "root",
 "kind": "fixedpage",
-"locked": true,
 "de": "Version",
 "en": "Version",
+"locked": true,
 "desc_de": "Installierte Versionen. Kann nicht entfernt werden.",
 "desc_en": "Installed versions. Cannot be removed."
 },
@@ -1494,6 +1461,109 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "Vehicle values",
 "desc_de": "Live-Messwerte aus dem Fahrzeug als Text mit Zahlen: Drehzahl, Geschwindigkeit, Gang, Gaspedal, Ladedruck, Leistung, Drehmoment, Beschleunigung, Öl- und Kühlmitteltemperatur, mit Min/Max seit dem Öffnen. Nicht verfügbare Werte zeigen „–“. Einzige Aktion: „Min/Max zurücksetzen“.",
 "desc_en": "Live measured values from the vehicle as text with numbers: engine speed, speed, gear, accelerator, boost pressure, power, torque, acceleration, oil and coolant temperature, with min/max since opening. Unavailable values show “–”. Only action: “Reset min/max”."
+},
+{
+"id": "connect",
+"parent": "root",
+"kind": "page",
+"since": 9,
+"de": "Connect",
+"en": "Connect",
+"configurator_only": true,
+"desc_de": "Seite der Connect-Kachel (Langdruck). Nur mit installiertem Modul.",
+"desc_en": "Page of the Connect tile (long press). Only with the module installed."
+},
+{
+"id": "connect.local_server",
+"parent": "connect",
+"kind": "toggle",
+"since": 9,
+"de": "Lokaler Connect-Server",
+"en": "Local Connect server",
+"configurator_only": true,
+"desc_de": "Listener 127.0.0.1:443 muss vor dem HMI-Start laufen; wirkt voll nach Neustart",
+"desc_en": "Listener 127.0.0.1:443 must be up before HMI start; fully effective after restart"
+},
+{
+"id": "connect.hosts_redirect",
+"parent": "connect",
+"kind": "toggle",
+"since": 9,
+"de": "Connect-Umleitung (hosts)",
+"en": "Connect redirect (hosts)",
+"configurator_only": true,
+"desc_de": "Nur mit lokalem Server; ohne Server wird die Umleitung nicht gesetzt",
+"desc_en": "Only with the local server; without it the redirect is not set"
+},
+{
+"id": "connect.nossl",
+"parent": "connect",
+"kind": "toggle",
+"since": 9,
+"de": "Zertifikatspruefung aus",
+"en": "Certificate check off",
+"configurator_only": true,
+"desc_de": "Flag /eso/hmi/no-ssl-cert-check; Schluessel fehlt = folgt dem lokalen Server (an sobald Server an). Betrifft alle Java-TLS-Verbindungen",
+"desc_en": "Flag /eso/hmi/no-ssl-cert-check; key unset = follows the local server (on once the server is on). Affects all Java TLS connections"
+},
+{
+"id": "connect.wizard_filter",
+"parent": "connect",
+"kind": "toggle",
+"since": 9,
+"de": "Registrierungs-Dialog ausblenden",
+"en": "Hide registration dialog",
+"configurator_only": true,
+"desc_de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin",
+"desc_en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there"
+},
+{
+"id": "navi.quick",
+"parent": "connect",
+"kind": "list",
+"since": 9,
+"de": "Navi-Schnelltasten (experimentell)",
+"en": "Navi quick buttons (experimental)",
+"values": "Aus, Verkehr, Street View, Beides",
+"configurator_only": true,
+"desc_de": "Experimentell, Standard aus bis Unit-Evidenz vorliegt",
+"desc_en": "Experimental, off until unit evidence exists"
+},
+{
+"id": "connect.status.server",
+"parent": "connect",
+"kind": "status",
+"since": 9,
+"de": "Server",
+"en": "Server",
+"configurator_only": true
+},
+{
+"id": "connect.status.registration",
+"parent": "connect",
+"kind": "status",
+"since": 9,
+"de": "Registrierung",
+"en": "Registration",
+"configurator_only": true
+},
+{
+"id": "connect.status.error",
+"parent": "connect",
+"kind": "status",
+"since": 9,
+"de": "Letzter Fehler",
+"en": "Last error",
+"configurator_only": true
+},
+{
+"id": "connect.restart_hint",
+"parent": "connect",
+"kind": "status",
+"since": 9,
+"de": "Neustart",
+"en": "Restart",
+"configurator_only": true
 }
 ]
 }</script>
