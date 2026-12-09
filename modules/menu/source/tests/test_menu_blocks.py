@@ -21,7 +21,9 @@ NEW_SINCE_BETA8 = {"connect", "connect.nossl", "connect.restart_hint", "connect.
                    "network.popup_carplay_media", "network.popup_bt_audio_quality", "network.sim_mode_on_carplay",
                    # registry 4d1f929e6: section headers and the Kontingente/Diagnose status rows of the Connect page
                    "connect.section.server", "connect.section.kontingente", "connect.section.diagnose", "quota.fuel.today", "quota.google.month",
-                   "diag.here", "diag.fuel", "diag.google", "diag.restart_needed"}
+                   "diag.here", "diag.fuel", "diag.google", "diag.restart_needed",
+                   # catalog 11 (structure) and beta10.2: new pages and rows
+                   "vehicle_page", "cp_media", "cp_cockpit", "popups", "nav_main", "connect.pin", "nav.destinations_ha"}
 RETIRED_SINCE_BETA8 = set()
 # configurator_only in beta8 (id, no HMI function), now rows of the Connect module registry on the page "connect": same id, new place
 MOVED_SINCE_BETA8 = {"connect.wizard_filter", "connect.local_server", "connect.hosts_redirect",
@@ -107,7 +109,7 @@ class Configurator(unittest.TestCase):
         body = js[js.index("function optionsText"):]
         body = body[:body.index("/* All SD files")]
         keys = re.findall(r'"([A-Za-z_.]+)="\+|"([A-Za-z_.]+)=" *\+', body)
-        keys = [a or b for a, b in keys]
+        keys = [a or b for a, b in keys if (a or b) != "value"]  # "value=" belongs to the feature-file export, not to options.conf
         keys = ["version", "export.id"] + [k for k in keys if k not in ("version", "export.id")]
         schema = json.loads((REPO / "tools/menu-editor/options.schema.json").read_text(encoding="utf-8"))
         want = [k["key"] for k in schema["keys"] if k.get("editor") is not False]

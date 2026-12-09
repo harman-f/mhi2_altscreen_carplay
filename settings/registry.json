@@ -3175,6 +3175,7 @@
     "/tmp/mibr-connect.status",
     "/tmp/mibr-connect.restart-needed",
     "/tmp/mibr-wlansim-gate.log",
+    "/tmp/mibr-phone-battery.log",
     "/tmp/mibr-bt-wake.status",
     "/tmp/mibr-daemon-settings.status",
     "/tmp/mibr-wireless-hookmode-readonly.conf",
@@ -3201,6 +3202,7 @@
     "/mnt/app/root/mibr/scripts",
     "/mnt/app/root/mibr/state/google_earth_enabled",
     "/mnt/app/root/mibr/config/features/connect-wizard-filter.conf",
+    "/mnt/app/root/mibr/config/features/nav-destinations-ha.conf",
     "/mnt/app/root/mibr/modules/connect.installed"
   ],
   "path_templates": [
