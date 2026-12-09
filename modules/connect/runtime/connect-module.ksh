@@ -8,7 +8,7 @@
 # rollback : Reihenfolge strikt: (1) connect-apply off (hosts, Flag, Wizard-Datei), (2) v2f1-gate rollback (zurueck auf v2f), (3) Marker weg.
 #            NICHT v2f-gate.ksh rollback vor diesem rollback ausfuehren. mibmqtt-Rueckweg (prev25 6e16d060) macht der Telemetrie-Thread.
 # Kein Neustart durch dieses Skript. Logs/Backups nur SD. Kein grep -A, tr, wc, printf; awk = /mnt/app/armle/usr/bin/awk.
-# Test-Overrides (nur Mock): CM_ROOT, CM_SD, CM_AWK, CM_SHA, CM_PKG (v2f1-Paketordner), CM_APPLY (Pfad connect-apply.ksh)
+# Test-Overrides (nur Mock): CM_V3FILES/CM_SVFILES (Dateilisten der Teilpakete), CM_V3SRC/CM_V3DST/CM_SVSRC/CM_SVDST, CM_ROOT, CM_SD, CM_AWK, CM_SHA, CM_PKG (v2f1-Paketordner), CM_APPLY (Pfad connect-apply.ksh)
 PATH=/bin:/usr/bin:/sbin:/usr/sbin:/proc/boot:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
 export PATH
 R="${CM_ROOT:-}"
@@ -42,8 +42,8 @@ MODVER="connect-module/2 (v2f.1 + gate v2d4 + v2f.3 fuel prices + Street View)"
 V3SRC="${CM_V3SRC:-$R/mnt/app/root/mibr/modules/connect/v2f3}"; V3DST="${CM_V3DST:-$SD/mibr-v2f3}"
 SVSRC="${CM_SVSRC:-$R/mnt/app/root/mibr/modules/connect/streetview}"; SVDST="${CM_SVDST:-$SD/mibr-streetview}"
 V3GATE="$V3DST/v2f3-gate.ksh"; SVINST="$SVDST/mibr-streetview.ksh"
-V3FILES="service.dsi.poi_1.0.1.mibr3.jar:d4d32ea682250f84ead55e0812a53530dc5c07ec0a543ef576666561f66a369a v2f3-gate.ksh:1e733d9571001056f89c0c01063a206ee1364a37477d38a0baea0edfe020b9c4 INSTALL.md:e5c8736ae6c2e3e99d008ee676916333c8eb72b3442142e71239cacf1a1ca2a5"
-SVFILES="streetview.patched:ba66f583185e3b3fee0a0823efdd7eca8e14ea8f461f1ef01628f820bb960a8d sv-binpatch.ksh:2cadc0b7877db669a5943438a132c9bcc1e10fd016923ccb7e9b1fed963b9ace mibr-streetview.ksh:c0e9a0733b050dbc5e2de22bf7551abe09c5ca7c4d1ccfd97db2718b08e01397 INSTALL.md:d0c1a709c5ee03e2998dfc486eba98043a8f44a675a3f14913d2f569730fd923 STREETVIEW_TEST.md:81226066f0c2ba9d0ba92a2e4713d081b620971c6db1628a7cf6f118a784659e"
+V3FILES="${CM_V3FILES:-service.dsi.poi_1.0.1.mibr3.jar:d4d32ea682250f84ead55e0812a53530dc5c07ec0a543ef576666561f66a369a v2f3-gate.ksh:1e733d9571001056f89c0c01063a206ee1364a37477d38a0baea0edfe020b9c4 INSTALL.md:e5c8736ae6c2e3e99d008ee676916333c8eb72b3442142e71239cacf1a1ca2a5}"
+SVFILES="${CM_SVFILES:-streetview.patched:ba66f583185e3b3fee0a0823efdd7eca8e14ea8f461f1ef01628f820bb960a8d sv-binpatch.ksh:2cadc0b7877db669a5943438a132c9bcc1e10fd016923ccb7e9b1fed963b9ace mibr-streetview.ksh:c0e9a0733b050dbc5e2de22bf7551abe09c5ca7c4d1ccfd97db2718b08e01397 INSTALL.md:d0c1a709c5ee03e2998dfc486eba98043a8f44a675a3f14913d2f569730fd923 STREETVIEW_TEST.md:81226066f0c2ba9d0ba92a2e4713d081b620971c6db1628a7cf6f118a784659e}"
 # Soll-Werte der drei Paketdateien (packages/mibr-v2f1 @ ifxasg b5e1e1c49; Quelle: payload/MANIFEST.md)
 POI=service.dsi.poi_1.0.1.mibr2.jar;        POISIZE=244080; POISHA=c5d659ecd18c3848c39f25634c2bc4930d525dffab0304f472ba057e2ba0ce78
 TR=service.onlinetraffic_1.0.1.mibr2.jar;   TRSIZE=96792;   TRSHA=9099cd279848e497ee5bc08ebf0a4008f92a8cc72c57e0e2b5e1c1e29ba4de5d

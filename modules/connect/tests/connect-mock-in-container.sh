@@ -68,8 +68,20 @@ t "QNX-Regeln: kein grep -A, tr, wc, printf als Befehl in den Skripten (Kommenta
 t "awk nur ueber \$AWK (kein nacktes awk als Befehl)" '! awk "/^[ \t]*#/ {next} /(^|[|;(] *)awk /" /t/runtime/*.ksh | grep -q .'
 t "kein Neustart-Befehl ausser als Hinweistext (RESTART-Variable nur in say)" '! awk "/^[ \t]*#/ {next} /on -f rcc|reboot/" /t/runtime/connect-apply.ksh | grep -q .'
 
+echo "## nav_destinations_ha (beta10.2)"
+ND=/r/mnt/app/root/mibr/config/features/nav-destinations-ha.conf
+reset; opts nav_destinations_ha=off; ksh $AP apply >/dev/null 2>&1; t "nav_destinations_ha=off ohne Datei: keine Datei angelegt" '[ ! -e $ND ]'
+reset; opts nav_destinations_ha=on; ksh $AP apply >/dev/null 2>&1; t "nav_destinations_ha=on: Datei mit Magic, value=on, Defaults" '[ "$(sed -n 1p $ND)" = MIBR_NAV_DESTINATIONS_HA/1 ] && grep -q "^value=on$" $ND && grep -q "^order_prefix=on$" $ND && grep -q "^max_jobs_per_cycle=5$" $ND'
+printf 'MIBR_NAV_DESTINATIONS_HA/1
+revision=1
+value=on
+order_prefix=off
+max_jobs_per_cycle=9
+' > $ND; opts nav_destinations_ha=off; ksh $AP apply >/dev/null 2>&1; t "nav_destinations_ha=off: value=off, uebrige Schluessel bleiben" 'grep -q "^value=off$" $ND && grep -q "^order_prefix=off$" $ND && grep -q "^max_jobs_per_cycle=9$" $ND'
+S1=$(snap); ksh $AP apply >/dev/null 2>&1; t "nav_destinations_ha erneut: idempotent" '[ "$(snap)" = "$S1" ]'
+reset; opts telemetry_connect_server=off; ksh $AP apply >/dev/null 2>&1; t "Option fehlt: Datei bleibt unberuehrt (keine angelegt)" '[ ! -e $ND ]'
 echo "## connect-module (v2f1-gate als Stub, echte JARs)"
-mkpkg(){ rm -rf /sd/mibr-v2f1; mkdir -p /sd/mibr-v2f1 /sd/mibr-connect; cp /pay/*.jar /sd/mibr-v2f1/
+mkpkg0(){ rm -rf /sd/mibr-v2f1; mkdir -p /sd/mibr-v2f1 /sd/mibr-connect; cp /pay/*.jar /sd/mibr-v2f1/
 cat > /sd/mibr-v2f1/v2f1-gate.ksh <<'G'
 #!/bin/ksh
 S=/sd/stubstate; C=/sd/calls
@@ -89,6 +101,34 @@ echo "apply $1" >> /sd/calls
 exec ksh /t/runtime/connect-apply.ksh "$@"
 W
 echo v2f > /sd/stubstate; : > /sd/calls; }
+# beta10.2 sub-packages (v2f.3, Street View): fake packages with their own pinned file lists (CM_V3FILES/CM_SVFILES), behaviour switched by flags on /sd
+mksub(){ rm -rf /pk3 /pks; mkdir -p /pk3 /pks
+cat > /pk3/v2f3-gate.ksh <<'G3'
+#!/bin/ksh
+echo "v3 $1" >> /sd/calls3
+case $1 in
+  status) echo "Zustand: $( [ -f /sd/v3state ] && cat /sd/v3state || echo v2f1)" ;;
+  check) [ -f /sd/v3fail ] && exit 1; echo ok ;;
+  install) [ -f /sd/v3fail2 ] && exit 1; echo v2f3 > /sd/v3state ;;
+esac
+G3
+printf 'data3
+' > /pk3/a.txt
+cat > /pks/mibr-streetview.ksh <<'GS'
+#!/bin/ksh
+echo "sv $* key=$(ls /sd/mibr/google_maps_api_key 2>/dev/null | wc -l)" >> /sd/calls3
+case $1 in
+  check) [ -f /sd/svfail ] && exit 1; echo ok ;;
+  install) [ -f /sd/svfail2 ] && exit 1; [ "$2" = force ] || exit 1; mkdir -p /sd/mibr-streetview/state; echo x > /sd/mibr-streetview/state/pkg-installed ;;
+esac
+GS
+printf 'datas
+' > /pks/a.txt
+export CM_V3SRC=/pk3 CM_V3DST=/sd/mibr-v2f3 CM_SVSRC=/pks CM_SVDST=/sd/mibr-streetview
+export CM_V3FILES="v2f3-gate.ksh:$(sha256sum < /pk3/v2f3-gate.ksh | cut -c1-64) a.txt:$(sha256sum < /pk3/a.txt | cut -c1-64)"
+export CM_SVFILES="mibr-streetview.ksh:$(sha256sum < /pks/mibr-streetview.ksh | cut -c1-64) a.txt:$(sha256sum < /pks/a.txt | cut -c1-64)"
+: > /sd/calls3; }
+mkpkg(){ mkpkg0; mksub; }
 MK=/r/mnt/app/root/mibr/modules/connect.installed
 reset; mkpkg; S0=$(snap); out=$(ksh $CMOD check 2>&1); t "check: rc0, Paket-JARs (Groesse+SHA) ok, Zustand v2f" '[ $? = 0 ] && echo "$out" | grep -q "Paket ok: MIBR-GoogleEarthGate.jar 81927 B" && echo "$out" | grep -q "v2f.1-Zustand: v2f"'
 t "check rein lesend: /r unveraendert, kein mount, kein upgrade-Aufruf" '[ "$(snap)" = "$S0" ] && [ ! -s /tmp/mount.log ] && ! grep -q "gate upgrade" /sd/calls'
@@ -111,6 +151,17 @@ t "install aus v2f: rc0, genau ein upgrade, Zustand v2f1, Marker + SD-Marker" '[
 t "Marker-Inhalt klein (3 Zeilen, Magic MIBR_MODULE_CONNECT/1)" '[ "$(sed -n 1p $MK)" = MIBR_MODULE_CONNECT/1 ] && [ "$(awk "END{print NR}" $MK)" = 3 ]'
 t "install: mount -uw/-ur gepaart, kein Schalter geaendert (hosts/Flag/Wizard unberuehrt)" '[ "$(uw)" = "$(ur)" ] && [ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ ! -f $FL ] && [ ! -f $WF ]'
 : > /sd/calls; ksh $CMOD install >/dev/null 2>&1; t "install idempotent: kein zweites upgrade, rc0" '[ $? = 0 ] && ! grep -q "gate upgrade" /sd/calls'
+echo "## connect-module Teilpakete (v2f.3, Street View)"
+reset; mkpkg; opts; touch /sd/mibr/google_maps_api_key 2>/dev/null; mkdir -p /sd/mibr; echo "KEYSECRET" > /sd/mibr/google_maps_api_key; out=$(ksh $CMOD install 2>&1); RC=$?
+t "install: v2f.1, dann v2f.3, dann Street View (force), rc0, Reihenfolge" '[ $RC = 0 ] && [ "$(cat /sd/v3state)" = v2f3 ] && [ -f /sd/mibr-streetview/state/pkg-installed ] && [ "$(grep -c "gate upgrade" /sd/calls)" = 1 ] && grep -q "^v3 install" /sd/calls3 && grep -q "^sv install force" /sd/calls3'
+t "Street View: nur check und install force, Key-Datei nie gelesen oder ausgegeben" '[ "$(grep -c "^sv " /sd/calls3)" = 2 ] && ! echo "$out" | grep -q KEYSECRET && ! grep -rq KEYSECRET /sd/mibr-v2f3 /sd/mibr-streetview /sd/mibr-connect 2>/dev/null && ! grep -q KEYSECRET /sd/calls3'
+: > /sd/calls3; ksh $CMOD install >/dev/null 2>&1; t "install erneut: idempotent, kein v2f.3-install, kein Street-View-install" '[ $? = 0 ] && ! grep -q "^v3 install" /sd/calls3 && ! grep -q "^sv install" /sd/calls3'
+reset; mkpkg; opts; touch /sd/v3fail; out=$(ksh $CMOD install 2>&1); RC=$?
+t "v2f.3 scheitert: rc1 TEILWEISE, Street View wird trotzdem versucht, v2f.1 bleibt" '[ $RC = 1 ] && echo "$out" | grep -q "TEILWEISE" && [ "$(cat /sd/stubstate)" = v2f1 ] && [ -f /sd/mibr-streetview/state/pkg-installed ] && [ -f $MK ]'
+reset; mkpkg; opts; touch /sd/svfail; ksh $CMOD install >/dev/null 2>&1; RC=$?
+t "Street View scheitert: rc1, v2f.3 bleibt installiert" '[ $RC = 1 ] && [ "$(cat /sd/v3state)" = v2f3 ] && [ ! -f /sd/mibr-streetview/state/pkg-installed ]'
+reset; mkpkg; opts; echo bad > /pk3/a.txt; ksh $CMOD install >/dev/null 2>&1; RC=$?
+t "v2f.3-Paketdatei mit falscher SHA: nichts kopiert, kein v2f.3-install, rc1" '[ $RC = 1 ] && ! grep -q "^v3 install" /sd/calls3 && [ ! -f /sd/v3state ]'
 rm -f $MK; ksh $CMOD status >/dev/null 2>&1; out=$(ksh $CMOD postboot 2>&1); t "postboot: warnt bei fehlendem Marker; ruft apply" 'echo "$out" | grep -q "WARNUNG: Modul installiert, aber Marker" && grep -q "^apply apply" /sd/calls'
 ksh $CMOD install >/dev/null 2>&1; out=$(ksh $CMOD postboot 2>&1); t "postboot gesund: keine WARNUNG" '! echo "$out" | grep -q WARNUNG'
 # rollback

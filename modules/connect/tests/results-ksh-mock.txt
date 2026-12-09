@@ -37,6 +37,12 @@ PASS falscher Aufruf: rc2
 PASS QNX-Regeln: kein grep -A, tr, wc, printf als Befehl in den Skripten (Kommentare ausgenommen)
 PASS awk nur ueber $AWK (kein nacktes awk als Befehl)
 PASS kein Neustart-Befehl ausser als Hinweistext (RESTART-Variable nur in say)
+## nav_destinations_ha (beta10.2)
+PASS nav_destinations_ha=off ohne Datei: keine Datei angelegt
+PASS nav_destinations_ha=on: Datei mit Magic, value=on, Defaults
+PASS nav_destinations_ha=off: value=off, uebrige Schluessel bleiben
+PASS nav_destinations_ha erneut: idempotent
+PASS Option fehlt: Datei bleibt unberuehrt (keine angelegt)
 ## connect-module (v2f1-gate als Stub, echte JARs)
 PASS check: rc0, Paket-JARs (Groesse+SHA) ok, Zustand v2f
 PASS check rein lesend: /r unveraendert, kein mount, kein upgrade-Aufruf
@@ -50,6 +56,13 @@ PASS install aus v2f: rc0, genau ein upgrade, Zustand v2f1, Marker + SD-Marker
 PASS Marker-Inhalt klein (3 Zeilen, Magic MIBR_MODULE_CONNECT/1)
 PASS install: mount -uw/-ur gepaart, kein Schalter geaendert (hosts/Flag/Wizard unberuehrt)
 PASS install idempotent: kein zweites upgrade, rc0
+## connect-module Teilpakete (v2f.3, Street View)
+PASS install: v2f.1, dann v2f.3, dann Street View (force), rc0, Reihenfolge
+PASS Street View: nur check und install force, Key-Datei nie gelesen oder ausgegeben
+PASS install erneut: idempotent, kein v2f.3-install, kein Street-View-install
+PASS v2f.3 scheitert: rc1 TEILWEISE, Street View wird trotzdem versucht, v2f.1 bleibt
+PASS Street View scheitert: rc1, v2f.3 bleibt installiert
+PASS v2f.3-Paketdatei mit falscher SHA: nichts kopiert, kein v2f.3-install, rc1
 PASS postboot: warnt bei fehlendem Marker; ruft apply
 PASS postboot gesund: keine WARNUNG
 PASS rollback: Reihenfolge apply off VOR gate rollback
@@ -61,4 +74,4 @@ PASS rollback: gate rollback scheitert -> Marker bleibt (Zustand nachvollziehbar
 PASS rollback danach sauber
 PASS kein Neustartbefehl ausser Hinweistext: Skript ruft reboot nie aus
 PASS Logs nur auf SD
-== 61 PASS, 0 FAIL
+== 72 PASS, 0 FAIL

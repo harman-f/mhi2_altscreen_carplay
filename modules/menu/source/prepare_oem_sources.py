@@ -144,12 +144,18 @@ def patch_phone_setter(text, anchors=None):
     return patch_popup_input(text, "phone_setter", "PHONE_SETTER", anchors)
 
 
+def cfr_throw_idiom(text):
+    """CFR (r2 decompile) writes `throw new NoClassDefFoundError().initCause(e);`, which javac rejects because initCause returns
+    Throwable. The decompiled source stays as delivered; the build applies the same cast the other private inputs carry."""
+    return text.replace("throw new NoClassDefFoundError().initCause(", "throw (Error)new NoClassDefFoundError().initCause(")
+
+
 def patch_phone_battery_binding(text, anchors=None):
     """Optional input (profiles that define a phone_battery_binding section only)."""
     anchors = anchors or load_anchors()
     if "phone_battery_binding" not in anchors:
         raise ValueError("PHONE_BATTERY_NOT_DEFINED_FOR_PROFILE")
-    return apply_anchor_set(text, anchors["phone_battery_binding"], "PHONE_BATTERY_BINDING_ALREADY_PATCHED")
+    return cfr_throw_idiom(apply_anchor_set(text, anchors["phone_battery_binding"], "PHONE_BATTERY_BINDING_ALREADY_PATCHED"))
 
 
 def patch_phone_battery_support(text, anchors=None):
@@ -157,7 +163,7 @@ def patch_phone_battery_support(text, anchors=None):
     anchors = anchors or load_anchors()
     if "phone_battery_support" not in anchors:
         raise ValueError("PHONE_BATTERY_NOT_DEFINED_FOR_PROFILE")
-    return apply_anchor_set(text, anchors["phone_battery_support"], "PHONE_BATTERY_SUPPORT_ALREADY_PATCHED")
+    return cfr_throw_idiom(apply_anchor_set(text, anchors["phone_battery_support"], "PHONE_BATTERY_SUPPORT_ALREADY_PATCHED"))
 
 
 def main():
