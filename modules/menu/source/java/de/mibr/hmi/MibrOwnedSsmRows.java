@@ -92,6 +92,7 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
     private int safeRefreshedGroup=-2;
     static{
         MibrSafeArea.diag=new MibrSafeArea.Diag(){public void line(String text){MibrOemSsmTemplate.diag(text);}};
+        try{MibrI18n.profile(MibrOemProfiles.current().id());}catch(Throwable ignored){}
     }
     /** r15e: owned OEM slider rows; the list clones them through the source's factory (stock items unchanged). */
     void sliders(MibrSafeSliderSource source){

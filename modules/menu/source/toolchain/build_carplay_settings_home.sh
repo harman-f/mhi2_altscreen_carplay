@@ -22,6 +22,9 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrSettingsCatalog.java" \
  "$SRC/java/de/mibr/hmi/MibrMenuDefinition.java" \
  "$SRC/java/de/mibr/hmi/MibrI18n.java" \
+ "$SRC/java/de/mibr/hmi/MibrI18nTable.java" \
+ "$SRC/java/de/mibr/hmi/MibrBlockTable.java" \
+ "$SRC/java/de/mibr/hmi/MibrStatusBlock.java" \
  "$SRC/java/de/mibr/hmi/MibrCarPlayMenuModel.java" \
  "$SRC/java/de/mibr/hmi/MibrMenuCatalog.java" \
  "$SRC/java/de/mibr/hmi/MibrMenuLayout.java" \

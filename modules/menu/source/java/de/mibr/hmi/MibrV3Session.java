@@ -370,13 +370,13 @@ final class MibrV3Session {
         issue(id(),sw.verb+"_GET",new String[0],new String[0],new MibrV3Client.Listener(){
             public void onReply(final MibrV3Protocol.Frame f,final String error){relay(version,new Runnable(){public void run(){
                 if(error!=null){
-                    /* beta7: a refused or lost request is "unable to read" (with the broker's error code), not an invalid reply */
-                    sw.failed(MibrI18n.pick("Nicht lesbar: ","Unable to read: ")+(error.length()>24?error.substring(0,24):error));
+                    /* beta9: service error and parse error show the same short neutral text; the raw code is only in the log */
+                    sw.failed(MibrStatusBlock.serviceError(sw.verb,error));
                 }else try{
                     String[] reply=MibrV3Protocol.durableSwitch(f,sw);
                     sw.readback(reply[0],reply[1],"ENABLED".equals(reply[2]),reply[3]);
                     drafts.readback(key,sw.value());
-                }catch(Throwable failure){sw.failed(MibrI18n.pick("Antwort ungültig","Invalid response"));}
+                }catch(Throwable failure){sw.failed(MibrStatusBlock.parseError(sw.verb,String.valueOf(failure.getMessage())));}
                 // r15f: after a STALE_REVISION the newest wish goes out with the revision just read
                 if(sw.values==null&&sw.resendAfterRead){
                     sw.resendAfterRead=false;

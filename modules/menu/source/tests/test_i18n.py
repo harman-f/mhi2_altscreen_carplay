@@ -65,7 +65,7 @@ class I18n(unittest.TestCase):
         t.write_text(TEST, encoding="utf-8")
         out = root / "classes"
         out.mkdir()
-        srcs = [str(t), str(H / "MibrI18n.java"), str(generated / "MibrMenuDefinition.java"),
+        srcs = [str(t), str(H / "MibrI18n.java"), str(H / "MibrI18nTable.java"), str(H / "MibrSafeArea.java"), str(generated / "MibrMenuDefinition.java"),
                 str(generated / "MibrSettingsCatalog.java")]
         r = subprocess.run([javac, "-encoding", "UTF-8", "-d", str(out)] + srcs, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

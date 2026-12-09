@@ -88,7 +88,7 @@ public final class MibrWirelessMenuTest {
         status(st, "connected", "session", longName.toString(), all, "11", "");
         check(MibrWirelessMenu.suffix("wireless.phone").length() == 2 + MibrWirelessStatus.NAME_MAX, "phone name is bounded");
         status(st, "error", "", "", all, "", "BT_PATCH_MISSING");
-        check("Fehler (BT_PATCH_MISSING)".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())), "error text");
+        check("Fehler".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())), "error text without the raw code (beta9: the code goes to the log)");
         check(": BT_PATCH_MISSING".equals(MibrWirelessMenu.suffix("wireless.error")) && ": -".equals(MibrWirelessMenu.suffix("wireless.phase")), "error row");
         status(st, "starting", "bluetooth", "", all, "", "");
         check("Startet".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())) && ": Bluetooth".equals(MibrWirelessMenu.suffix("wireless.phase")), "starting text");
