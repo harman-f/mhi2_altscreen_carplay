@@ -1121,6 +1121,7 @@ follow_env(){
 # follow_tick: one pf-watch step. Never while a session is connected.
 follow_tick(){
     [ "$(opt_get follow)" = on ] && [ -x "$UAPUTL" ] || return 0
+    status_sync   # beta8: refresh from the chain log first (the status writer is a separate loop now, a follow tick must not act on an older file)
     _fs=
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _fl || [ -n "$_fl" ]; do case "$_fl" in state=*) _fs=${_fl#state=} ;; esac; done < "$STATUSF"
