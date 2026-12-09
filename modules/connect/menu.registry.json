@@ -104,6 +104,9 @@
       },
       "store": "options:connect_wizard_filter",
       "default": "off",
+      "default_effective": {
+        "when_unset": "follow:connect.local_server"
+      },
       "apply": "live",
       "mirror_file": "/mnt/app/root/mibr/config/features/connect-wizard-filter.conf",
       "requires": [
@@ -114,8 +117,8 @@
         "skoda-mu1440"
       ],
       "hint": {
-        "de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin",
-        "en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there"
+        "de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin. Schluessel fehlt = folgt dem lokalen Server: an, sobald Server an ist, weil der echte Registrierungs-Dialog dann nicht abschliessen kann",
+        "en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there. Key unset = follows the local server: on once the server is on, because the real registration dialog cannot complete then"
       },
       "section": "server"
     },

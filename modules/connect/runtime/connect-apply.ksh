@@ -256,7 +256,8 @@ do_apply() {
   say "== apply $(stamp) options=$OPTF"
   srv=$(opt telemetry_connect_server off)
   hst=$(opt connect_hosts off)
-  wiz=$(opt connect_wizard_filter off)
+  # beta10.3: key unset = follows the local server (the real registration wizard cannot complete against it); an explicit value always wins
+  if opt_present connect_wizard_filter; then wiz=$(opt connect_wizard_filter off); else wiz=$srv; fi
   if opt_present connect_nossl; then nsl=$(opt connect_nossl off); else nsl=$srv; fi
   killf=no; [ -f "$CSTATE/disable" ] && killf=yes
   say "Soll: server=$srv hosts=$hst nossl=$nsl wizard=$wiz kill=$killf"

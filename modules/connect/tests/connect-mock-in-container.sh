@@ -38,7 +38,9 @@ reset; S0=$(snap); ksh $AP apply >/dev/null 2>&1; t "options.conf ohne Connect-S
 rm -f $CA_OPTIONS; ksh $AP apply >/dev/null 2>&1; t "options.conf fehlt: Defaults aus, rc0" '[ $? = 0 ] && [ "$(snap)" = "$S0" ]'
 reset; opts telemetry_connect_server=on; ksh $AP apply >/dev/null 2>&1
 t "Server an, connect_nossl fehlt: Flag folgt dem Server (angelegt), Marker created auf SD" '[ -f $FL ] && [ "$(cat /sd/mibr-connect/state/noverify)" = created ]'
-t "Server an, hosts aus: hosts unveraendert, Wizard-Datei fehlt" '[ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ ! -f $WF ]'
+t "Server an, hosts aus: hosts unveraendert, connect_wizard_filter fehlt: Filter folgt dem Server (Datei angelegt)" '[ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ -f $WF ]'
+reset; opts telemetry_connect_server=on connect_wizard_filter=off; ksh $AP apply >/dev/null 2>&1
+t "Server an, connect_wizard_filter=off ausdruecklich: Wizard-Datei fehlt (Wert gewinnt)" '[ ! -f $WF ]'
 t "mount: jedes -uw hat ein -ur, letzter Aufruf ist -ur" '[ "$(uw)" = "$(ur)" ] && [ "$(uw)" -ge 1 ] && [ "$(tail -1 /tmp/mount.log | cut -d" " -f1)" = -ur ]'
 t "Restart-Hinweis geschrieben (pending=yes)" 'grep -q pending=yes /tmp/ca/mibr-connect.restart-needed'
 opts telemetry_connect_server=on connect_hosts=on; : > /tmp/mount.log; ksh $AP apply >/dev/null 2>&1
@@ -226,6 +228,7 @@ reset; mkpkg; opts telemetry_connect_server=on; rmcerts; S0=$(snap); ksh $CMOD c
 ksh $CMOD install >/dev/null 2>&1; t "module install: bricht vor dem upgrade ab (fail-closed), kein Marker" '[ $? != 0 ] && ! grep -q "gate upgrade" /sd/calls && [ ! -f $MK ]'
 mkdir -p /sd/certs-in; for f in server.crt server.key ca.crt; do echo "STAGED-$f" > /sd/certs-in/$f; done; ksh $CMOD check >/dev/null 2>&1; t "module check: Weg vorhanden (certs-in) -> OK, noch nichts erzeugt" '[ $? = 0 ] && [ ! -f $CS/server.key ]'
 ksh $CMOD certs >/dev/null 2>&1; t "module certs: erzeugt, key 600" '[ $? = 0 ] && [ "$(stat -c %a $CS/server.key)" = 600 ]'
+reset; mkpkg; opts telemetry_connect_server=on connect_hosts=on connect_wizard_filter=on connect_nossl=on; rmcerts; mkdir -p $CS /sd/certs-in; for f in server.crt server.key ca.crt; do echo "HAND-$f" > $CS/$f; echo "HAND-$f" > /sd/certs-in/$f; done; chmod 600 $CS/server.key; H0=$(cat $CS/server.crt $CS/server.key $CS/ca.crt | cksum); ksh $CMOD check >/dev/null 2>&1; t "module check: Zertifikate von Hand im Zustandsordner (wie auf der Einheit) -> OK, Dateien unveraendert" '[ $? = 0 ] && [ "$(cat $CS/server.crt $CS/server.key $CS/ca.crt | cksum)" = "$H0" ] && [ "$(stat -c %a $CS/server.key)" = 600 ]'
 reset; mkpkg; opts telemetry_connect_server=off; rmcerts; ksh $CMOD check >/dev/null 2>&1; t "module check: Server aus -> Zertifikate nicht noetig, OK" '[ $? = 0 ]'
 # rollback
 reset; mkpkg; opts; ksh $CMOD install >/dev/null 2>&1; opts telemetry_connect_server=on connect_hosts=on connect_wizard_filter=on; ksh $AP apply >/dev/null 2>&1; : > /sd/calls; ksh $CMOD rollback >/dev/null 2>&1

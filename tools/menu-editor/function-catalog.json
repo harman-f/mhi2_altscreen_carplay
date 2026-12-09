@@ -554,8 +554,8 @@
 "since": 10,
 "de": "Registrierungs-Dialog ausblenden",
 "en": "Hide registration dialog",
-"desc_de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin",
-"desc_en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there"
+"desc_de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin. Schluessel fehlt = folgt dem lokalen Server: an, sobald Server an ist, weil der echte Registrierungs-Dialog dann nicht abschliessen kann",
+"desc_en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there. Key unset = follows the local server: on once the server is on, because the real registration dialog cannot complete then"
 },
 {
 "id": "connect.pin",
