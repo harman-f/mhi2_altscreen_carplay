@@ -112,6 +112,47 @@ class AudioCoinstall(WirelessBase):
         self.assertEqual(r.returncode, 10, r.stdout)
         self.assertIn("foreign state", r.stdout)
 
+    # ---- beta9 named change: mibmqtt 8ea94f2b in the flash, everything else about mibmqtt stays protected ----
+    MQTT_NEW = b"ELF-mibmqtt-8ea94f2b-synthetic\n"
+
+    def mqtt_package(self, target):
+        root = "profiles/%s/" % PROFILE
+        src = root + "wireless/bin/mibmqtt"
+        row = "%s 0755 %s %s\n" % (sh(self.MQTT_NEW), target, src)
+        self.build_package({src: self.MQTT_NEW})
+        self.files[root + "payload.manifest"] += row.encode()
+        # the known state row (the profile list carries the real pin; the synthetic package pins its own bytes)
+        kv = root + "integration/known-states.list"
+        self.files[kv] = self.files.get(kv, b"") + ("%s %s keep-mibmqtt-8ea94f2b\n" % (target, sh(self.MQTT_NEW))).encode()
+        self.seal()
+
+    def flash_mqtt(self):
+        return self.app / "root/mibr/telemetry/bin/mibmqtt"
+
+    def test_named_change_flash_mibmqtt_is_installed_and_the_sd_copy_stays(self):
+        before = self.protected()
+        self.mqtt_package("/mnt/app/root/mibr/telemetry/bin/mibmqtt")
+        r = self.apply()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.flash_mqtt().read_bytes(), self.MQTT_NEW)
+        self.assertEqual(self.protected(), before, "the SD copy (rollback source) and the other protected files are untouched")
+        tree = self.unit_tree()
+        self.assertEqual(self.apply().returncode, 0)
+        self.assertEqual(tree, self.unit_tree(), "second apply is idempotent")
+
+    def test_named_change_foreign_flash_mibmqtt_blocks(self):
+        self.wr(self.flash_mqtt(), b"somebody-elses-binary\n", 0o755)
+        self.mqtt_package("/mnt/app/root/mibr/telemetry/bin/mibmqtt")
+        r = self.apply()
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertEqual(self.flash_mqtt().read_bytes(), b"somebody-elses-binary\n")
+
+    def test_other_mibmqtt_paths_stay_protected(self):
+        self.mqtt_package("/mnt/app/root/mibr/other/mibmqtt")
+        r = self.apply()
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertIn("protected user-owned path", r.stdout)
+
     def test_payload_row_for_gate_jar_blocks(self):
         root = "profiles/%s/" % PROFILE
         src = root + "wireless/bin/MIBR-GoogleEarthGate.jar"

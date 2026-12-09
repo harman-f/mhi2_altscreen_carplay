@@ -3,3 +3,5 @@
 # For an OEM file the installer additionally needs the stock bytes (own ownership receipt
 # or a verified legacy backup); otherwise it blocks. No public data yet: add rows only
 # from measured unit states, never invent hashes.
+# beta9 named change: mibmqtt 8ea94f2b in the flash (connectsrv default off, navigation targets); equivalent to the package state
+/mnt/app/root/mibr/telemetry/bin/mibmqtt 8ea94f2b8ded39eef11853ec5f284427a3613fe4b458fb67d8b4febda1860b63 keep-mibmqtt-8ea94f2b

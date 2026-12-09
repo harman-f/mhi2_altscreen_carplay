@@ -249,8 +249,11 @@ payload_target_ok(){
 # User-owned things the installer must never write, replace or remove, whatever a package row says (beta6, 2026-12-08):
 # the Audio-UpMix hook (SD kit mibr-audio-upmix), the Google Earth gate JAR (SD kit v2d-gate), mibmqtt and the telemetry kit.
 AUDIO_HOOK=/mnt/app/eso/hooks/libmhi2_audio_hook.so
+# Named change (beta9): the flash copy of mibmqtt, /mnt/app/root/mibr/telemetry/bin/mibmqtt, is a package target (SHA-pinned in the
+# build, known state keep-mibmqtt-8ea94f2b in known-states.list). Every other mibmqtt path stays protected.
 protected_target(){
   case $1 in
+    /mnt/app/root/mibr/telemetry/bin/mibmqtt) return 1 ;;
     /mnt/app/eso/hooks/*|*/MIBR-GoogleEarthGate.jar|*/mibmqtt|*/mib-telemetry|*/mib-telemetry/*) return 0 ;;
   esac
   return 1

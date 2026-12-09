@@ -27,7 +27,11 @@ SW=${MIBR_TELEMETRY_SWITCH:-$MIBR_ROOT/config/features/telemetry.conf}
 SDLOGSW=${MIBR_TELEMETRY_SDLOG_SWITCH:-$MIBR_ROOT/config/features/sd-log.conf}
 SDMNT=${MIBR_TELEMETRY_SD:-/fs/sda0}
 DIR=$SDMNT/mib-telemetry
-BIN=$DIR/bin/mibmqtt
+BIN_SD=$DIR/bin/mibmqtt
+# beta9: the program runs from the unit (flash, next to scripts/ and config/); data, keys, state and logs stay on the SD.
+# The marker $DIR/bin/USE_SD, or a missing / not executable flash binary, selects the SD copy (rollback step 1).
+BIN_FLASH=${MIBR_TELEMETRY_BIN_FLASH:-${MIBR_ROOT:-/mnt/app/root/mibr}/telemetry/bin/mibmqtt}
+if [ -x "$BIN_FLASH" ] && [ ! -e "$DIR/bin/USE_SD" ]; then BIN=$BIN_FLASH; else BIN=$BIN_SD; fi
 CFG=$DIR/telemetry.json
 LOGDIR=$DIR/logs
 RUNLOG=$LOGDIR/run.log
@@ -187,7 +191,7 @@ do_start(){
     rm -f "$PIDF" "$CHILD" "$STOPF" "$STATEF" 2>/dev/null
     if ! sd_rw; then unlock; say "MIBR_TELEMETRY=NO_SD"; return 0; fi
     rotate_log
-    echo "START $SELF" >> "$RUNLOG" 2>/dev/null
+    echo "START $SELF bin=$BIN" >> "$RUNLOG" 2>/dev/null
     "$ON" -d -f mmx "$SHELLX" "$SELF" _worker >>"$LOG" 2>&1 || "$ON" -d "$SHELLX" "$SELF" _worker >>"$LOG" 2>&1 || {
         note "START_DETACH_FAILED"; unlock; say "MIBR_TELEMETRY=START_FAILED"; return 0; }
     i=0

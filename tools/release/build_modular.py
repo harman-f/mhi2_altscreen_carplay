@@ -149,8 +149,9 @@ NATIVE = [
 ]
 
 # boot.ksh / boot-guard.ksh are called by the lsd.sh block (installer/config/lsd-block.txt).
+MIBMQTT_SHA = "8ea94f2b8ded39eef11853ec5f284427a3613fe4b458fb67d8b4febda1860b63"   # modules/broker/payload/mibmqtt.pin
 BROKER_SCRIPTS = ("boot.ksh", "boot-guard.ksh", "mibr-engine.ksh", "mibr-menu.ksh", "mibr-v3-boot.ksh",
-                  "mibr-telemetry.ksh", "mibr-options.lib.sh", "mibr-options.tab.sh", "mibr-view.ksh", "mibr-watch.ksh")
+                  "mibr-telemetry.ksh", "mibr-mqtt-rollback.ksh", "mibr-options.lib.sh", "mibr-options.tab.sh", "mibr-view.ksh", "mibr-watch.ksh")
 # cpvc holds cpvc_config.sh, called by boot.ksh.
 CARPLAY_RUNTIME = ("auto-direct", "parity", "isotx2-gate", "cpvc")
 # The boot classpath of the lsd.sh block loads these from $BASE_DIR/lsd/jars.
@@ -382,7 +383,7 @@ def select_profiles(repo, wanted):
 
 def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, scope=None,
              allow_dirty=False, menu_jar=None, allow_stale=False, version=None,
-             use_research_prebuilts=False):
+             use_research_prebuilts=False, mibmqtt=None):
     """Return (zip entries {name: (bytes, mode)}, package metadata)."""
     native, repo = Path(native), Path(repo)
     installer = Path(installer) if installer is not None else repo / "installer"
@@ -462,6 +463,13 @@ def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, sco
         pkg = "common/broker/scripts/" + name
         read_repo_file(repo, "modules/broker/runtime/mibr-control/" + name, files, prov, pkg)
         manifest.append((sha(files[pkg][0]), "755", APP + "/scripts/" + name, pkg))
+    if mibmqtt is not None:
+        # beta9 named change to a protected path: mibmqtt in the flash (SHA-pinned, see modules/broker/payload/mibmqtt.pin)
+        data = Path(mibmqtt).read_bytes()
+        if sha(data) != MIBMQTT_SHA:
+            raise AssembleError("mibmqtt SHA-256 %s differs from the pin %s" % (sha(data), MIBMQTT_SHA))
+        add(files, prov, "common/telemetry/bin/mibmqtt", data, {"origin": "pinned-input", "sha256": MIBMQTT_SHA})
+        manifest.append((MIBMQTT_SHA, "755", APP + "/telemetry/bin/mibmqtt", "common/telemetry/bin/mibmqtt"))
     read_repo_file(repo, "tools/menu-editor/standard-menu.txt", files, prov,
                    "common/menu/config/mibr-menu.conf")
     manifest.append((sha(files["common/menu/config/mibr-menu.conf"][0]), "644",
@@ -813,6 +821,7 @@ def main(argv=None, default_profiles=None, default_scope=None):
     ap.add_argument("--allow-incomplete", action="store_true", help="accepted for compatibility")
     ap.add_argument("--version", help="product version written to package.json (default: release/VERSION), [A-Za-z0-9._+-]+")
     ap.add_argument("--allow-dirty", action="store_true")
+    ap.add_argument("--mibmqtt", type=Path, help="mibmqtt binary for the flash (must match the SHA-256 pin)")
     ap.add_argument("--allow-stale", action="store_true",
                     help="tests only: accept prebuilt artifacts whose inputs changed since their build")
     ap.add_argument("--use-research-prebuilts", action="store_true",
@@ -834,7 +843,7 @@ def main(argv=None, default_profiles=None, default_scope=None):
     try:
         files, meta = assemble(args.native_dir, args.repo, args.installer_dir, args.hmi_dir,
                                args.profiles, args.scope, args.allow_dirty, args.menu_jar, args.allow_stale,
-                                args.version, args.use_research_prebuilts)
+                                args.version, args.use_research_prebuilts, args.mibmqtt)
     except MissingInput as exc:
         for item in exc.items:
             print("MISSING_INPUT: " + item, file=sys.stderr)

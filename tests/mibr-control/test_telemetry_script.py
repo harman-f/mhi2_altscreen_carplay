@@ -306,6 +306,75 @@ class TelemetryScript(unittest.TestCase):
         self.run_script("stop")
         self.assertTrue(self.until(lambda: not self.alive()))
 
+    def run_logs(self):
+        return "".join(p.read_text(errors="replace") for p in (self.sd / "mib-telemetry").rglob("*.log"))
+
+    def test_flash_binary_is_preferred_and_use_sd_selects_the_sd_copy(self):
+        self.files()
+        self.switch("on")
+        flash = self.t / "flash" / "mibmqtt"
+        flash.parent.mkdir()
+        flash.write_text(STUB_BIN)
+        flash.chmod(0o755)
+        self.env.update(MIBR_TELEMETRY_BIN_FLASH=str(flash))
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: "bin=%s" % flash in self.run_logs()))
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+        # rollback step 1: the marker selects the SD copy, the flash copy stays
+        (self.sd / "mib-telemetry" / "bin" / "USE_SD").write_text("")
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: "bin=%s" % (self.sd / "mib-telemetry" / "bin" / "mibmqtt") in self.run_logs()))
+        self.assertTrue(flash.exists())
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def test_flash_binary_missing_or_not_executable_falls_back_to_the_sd_copy(self):
+        self.files()
+        self.switch("on")
+        flash = self.t / "flash" / "mibmqtt"
+        flash.parent.mkdir()
+        flash.write_text(STUB_BIN)
+        flash.chmod(0o644)
+        self.env.update(MIBR_TELEMETRY_BIN_FLASH=str(flash))
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: "bin=%s" % (self.sd / "mib-telemetry" / "bin" / "mibmqtt") in self.run_logs()))
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def test_three_step_rollback(self):
+        self.files()
+        bindir = self.sd / "mib-telemetry" / "bin"
+        flashdir = self.t / "mibr" / "telemetry"
+        (flashdir / "bin").mkdir(parents=True)
+        (flashdir / "bin" / "mibmqtt").write_text(STUB_BIN)
+        script = self.t / "mibr" / "scripts" / "mibr-telemetry.ksh"
+        script.parent.mkdir(parents=True)
+        script.write_text("new-script\n")
+        backup = self.t / "backup"
+        backup.mkdir()
+        (backup / "mibr-telemetry.ksh").write_text("old-script\n")
+        (bindir / "mibmqtt.prev25").write_text("prev25-bytes\n")
+        env = dict(self.env, MQR_NORESTART="1", MQR_SCRIPT=str(script), MQR_FLASHDIR=str(flashdir), MQR_MOUNT=str(self.t),
+                   BACKUP=str(backup))
+        ROLL = SCRIPT.parent / "mibr-mqtt-rollback.ksh"
+
+        def roll(step):
+            return subprocess.run([SHELL, str(ROLL), step], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60)
+
+        self.assertEqual(roll("9").returncode, 2)
+        self.assertEqual(roll("1").returncode, 0)
+        self.assertTrue((bindir / "USE_SD").exists() and (flashdir / "bin" / "mibmqtt").exists())
+        (bindir / "USE_SD").unlink()
+        self.assertEqual(roll("2").returncode, 0)
+        self.assertEqual((bindir / "mibmqtt").read_text(), "prev25-bytes\n")
+        self.assertTrue((bindir / "USE_SD").exists())
+        self.assertEqual(roll("2").returncode, 1, "without prev25 step 2 refuses")
+        self.assertEqual(roll("3").returncode, 0)
+        self.assertFalse(flashdir.exists())
+        self.assertEqual(script.read_text(), "old-script\n")
+        self.assertIn("ROLLBACK3=OK", (bindir.parent / "flashmove.log").read_text())
+
     def test_without_the_options_library_the_supervisor_behaves_as_before(self):
         self.files()
         self.switch("on")
