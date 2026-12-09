@@ -24,6 +24,7 @@ Path.write_text = _lf_write_text  # fixtures and stubs must stay LF on Windows h
 NL = chr(10)
 HERE = Path(__file__).resolve().parents[2]
 RT = HERE / "modules" / "wireless" / "runtime"
+ROOT_FOR_SCAN = HERE / "modules"
 BASH = os.environ.get("WCP_TEST_SHELL") or shutil.which("bash")
 CTL = RT / "mibr-wireless.ksh"
 BTW = RT / "mibr-wireless-btstack.ksh"
@@ -60,6 +61,7 @@ def parse(text):
 
 @unittest.skipUnless(BASH, "no bash")
 class Base(unittest.TestCase):
+    SHELL = None   # beta10.3: a subclass runs the script under another shell (the unit ksh is pdksh-like)
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="mibrwl-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
@@ -78,7 +80,7 @@ class Base(unittest.TestCase):
         self.env = dict(os.environ, PATH=px(self.stubs) + os.pathsep + os.environ["PATH"],
                         WCP_ADDON_ROOT=px(t / "addon"), WCP_BIN=px(RT), MIBR_ROOT=px(t / "mibr"),
                         WCP_FEATURES=px(self.feat), WCP_PERSIST=px(self.persist), WCP_PERSIST_MNT=px(t / "persist"),
-                        WCP_TMP=px(self.t), WCP_SHELL=BASH, WCP_ON=px(t / "no-on"), WCP_NOMOUNT="0",
+                        WCP_TMP=px(self.t), WCP_SHELL=self.SHELL or BASH, WCP_ON=px(t / "no-on"), WCP_NOMOUNT="0",
                         WCP_KILLWAIT="1", WCP_SHA256=px(SHA) if SHA else "",
                         WCP_STOCK_BTSTACK=px(t / "stock-btstack"),
                         WCP_DAEMON=px(t / "addon/bin/wireless-daemon"), WCP_DIOCTL=px(t / "addon/bin/wireless-dio-ctl"),
@@ -92,7 +94,7 @@ class Base(unittest.TestCase):
     def run_ctl(self, *args, env=None, script=CTL):
         e = dict(self.env)
         e.update(env or {})
-        return subprocess.run([BASH, px(script), *args], capture_output=True, text=True, env=e, timeout=60)
+        return subprocess.run([self.SHELL or BASH, px(script), *args], capture_output=True, text=True, env=e, timeout=60)
 
     def make_payload(self, stock=b"stock-btstack-bytes"):
         """A valid payload below the addon root: stub control program, daemon, helper scripts, hook, patched btstack,
@@ -2514,6 +2516,36 @@ class TestBeta9WatchLoopAndSiChain(Base):
         self.assertIn("dio=running", self.run_ctl("status").stdout)   # mem unavailable: a living dio_manager counts
         self.si_env("stock no")                                       # stock mode: the stale pid file alone is stopped
         self.assertIn("dio=stopped", self.run_ctl("status").stdout)
+
+# beta10.3 (F3): the suite above runs under bash, where "|" in ${v%%|*} is a literal. On the unit (pdksh-like ksh) it is an alternation and
+# emptied every variable of status_sync, so the file said starting/bluetooth during a streaming session and the follow guard never fired.
+# The status and follow tests therefore run once more under every ksh flavour that is installed (mksh, ksh/ksh93); a missing shell skips.
+def _under(shell_name, base):
+    path = shutil.which(shell_name)
+    cls = type("%s_%s" % (base.__name__, shell_name), (base,), {"SHELL": path})
+    return unittest.skipUnless(path, "%s not installed" % shell_name)(cls)
+
+
+TestStatusSyncMksh = _under("mksh", TestStatusSync)
+TestStatusSyncKsh = _under("ksh", TestStatusSync)
+TestUapFollowMksh = _under("mksh", TestUapFollow)
+TestUapFollowKsh = _under("ksh", TestUapFollow)
+
+
+class TestNoUnquotedPipePattern(unittest.TestCase):
+    def test_no_pipe_inside_a_parameter_expansion_pattern(self):
+        # the same class of bug anywhere in the shipped shell scripts: an unquoted | in ${v%|#...pattern}
+        import re
+        bad = []
+        for f in sorted(ROOT_FOR_SCAN.rglob("*.ksh")) + sorted(ROOT_FOR_SCAN.rglob("*.sh")):
+            text = f.read_text(encoding="utf-8", errors="replace")
+            for n, line in enumerate(text.splitlines(), 1):
+                for m in re.finditer(r'\$\{[A-Za-z_0-9]+(?:%%?|##?)([^}]*)\}', line):
+                    pat = m.group(1)
+                    if "|" in re.sub(r"\"[^\"]*\"|'[^']*'", "", pat):
+                        bad.append("%s:%d: %s" % (f.name, n, m.group(0)))
+        self.assertEqual(bad, [])
+
 
 if __name__ == "__main__":
     unittest.main()

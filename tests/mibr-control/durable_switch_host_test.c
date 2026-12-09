@@ -287,6 +287,40 @@ int main(void){
         assert(!unlink(path));assert(!rmdir(dir));
         mibr_switch_platform_path=NULL;
     }
+    /* beta10.3: nav_fuelprices keeps its fuel= and sort= lines (the real unit file), nothing else may follow the value */
+    {
+        const struct mibr_switch_def *fp=mibr_switch_for_op("NAV_FUELPRICES_GET",&set),*other=mibr_switch_for_op("SD_LOG_GET",&set);
+        char dir[]="/tmp/mibr-fp-XXXXXX",path[200],raw[300],error[80];
+        struct mibr_switch st,after;struct mibr_switch_guard guard={granted,restored,NULL};FILE *f;
+        const char *bad[]={"MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e95\n","MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nsort=far\n",
+            "MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nsort=price\nfuel=e10\n","MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nbogus=1\n",
+            "MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e10\nsort=price\nbogus=1\n","MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e10",NULL};
+        int i;
+        assert(fp&&other&&mkdtemp(dir));
+        snprintf(path,sizeof(path),"%s/nav-fuelprices.conf",dir);
+        f=fopen(path,"w");assert(f);fputs("MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e10\nsort=price\n",f);fclose(f);
+        assert(!chmod(path,0644));
+        assert(!mibr_switch_load(fp,path,&st,error,sizeof(error)));
+        assert(st.stored&&st.revision==3&&!strcmp(st.value,"on")&&!strcmp(st.extra,"fuel=e10\nsort=price\n"));
+        assert(!mibr_switch_set(fp,path,&st,"off",3,&guard,error,sizeof(error)));
+        read_all(path,raw,sizeof(raw));
+        assert(!strcmp(raw,"MIBR_NAV_FUELPRICES/1\nrevision=4\nvalue=off\nfuel=e10\nsort=price\n"));
+        assert(!mibr_switch_load(fp,path,&after,error,sizeof(error))&&after.revision==4&&!strcmp(after.value,"off"));
+        for(i=0;bad[i];i++){
+            f=fopen(path,"w");assert(f);fputs(bad[i],f);fclose(f);
+            assert(mibr_switch_load(fp,path,&st,error,sizeof(error))&&!strcmp(error,"INVALID_SWITCH_FILE"));
+        }
+        /* only nav_fuelprices may carry them */
+        snprintf(raw,sizeof(raw),"%s\nrevision=1\nvalue=on\nfuel=e10\n",other->magic);
+        f=fopen(path,"w");assert(f);fputs(raw,f);fclose(f);
+        assert(mibr_switch_load(other,path,&st,error,sizeof(error))&&!strcmp(error,"INVALID_SWITCH_FILE"));
+        /* a file without them is unchanged: no extra lines are invented */
+        f=fopen(path,"w");assert(f);fputs("MIBR_NAV_FUELPRICES/1\nrevision=1\nvalue=on\n",f);fclose(f);
+        assert(!mibr_switch_load(fp,path,&st,error,sizeof(error))&&!st.extra[0]);
+        assert(!mibr_switch_set(fp,path,&st,"off",1,&guard,error,sizeof(error)));
+        read_all(path,raw,sizeof(raw));assert(!strcmp(raw,"MIBR_NAV_FUELPRICES/1\nrevision=2\nvalue=off\n"));
+        assert(!unlink(path));assert(!rmdir(dir));
+    }
     puts("MIBR_DURABLE_SWITCH_HOST_PASS");
     return 0;
 }

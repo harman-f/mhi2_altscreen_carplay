@@ -243,9 +243,30 @@ static int raw_read_cap(const char *path,char *buf,size_t cap,size_t *size){
     buf[n]=0;*size=n;return 0;
 }
 static int raw_read(const char *path,char *buf,size_t *size){return raw_read_cap(path,buf,SWITCH_CAP,size);}
+/* beta10.3: nav_fuelprices also holds the fuel type and the sort order of the fuel-prices rows ("fuel=e10|e5|diesel", "sort=dist|price|hmi",
+ * in this order, each optional). Exactly these two keys, validated; anything else stays INVALID_SWITCH_FILE. */
+static int extra_key(const char *s,const char *key,const char **allowed,char *out,size_t cap,size_t *used,const char **next){
+    size_t k=strlen(key),n;const char *e;int i,ok=0;
+    if(strncmp(s,key,k)||s[k]!='=')return 1;           /* key not present: nothing taken */
+    e=strchr(s,'\n');if(!e)return -1;n=(size_t)(e-s)-k-1;
+    for(i=0;allowed[i];i++)if(strlen(allowed[i])==n&&!strncmp(s+k+1,allowed[i],n))ok=1;
+    if(!ok||*used+(size_t)(e-s)+1>=cap)return -1;
+    memcpy(out+*used,s,(size_t)(e-s)+1);*used+=(size_t)(e-s)+1;*next=e+1;return 0;
+}
+static int extra_lines_ok(const struct mibr_switch_def *def,const char *s,char *out,size_t cap){
+    static const char *fuel[]={"e10","e5","diesel",NULL},*sort[]={"dist","price","hmi",NULL};
+    size_t used=0;
+    out[0]=0;
+    if(!*s)return 1;
+    if(strcmp(def->capability,"nav_fuelprices"))return 0;
+    if(extra_key(s,"fuel",fuel,out,cap,&used,&s)<0)return 0;
+    if(extra_key(s,"sort",sort,out,cap,&used,&s)<0)return 0;
+    out[used]=0;
+    return !*s;
+}
 static int canonical(const struct mibr_switch_def *def,const struct mibr_switch *state,char *out,size_t cap){
-    int n=snprintf(out,cap,"%s\nrevision=%llu\nvalue=%s\n",def->magic,
-        (unsigned long long)state->revision,state->value);
+    int n=snprintf(out,cap,"%s\nrevision=%llu\nvalue=%s\n%s",def->magic,
+        (unsigned long long)state->revision,state->value,state->extra);
     return n>0&&(size_t)n<cap?n:-1;
 }
 static int legacy_load(const struct mibr_switch_def *def,const char *path,struct mibr_switch *out,
@@ -267,7 +288,8 @@ static int legacy_load(const struct mibr_switch_def *def,const char *path,struct
     v=end+1;
     if(strncmp(v,"value=",6))return failure(error,error_cap,"INVALID_SWITCH_FILE");
     v+=6;end=strchr(v,'\n');
-    if(!end||end[1]||end-v>=(long)sizeof(out->value))return failure(error,error_cap,"INVALID_SWITCH_FILE");
+    if(!end||end-v>=(long)sizeof(out->value)||!extra_lines_ok(def,end+1,out->extra,sizeof(out->extra)))
+        return failure(error,error_cap,"INVALID_SWITCH_FILE");
     memcpy(out->value,v,(size_t)(end-v));out->value[end-v]=0;
     if(!mibr_switch_valid(def,out->value))return failure(error,error_cap,"INVALID_SWITCH_FILE");
     k=canonical(def,out,want,sizeof(want));
@@ -297,7 +319,7 @@ static int sync_dir(const char *path){
     return rc;
 }
 static int same(const struct mibr_switch *a,const struct mibr_switch *b){
-    return a->stored==b->stored&&a->revision==b->revision&&!strcmp(a->value,b->value);
+    return a->stored==b->stored&&a->revision==b->revision&&!strcmp(a->value,b->value)&&!strcmp(a->extra,b->extra);
 }
 /* The vehicle-data hook and the Java sources read plain mode files ("send" or "off", first line) that no longer have
  * another writer. The switch file lives in <config>/features/, the mode files in <config>/vehicle/; both are written
