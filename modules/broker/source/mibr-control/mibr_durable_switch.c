@@ -14,6 +14,7 @@
 #include <unistd.h>
 #define SWITCH_CAP 96u
 #define PATH_CAP 512u
+/* BEGIN GENERATED mibr_switch_defs (modules/*/menu.registry.json via generate_catalog.py --blocks; do not edit) */
 const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     {"MIBR_CARPLAY_NAV/1","on|off","off",MIBR_CONFIG_DIR "/navigation/carplay-nav.conf","CARPLAY_NAV_GET","CARPLAY_NAV_SET","carplay_nav",
      "MIBR_V3_HOST_CARPLAY_NAV_PATH","/tmp/mibr-carplay-nav-readonly.conf"},
@@ -116,6 +117,7 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     {"MIBR_WIRELESS_WLANSIM/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-wlansim.conf","WIRELESS_WLANSIM_GET","WIRELESS_WLANSIM_SET","wireless_wlansim",
      "MIBR_V3_HOST_WIRELESS_WLANSIM_PATH","/tmp/mibr-wireless-wlansim-readonly.conf"},
 };
+/* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */
 const struct mibr_switch_def mibr_view_key_defs[MIBR_VIEW_KEY_COUNT]={

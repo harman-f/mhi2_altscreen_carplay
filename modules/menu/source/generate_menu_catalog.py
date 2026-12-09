@@ -53,13 +53,12 @@ def basic_file(catalog):
     return body + "crc32=%08x\n" % (zlib.crc32(body.encode("utf-8")) & 0xffffffff)
 
 
-def main():
-    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+def render(catalog):
+    """-> (MibrMenuCatalog.java text, standard menu text) for a catalog dict."""
     functions = order(catalog["functions"])
     if len(functions) != len([f for f in catalog["functions"] if not f.get("configurator_only")]):
         raise SystemExit("catalog entry with unknown parent")
     standard = standard_file(catalog)
-    STANDARD.write_bytes(standard.encode("utf-8"))
     java = ["/* Generated from tools/menu-editor/function-catalog.json. */\n", "package de.mibr.hmi;\n",
             "final class MibrMenuCatalog {\n", " private MibrMenuCatalog(){}\n",
             " static final int CATALOG=%d;\n" % catalog["catalog"],
@@ -71,7 +70,14 @@ def main():
             " static final int[] SINCE={%s};\n" % ",".join(str(f.get("since", 1)) for f in functions),
             " static final String BASIC=%s;\n" % java_string(basic_file(catalog)),
             "}\n"]
-    JAVA.write_bytes("".join(java).encode("utf-8"))
+    return "".join(java), standard
+
+
+def main():
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    java, standard = render(catalog)
+    STANDARD.write_bytes(standard.encode("utf-8"))
+    JAVA.write_bytes(java.encode("utf-8"))
 
 
 if __name__ == "__main__":

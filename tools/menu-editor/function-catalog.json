@@ -280,9 +280,9 @@
 "kind": "list",
 "de": "Sporttacho vorhanden",
 "en": "Sport speedometer present",
+"values": "Ja, Nein",
 "desc_de": "Sagt der Ansichts-Erkennung, ob das Fahrzeug die Sporttacho-Ansicht hat.",
-"desc_en": "Tells view detection whether the car has the sport speedometer view.",
-"values": "Ja, Nein"
+"desc_en": "Tells view detection whether the car has the sport speedometer view."
 },
 {
 "id": "calib.image",
@@ -829,10 +829,10 @@
 "kind": "list",
 "de": "CarPlay im Cockpit",
 "en": "CarPlay in cockpit",
+"values": "Aktiviert, Deaktiviert",
 "warn": true,
 "desc_de": "Grundschalter für das CarPlay-Bild im Cockpit.",
-"desc_en": "Main switch for the CarPlay picture in the cockpit.",
-"values": "Aktiviert, Deaktiviert"
+"desc_en": "Main switch for the CarPlay picture in the cockpit."
 },
 {
 "id": "maxFPS",
@@ -850,9 +850,9 @@
 "kind": "list",
 "de": "Quellversion",
 "en": "Source version",
+"values": "950.7.1, 1005.8.1",
 "desc_de": "Version, die gegenüber dem iPhone gemeldet wird.",
-"desc_en": "Version reported to the iPhone.",
-"values": "950.7.1, 1005.8.1"
+"desc_en": "Version reported to the iPhone."
 },
 {
 "id": "engine.type",
@@ -886,9 +886,9 @@
 "id": "menu.load",
 "parent": "advanced",
 "kind": "action",
-"locked": true,
 "de": "Menü laden",
 "en": "Load menu",
+"locked": true,
 "desc_de": "Lädt /mibr-menu/mibr-menu.txt von der SD-Karte und speichert es auf der Unit. Kann nicht entfernt werden.",
 "desc_en": "Loads /mibr-menu/mibr-menu.txt from the SD card and stores it on the unit. Cannot be removed."
 },
@@ -1008,9 +1008,9 @@
 "parent": "network",
 "kind": "toggle",
 "since": 9,
-"configurator_only": true,
 "de": "Connect: Registrierungs-Dialog ausblenden",
 "en": "Connect: hide registration dialog",
+"configurator_only": true,
 "desc_de": "Notlösung: unterdrückt den Skoda-Connect-Assistenten (z. B. bei Tankstellen und Weltkarte), indem der Registrierungsstatus 1/2 als 'registriert' gemeldet wird. Datei /mnt/app/root/mibr/config/features/connect-wizard-filter.conf; wirkt ab der nächsten Statusänderung, sicher nach Neustart. Erfordert das Google-Earth-Modul (Gate v2d4). Standard: aus.",
 "desc_en": "Workaround: suppresses the Skoda Connect wizard (e.g. on fuel stations and world map) by reporting registration state 1/2 as 'registered'. File /mnt/app/root/mibr/config/features/connect-wizard-filter.conf; applies from the next state change, reliably after restart. Requires the Google Earth module (gate v2d4). Default: off."
 },
@@ -1019,9 +1019,9 @@
 "parent": "network",
 "kind": "toggle",
 "since": 9,
-"configurator_only": true,
 "de": "Connect: lokaler Ersatz-Server",
 "en": "Connect: local replacement server",
+"configurator_only": true,
 "desc_de": "Startet den lokalen Connect-Server in der Telemetrie (nur 127.0.0.1:443). Er beantwortet Registrierung und Dienstkatalog, damit Assistent und Fehler 16 verschwinden; Anfragen werden ohne VIN/Zugangsdaten auf der SD protokolliert. Schalter telemetry_connect_server in options.conf; Notaus per Datei state/connect/disable. Braucht Zertifikat (Paket connect-local) und die hosts-Umleitung. Standard: aus.",
 "desc_en": "Starts the local Connect server inside telemetry (127.0.0.1:443 only). It answers registration and the service catalog so the wizard and error 16 go away; requests are logged to SD without VIN/credentials. Switch telemetry_connect_server in options.conf; kill file state/connect/disable. Needs the certificate (connect-local package) and the hosts redirect. Default: off."
 },
@@ -1030,9 +1030,9 @@
 "parent": "network",
 "kind": "toggle",
 "since": 9,
-"configurator_only": true,
 "de": "Connect: Backend auf lokalen Server umleiten",
 "en": "Connect: redirect backend to local server",
+"configurator_only": true,
 "desc_de": "Trägt er-mib2high-mbbservices.audi-connect.de -> 127.0.0.1 in /etc/hosts ein (Backup und Rückweg auf SD). Schalter connect_hosts, getrennt vom Server-Schalter. Nur zusammen mit dem lokalen Server sinnvoll, sonst schlagen Online-Dienste fehl. Wirkt nach Neustart. Standard: aus.",
 "desc_en": "Adds er-mib2high-mbbservices.audi-connect.de -> 127.0.0.1 to /etc/hosts (backup and rollback on SD). Switch connect_hosts, separate from the server switch. Only useful together with the local server, otherwise online services fail. Applies after restart. Default: off."
 },
@@ -1243,9 +1243,9 @@
 "id": "version",
 "parent": "root",
 "kind": "fixedpage",
-"locked": true,
 "de": "Version",
 "en": "Version",
+"locked": true,
 "desc_de": "Installierte Versionen. Kann nicht entfernt werden.",
 "desc_en": "Installed versions. Cannot be removed."
 },

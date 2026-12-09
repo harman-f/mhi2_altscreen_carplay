@@ -310,7 +310,25 @@ def main(argv=None):
                         help="directory for generated Java sources")
     parser.add_argument("--registry", type=Path, default=SOURCE,
                         help="pinned canonical registry snapshot (test override)")
+    parser.add_argument("--blocks", action="store_true",
+                        help="generate every menu artifact from settings/registry.json menu section and "
+                             "modules/*/menu.registry.json (with --check: fail on drift, write nothing)")
     args = parser.parse_args(argv)
+
+    if args.blocks:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import menu_blocks
+        try:
+            model, drift = menu_blocks.run(ROOT, check=args.check)
+        except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
+            raise SystemExit("MENU_BLOCKS_ERROR: %s" % error)
+        if args.check and drift:
+            raise SystemExit("MENU_BLOCKS_DRIFT: " + ",".join(drift))
+        print("MENU_BLOCKS_%s rows=%d switches=%d options=%d%s" % (
+            "CHECK=PASS" if args.check else "GENERATED", len(model.rows), len(model.switches), len(model.options),
+            "" if args.check or not drift else " changed=" + ",".join(drift)))
+        return 0
 
     try:
         digest, settings, menu = load_inputs(args.registry, args.menu)

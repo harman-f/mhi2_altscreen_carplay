@@ -44,38 +44,6 @@
       "writer": "broker"
     },
     {
-      "id": "vehicle_data",
-      "magic": "MIBR_VEHICLE_DATA/1",
-      "format": "cas",
-      "basename": "vehicle-data.conf",
-      "type": "enum",
-      "allowed": [
-        "on",
-        "off"
-      ],
-      "default": "on",
-      "get_op": "VEHICLE_DATA_GET",
-      "set_op": "VEHICLE_DATA_SET",
-      "storage_group": "broker.vehicle_data",
-      "writer": "broker"
-    },
-    {
-      "id": "google_earth_enabled",
-      "magic": "MIBR_GOOGLE_EARTH/1",
-      "format": "cas",
-      "basename": "google-earth.conf",
-      "type": "enum",
-      "allowed": [
-        "on",
-        "off"
-      ],
-      "default": "off",
-      "get_op": "GOOGLE_EARTH_GET",
-      "set_op": "GOOGLE_EARTH_SET",
-      "storage_group": "broker.google_earth",
-      "writer": "broker"
-    },
-    {
       "id": "nav_line",
       "magic": "MIBR_NAV_LINE/1",
       "format": "cas",
@@ -391,38 +359,6 @@
       "writer": "broker"
     },
     {
-      "id": "wireless_lteopen",
-      "magic": "MIBR_WIRELESS_LTEOPEN/1",
-      "format": "cas",
-      "basename": "wireless-lteopen.conf",
-      "type": "enum",
-      "allowed": [
-        "on",
-        "off"
-      ],
-      "default": "on",
-      "get_op": "WIRELESS_LTEOPEN_GET",
-      "set_op": "WIRELESS_LTEOPEN_SET",
-      "storage_group": "broker.wireless_lteopen",
-      "writer": "broker"
-    },
-    {
-      "id": "wireless_wlansim",
-      "magic": "MIBR_WIRELESS_WLANSIM/1",
-      "format": "cas",
-      "basename": "wireless-wlansim.conf",
-      "type": "enum",
-      "allowed": [
-        "on",
-        "off"
-      ],
-      "default": "off",
-      "get_op": "WIRELESS_WLANSIM_GET",
-      "set_op": "WIRELESS_WLANSIM_SET",
-      "storage_group": "broker.wireless_wlansim",
-      "writer": "broker"
-    },
-    {
       "id": "wireless_fps",
       "magic": "MIBR_WIRELESS_FPS/1",
       "format": "cas",
@@ -554,6 +490,38 @@
       "writer": "broker"
     },
     {
+      "id": "vehicle_data",
+      "magic": "MIBR_VEHICLE_DATA/1",
+      "format": "cas",
+      "basename": "vehicle-data.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "VEHICLE_DATA_GET",
+      "set_op": "VEHICLE_DATA_SET",
+      "storage_group": "broker.vehicle_data",
+      "writer": "broker"
+    },
+    {
+      "id": "google_earth_enabled",
+      "magic": "MIBR_GOOGLE_EARTH/1",
+      "format": "cas",
+      "basename": "google-earth.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "GOOGLE_EARTH_GET",
+      "set_op": "GOOGLE_EARTH_SET",
+      "storage_group": "broker.google_earth",
+      "writer": "broker"
+    },
+    {
       "id": "auxheater_plan",
       "magic": "MIBR_AUXHEATER_PLAN/1",
       "format": "cas",
@@ -567,6 +535,22 @@
       "get_op": "AUXHEATER_PLAN_GET",
       "set_op": "AUXHEATER_PLAN_SET",
       "storage_group": "broker.auxheater_plan",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_lteopen",
+      "magic": "MIBR_WIRELESS_LTEOPEN/1",
+      "format": "cas",
+      "basename": "wireless-lteopen.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "get_op": "WIRELESS_LTEOPEN_GET",
+      "set_op": "WIRELESS_LTEOPEN_SET",
+      "storage_group": "broker.wireless_lteopen",
       "writer": "broker"
     },
     {
@@ -664,6 +648,22 @@
       "get_op": "GOOGLE_STREETVIEW_GET",
       "set_op": "GOOGLE_STREETVIEW_SET",
       "storage_group": "broker.google_streetview",
+      "writer": "broker"
+    },
+    {
+      "id": "wireless_wlansim",
+      "magic": "MIBR_WIRELESS_WLANSIM/1",
+      "format": "cas",
+      "basename": "wireless-wlansim.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "WIRELESS_WLANSIM_GET",
+      "set_op": "WIRELESS_WLANSIM_SET",
+      "storage_group": "broker.wireless_wlansim",
       "writer": "broker"
     }
   ],
@@ -2959,5 +2959,172 @@
       "reason": "the M1 map names the legacy paths it migrates from"
     }
   ],
-  "profile_defaults": {}
+  "profile_defaults": {},
+  "menu": {
+    "schema": 1,
+    "catalog": 9,
+    "registries": [
+      "modules/menu/menu.registry.json",
+      "modules/broker/menu.registry.json",
+      "modules/carplay/menu.registry.json",
+      "modules/navigation/menu.registry.json",
+      "modules/wireless/menu.registry.json",
+      "modules/audio/menu.registry.json"
+    ],
+    "kinds": {
+      "page": {
+        "de": "Seite: öffnet eine Unterebene",
+        "en": "Page: opens a sub level"
+      },
+      "fixedpage": {
+        "de": "Feste Seite: zeigt Inhalte aus dem Code, nimmt keine Einträge auf",
+        "en": "Fixed page: shows content from the code, takes no entries"
+      },
+      "toggle": {
+        "de": "Haken: ein oder aus, wirkt beim Antippen",
+        "en": "Checkbox: on or off, acts on tap"
+      },
+      "list": {
+        "de": "Auswahl: Liste fester Werte",
+        "en": "Choice: list of fixed values"
+      },
+      "number": {
+        "de": "Zahl: Liste mit Schritten",
+        "en": "Number: list with steps"
+      },
+      "action": {
+        "de": "Aktion: löst beim Antippen etwas aus",
+        "en": "Action: does something on tap"
+      },
+      "hint": {
+        "de": "Hinweis: Text ohne Funktion, freier Text",
+        "en": "Note: text without a function, free text"
+      },
+      "status": {
+        "de": "Status: Zeile mit einem Wert aus dem Code, nur Anzeige",
+        "en": "Status: line with a value computed by the code, display only"
+      }
+    },
+    "configurator_only": [
+      "connect.wizard_filter",
+      "connect.local_server",
+      "connect.hosts_redirect"
+    ],
+    "status_labels": {
+      "STALE": {
+        "de": "Status unbekannt",
+        "en": "Status unknown"
+      },
+      "NA": {
+        "de": "nicht verfügbar",
+        "en": "not available"
+      },
+      "ERROR": {
+        "de": "Status nicht verfügbar",
+        "en": "Status unavailable"
+      },
+      "OK": {
+        "de": "OK",
+        "en": "OK"
+      }
+    },
+    "options_file": {
+      "path": "/fs/sda0/mibr-config/options.conf",
+      "magic": "MIBR_OPTIONS/1",
+      "request": "/tmp/mibr-traffic-options.new",
+      "ack": "/tmp/mibr-options.ack",
+      "debounce_s": 10,
+      "max_bytes": 16384
+    },
+    "options_static": [
+      {
+        "key": "version",
+        "pos": 10,
+        "kind": "enum",
+        "allowed": [
+          "1"
+        ],
+        "default": "1"
+      },
+      {
+        "key": "export.id",
+        "pos": 20,
+        "kind": "token",
+        "default": ""
+      },
+      {
+        "key": "view_config_mode",
+        "pos": 30,
+        "kind": "enum",
+        "allowed": [
+          "global",
+          "per_view"
+        ],
+        "default": "global"
+      },
+      {
+        "key": "menu.language",
+        "pos": 50,
+        "kind": "enum",
+        "allowed": [
+          "AUTO",
+          "de",
+          "en"
+        ],
+        "default": "AUTO"
+      },
+      {
+        "key": "scaling.main.zoomFactor",
+        "pos": 240,
+        "kind": "enum",
+        "allowed": [
+          "AUTO",
+          "70",
+          "85",
+          "100",
+          "125",
+          "150"
+        ],
+        "default": "AUTO"
+      },
+      {
+        "key": "scaling.cluster.zoomFactor",
+        "pos": 250,
+        "kind": "enum",
+        "allowed": [
+          "AUTO",
+          "70",
+          "85",
+          "100",
+          "125",
+          "150"
+        ],
+        "default": "AUTO"
+      },
+      {
+        "key": "scaling.main.physicalSize",
+        "pos": 260,
+        "kind": "enum",
+        "allowed": [
+          "BASE",
+          "P20",
+          "P30",
+          "P50"
+        ],
+        "default": "BASE"
+      },
+      {
+        "key": "scaling.cluster.physicalSize",
+        "pos": 270,
+        "kind": "enum",
+        "allowed": [
+          "BASE",
+          "P20",
+          "P30",
+          "P50"
+        ],
+        "default": "BASE"
+      }
+    ]
+  }
 }

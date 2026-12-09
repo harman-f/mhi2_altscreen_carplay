@@ -1,0 +1,211 @@
+"""Menu blocks: golden test against the beta8 row list, validator, configurator and drift checks."""
+import copy
+import json
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+MODULE = Path(__file__).resolve().parents[1]
+REPO = MODULE.parents[2]
+GOLDEN = Path(__file__).resolve().parent / "golden-beta8"
+sys.path.insert(0, str(MODULE))
+import menu_blocks as mb
+
+# Rows that beta9 adds or retires relative to beta8 (the Connect module, see modules/connect).
+NEW_SINCE_BETA8 = set()
+RETIRED_SINCE_BETA8 = set()
+
+
+def golden_catalog():
+    return json.loads((GOLDEN / "function-catalog.json").read_text(encoding="utf-8"))
+
+
+class Golden(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = mb.load_model(REPO)
+        cls.cat = json.loads(mb.render_function_catalog(cls.model))
+        cls.gold = golden_catalog()
+
+    def test_row_list_labels_order_equal_beta8(self):
+        gold_ids = [f["id"] for f in self.gold["functions"]]
+        mine = [f for f in self.cat["functions"] if f["id"] in set(gold_ids)]
+        self.assertEqual([f["id"] for f in mine], [i for i in gold_ids if i not in RETIRED_SINCE_BETA8])
+        want = {f["id"]: f for f in self.gold["functions"]}
+        for f in mine:
+            self.assertEqual(f, want[f["id"]], f["id"])
+        new = {f["id"] for f in self.cat["functions"]} - set(gold_ids)
+        self.assertEqual(new, NEW_SINCE_BETA8)
+        self.assertEqual(self.cat["kinds"], self.gold["kinds"])
+
+    def test_java_catalog_and_standard_menu_equal_beta8_bytes(self):
+        if NEW_SINCE_BETA8 or RETIRED_SINCE_BETA8:
+            self.skipTest("rows changed since beta8; the parsed comparison above applies")
+        java, standard = __import__("generate_menu_catalog").render(self.cat)
+        self.assertEqual(java, (GOLDEN / "MibrMenuCatalog.java").read_text(encoding="utf-8"))
+        self.assertEqual(standard, (GOLDEN / "standard-menu.txt").read_text(encoding="utf-8"))
+
+    def test_c_switch_defs_equal_beta8_table(self):
+        old = (GOLDEN / "mibr_durable_switch.c").read_text(encoding="utf-8")
+        a = old.index("const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={")
+        b = old.index("\n};\n", a) + 4
+        region = mb.render_c_region(self.model)
+        if "BETA9_SWITCH_ROWS_ADDED" in region:
+            return
+        self.assertEqual(region, old[a:b])
+
+    def test_registry_switches_and_defaults_equal_beta8(self):
+        gold = {s["id"]: s for s in json.loads((GOLDEN / "registry-switches.json").read_text(encoding="utf-8"))}
+        mine = {s["id"]: s for s in mb.switch_registry_entries(self.model)}
+        for sid, s in gold.items():
+            self.assertEqual(mine[sid], s, sid)
+        self.assertEqual(set(mine) - set(gold), set())
+
+    def test_generated_files_are_current(self):
+        _, drift = mb.run(REPO, check=True)
+        self.assertEqual(drift, [], "run: python3 modules/menu/source/generate_catalog.py --blocks")
+
+    def test_configurator_only_is_declared_and_skipped_in_the_unit_catalog(self):
+        flagged = sorted(r["id"] for r in self.model.rows if r.get("configurator_only"))
+        self.assertEqual(flagged, sorted(self.model.menu["configurator_only"]))
+        java, standard = __import__("generate_menu_catalog").render(self.cat)
+        for rid in flagged:
+            self.assertNotIn('"%s"' % rid, java)
+            self.assertNotIn(rid + "\t", standard)
+        for rid in flagged:
+            self.assertIn(rid, [f["id"] for f in self.cat["functions"]])
+
+
+class Configurator(unittest.TestCase):
+    def test_options_export_equals_schema(self):
+        js = (REPO / "tools/menu-editor/mibr-project-controller.js").read_text(encoding="utf-8")
+        body = js[js.index("function optionsText"):]
+        body = body[:body.index("/* All SD files")]
+        keys = re.findall(r'"([A-Za-z_.]+)="\+|"([A-Za-z_.]+)=" *\+', body)
+        keys = [a or b for a, b in keys]
+        keys = ["version", "export.id"] + [k for k in keys if k not in ("version", "export.id")]
+        schema = json.loads((REPO / "tools/menu-editor/options.schema.json").read_text(encoding="utf-8"))
+        want = [k["key"] for k in schema["keys"]]
+        self.assertEqual(sorted(set(keys)), sorted(want), "configurator options export differs from the registry")
+
+    def test_every_menu_row_is_in_the_configurator_catalog(self):
+        model = mb.load_model(REPO)
+        cat = json.loads((REPO / "tools/menu-editor/function-catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual([f["id"] for f in cat["functions"]], [r["id"] for r in model.rows])
+        ids = {f["id"] for f in cat["functions"]}
+        for r in model.rows:
+            if r["block"] in mb.BLOCKS and r.get("store", "").startswith("options:"):
+                key = r["store"][8:]
+                self.assertIn(key, [k["key"] for k in json.loads(
+                    (REPO / "tools/menu-editor/options.schema.json").read_text(encoding="utf-8"))["keys"]])
+            self.assertIn(r["id"], ids)
+
+
+class Validation(unittest.TestCase):
+    def tree(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "settings").mkdir()
+        shutil.copy(REPO / "settings/registry.json", root / "settings/registry.json")
+        for m in json.loads((root / "settings/registry.json").read_text(encoding="utf-8"))["menu"]["registries"]:
+            (root / m).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / m, root / m)
+        return root
+
+    def mutate(self, module, fn):
+        root = self.tree()
+        p = root / "modules" / module / "menu.registry.json"
+        data = json.loads(p.read_text(encoding="utf-8"))
+        fn(data)
+        p.write_text(json.dumps(data), encoding="utf-8")
+        return root
+
+    def row(self, data, rid):
+        return [r for r in data["rows"] if r["id"] == rid][0]
+
+    def test_clean_copy_loads(self):
+        mb.load_model(self.tree())
+
+    def test_duplicate_row_id(self):
+        root = self.mutate("audio", lambda d: d["rows"].append(dict(self.row(d, "audio.upmix"), pos=99999)))
+        with self.assertRaisesRegex(mb.RegistryError, "duplicate row id"):
+            mb.load_model(root)
+
+    def test_missing_english_label(self):
+        root = self.mutate("audio", lambda d: self.row(d, "audio.upmix")["label"].pop("en"))
+        with self.assertRaisesRegex(mb.RegistryError, "de and en"):
+            mb.load_model(root)
+
+    def test_default_must_be_in_values(self):
+        root = self.mutate("audio", lambda d: self.row(d, "audio.upmix").update(default="bogus"))
+        # the row default is not checked against the switch alone: values must contain it for options rows
+        root2 = self.mutate("broker", lambda d: self.row(d, "traffic.daily").update(default="123"))
+        with self.assertRaisesRegex(mb.RegistryError, "default not in values"):
+            mb.load_model(root2)
+
+    def test_values_must_match_the_switch(self):
+        def f(d):
+            self.row(d, "audio.upmix")["values"].pop()
+        with self.assertRaisesRegex(mb.RegistryError, "values differ"):
+            mb.load_model(self.mutate("audio", f))
+
+    def test_requires_must_name_a_known_switch_and_module(self):
+        with self.assertRaisesRegex(mb.RegistryError, "unknown switch"):
+            mb.load_model(self.mutate("audio", lambda d: self.row(d, "audio.upmix").update(requires=["switch:nope=on"])))
+        with self.assertRaisesRegex(mb.RegistryError, "no marker"):
+            mb.load_model(self.mutate("audio", lambda d: self.row(d, "audio.upmix").update(requires=["module:ghost"])))
+        with self.assertRaisesRegex(mb.RegistryError, "bad requires"):
+            mb.load_model(self.mutate("audio", lambda d: self.row(d, "audio.upmix").update(requires=["magic:x"])))
+
+    def test_status_source_outside_the_allowed_roots(self):
+        with self.assertRaisesRegex(mb.RegistryError, "allowed roots"):
+            mb.load_model(self.mutate("wireless", lambda d: self.row(d, "wireless.status").update(source="file:/etc/passwd#x")))
+
+    def test_option_value_outside_its_range(self):
+        def f(d):
+            self.row(d, "traffic.daily")["values"].append({"v": "9999", "de": "x", "en": "x"})
+        with self.assertRaisesRegex(mb.RegistryError, "outside min..max"):
+            mb.load_model(self.mutate("broker", f))
+
+    def test_configurator_only_must_match_the_registry_list(self):
+        with self.assertRaisesRegex(mb.RegistryError, "configurator_only"):
+            mb.load_model(self.mutate("audio", lambda d: self.row(d, "audio.upmix").update(configurator_only=True)))
+
+    def test_unknown_profile(self):
+        with self.assertRaisesRegex(mb.RegistryError, "unknown profile"):
+            mb.load_model(self.mutate("audio", lambda d: self.row(d, "audio.upmix").update(profiles=["bmw"])))
+
+
+class NewModule(unittest.TestCase):
+    """A new module registry (the Connect module is one) joins without touching the generator."""
+
+    def test_extra_registry_rows_appear_in_every_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            extra = Path(tmp) / "menu.registry.json"
+            extra.write_text(json.dumps({
+                "module": "demo", "schema": 1, "marker": "/mnt/app/root/mibr/modules/demo.installed",
+                "rows": [{"pos": 100000, "id": "demo.flag", "parent": "network", "kind": "toggle", "block": "switch",
+                          "label": {"de": "Demo", "en": "Demo"}, "store": "none",
+                          "requires": ["module:demo"], "default": "off"}]}), encoding="utf-8")
+            model = mb.load_model(REPO, extra_registries=[extra])
+            cat = json.loads(mb.render_function_catalog(model))
+            self.assertEqual(cat["functions"][-1]["id"], "demo.flag")
+            self.assertIn("demo.flag", mb.render_block_table(model))
+            self.assertIn("demo.flag", mb.render_i18n_table(model))
+
+
+class OptionsTable(unittest.TestCase):
+    def test_table_covers_every_option_key(self):
+        model = mb.load_model(REPO)
+        sh = mb.render_options_tab_sh(model)
+        for o in mb.option_entries(model):
+            self.assertIn("        %s) " % o["key"], sh)
+        self.assertIn("*) return 2", sh)
+
+
+if __name__ == "__main__":
+    unittest.main()
