@@ -3129,10 +3129,10 @@
    "id": "network.sim_mode_on_carplay",
    "tab": "native",
    "kind": "list",
-   "de": "SIM-Modus bei CarPlay",
-   "en": "SIM mode on CarPlay",
+   "de": "SIM bei CarPlay",
+   "en": "SIM on CarPlay",
    "parent": "popups",
-   "values": "Werksverhalten (nur Daten), Telefonie und Daten behalten",
+   "values": "wie Werk, Telefonie behalten",
    "store": {
     "type": "switch",
     "switch": "sim_mode_on_carplay",
@@ -3147,13 +3147,13 @@
    "opts": [
     {
      "v": "stock",
-     "de": "Werksverhalten (nur Daten)",
-     "en": "Factory (data only)"
+     "de": "wie Werk",
+     "en": "Factory"
     },
     {
      "v": "keep",
-     "de": "Telefonie und Daten behalten",
-     "en": "Keep phone and data"
+     "de": "Telefonie behalten",
+     "en": "Keep phone"
     }
    ],
    "default": "stock"
