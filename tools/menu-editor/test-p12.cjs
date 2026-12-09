@@ -129,11 +129,11 @@ async function tabs(){
   for(const id of ["nav_main","network","popups","network.popup_internet","network.popup_sim_inserted","network.popup_sim_dataonly","network.popup_sim_sap","network.popup_carplay_media","network.popup_bt_audio_quality","network.sim_mode_on_carplay","network.wlansim","nav.fuelprices","fuel.type","google.earth","google.streetview","streetview.radius","nav.destinations_ha"])assert.ok(ids.includes(id),"native tab shows "+id);
   assert.ok($("#tree .row[data-id=network]").classList.contains("ctx")&&$("#tree .row[data-id=nav_main]").classList.contains("ctx"),"hosts are context rows");
   assert.ok(!ids.includes("telemetry")&&!ids.includes("navigation.surface")&&!ids.includes("connect.pin"));
-  const defs={"network.popup_internet":"Fragen (ask)","network.popup_sim_inserted":"Anzeigen (show)","network.popup_sim_dataonly":"Anzeigen (show)","network.popup_sim_sap":"Anzeigen (show)","network.popup_carplay_media":"Anzeigen (show)","network.popup_bt_audio_quality":"Anzeigen (show)","network.sim_mode_on_carplay":"Werksverhalten (nur Daten) (stock)","nav.destinations_ha":"Aus (off)","google.streetview":"Aus (off)","nav.fuelprices":"Aus (off)","google.earth":"Aus (off)","fuel.type":"E10 (e10)","streetview.radius":"150 m (150)"};
+  const defs={"network.popup_internet":"Fragen (ask)","network.popup_sim_inserted":"Anzeigen (show)","network.popup_sim_dataonly":"Anzeigen (show)","network.popup_sim_sap":"Anzeigen (show)","network.popup_carplay_media":"Anzeigen (show)","network.popup_bt_audio_quality":"Anzeigen (show)","network.sim_mode_on_carplay":"wie Werk (stock)","nav.destinations_ha":"Aus (off)","google.streetview":"Aus (off)","nav.fuelprices":"Aus (off)","google.earth":"Aus (off)","fuel.type":"E10 (e10)","streetview.radius":"150 m (150)"};
   for(const [id,def] of Object.entries(defs))assert.equal(cell(id,3),def,"default of "+id);
   assert.match(cell("network.popup_internet",4),/features\/popup-internet\.conf \(popup_internet\)/);
   assert.match(cell("nav.destinations_ha",4),/options\.conf: nav_destinations_ha/);
-  assert.match(cell("network.sim_mode_on_carplay",2),/Werksverhalten \(nur Daten\) \(stock\) \/ Telefonie und Daten behalten \(keep\)/);
+  assert.match(cell("network.sim_mode_on_carplay",2),/wie Werk \(stock\) \/ Telefonie behalten \(keep\)/);
   assert.match(cell("network.popup_sim_sap",6),/Netzwerk > Pop-ups/,"place in the menu");
   fire(ctl("network.popup_internet"),"deny");assert.equal(w.MIBR_system.get().switches.popupInternet,"deny");
   fire(ctl("network.sim_mode_on_carplay"),"keep");assert.equal(w.MIBR_system.get().switches.simModeOnCarplay,"keep");

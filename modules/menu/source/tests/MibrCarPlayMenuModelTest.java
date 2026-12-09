@@ -234,7 +234,7 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         into(menu, view, "Pop-ups", "Pop-ups");
         check(view.rows.length == 7 && "Internetzugriff-Abfrage".equals(view.rows[0]) && "Popup: neue SIM (Daten/Telefonie)".equals(view.rows[1])
               && "Hinweis: SIM nur für Daten".equals(view.rows[2]) && "Hinweis: SAP-Herabstufung".equals(view.rows[3])
-              && view.rows[4].startsWith("Hinweis: Verbindung") && view.rows[5].startsWith("Hinweis: Bluetooth") && view.rows[6].startsWith("SIM-Modus bei C"), "Pop-ups rows");
+              && view.rows[4].startsWith("Hinweis: Verbindung") && view.rows[5].startsWith("Hinweis: Bluetooth") && view.rows[6].startsWith("SIM bei C"), "Pop-ups rows");
         check(menu.keyForRow(0) == MibrPopupEditorModel.NET_POPUP_INTERNET && menu.keyForRow(1) == MibrPopupEditorModel.NET_POPUP_SIM_INSERTED
               && menu.keyForRow(2) == MibrPopupEditorModel.NET_POPUP_SIM_DATAONLY && menu.keyForRow(3) == MibrPopupEditorModel.NET_POPUP_SIM_SAP, "popup rows map to their virtual keys");
         check(MibrPopupEditorModel.durable(MibrPopupEditorModel.NET_POPUP_INTERNET) == MibrDurableSwitch.POPUP_INTERNET && "ask".equals(MibrDurableSwitch.POPUP_INTERNET.defaultValue())
