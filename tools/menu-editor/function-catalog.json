@@ -1011,8 +1011,8 @@
 },
 "de": "Drehrad-Zoom im Cockpit",
 "en": "Rotary zoom in the cockpit",
-"desc_de": "Drehrad-Zoom in der Cockpit-Ansicht bei Wireless (nur mit Alt-Screen). Wirksam nach Neustart der Unit oder beim nächsten Start des Moduls. Standard: aus.",
-"desc_en": "Rotary zoom in the cockpit view for wireless (only with Alt-Screen). Applies after the unit restarts or at the next module start. Default: off."
+"desc_de": "Drehrad-Zoom in der Cockpit-Ansicht, nur für die Wireless-Verbindung und nur mit Alt-Screen. Der Schalter zeigt den gespeicherten Wunsch; das Drehrad-Zoom der Kabel-Verbindung und die Skalierung hängen nicht an ihm. Wirksam nach Neustart der Unit oder beim nächsten Start des Moduls. Standard: aus.",
+"desc_en": "Rotary zoom in the cockpit view, for the wireless connection only and only with Alt-Screen. The switch shows the stored wish; the rotary zoom of the cable connection and the scaling do not depend on it. Applies after the unit restarts or at the next module start. Default: off."
 },
 {
 "id": "cp.fps",

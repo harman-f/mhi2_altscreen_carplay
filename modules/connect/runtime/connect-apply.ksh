@@ -168,6 +168,7 @@ do_apply() {
   flag_set $nsl
   wizard_set $wiz
   restart_hint
+  do_status >/dev/null 2>&1
   say "apply fertig"
 }
 
@@ -189,6 +190,8 @@ do_status() {
   server=off; [ "$srv" = on ] && server=on
   [ -f "$CSTATE/disable" ] && server=killed
   reg=unknown; err=none; state=NA
+  # F9 (beta10.1): the page row "Neustart noetig" reads this key; set while a hosts/flag/wizard change waits for a restart (file lives in /tmp, gone after the reboot)
+  rst=no; [ -f "$RESTARTF" ] && rst=yes
   if [ "$server" = on ]; then
     state=OK
     case $(kv listening) in yes) server=listening ;; esac
@@ -196,7 +199,7 @@ do_status() {
     case $(kv last_error) in ''|none) ;; tls) err=tls ;; bind) err=bind ;; err16) err=err16 ;; *) err=other ;; esac
     [ "$err" = none ] || state=ERROR
   fi
-  { print -r -- "state=$state"; print -r -- "server=$server"; print -r -- "registration=$reg"; print -r -- "error=$err"; } > "$STATUSF.tmp" && { mv "$STATUSF.tmp" "$STATUSF" 2>/dev/null || { cat "$STATUSF.tmp" > "$STATUSF"; rm -f "$STATUSF.tmp"; }; }   # MMX /tmp is /dev/shmem: no rename
+  { print -r -- "state=$state"; print -r -- "server=$server"; print -r -- "registration=$reg"; print -r -- "error=$err"; print -r -- "restart=$rst"; } > "$STATUSF.tmp" && { mv "$STATUSF.tmp" "$STATUSF" 2>/dev/null || { cat "$STATUSF.tmp" > "$STATUSF"; rm -f "$STATUSF.tmp"; }; }   # MMX /tmp is /dev/shmem: no rename
   say "status: state=$state server=$server registration=$reg error=$err"
   say "hosts-Zeile: $(hosts_count)x  Flag: $([ -f "$FLAG" ] && print ja || print nein) ($(cat "$MK/noverify" 2>/dev/null))  Wizard-Datei: $([ -f "$WFILE" ] && print ja || print nein)"
 }
