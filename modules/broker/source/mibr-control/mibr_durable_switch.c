@@ -14,7 +14,6 @@
 #include <unistd.h>
 #define SWITCH_CAP 96u
 #define PATH_CAP 512u
-/* BEGIN GENERATED mibr_switch_defs (modules/*/menu.registry.json via generate_catalog.py --blocks; do not edit) */
 /* BEGIN GENERATED mibr_switch_defs (modules/<module>/menu.registry.json via generate_catalog.py --blocks; do not edit) */
 const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     {"MIBR_CARPLAY_NAV/1","on|off","off",MIBR_CONFIG_DIR "/navigation/carplay-nav.conf","CARPLAY_NAV_GET","CARPLAY_NAV_SET","carplay_nav",
@@ -121,7 +120,6 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     {"MIBR_NAVI_QUICKBUTTONS/1","off|traffic|streetview|both","off",MIBR_CONFIG_DIR "/features/navi-quickbuttons.conf","NAVI_QUICK_GET","NAVI_QUICK_SET","navi_quick",
      "MIBR_V3_HOST_NAVI_QUICK_PATH","/tmp/mibr-navi-quick-readonly.conf"},
 };
-/* END GENERATED mibr_switch_defs */
 /* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */
