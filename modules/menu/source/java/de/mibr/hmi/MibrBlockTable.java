@@ -1900,6 +1900,7 @@ final class MibrBlockTable {
   "telemetry_traffic_incidents_every",
   "telemetry_fuel_type",
   "telemetry_streetview_radius_m",
+  "telemetry_fuel_daily",
   "connect_pin",
   "telemetry_connect_server",
   "connect_hosts",
@@ -1916,6 +1917,7 @@ final class MibrBlockTable {
   "3",
   "e10",
   "150",
+  "500",
   "1234",
   "off",
   "off",
@@ -1923,8 +1925,8 @@ final class MibrBlockTable {
   "off",
   "off"
  };
- static final int[] OPT_MIN={1,10,100,1,0,0,0,20,4,0,0,0,0,0};
- static final int[] OPT_MAX={1440,500,2500,1000,0,6,0,500,8,0,0,0,0,0};
+ static final int[] OPT_MIN={1,10,100,1,0,0,0,20,1,4,0,0,0,0,0};
+ static final int[] OPT_MAX={1440,500,2500,1000,0,6,0,500,5000,8,0,0,0,0,0};
  /** Row index of an id, or -1. */
  static int row(String id){for(int i=0;i<IDS.length;i++)if(IDS[i].equals(id))return i;return -1;}
  /** Switch index of a capability (switch id), or -1. */

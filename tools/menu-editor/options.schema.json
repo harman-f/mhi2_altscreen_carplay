@@ -190,6 +190,13 @@
    "default": "150"
   },
   {
+   "key": "telemetry_fuel_daily",
+   "kind": "range",
+   "min": 1,
+   "max": 5000,
+   "default": "500"
+  },
+  {
    "key": "connect_pin",
    "kind": "digits",
    "min": 4,

@@ -253,13 +253,12 @@
       "profiles": [
         "skoda-mu1440"
       ],
-      "todo": "Zaehler fehlt: Telemetrie muss fuel-counter.json schreiben",
       "na_label": {
         "de": "nicht verfügbar",
         "en": "not available"
       },
       "format": "count_of_limit",
-      "limit_source": "options:telemetry_fuel_daily (fehlt noch)"
+      "limit_source": "options:telemetry_fuel_daily"
     },
     {
       "id": "quota.google.month",

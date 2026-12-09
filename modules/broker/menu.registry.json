@@ -20,6 +20,7 @@
   {"key": "telemetry_traffic_incidents_every", "pos": 200, "kind": "range", "default": "3", "min": 0, "max": 6},
   {"key": "telemetry_fuel_type", "pos": 210, "kind": "enum", "default": "e10", "allowed": ["e10", "e5", "diesel"]},
   {"key": "telemetry_streetview_radius_m", "pos": 220, "kind": "range", "default": "150", "min": 20, "max": 500},
+  {"key": "telemetry_fuel_daily", "pos": 225, "kind": "range", "default": "500", "min": 1, "max": 5000},
   {"key": "connect_pin", "pos": 230, "kind": "digits", "min": 4, "max": 8, "default": "1234"}
  ],
  "rows": [
