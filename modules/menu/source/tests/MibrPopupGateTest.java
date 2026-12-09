@@ -160,7 +160,7 @@ public final class MibrPopupGateTest {
         f5.setLastModified(9000000000L);
         MibrPopupGate.fakeNow += 1100L;
         check(MibrPopupGate.onEvent(485) && MibrPopupGate.dropEvent(2910004), "bt_audio_quality hides 485");
-        check(!MibrPopupGate.onEvent(486) && !MibrPopupGate.onEvent(2910004) && !MibrPopupGate.onEvent(15), "neighbour ids pass");
+        check(!MibrPopupGate.onEvent(486) && !MibrPopupGate.onEvent(2910003) && !MibrPopupGate.onEvent(15), "neighbour ids pass");
         String txt = new String(readAll(log), "US-ASCII");
         check(txt.indexOf("id=2910004 [carplay_media] n=1") >= 0 && txt.indexOf("id=485 [bt_audio_quality] n=1") >= 0, "diag lines with the switch tag");
         check(txt.indexOf("id=486 n=1") >= 0 && txt.indexOf("id=15 n=1") >= 0, "diag lines for other ids");
