@@ -26,7 +26,7 @@ const val=label=>{const v=row(label).querySelector(".val");return v&&v.textConte
 async function main(){
   await delay(40);
   assert.deepEqual(errors,[],"Startup errors");
-  click("Ansichten");click("Safe Area Voll");
+  click("CarPlay");click("Cockpit");click("Safe Area Voll");
   // collapsed: four edge rows with a mini slider, nothing open, hint below reset
   const edges=["Linke Kante","Obere Kante","Rechte Kante","Untere Kante"];
   for(const e of edges){assert.ok(row(e).classList.contains("sl"),e+" is a slider row");assert.ok(row(e).querySelector(".mini"),e+" mini preview")}
@@ -48,8 +48,8 @@ async function main(){
   click("Zurücksetzen");assert.equal(val("Zurücksetzen"),"Standard","reset restores the view default");
   click("Linke Kante");assert.equal(num(),"10");
   // zoom: fixed steps
-  d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();
-  click("Erweitert");click("Skalierung");
+  d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();
+  click("CarPlay");click("Cockpit");click("Skalierung");
   const z="Zoomfaktor Virtual Cockpit";
   assert.ok(row(z).classList.contains("sl"),"zoom is a slider row");
   click(z);assert.equal(num(),"Automatisch");
@@ -69,8 +69,8 @@ async function main(){
   // SEAT head unit: platform test-profile defaults (seat-mu14xx.conf) for safe areas and wheel zoom
   const um=d.getElementById("unitModel");um.value="MU1409";um.dispatchEvent(new w.Event("change",{bubbles:true}));await delay(20);
   assert.equal(w.MIBR_system.defaults().keys.zoomWheelAuto,true,"SEAT: zoom.wheel_auto=1");
-  d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();
-  click("Ansichten");click("Safe Area Voll");click("Zurücksetzen");click("Linke Kante");
+  d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();
+  click("CarPlay");click("Cockpit");click("Safe Area Voll");click("Zurücksetzen");click("Linke Kante");
   assert.equal(num(),"264","SEAT voll default left edge");click("Obere Kante");assert.equal(num(),"56");
   um.value="MU1440";um.dispatchEvent(new w.Event("change",{bubbles:true}));await delay(20);
   assert.equal(w.MIBR_system.defaults().keys.zoomWheelAuto,false,"Skoda: zoom.wheel_auto=0");

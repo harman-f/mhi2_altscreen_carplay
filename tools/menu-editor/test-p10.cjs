@@ -24,7 +24,10 @@ async function main(){
   // ---- defaults follow the unit sources
   const def=clone(sys.defaults());
   assert.deepEqual(def.keys,{viewStep:"4/40",viewResyncLong:"4/40",carplaySwitchLong:"4/44",menu:16,zoomWheelSource:40,zoomWheelAuto:false});
-  assert.deepEqual(def.options,{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}});
+  assert.deepEqual(def.options,{viewConfigMode:"global",connectServer:false,connectHosts:false,connectNossl:false,connectWizardFilter:false,carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,audioUpmix:"off",cockpitPhone:"vehicle",connectPin:"1234",navDestinationsHa:false,telemetryTraffic:true,telemetryTrafficTfp:true,trafficIntervalMin:7,trafficDaily:400,trafficMonthly:2400,trafficMb:30,trafficTfpProfile:"b",trafficIncidentsEvery:3,fuelType:"e10",streetviewRadius:150,fuelDaily:500,navFuelprices:false,googleStreetview:false,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}});
+  // durable switches (popups, SIM mode) are a separate top-level object, not options.conf keys
+  assert.deepEqual(def.switches,{popupInternet:"ask",popupSimInserted:"show",popupSimDataonly:"show",popupSimSap:"show",popupCarplayMedia:"show",popupBtAudioQuality:"show",simModeOnCarplay:"stock"});
+  assert.ok(!("popupInternet" in def.options),"popups are not options");
   // key table: no power key; long-press selects only offer long-capable keys
   const table=clone(sys.keyTable());
   assert.ok(!table.some(k=>k.code==="13/88"),"power key not offered");
@@ -114,11 +117,27 @@ async function main(){
   const p0=clone(w.MIBR_project.capture());
   assert.deepEqual(p0.options,def.options);assert.deepEqual(p0.keys,def.keys);
   const p1=clone(p0);
-  p1.options={viewConfigMode:"perView",carplayNav:true,language:"en",expertMode:true,sdLog:true,telemetry:true,scaling:{mainZoom:"125",clusterZoom:"85",mainPhysical:"P30",clusterPhysical:"P50"}};
+  p1.options={viewConfigMode:"perView",carplayNav:true,connectServer:true,connectHosts:true,connectNossl:true,connectWizardFilter:true,language:"en",expertMode:true,sdLog:true,telemetry:true,googleEarth:true,audioUpmix:"intense",cockpitPhone:"carplay",connectPin:"98765",navDestinationsHa:true,telemetryTraffic:false,telemetryTrafficTfp:false,trafficIntervalMin:15,trafficDaily:250,trafficMonthly:1200,trafficMb:60,trafficTfpProfile:"sec",trafficIncidentsEvery:2,fuelType:"diesel",streetviewRadius:300,fuelDaily:500,navFuelprices:true,googleStreetview:true,scaling:{mainZoom:"125",clusterZoom:"85",mainPhysical:"P30",clusterPhysical:"P50"}};
   p1.keys={viewStep:"4/46",viewResyncLong:"4/41",carplaySwitchLong:"4/40",menu:33,zoomWheelSource:44,zoomWheelAuto:true};
+  p1.switches={popupInternet:"deny",popupSimInserted:"hide",popupSimDataonly:"hide",popupSimSap:"hide",popupCarplayMedia:"hide",popupBtAudioQuality:"hide",simModeOnCarplay:"keep"};
   w.MIBR_project.apply(p1);
   const p2=JSON.parse(JSON.stringify(w.MIBR_project.capture()));
-  assert.deepEqual(p2.options,p1.options);assert.deepEqual(p2.keys,p1.keys);
+  assert.deepEqual(p2.options,p1.options);assert.deepEqual(p2.keys,p1.keys);assert.deepEqual(p2.switches,p1.switches);
+  assert.equal($("#sys-switches-popupInternet").value,"deny","UI shows loaded popup switch");
+  assert.equal($("#sys-switches-simModeOnCarplay").value,"keep");
+  assert.equal($("#sys-options-connectPin").value,"98765");
+  assert.equal($("#sys-options-navDestinationsHa").checked,true);
+  // export formats: options.conf carries the option keys, the durable switches go to features/ files in the unit format
+  {
+    const files=Object.fromEntries(w.MIBR_project.sdFiles("20260101T000000Z-00000000").map(f=>[f.path,f.text]));
+    const opt=files["mibr-config/options.conf"].split("\n");
+    for(const l of ["connect_pin=98765","nav_destinations_ha=on","cockpit_phone_mode=carplay","nav_fuelprices=on","google_streetview=on","telemetry_fuel_type=diesel","telemetry_streetview_radius_m=300"])assert.ok(opt.includes(l),"options.conf has "+l);
+    assert.ok(!/popup|sim_mode/.test(files["mibr-config/options.conf"]),"durable switches are not options.conf keys (the unit rejects unknown keys)");
+    const expect={"popup-internet.conf":["MIBR_POPUP_INTERNET/1","deny"],"popup-sim-inserted.conf":["MIBR_POPUP_SIM_INSERTED/1","hide"],"popup-sim-dataonly.conf":["MIBR_POPUP_SIM_DATAONLY/1","hide"],"popup-sim-sap.conf":["MIBR_POPUP_SIM_SAP/1","hide"],"popup-carplay-media.conf":["MIBR_POPUP_CARPLAY_MEDIA/1","hide"],"popup-bt-audio-quality.conf":["MIBR_POPUP_BT_AUDIO_QUALITY/1","hide"],"sim-mode-on-carplay.conf":["MIBR_SIM_MODE_ON_CARPLAY/1","keep"]};
+    for(const [f,[magic,v]] of Object.entries(expect))assert.equal(files["mibr-config/features/"+f],magic+"\nrevision=1\nvalue="+v+"\n","switch file "+f);
+    assert.equal(Object.keys(files).filter(k=>k.startsWith("mibr-config/features/")).length,7);
+    assert.equal(JSON.parse(files["mibr-config/mibr-project.json"]).configuratorBuild,w.MIBR_BUILD_ID,"export carries the build id");
+  }
   assert.equal($("#sys-keys-menu").value,"33","UI shows loaded menu key");
   assert.equal($("#sys-scaling-mainZoom").value,"125");
   assert.equal($("#sys-options-carplayNav").value,"true");
@@ -131,10 +150,14 @@ async function main(){
   const chk=$("#sys-keys-zoomWheelAuto");chk.checked=false;chk.dispatchEvent(new w.Event("change"));
   assert.equal(w.MIBR_project.capture().keys.zoomWheelAuto,false);
   // old project without options/keys: defaults
-  const legacy=clone(p0);delete legacy.options;delete legacy.keys;
+  const legacy=clone(p0);delete legacy.options;delete legacy.keys;delete legacy.switches;
   w.MIBR_project.apply(legacy);
   const p3=clone(w.MIBR_project.capture());
-  assert.deepEqual(p3.options,def.options);assert.deepEqual(p3.keys,def.keys);
+  assert.deepEqual(p3.options,def.options);assert.deepEqual(p3.keys,def.keys);assert.deepEqual(p3.switches,def.switches);
+  // a project from before catalog 11 (options without connectPin/navDestinationsHa, no switches) keeps what it has and defaults the rest
+  {const old=clone(p0);delete old.switches;delete old.options.connectPin;delete old.options.navDestinationsHa;delete old.options.cockpitPhone;old.options.language="en";
+   w.MIBR_project.apply(old);const g=clone(w.MIBR_project.capture());
+   assert.equal(g.options.language,"en");assert.equal(g.options.connectPin,"1234");assert.equal(g.options.navDestinationsHa,false);assert.equal(g.options.cockpitPhone,"vehicle");assert.deepEqual(g.switches,def.switches);}
   // partial: missing parts default
   const part=clone(p0);part.options={language:"de"};delete part.keys;
   w.MIBR_project.apply(part);
@@ -143,7 +166,9 @@ async function main(){
   // ---- invalid values rejected, state unchanged
   const before=JSON.stringify(w.MIBR_project.capture());
   const bads=[["keys","viewStep","13/88"],["keys","viewStep","99/1"],["keys","viewResyncLong","4/53"],["keys","carplaySwitchLong","13/116"],
-    ["keys","menu",99],["keys","zoomWheelSource",41],["keys","zoomWheelAuto","yes"],["options","language","fr"],["options","viewConfigMode","view"],["options","carplayNav","on"],["options","sdLog",1]];
+    ["keys","menu",99],["keys","zoomWheelSource",41],["keys","zoomWheelAuto","yes"],["options","language","fr"],["options","viewConfigMode","view"],["options","carplayNav","on"],["options","sdLog",1],
+    ["options","connectPin","123"],["options","connectPin","123456789"],["options","connectPin","12a4"],["options","connectPin",1234],["options","cockpitPhone","phone"],["options","navDestinationsHa","on"],
+    ["switches","popupInternet","maybe"],["switches","popupSimSap","deny"],["switches","simModeOnCarplay","on"],["switches","popupBtAudioQuality",true]];
   for(const [grp,k,v] of bads){const b=clone(p0);b[grp][k]=v;throwsMsg(()=>w.MIBR_project.validate(b),grp+"."+k+"="+v);throwsMsg(()=>w.MIBR_project.apply(b),"apply "+k);}
   // physical size: tokens for 100/120/130/150 %, numbers for the other 10 % steps 50-200
   assert.deepEqual(opts("#sys-scaling-mainPhysical"),["50","60","70","80","90","BASE","110","P20","P30","140","P50","160","170","180","190","200"]);

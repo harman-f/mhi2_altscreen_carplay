@@ -1,0 +1,309 @@
+{
+ "schema": "mibr-options-schema/1",
+ "magic": "MIBR_OPTIONS/1",
+ "keys": [
+  {
+   "key": "version",
+   "kind": "enum",
+   "allowed": [
+    "1"
+   ],
+   "default": "1"
+  },
+  {
+   "key": "export.id",
+   "kind": "token",
+   "default": ""
+  },
+  {
+   "key": "view_config_mode",
+   "kind": "enum",
+   "allowed": [
+    "global",
+    "per_view"
+   ],
+   "default": "global"
+  },
+  {
+   "key": "carplay_nav",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "menu.language",
+   "kind": "enum",
+   "allowed": [
+    "AUTO",
+    "de",
+    "en"
+   ],
+   "default": "AUTO"
+  },
+  {
+   "key": "expert_mode",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "sd_log",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "telemetry_enabled",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "google_earth_enabled",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "audio_upmix",
+   "kind": "enum",
+   "allowed": [
+    "off",
+    "normal",
+    "intense"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "nav_fuelprices",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "google_streetview",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "telemetry_traffic",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "on"
+  },
+  {
+   "key": "telemetry_traffic_tfp",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "on"
+  },
+  {
+   "key": "telemetry_traffic_interval_min",
+   "kind": "range",
+   "min": 1,
+   "max": 1440,
+   "default": "7"
+  },
+  {
+   "key": "telemetry_traffic_daily",
+   "kind": "range",
+   "min": 10,
+   "max": 500,
+   "default": "400"
+  },
+  {
+   "key": "telemetry_traffic_monthly",
+   "kind": "range",
+   "min": 100,
+   "max": 2500,
+   "default": "2400"
+  },
+  {
+   "key": "telemetry_traffic_mb",
+   "kind": "range",
+   "min": 1,
+   "max": 1000,
+   "default": "30"
+  },
+  {
+   "key": "telemetry_traffic_tfp_profile",
+   "kind": "enum",
+   "allowed": [
+    "b",
+    "a",
+    "ab",
+    "sec",
+    "los"
+   ],
+   "default": "b"
+  },
+  {
+   "key": "telemetry_traffic_incidents_every",
+   "kind": "range",
+   "min": 0,
+   "max": 6,
+   "default": "3"
+  },
+  {
+   "key": "telemetry_fuel_type",
+   "kind": "enum",
+   "allowed": [
+    "e10",
+    "e5",
+    "diesel"
+   ],
+   "default": "e10"
+  },
+  {
+   "key": "telemetry_streetview_radius_m",
+   "kind": "range",
+   "min": 20,
+   "max": 500,
+   "default": "150"
+  },
+  {
+   "key": "telemetry_fuel_daily",
+   "kind": "range",
+   "min": 1,
+   "max": 5000,
+   "default": "500"
+  },
+  {
+   "key": "connect_pin",
+   "kind": "digits",
+   "min": 4,
+   "max": 8,
+   "default": "1234"
+  },
+  {
+   "key": "cockpit_phone_mode",
+   "kind": "enum",
+   "allowed": [
+    "vehicle",
+    "carplay"
+   ],
+   "default": "vehicle"
+  },
+  {
+   "key": "scaling.main.zoomFactor",
+   "kind": "enum",
+   "allowed": [
+    "AUTO",
+    "70",
+    "85",
+    "100",
+    "125",
+    "150"
+   ],
+   "default": "AUTO"
+  },
+  {
+   "key": "scaling.cluster.zoomFactor",
+   "kind": "enum",
+   "allowed": [
+    "AUTO",
+    "70",
+    "85",
+    "100",
+    "125",
+    "150"
+   ],
+   "default": "AUTO"
+  },
+  {
+   "key": "scaling.main.physicalSize",
+   "kind": "enum",
+   "allowed": [
+    "BASE",
+    "P20",
+    "P30",
+    "P50"
+   ],
+   "default": "BASE"
+  },
+  {
+   "key": "scaling.cluster.physicalSize",
+   "kind": "enum",
+   "allowed": [
+    "BASE",
+    "P20",
+    "P30",
+    "P50"
+   ],
+   "default": "BASE"
+  },
+  {
+   "key": "telemetry_connect_server",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "connect_hosts",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "connect_nossl",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "connect_wizard_filter",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "nav_destinations_ha",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  }
+ ]
+}
