@@ -12,8 +12,17 @@ exit 0
 M
 chmod +x /usr/local/bin/mount; for d in /bin /usr/bin /sbin /usr/sbin; do [ -e $d/mount ] && cp /usr/local/bin/mount $d/mount; done; export PATH=/usr/local/bin:$PATH
 export CA_ROOT=/r CA_SD=/sd CA_AWK=$(command -v awk) CA_OPTIONS=/sd/mibr-config/options.conf CA_TMP=/tmp/ca CA_STATEDIR=/sd/mib-telemetry/state/connect
+cat > /usr/local/bin/ns-stub <<'N'
+#!/bin/sh
+[ -f /tmp/ns.listen ] && echo "tcp        0      0  127.0.0.1.443          *.*                    LISTEN"
+echo "tcp        0      0  127.0.0.1.8181         *.*                    LISTEN"
+exit 0
+N
+chmod +x /usr/local/bin/ns-stub
+export CA_NETSTAT=/usr/local/bin/ns-stub CA_WAIT=0 CA_CERTSRC=/sd/certs-in CA_MIBMQTT=/tmp/mibmqtt-stub
 export CM_ROOT=/r CM_SD=/sd CM_AWK=$(command -v awk) CM_SHA=$(command -v sha256sum) CA_SHA=$(command -v sha256sum) CM_PKG=/sd/mibr-v2f1 CM_APPLY=/t/wrap-apply.ksh
-reset(){ rm -rf /r /sd /tmp/ca /tmp/mount.log; mkdir -p /r/mnt/system/etc /r/eso/hmi /r/mnt/app/root/mibr/config/features /sd/mibr-config /tmp/ca /sd/mib-telemetry/state/connect
+reset(){ rm -rf /r /sd /tmp/ca /tmp/mount.log; mkdir -p /r/mnt/system/etc /r/eso/hmi /r/mnt/app/root/mibr/config/features /sd/mibr-config /tmp/ca /sd/mib-telemetry/state/connect; rm -f /tmp/mibmqtt-stub /tmp/mibmqtt-stub.args
+  touch /tmp/ns.listen; for f in server.crt server.key ca.crt; do echo "FAKE-$f-PRIVKEYSECRET" > /sd/mib-telemetry/state/connect/$f; done
   printf '127.0.0.1 localhost\n13.69.28.84 er-mib2high-mbbservices.audi-connect.de\n' > /r/mnt/system/etc/hosts; : > /tmp/mount.log; H0=$(sha256sum < /r/mnt/system/etc/hosts)
   printf 'MIBR_OPTIONS/1\ntankerkoenig_api_key=secretkey123\ncrc32=00000000\n' > $CA_OPTIONS; }
 opts(){ printf 'MIBR_OPTIONS/1\ntankerkoenig_api_key=secretkey123\n' > $CA_OPTIONS; for kv in "$@"; do echo "$kv" >> $CA_OPTIONS; done; echo crc32=00000000 >> $CA_OPTIONS; }
@@ -63,7 +72,55 @@ printf 'last_error=VIN WVWZZZ12345 secret\n' > /sd/mib-telemetry/state/connect/s
 opts telemetry_connect_server=off; ksh $AP status >/dev/null 2>&1; t "status Server aus: state=NA server=off" 'grep -q "^state=NA" /tmp/ca/mibr-connect.status && grep -q "^server=off" /tmp/ca/mibr-connect.status'
 touch /sd/mib-telemetry/state/connect/disable; opts telemetry_connect_server=on; ksh $AP status >/dev/null 2>&1; t "status Kill-Datei: server=killed" 'grep -q "^server=killed" /tmp/ca/mibr-connect.status'
 t "status aendert nichts an Zielen" '[ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ ! -f $FL ]'
+
+echo "## connect-apply: Zertifikate + Listener-Sicherheitsnetz"
+CS=/sd/mib-telemetry/state/connect
+rmcerts(){ rm -f $CS/server.crt $CS/server.key $CS/ca.crt; }
+stub(){ cat > /tmp/mibmqtt-stub <<S
+#!/bin/sh
+if [ "\$1" = connect-certs ] && [ "\$2" = -dir ]; then
+  echo "\$*" > /tmp/mibmqtt-stub.args; for f in server.crt server.key ca.crt; do echo "GEN-\$f-PRIVKEYSECRET" > "\$3/\$f"; done; exit 0
+fi
+echo "usage: mibmqtt version | selftest | $1" >&2; exit 2
+S
+chmod +x /tmp/mibmqtt-stub; }
+reset; opts telemetry_connect_server=on connect_hosts=on; rmcerts; ksh $AP apply >/dev/null 2>&1; rc=$?
+t "Zertifikate fehlen, Server an, kein Weg: rc1, hosts NICHT gesetzt, error=tls, state=ERROR" '[ $rc = 1 ] && [ "$(hc)" = 0 ] && grep -q "^error=tls" /tmp/ca/mibr-connect.status && grep -q "^state=ERROR" /tmp/ca/mibr-connect.status && [ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ]'
+t "kein Weg: Flag folgt weiter der Option (nicht angefasst), Log nennt fehlenden Weg" '[ -f $FL ] && grep -q "kein Erzeugungsweg" /sd/mibr-connect/connect-apply.log && [ ! -f $CS/server.key ]'
+reset; opts telemetry_connect_server=off connect_hosts=on; rmcerts; ksh $AP apply >/dev/null 2>&1; t "Server aus: keine Zertifikatspruefung, kein Erzeugen, rc0" '[ $? = 0 ] && [ ! -f $CS/server.key ]'
+reset; opts telemetry_connect_server=on connect_hosts=on; rmcerts; mkdir -p /sd/certs-in; for f in server.crt server.key ca.crt; do echo "STAGED-$f-PRIVKEYSECRET" > /sd/certs-in/$f; done
+out=$(ksh $AP apply 2>&1); rc=$?
+t "bereitgestellte Dateien (certs-in) werden uebernommen: rc0, alle drei da, server.key = 600" '[ $rc = 0 ] && [ -s $CS/server.crt ] && [ -s $CS/ca.crt ] && [ "$(stat -c %a $CS/server.key)" = 600 ] && grep -q STAGED-server.key $CS/server.key'
+t "danach hosts gesetzt (Zertifikate da + Listener da), status OK/listening" '[ "$(hc)" = 1 ] && grep -q "^state=OK" /tmp/ca/mibr-connect.status && grep -q "^server=listening" /tmp/ca/mibr-connect.status'
+t "Schluesselinhalt weder in Ausgabe noch im Log noch im Status" '! echo "$out" | grep -q PRIVKEYSECRET && ! grep -rq PRIVKEYSECRET /sd/mibr-connect /tmp/ca'
+S1=$(snap); ksh $AP apply >/dev/null 2>&1; t "Zertifikate vorhanden: zweiter Lauf aendert nichts (kein Neuerzeugen)" '[ "$(snap)" = "$S1" ]'
+reset; opts telemetry_connect_server=on connect_hosts=on; rmcerts; stub connect-certs; ksh $AP apply >/dev/null 2>&1; rc=$?
+t "mibmqtt connect-certs (Usage nennt es): erzeugt, Aufruf -dir <State-Dir>, rc0, key 600, hosts gesetzt" '[ $rc = 0 ] && grep -q "GEN-server.key" $CS/server.key && [ "$(cat /tmp/mibmqtt-stub.args)" = "connect-certs -dir $CS" ] && [ "$(stat -c %a $CS/server.key)" = 600 ] && [ "$(hc)" = 1 ]'
+reset; opts telemetry_connect_server=on connect_hosts=on; rmcerts; stub "connect-nope"; ksh $AP apply >/dev/null 2>&1; rc=$?
+t "mibmqtt ohne connect-certs in der Usage wird NICHT aufgerufen -> FAIL tls" '[ $rc = 1 ] && [ ! -f /tmp/mibmqtt-stub.args ] && [ "$(hc)" = 0 ]'
+reset; opts telemetry_connect_server=on connect_hosts=on; rmcerts; stub connect-certs; mkdir -p /sd/certs-in; for f in server.crt server.key ca.crt; do echo "STAGED-$f" > /sd/certs-in/$f; done; ksh $AP apply >/dev/null 2>&1
+t "Reihenfolge: mibmqtt vor bereitgestellten Dateien" 'grep -q GEN-server.key $CS/server.key'
+reset; opts telemetry_connect_server=on; rmcerts; stub connect-certs; S0=$(snap); ksh $AP certs dry >/dev/null 2>&1; rc=$?; t "certs dry: Weg da -> rc0, aendert nichts" '[ $rc = 0 ] && [ ! -f $CS/server.key ]'
+rmcerts; rm -f /tmp/mibmqtt-stub; ksh $AP certs dry >/dev/null 2>&1; t "certs dry: kein Weg -> rc1" '[ $? = 1 ]'
+# Listener
+reset; opts telemetry_connect_server=on connect_hosts=on; rm -f /tmp/ns.listen; ksh $AP apply >/dev/null 2>&1; rc=$?
+t "kein Listener: rc3, hosts NICHT gesetzt, error=bind, Log-Hinweis" '[ $rc = 3 ] && [ "$(hc)" = 0 ] && grep -q "^error=bind" /tmp/ca/mibr-connect.status && grep -q "kein Listener auf 127.0.0.1:443" /sd/mibr-connect/connect-apply.log'
+t "kein Listener: Flag + Wizard-Filter weiter nach Option (Flag da), hosts-Backup nicht noetig" '[ -f $FL ]'
+touch /tmp/ns.listen; ksh $AP apply >/dev/null 2>&1; rc=$?; t "Listener da: spaeterer apply holt hosts nach (rc0, genau eine Zeile, error=none)" '[ $rc = 0 ] && [ "$(hc)" = 1 ] && grep -q "^error=none" /tmp/ca/mibr-connect.status'
+rm -f /tmp/ns.listen; ksh $AP apply >/dev/null 2>&1; rc=$?; t "Listener weg: apply entfernt die Zeile wieder (rc3), hosts = Original" '[ $rc = 3 ] && [ "$(hc)" = 0 ] && [ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ]'
+touch /tmp/ns.listen; ksh $AP apply >/dev/null 2>&1; rm -f /tmp/ns.listen; ksh $AP status >/dev/null 2>&1; t "status bei gesetzter Zeile ohne Listener: error=bind, aendert hosts nicht, Warnung" '[ "$(hc)" = 1 ] && grep -q "^error=bind" /tmp/ca/mibr-connect.status && grep -q "naechster apply entfernt sie" /sd/mibr-connect/connect-apply.log'
+reset; opts telemetry_connect_server=on connect_hosts=on; rm -f /tmp/ns.listen; ( sleep 2; touch /tmp/ns.listen ) & CA_WAIT=6 ksh $AP apply >/dev/null 2>&1; rc=$?; wait
+t "Boot-Reihenfolge: Listener kommt nach 2 s, apply mit Wartezeit setzt hosts (rc0)" '[ $rc = 0 ] && [ "$(hc)" = 1 ]'
+reset; opts telemetry_connect_server=on connect_hosts=on; rm -f /tmp/ns.listen; T0=$(date +%s); CA_WAIT=30 ksh $AP apply nowait >/dev/null 2>&1; rc=$?; T1=$(date +%s)
+t "apply nowait: wartet nicht (< 5 s), rc3" '[ $rc = 3 ] && [ $((T1 - T0)) -lt 5 ] && [ "$(hc)" = 0 ]'
+reset; opts telemetry_connect_server=on connect_hosts=on; CA_NETSTAT=/nonexistent/netstat ksh $AP apply >/dev/null 2>&1; rc=$?
+t "ohne netstat: Statusdatei listening=yes fehlt -> kein Listener, rc3" '[ $rc = 3 ] && [ "$(hc)" = 0 ]'
+printf 'listening=yes\n' > $CS/status; CA_NETSTAT=/nonexistent/netstat ksh $AP apply >/dev/null 2>&1; rc=$?; t "ohne netstat: Statusdatei listening=yes -> hosts gesetzt" '[ $rc = 0 ] && [ "$(hc)" = 1 ]'
+reset; opts telemetry_connect_server=on connect_hosts=on; rm -f /tmp/ns.listen; printf 'listening=yes\n' > $CS/status; ksh $AP apply >/dev/null 2>&1; rc=$?; t "mit netstat entscheidet netstat (veraltete Statusdatei listening=yes genuegt nicht)" '[ $rc = 3 ] && [ "$(hc)" = 0 ]'
+reset; opts telemetry_connect_server=on connect_hosts=on; ksh $AP off >/dev/null 2>&1; rm -f /tmp/ns.listen; ksh $AP off >/dev/null 2>&1; t "off ist unabhaengig von Zertifikaten/Listener (rc0)" '[ $? = 0 ]'
+
 ksh $AP bogus >/dev/null 2>&1; t "falscher Aufruf: rc2" '[ $? = 2 ]'
+t "kein openssl-Aufruf in den Skripten (auf der MU1440 nicht belegt)" '! awk "/^[ \t]*#/ {next} /openssl/" /t/runtime/*.ksh | grep -q .'
 t "QNX-Regeln: kein grep -A, tr, wc, printf als Befehl in den Skripten (Kommentare ausgenommen)" '! awk "/^[ \t]*#/ {next} /grep -A|(^|[|;(] *)(tr|wc) |(^|[ \t;|(])printf /" /t/runtime/*.ksh | grep -q .'
 t "awk nur ueber \$AWK (kein nacktes awk als Befehl)" '! awk "/^[ \t]*#/ {next} /(^|[|;(] *)awk /" /t/runtime/*.ksh | grep -q .'
 t "kein Neustart-Befehl ausser als Hinweistext (RESTART-Variable nur in say)" '! awk "/^[ \t]*#/ {next} /on -f rcc|reboot/" /t/runtime/connect-apply.ksh | grep -q .'
@@ -164,13 +221,19 @@ reset; mkpkg; opts; echo bad > /pk3/a.txt; ksh $CMOD install >/dev/null 2>&1; RC
 t "v2f.3-Paketdatei mit falscher SHA: nichts kopiert, kein v2f.3-install, rc1" '[ $RC = 1 ] && ! grep -q "^v3 install" /sd/calls3 && [ ! -f /sd/v3state ]'
 rm -f $MK; ksh $CMOD status >/dev/null 2>&1; out=$(ksh $CMOD postboot 2>&1); t "postboot: warnt bei fehlendem Marker; ruft apply" 'echo "$out" | grep -q "WARNUNG: Modul installiert, aber Marker" && grep -q "^apply apply" /sd/calls'
 ksh $CMOD install >/dev/null 2>&1; out=$(ksh $CMOD postboot 2>&1); t "postboot gesund: keine WARNUNG" '! echo "$out" | grep -q WARNUNG'
+# certs im Modul
+reset; mkpkg; opts telemetry_connect_server=on; rmcerts; S0=$(snap); ksh $CMOD check >/dev/null 2>&1; t "module check: Server an, Zertifikate fehlen, kein Weg -> FAIL, rein lesend, kein upgrade" '[ $? != 0 ] && ! grep -q "gate upgrade" /sd/calls && [ "$(snap)" = "$S0" ] && [ ! -f $CS/server.key ]'
+ksh $CMOD install >/dev/null 2>&1; t "module install: bricht vor dem upgrade ab (fail-closed), kein Marker" '[ $? != 0 ] && ! grep -q "gate upgrade" /sd/calls && [ ! -f $MK ]'
+mkdir -p /sd/certs-in; for f in server.crt server.key ca.crt; do echo "STAGED-$f" > /sd/certs-in/$f; done; ksh $CMOD check >/dev/null 2>&1; t "module check: Weg vorhanden (certs-in) -> OK, noch nichts erzeugt" '[ $? = 0 ] && [ ! -f $CS/server.key ]'
+ksh $CMOD certs >/dev/null 2>&1; t "module certs: erzeugt, key 600" '[ $? = 0 ] && [ "$(stat -c %a $CS/server.key)" = 600 ]'
+reset; mkpkg; opts telemetry_connect_server=off; rmcerts; ksh $CMOD check >/dev/null 2>&1; t "module check: Server aus -> Zertifikate nicht noetig, OK" '[ $? = 0 ]'
 # rollback
-opts telemetry_connect_server=on connect_hosts=on connect_wizard_filter=on; ksh $AP apply >/dev/null 2>&1; : > /sd/calls; ksh $CMOD rollback >/dev/null 2>&1
+reset; mkpkg; opts; ksh $CMOD install >/dev/null 2>&1; opts telemetry_connect_server=on connect_hosts=on connect_wizard_filter=on; ksh $AP apply >/dev/null 2>&1; : > /sd/calls; ksh $CMOD rollback >/dev/null 2>&1
 t "rollback: Reihenfolge apply off VOR gate rollback" '[ "$(sed -n 1p /sd/calls)" = "apply off" ] && grep -n "gate rollback" /sd/calls | grep -q "^[0-9]*:" && [ "$(awk "/^apply off/{a=NR} /^gate rollback/{g=NR} END{print (a<g)}" /sd/calls)" = 1 ]'
 t "rollback: hosts = Original, Flag weg, Wizard weg, Zustand v2f, Marker weg" '[ "$(sha256sum < /r/mnt/system/etc/hosts)" = "$H0" ] && [ ! -f $FL ] && [ ! -f $WF ] && [ "$(cat /sd/stubstate)" = v2f ] && [ ! -f $MK ] && [ ! -f /sd/mibr-connect/state/installed ]'
 t "rollback: mount gepaart" '[ "$(uw)" = "$(ur)" ]'
 : > /sd/calls; ksh $CMOD rollback >/dev/null 2>&1; t "rollback idempotent: rc0, kein zweites gate rollback" '[ $? = 0 ] && ! grep -q "gate rollback" /sd/calls'
-ksh $CMOD install >/dev/null 2>&1; touch /sd/applyfail; : > /sd/calls; ksh $CMOD rollback >/dev/null 2>&1; t "rollback: apply off scheitert -> Abbruch, kein gate rollback, Marker bleibt" '[ $? != 0 ] && ! grep -q "gate rollback" /sd/calls && [ -f $MK ] && [ "$(cat /sd/stubstate)" = v2f1 ]'; rm -f /sd/applyfail
+rm -f /sd/v3state; ksh $CMOD install >/dev/null 2>&1; touch /sd/applyfail; : > /sd/calls; ksh $CMOD rollback >/dev/null 2>&1; t "rollback: apply off scheitert -> Abbruch, kein gate rollback, Marker bleibt" '[ $? != 0 ] && ! grep -q "gate rollback" /sd/calls && [ -f $MK ] && [ "$(cat /sd/stubstate)" = v2f1 ]'; rm -f /sd/applyfail
 touch /sd/stubfail3; ksh $CMOD rollback >/dev/null 2>&1; t "rollback: gate rollback scheitert -> Marker bleibt (Zustand nachvollziehbar)" '[ $? != 0 ] && [ -f $MK ]'; rm -f /sd/stubfail3
 ksh $CMOD rollback >/dev/null 2>&1; t "rollback danach sauber" '[ ! -f $MK ] && [ "$(cat /sd/stubstate)" = v2f ]'
 t "kein Neustartbefehl ausser Hinweistext: Skript ruft reboot nie aus" '! awk "/^[ \t]*#/ {next} /^[^\"]*(^|[;&|] *)on -f/" /t/runtime/connect-module.ksh | grep -q .'

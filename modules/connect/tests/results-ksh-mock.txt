@@ -33,7 +33,32 @@ PASS status: Fremdtext wird zu other, nie durchgereicht
 PASS status Server aus: state=NA server=off
 PASS status Kill-Datei: server=killed
 PASS status aendert nichts an Zielen
+## connect-apply: Zertifikate + Listener-Sicherheitsnetz
+PASS Zertifikate fehlen, Server an, kein Weg: rc1, hosts NICHT gesetzt, error=tls, state=ERROR
+PASS kein Weg: Flag folgt weiter der Option (nicht angefasst), Log nennt fehlenden Weg
+PASS Server aus: keine Zertifikatspruefung, kein Erzeugen, rc0
+PASS bereitgestellte Dateien (certs-in) werden uebernommen: rc0, alle drei da, server.key = 600
+PASS danach hosts gesetzt (Zertifikate da + Listener da), status OK/listening
+PASS Schluesselinhalt weder in Ausgabe noch im Log noch im Status
+PASS Zertifikate vorhanden: zweiter Lauf aendert nichts (kein Neuerzeugen)
+PASS mibmqtt connect-certs (Usage nennt es): erzeugt, Aufruf -dir <State-Dir>, rc0, key 600, hosts gesetzt
+PASS mibmqtt ohne connect-certs in der Usage wird NICHT aufgerufen -> FAIL tls
+PASS Reihenfolge: mibmqtt vor bereitgestellten Dateien
+PASS certs dry: Weg da -> rc0, aendert nichts
+PASS certs dry: kein Weg -> rc1
+PASS kein Listener: rc3, hosts NICHT gesetzt, error=bind, Log-Hinweis
+PASS kein Listener: Flag + Wizard-Filter weiter nach Option (Flag da), hosts-Backup nicht noetig
+PASS Listener da: spaeterer apply holt hosts nach (rc0, genau eine Zeile, error=none)
+PASS Listener weg: apply entfernt die Zeile wieder (rc3), hosts = Original
+PASS status bei gesetzter Zeile ohne Listener: error=bind, aendert hosts nicht, Warnung
+PASS Boot-Reihenfolge: Listener kommt nach 2 s, apply mit Wartezeit setzt hosts (rc0)
+PASS apply nowait: wartet nicht (< 5 s), rc3
+PASS ohne netstat: Statusdatei listening=yes fehlt -> kein Listener, rc3
+PASS ohne netstat: Statusdatei listening=yes -> hosts gesetzt
+PASS mit netstat entscheidet netstat (veraltete Statusdatei listening=yes genuegt nicht)
+PASS off ist unabhaengig von Zertifikaten/Listener (rc0)
 PASS falscher Aufruf: rc2
+PASS kein openssl-Aufruf in den Skripten (auf der MU1440 nicht belegt)
 PASS QNX-Regeln: kein grep -A, tr, wc, printf als Befehl in den Skripten (Kommentare ausgenommen)
 PASS awk nur ueber $AWK (kein nacktes awk als Befehl)
 PASS kein Neustart-Befehl ausser als Hinweistext (RESTART-Variable nur in say)
@@ -65,6 +90,11 @@ PASS Street View scheitert: rc1, v2f.3 bleibt installiert
 PASS v2f.3-Paketdatei mit falscher SHA: nichts kopiert, kein v2f.3-install, rc1
 PASS postboot: warnt bei fehlendem Marker; ruft apply
 PASS postboot gesund: keine WARNUNG
+PASS module check: Server an, Zertifikate fehlen, kein Weg -> FAIL, rein lesend, kein upgrade
+PASS module install: bricht vor dem upgrade ab (fail-closed), kein Marker
+PASS module check: Weg vorhanden (certs-in) -> OK, noch nichts erzeugt
+PASS module certs: erzeugt, key 600
+PASS module check: Server aus -> Zertifikate nicht noetig, OK
 PASS rollback: Reihenfolge apply off VOR gate rollback
 PASS rollback: hosts = Original, Flag weg, Wizard weg, Zustand v2f, Marker weg
 PASS rollback: mount gepaart
@@ -74,4 +104,4 @@ PASS rollback: gate rollback scheitert -> Marker bleibt (Zustand nachvollziehbar
 PASS rollback danach sauber
 PASS kein Neustartbefehl ausser Hinweistext: Skript ruft reboot nie aus
 PASS Logs nur auf SD
-== 72 PASS, 0 FAIL
+== 101 PASS, 0 FAIL

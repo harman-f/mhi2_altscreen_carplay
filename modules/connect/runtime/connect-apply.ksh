@@ -1,14 +1,20 @@
 #!/bin/ksh
 # connect-apply.ksh - Options-Anwender des Connect-Moduls (Hook fuer den bestehenden Supervisor, kein eigenes Bootskript)
-#   connect-apply.ksh apply | off | status
+#   connect-apply.ksh apply [nowait] | off | status | certs [dry]
 # apply  : liest options.conf (SD) und bringt hosts-Zeile, Flag /eso/hmi/no-ssl-cert-check und Wizard-Filter-Datei auf den Sollzustand. Idempotent.
 # off    : Sollzustand "alles aus" (Rollback-Teil 1), unabhaengig von options.conf. Entfernt nur, was dieses Modul angelegt hat.
+# certs  : stellt server.crt/server.key/ca.crt im State-Dir sicher (siehe ensure_certs); "dry" aendert nichts (intern: 0 da, 2 fehlen aber Weg da, 1 fehlen ohne Weg).
 # status : schreibt $TMPD/mibr-connect.status (state/server/registration/error) und gibt es aus. Aendert nichts.
 # Regeln: Logs/Backups/Marker NUR auf der SD ($SD/mibr-connect). Kein Neustart. mount -uw nur kurz je Schreibvorgang, danach mount -ur.
 #   Kein grep -A, tr, wc, printf. awk = /mnt/app/armle/usr/bin/awk. Hosts-Umleitung nur bei laufwilligem lokalem Server (Aussperrschutz).
 # Options-Schluessel (options.conf, MIBR_OPTIONS/1, zeilenweise key=value, Werte on|off):
 #   telemetry_connect_server, connect_hosts, connect_nossl (fehlt = folgt telemetry_connect_server), connect_wizard_filter
-# Test-Overrides (nur Mock): CA_ROOT (Praefix fuer /mnt,/eso), CA_SD, CA_AWK, CA_SHA, CA_OPTIONS, CA_TMP, CA_STATEDIR (connectsrv-State)
+# Rueckgabe apply: 0 = Sollzustand erreicht, 1 = Fehler (inkl. Zertifikate fehlen bei Server an, error=tls), 3 = hosts wartet auf Listener 127.0.0.1:443 (error=bind, Zeile NICHT gesetzt; spaeterer apply holt nach).
+# Zertifikate (Server an): fehlen sie, in dieser Reihenfolge: (1) mibmqtt "connect-certs -dir <State-Dir>" (nur wenn die Usage des Binarys es nennt), (2) vorbereitete Dateien unter $SD/mibr-connect/certs-in/, sonst FEHLER.
+#   openssl wird bewusst nicht benutzt: auf der MU1440 nicht belegt (nur libssl/libcrypto). Schluessel 600, nur im State-Dir auf der SD, nie im Log.
+# Listener-Pruefung: netstat -an (Muster wie mibr-streetview.ksh, Zeile 127.0.0.1.443 ... LISTEN); ohne netstat die connectsrv-Statusdatei (listening=yes).
+# Test-Overrides (nur Mock): CA_ROOT (Praefix fuer /mnt,/eso), CA_SD, CA_AWK, CA_SHA, CA_OPTIONS, CA_TMP, CA_STATEDIR (connectsrv-State),
+#   CA_NETSTAT, CA_MIBMQTT, CA_CERTSRC, CA_WAIT (Sekunden Wartezeit auf den Listener, Standard 20), CA_PORT
 PATH=/bin:/usr/bin:/sbin:/usr/sbin:/proc/boot:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
 export PATH
 
@@ -18,9 +24,15 @@ AWK="${CA_AWK:-/mnt/app/armle/usr/bin/awk}"
 SHA="${CA_SHA:-/fs/sda0/esd/isotx2-gate/sha256sum}"
 OPTF="${CA_OPTIONS:-$SD/mibr-config/options.conf}"
 TMPD="${CA_TMP:-/tmp}"
+NETSTAT="${CA_NETSTAT:-netstat}"
+PORT="${CA_PORT:-443}"
+WAIT="${CA_WAIT:-20}"
+MIBMQTT="${CA_MIBMQTT:-}"
 CSTATE="${CA_STATEDIR:-$SD/mib-telemetry/state/connect}"
 WORK="$SD/mibr-connect"
 BK="$WORK/backup"
+CERTSRC="${CA_CERTSRC:-$WORK/certs-in}"
+CERTFILES="server.crt server.key ca.crt"
 MK="$WORK/state"
 LOG="$WORK/connect-apply.log"
 HOSTS="$R/mnt/system/etc/hosts"
@@ -58,6 +70,67 @@ opt_present() { [ -f "$OPTF" ] && [ "$($AWK -F= -v k="$1" '{ sub(/\r$/, "") } $1
 
 hosts_count() { [ -f "$HOSTS" ] && $AWK -v t="$TAG" 'index($0, t) { n++ } END { print n + 0 }' "$HOSTS" || print 0; }
 note_change() { CHANGED="$CHANGED $1"; }
+
+# ---- Zertifikate (connectsrv startet ohne server.crt/server.key/ca.crt im State-Dir nie) ---------------------------
+certs_ok() { for f in $CERTFILES; do [ -s "$CSTATE/$f" ] || return 1; done; return 0; }
+mibmqtt_bin() {
+  for b in "$MIBMQTT" /mnt/app/root/mibr/telemetry/bin/mibmqtt "$SD/mib-telemetry/bin/mibmqtt"; do
+    [ -n "$b" ] && [ -x "$b" ] && { print -r -- "$b"; return 0; }
+  done
+  return 1
+}
+# Faehigkeit ohne Seiteneffekt: nur wenn die Usage (Aufruf ohne Argument, rc 2) "connect-certs" nennt
+mibmqtt_cap() { "$1" 2>&1 </dev/null | $AWK 'index($0, "connect-certs") { f = 1 } END { exit !f }'; }
+staged_ok() { for f in $CERTFILES; do [ -s "$CERTSRC/$f" ] || return 1; done; return 0; }
+# ensure_certs gen|dry: 0 = vorhanden/erzeugt, 1 = fehlt ohne Weg bzw. Erzeugen gescheitert, 2 = (nur dry) fehlt, Weg vorhanden
+ensure_certs() {
+  certs_ok && return 0
+  route=""
+  mb=$(mibmqtt_bin) && mibmqtt_cap "$mb" && route=mibmqtt
+  [ -z "$route" ] && staged_ok && route=staged
+  if [ -z "$route" ]; then
+    say "Zertifikate: fehlen in $CSTATE und kein Erzeugungsweg (mibmqtt ohne connect-certs, nichts unter $CERTSRC; auf der MU1440 ist kein Zertifikatswerkzeug belegt)"
+    return 1
+  fi
+  if [ "$1" = dry ]; then say "Zertifikate: fehlen in $CSTATE, Erzeugungsweg: $route (apply/certs erzeugt)"; return 2; fi
+  mkdir -p "$CSTATE" || { say "Zertifikate: State-Dir $CSTATE nicht anlegbar"; return 1; }
+  case $route in
+    mibmqtt)
+      "$mb" connect-certs -dir "$CSTATE" >/dev/null 2>&1; say "Zertifikate: mibmqtt connect-certs rc=$?" ;;
+    staged)
+      for f in $CERTFILES; do cp "$CERTSRC/$f" "$CSTATE/$f.new" && mv "$CSTATE/$f.new" "$CSTATE/$f" || { rm -f "$CSTATE/$f.new"; say "Zertifikate: Kopieren von $f fehlgeschlagen"; return 1; }; done
+      say "Zertifikate: aus $CERTSRC uebernommen" ;;
+  esac
+  [ -f "$CSTATE/server.key" ] && chmod 600 "$CSTATE/server.key"
+  certs_ok || { say "Zertifikate: nach Erzeugen ($route) weiter unvollstaendig in $CSTATE"; return 1; }
+  say "Zertifikate: bereit (Weg $route, server.key 600, Inhalt nie im Log)"
+  return 0
+}
+do_certs() {
+  srv=$(opt telemetry_connect_server off)
+  if [ "$srv" != on ]; then say "certs: Server aus - nichts zu tun"; return 0; fi
+  ensure_certs "${1:-gen}"
+  rc=$?
+  [ $rc = 1 ] && return 1
+  return 0
+}
+
+# ---- Listener 127.0.0.1:PORT --------------------------------------------------------------------------------------
+listener_up() {
+  if command -v "$NETSTAT" >/dev/null 2>&1; then
+    n=$("$NETSTAT" -an 2>/dev/null | $AWK -v p="127.0.0.1.$PORT" '/LISTEN/ { for (i = 1; i <= NF; i++) if ($i == p) n++ } END { print n + 0 }')
+    [ "$n" != 0 ]; return
+  fi
+  [ "$(kv listening)" = yes ]
+}
+wait_listener() {  # wartet bis WAIT Sekunden; 0 = belegt
+  i=0
+  while :; do
+    listener_up && return 0
+    [ "$i" -ge "$WAIT" ] && return 1
+    sleep 1; i=$((i + 1))
+  done
+}
 
 # ---- hosts -------------------------------------------------------------------------------------------------------
 hosts_set() {  # $1 on|off
@@ -191,6 +264,22 @@ do_apply() {
     say "WARNUNG: connect_hosts=on ohne laufenden lokalen Server (server=$srv kill=$killf) - Umleitung wird NICHT gesetzt (bzw. entfernt)"
     hst=off
   fi
+  # Zertifikate: ohne sie startet connectsrv nie -> keine Umleitung; Flag und Wizard-Filter bleiben wie konfiguriert
+  certfail=0; nolisten=0
+  if [ "$srv" = on ] && [ $killf = no ]; then
+    ensure_certs gen || certfail=1
+  fi
+  if [ "$hst" = on ] && [ $certfail = 1 ]; then
+    say "WARNUNG: connect_hosts=on, aber Zertifikate fehlen (error=tls) - Umleitung wird NICHT gesetzt (bzw. entfernt)"
+    hst=off
+  fi
+  # Listener-Sicherheitsnetz: Umleitung auf 127.0.0.1 nur, wenn dort wirklich etwas lauscht (bis WAIT s, Boot-Reihenfolge)
+  if [ "$hst" = on ]; then
+    if ! wait_listener; then
+      say "WARNUNG: connect_hosts=on, aber kein Listener auf 127.0.0.1:$PORT (nach ${WAIT}s, error=bind) - Umleitung wird NICHT gesetzt (bzw. entfernt); spaeterer apply holt nach"
+      hst=off; nolisten=1
+    fi
+  fi
   hosts_set $hst
   flag_set $nsl
   wizard_set $wiz
@@ -198,6 +287,9 @@ do_apply() {
   restart_hint
   do_status >/dev/null 2>&1
   say "apply fertig"
+  [ $certfail = 1 ] && exit 1
+  [ $nolisten = 1 ] && exit 3
+  return 0
 }
 
 do_off() {
@@ -222,9 +314,13 @@ do_status() {
   rst=no; [ -f "$RESTARTF" ] && rst=yes
   if [ "$server" = on ]; then
     state=OK
-    case $(kv listening) in yes) server=listening ;; esac
+    listener_up && server=listening
     case $(kv registered) in yes) reg=registered ;; no) reg=waiting ;; esac
     case $(kv last_error) in ''|none) ;; tls) err=tls ;; bind) err=bind ;; err16) err=err16 ;; *) err=other ;; esac
+    if [ "$err" = none ]; then
+      if ! certs_ok; then err=tls
+      elif ! listener_up; then err=bind; fi
+    fi
     [ "$err" = none ] || state=ERROR
   fi
   { print -r -- "state=$state"; print -r -- "server=$server"; print -r -- "registration=$reg"; print -r -- "error=$err"; print -r -- "restart=$rst"
@@ -233,12 +329,14 @@ do_status() {
       while IFS= read -r l; do case "$l" in google=*|here=*|fuel=*) print -r -- "$l";; esac; done < "$STATUSF"
     fi; } > "$STATUSF.tmp" && { mv "$STATUSF.tmp" "$STATUSF" 2>/dev/null || { cat "$STATUSF.tmp" > "$STATUSF"; rm -f "$STATUSF.tmp"; }; }   # MMX /tmp is /dev/shmem: no rename
   say "status: state=$state server=$server registration=$reg error=$err"
+  if [ "$(hosts_count)" != 0 ] && ! listener_up; then say "WARNUNG: hosts-Zeile gesetzt, aber kein Listener auf 127.0.0.1:$PORT - naechster apply entfernt sie"; fi
   say "hosts-Zeile: $(hosts_count)x  Flag: $([ -f "$FLAG" ] && print ja || print nein) ($(cat "$MK/noverify" 2>/dev/null))  Wizard-Datei: $([ -f "$WFILE" ] && print ja || print nein)"
 }
 
 case $1 in
-  apply) do_apply ;;
+  apply) [ "$2" = nowait ] && WAIT=0; do_apply ;;
+  certs) do_certs "$2" ;;
   off) do_off ;;
   status) do_status ;;
-  *) print -r -- "Aufruf: $0 apply|off|status"; exit 2 ;;
+  *) print -r -- "Aufruf: $0 apply [nowait]|off|status|certs [dry]"; exit 2 ;;
 esac

@@ -1,8 +1,9 @@
 #!/bin/ksh
 # connect-module.ksh - Installer/Hook fuer den Modulteil v2f.1 des Connect-Moduls (MU1440 P4526, PRIVATE).
-#   connect-module.ksh check | install | status | rollback | postboot
+#   connect-module.ksh check | install | status | rollback | postboot | certs
 # Ruft v2f1-gate.ksh aus dem Paketverzeichnis auf der SD (Bundles mibr2 + Gate-JAR v2d4); dessen Logik/Backups/SHA-Pruefungen bleiben massgeblich.
 # check    : rein lesend (Log nur SD). Prueft Paketdateien (SHA gegen eingebaute Soll-Werte), ruft v2f1-gate check.
+# certs    : stellt (bei telemetry_connect_server=on) die connectsrv-Zertifikate im State-Dir sicher (connect-apply.ksh certs); sonst nichts. check meldet FAIL, wenn Server an, Dateien fehlen und kein Erzeugungsweg da ist.
 # install  : nur aus dem v2f-Zustand (oder idempotent aus v2f1): v2f1-gate upgrade, danach Marker $MARKER (Flash, kurz rw) + SD-Marker.
 #            Aendert keinen vorhandenen Schalter; Install-Standard earth.enabled=an nur, wenn kein Wert existiert (seed_defaults).
 # rollback : Reihenfolge strikt: (1) connect-apply off (hosts, Flag, Wizard-Datei), (2) v2f1-gate rollback (zurueck auf v2f), (3) Marker weg.
@@ -118,6 +119,7 @@ do_check() {
   [ -x "$AWK" ] || die "awk fehlt ($AWK)"
   [ -f "$APPLY" ] || die "connect-apply.ksh fehlt ($APPLY)"
   pkg_check
+  ksh "$APPLY" certs dry || die "Connect-Zertifikate fehlen (Server an) und kein Erzeugungsweg: mibmqtt connect-certs oder Dateien unter /fs/sda0/mibr-connect/certs-in/ (server.crt, server.key, ca.crt) bereitstellen"
   if [ "$(v3_state)" = v2f3 ]; then
     say "v2f.3 schon installiert: v2f.1-Gate-Pruefung entfaellt (Zustand v2f3 ist der Folgezustand von v2f1)"
   else
@@ -175,6 +177,7 @@ do_install() {
   seed_defaults
   sub_install
   print -r -- installed > "$MK/installed"
+  ksh "$APPLY" certs || say "WARNUNG: Zertifikate konnten nicht bereitgestellt werden (error=tls, hosts-Umleitung bleibt aus); siehe connect-apply.log"
   say "install fertig. Alle Connect-Schalter bleiben aus (Standard), ausser dem Install-Standard earth.enabled=an (nur wenn noch kein Wert da war). Kein Neustart durch dieses Skript. Voller Neustart noetig: $RESTART; danach postboot."
   [ -z "$SUBFAIL" ] || { say "TEILWEISE: nicht installiert:$SUBFAIL (siehe oben)"; exit 1; }
 }
@@ -222,5 +225,6 @@ case $1 in
   status) do_status ;;
   rollback) do_rollback ;;
   postboot) do_postboot ;;
-  *) print -r -- "Aufruf: $0 check|install|status|rollback|postboot"; exit 2 ;;
+  certs) [ -f "$APPLY" ] || die "connect-apply.ksh fehlt ($APPLY)"; ksh "$APPLY" certs ;;
+  *) print -r -- "Aufruf: $0 check|install|status|rollback|postboot|certs"; exit 2 ;;
 esac

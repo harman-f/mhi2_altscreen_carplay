@@ -69,6 +69,12 @@ OPTLIB=${MIBR_OPTIONS_LIB:-${SELF%/*}/mibr-options.lib.sh}
 OPTLIB_OK=0
 # Connect module hook: runs after every successful options write, only when the module installed its script.
 CONNECT_APPLY=${MIBR_CONNECT_APPLY:-$MIBR_ROOT/modules/connect/bin/connect-apply.ksh}
+# beta10.3: the status file of the module lives in RAM and is gone after every boot, and the module's hosts guard may report error=bind
+# (connectsrv not listening yet). While the module is installed the worker rewrites the status when it is missing and retries
+# "apply nowait" while it says error=bind (bounded: one try per CONNECT_TICK seconds, logged only when the state changes).
+CONNECT_TICK=${MIBR_CONNECT_TICK:-30}
+CONNECT_STATUS=${MIBR_CONNECT_STATUS:-/tmp/mibr-connect.status}
+ct_last=
 if [ -r "$OPTLIB" ]; then OPTLIB_DIR=${OPTLIB%/*}; . "$OPTLIB" && OPTLIB_OK=1; fi
 
 note(){ echo "$$ $1" >> "$LOG" 2>/dev/null; }
@@ -116,6 +122,26 @@ apply_options(){
     note "OPTIONS_WRITE_FAILED"
     [ "$OPTLIB_OK" = 1 ] && opts_ack SD_FAIL
     return 1
+}
+connect_tick(){
+    [ -f "$CONNECT_APPLY" ] || return 0
+    if [ ! -f "$CONNECT_STATUS" ]; then
+        "$SHELLX" "$CONNECT_APPLY" status >/dev/null 2>&1 || note "CONNECT_STATUS_FAILED"
+        [ "$ct_last" = status ] || note "CONNECT_STATUS_REWRITTEN"
+        ct_last=status
+    fi
+    cte=
+    if [ -r "$CONNECT_STATUS" ]; then
+        while IFS= read -r ctl; do case "$ctl" in error=*) cte=${ctl#error=} ;; esac; done < "$CONNECT_STATUS"
+    fi
+    if [ "$cte" = bind ]; then
+        [ "$ct_last" = bind ] || note "CONNECT_BIND_RETRY (connectsrv not listening)"
+        ct_last=bind
+        "$SHELLX" "$CONNECT_APPLY" apply nowait >/dev/null 2>&1 || note "CONNECT_APPLY_FAILED"
+    elif [ "$ct_last" = bind ]; then
+        note "CONNECT_BIND_OK (error=${cte:-none})"; ct_last=
+    fi
+    return 0
 }
 files_ok(){ [ -d "$SDMNT" ] && [ -f "$BIN" ] && [ -f "$CFG" ]; }
 alive(){
@@ -231,7 +257,7 @@ do_worker(){
         "$BIN" run -config "$CFG" </dev/null >>"$RUNLOG" 2>&1 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
         cp=$!
         echo "$cp" > "$CHILD" 2>/dev/null
-        nextchk=$((SECONDS + SD_CHECK))
+        nextchk=$((SECONDS + SD_CHECK)); ctnext=$((SECONDS + 10))
         reload=0; optlast=; optsince=$SECONDS
         # poll instead of "wait": a trapped TERM then never leaves the child behind, and the SD card is re-checked
         while kill -0 "$cp" 2>/dev/null; do
@@ -250,6 +276,7 @@ do_worker(){
                 optlast=
             fi
             if [ "$SECONDS" -ge "$nextchk" ]; then sd_assure; nextchk=$((SECONDS + SD_CHECK)); fi
+            if [ "$SECONDS" -ge "$ctnext" ]; then connect_tick; ctnext=$((SECONDS + CONNECT_TICK)); fi
         done
         wait "$cp"
         rc=$?

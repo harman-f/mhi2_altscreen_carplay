@@ -306,6 +306,29 @@ class TelemetryScript(unittest.TestCase):
         self.run_script("stop")
         self.assertTrue(self.until(lambda: not self.alive()))
 
+    def test_connect_status_is_rewritten_after_boot_and_bind_is_retried(self):
+        # beta10.3 (F13/F16): /tmp/mibr-connect.status is RAM and gone after a boot; error=bind is retried with "apply nowait", bounded
+        self.files()
+        self.switch("on")
+        status = self.t / "mibr-connect.status"
+        hook = self.t / "connect-apply.ksh"
+        hook.write_text('echo "$@" >> "%s"\n'
+                        'case "$1" in status) printf "state=ERROR\\nerror=bind\\n" > "%s" ;; '
+                        'apply) printf "state=OK\\nerror=none\\n" > "%s" ;; esac\n'
+                        % (self.t / "hook.log", status, status))
+        self.env.update(MIBR_CONNECT_APPLY=str(hook), MIBR_CONNECT_STATUS=str(status), MIBR_CONNECT_TICK="2")
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "hook.log").exists() and "apply nowait" in (self.t / "hook.log").read_text(), 40))
+        calls = (self.t / "hook.log").read_text().splitlines()
+        self.assertEqual(calls[0], "status", "a missing status file is rewritten first")
+        self.assertTrue(self.until(lambda: "CONNECT_BIND_OK" in (self.t / "tele.log").read_text(), 20))
+        n = (self.t / "hook.log").read_text().count("apply nowait")
+        time.sleep(5)
+        self.assertEqual((self.t / "hook.log").read_text().count("apply nowait"), n, "no retry once the status no longer says bind")
+        self.assertEqual((self.t / "tele.log").read_text().count("CONNECT_BIND_RETRY"), 1, "logged only on change")
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
     def run_logs(self):
         return "".join(p.read_text(errors="replace") for p in (self.sd / "mib-telemetry").rglob("*.log"))
 
