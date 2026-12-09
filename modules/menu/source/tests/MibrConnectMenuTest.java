@@ -75,6 +75,15 @@ public final class MibrConnectMenuTest {
         check("".equals(MibrConnectMenu.suffix("traffic.interval")),"other rows: no suffix");
         status.setLastModified(System.currentTimeMillis()-MibrConnectMenu.STALE_MS-60000L);
         check(MibrConnectMenu.suffix("connect.status.server").equals(": "+MibrStatusBlock.label(MibrStatusBlock.STALE)),"old file is stale");
+        /* registry 4d1f929e6: rows come from the generated table (sections, diagnostics, counters from a json file); traffic rows keep their own class */
+        check(MibrConnectMenu.known("connect.section.kontingente")&&MibrConnectMenu.known("diag.here")&&MibrConnectMenu.known("quota.fuel.today"),"section, diagnostic and counter rows are the page's");
+        check(!MibrConnectMenu.known("traffic.today")&&MibrTrafficStatus.isRow("traffic.today")&&"connect".equals(MibrBlockTable.PAGE[MibrBlockTable.row("traffic.today")]),"traffic.today: on the Connect page, still the traffic status row");
+        status.setLastModified(System.currentTimeMillis());
+        write(status,"here=ok\nfuel=err\nrestart=no\n");
+        check((": "+MibrI18n.t("diag.here.st.ok")).equals(MibrConnectMenu.suffix("diag.here"))&&(": "+MibrI18n.t("diag.fuel.st.err")).equals(MibrConnectMenu.suffix("diag.fuel")),"diagnostic rows map their words");
+        check((": "+MibrI18n.t("diag.restart_needed.st.no")).equals(MibrConnectMenu.suffix("diag.restart_needed")),"restart word from the status file");
+        check((": "+MibrI18n.t("diag.google.na")).equals(MibrConnectMenu.suffix("diag.google")),"missing key: not available");
+        check((": "+MibrI18n.t("quota.fuel.today.na")).equals(MibrConnectMenu.suffix("quota.fuel.today")),"missing counter file: not available");
         System.out.println("MIBR_CONNECT_MENU_OK checks="+checks);
     }
 }

@@ -16,10 +16,15 @@ import menu_blocks as mb
 
 # Rows that beta9 adds or retires relative to beta8 (the Connect module, see modules/connect).
 NEW_SINCE_BETA8 = {"connect", "connect.nossl", "connect.restart_hint", "connect.status.error", "connect.status.registration",
-                   "connect.status.server", "navi.quick", "wireless.hookmode", "traffic.live", "fuel.online", "earth.enabled", "streetview.enabled"}
+                   "connect.status.server", "navi.quick", "wireless.hookmode",
+                   # registry 4d1f929e6: section headers and the Kontingente/Diagnose status rows of the Connect page
+                   "connect.section.server", "connect.section.kontingente", "connect.section.diagnose", "quota.fuel.today", "quota.google.month",
+                   "diag.here", "diag.fuel", "diag.google", "diag.restart_needed"}
 RETIRED_SINCE_BETA8 = set()
 # configurator_only in beta8 (id, no HMI function), now rows of the Connect module registry on the page "connect": same id, new place
-MOVED_SINCE_BETA8 = {"connect.wizard_filter", "connect.local_server", "connect.hosts_redirect"}
+MOVED_SINCE_BETA8 = {"connect.wizard_filter", "connect.local_server", "connect.hosts_redirect",
+                     # moved from the Netzwerk page to "Kontingente" on the Connect page (registry `ref:` rows)
+                     "traffic.today", "traffic.month", "traffic.pause"}
 NEW_SWITCHES_SINCE_BETA8 = {"navi_quick", "wireless_hookmode"}
 
 
@@ -194,47 +199,63 @@ class Moves(Validation):
     """A package registry may move rows of another module onto its page (registry `moves`): page assignment only."""
     def moved(self, moves, since=None):
         def fn(d):
-            d["moves"] = moves
+            d["moves"] = moves   # beyond the three `ref:` rows the registry itself declares
             if since:
                 d["moves_since"] = since
         return mb.load_model(self.mutate("connect", fn))
 
     def test_without_moves_nothing_moves(self):
-        m = mb.load_model(self.tree())
+        def fn(d):
+            d["rows"] = [r for r in d["rows"] if not str(r.get("source", "")).startswith("ref:")]
+        m = mb.load_model(self.mutate("connect", fn))
         self.assertFalse([r for r in m.rows if "moved" in r])
         self.assertEqual({r["id"]: r["parent"] for r in m.rows if r["id"].startswith("traffic.")}["traffic.today"], "network")
 
+    def test_ref_rows_of_the_registry_move_the_existing_rows_to_kontingente(self):
+        m = mb.load_model(self.tree())
+        rows = {r["id"]: r for r in m.rows}
+        order = [r["id"] for r in sorted(m.rows, key=lambda r: r["pos"]) if r["parent"] == "connect"]
+        i = order.index("connect.section.kontingente")
+        self.assertEqual(order[i + 1:i + 4], ["traffic.today", "traffic.month", "traffic.pause"])
+        for rid, label in (("traffic.today", "HERE Verkehr heute"), ("traffic.month", "HERE Verkehr diesen Monat"), ("traffic.pause", "HERE Pause")):
+            self.assertEqual(rows[rid]["moved"], {"since": 10, "from": "network"})
+            self.assertEqual(rows[rid]["label"]["de"], label)
+            self.assertEqual(sum(1 for r in m.rows if r["id"] == rid), 1)
+        for rid in ("traffic.live", "fuel.online", "streetview.enabled", "earth.enabled"):
+            self.assertNotIn(rid, rows)          # configurator_only aliases: no row of the Connect page
+        self.assertTrue(rows["navi.quick"].get("configurator_only"))
+
     def test_moves_reparent_by_page_assignment_only(self):
         base = {r["id"]: r for r in mb.load_model(self.tree()).rows}
-        m = self.moved(["traffic.today", {"id": "traffic.month"}, "traffic.pause"])
+        m = self.moved(["traffic.interval", {"id": "traffic.daily"}, "traffic.monthly"])
         rows = {r["id"]: r for r in m.rows}
-        for rid in ("traffic.today", "traffic.month", "traffic.pause"):
+        for rid in ("traffic.interval", "traffic.daily", "traffic.monthly"):
             self.assertEqual(rows[rid]["parent"], "connect")
             self.assertEqual(rows[rid]["moved"], {"since": 10, "from": "network"})
             for k in ("kind", "block", "switch", "store", "source", "label"):
                 self.assertEqual(rows[rid].get(k), base[rid].get(k), rid + ":" + k)
-        self.assertGreater(rows["traffic.today"]["pos"], max(r["pos"] for r in m.rows if r["parent"] == "connect" and "moved" not in r))
-        self.assertLess(rows["traffic.today"]["pos"], rows["traffic.month"]["pos"])
-        self.assertEqual(rows["traffic.interval"]["parent"], "network")
+        self.assertGreater(rows["traffic.interval"]["pos"], max(r["pos"] for r in m.rows if r["parent"] == "connect" and "moved" not in r))
+        self.assertLess(rows["traffic.interval"]["pos"], rows["traffic.daily"]["pos"])
+        self.assertEqual(rows["telemetry.traffic.tfp"]["parent"], "network")
         cat = {f["id"]: f for f in mb.catalog_rows(m)}
-        self.assertEqual(cat["traffic.pause"]["parent"], "connect")
-        self.assertEqual(cat["traffic.pause"]["moved"]["from"], "network")
+        self.assertEqual(cat["traffic.monthly"]["parent"], "connect")
+        self.assertEqual(cat["traffic.monthly"]["moved"]["from"], "network")
 
     def test_move_validation(self):
         with self.assertRaises(mb.RegistryError):
             self.moved(["no.such.row"])
         with self.assertRaises(mb.RegistryError):
-            self.moved(["traffic.today", "traffic.today"])
+            self.moved(["traffic.daily", "traffic.daily"])
         with self.assertRaises(mb.RegistryError):
             self.moved(["connect.status.server"])      # a row of the page itself
 
     def test_moved_rows_reach_the_unit_catalog_table(self):
         import generate_menu_catalog as g
-        m = self.moved(["traffic.today"], since=11)
+        m = self.moved(["traffic.daily"], since=11)
         cat = {"catalog": 11, "functions": mb.catalog_rows(m)}
         java, _ = g.render(cat)
-        self.assertIn('"traffic.today"', java.split("MOVED_ID")[1].split("};")[0])
-        self.assertIn("MOVED_SINCE={11}", java)
+        self.assertIn('"traffic.daily"', java.split("MOVED_ID")[1].split("};")[0])
+        self.assertIn("11", java.split("MOVED_SINCE=")[1].split("}")[0].split(","))
 
 
 class NewModule(unittest.TestCase):

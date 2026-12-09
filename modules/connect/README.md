@@ -1,6 +1,6 @@
 # Connect-Modul fuer beta9 (Earth-Thread, kein eigenes Paket)
 
-Stand 2026-12-09. Auftrag: Auftrag beta9 (Abschnitt "Schnittstelle Connect-Modul"). Integrator/Builder: Wireless-Thread. Offline erstellt, auf der Unit NICHT gelaufen, nicht committet.
+Stand 2026-12-09. Auftrag: `handoff/BETA9_CONNECT_AUFTRAG.md` @ 1d29da8de (Abschnitt "Schnittstelle Connect-Modul"), Inhalt laut `../AUFTRAG_CONNECT_PAKET_2026-12-09.md`. Integrator/Builder: Wireless-Thread. Bezug: CaneTLOTW/M.I.B._Research#194. Offline erstellt, auf der Unit NICHT gelaufen, nicht committet.
 
 ## Inhalt
 

@@ -52,9 +52,9 @@ for r in rows:
         elif k == "file":
             chk(v.startswith("/"), "%s: file: absolut" % i)
     if b == "status":
-        chk(isinstance(r.get("map"), dict) and r["map"], "%s: status ohne map" % i)
+        chk((isinstance(r.get("map"), dict) and r["map"]) or r.get("format") == "count_of_limit", "%s: status ohne map/format" % i)
         chk(r.get("na_label", {}).get("de") and r["na_label"].get("en"), "%s: na_label de/en" % i)
-        chk(re.match(r"^file:/tmp/mibr-[a-z.\-]+#[a-z]+$", r.get("source", "")), "%s: source Format/erlaubte Wurzel (/tmp/mibr-*)" % i)
+        chk(re.match(r"^(file:/tmp/mibr-[a-z.\-]+#[a-z]+|file:/fs/sda0/mib-telemetry/state/[a-z\-]+\.json#[a-z_]+|ref:traffic\.(today|month|pause))$", r.get("source", "")), "%s: source Format/erlaubte Wurzel (/tmp/mibr-*)" % i)
         for k, v in r.get("map", {}).items():
             chk(VAL.match(k), "%s: map-Schluessel %r Zeichensatz" % (i, k))
             chk(v.get("de") and v.get("en"), "%s: map[%s] de/en" % (i, k))
@@ -97,12 +97,18 @@ chk(len(magics) == len(set(magics)), "doppelte magic")
 chk(len(stores) == len(set(stores)), "doppelte Speicherorte/Optionsschluessel")
 # AUFTRAG-Standardwerte
 exp = {"connect.local_server": "off", "connect.hosts_redirect": "off", "connect.nossl": "off", "connect.wizard_filter": "off",
-       "traffic.live": "on", "fuel.online": "off", "streetview.enabled": "off", "earth.enabled": "on", "navi.quick": "off"}
+       }
 by = {r["id"]: r for r in rows}
 for k, v in exp.items():
     chk(k in by and by[k].get("default") == v, "%s: Standard soll %s sein" % (k, v))
-chk(by["navi.quick"].get("experimental") is True, "navi.quick muss experimental sein")
-chk(by["navi.quick"]["values"][0]["v"] == "off" and [v["v"] for v in by["navi.quick"]["values"]] == ["off", "traffic", "streetview", "both"], "navi.quick values off|traffic|streetview|both")
+# Owner 2026-12-09: nichts doppelt -> Dienst-Schalter nur im Konfigurator, nicht auf der Langdruck-Seite
+co = {c["id"]: c for c in reg.get("configurator_only", [])}
+for k, v in {"traffic.live": "on", "fuel.online": "on", "streetview.enabled": "on", "earth.enabled": "on", "navi.quick": "off"}.items():
+    chk(k not in by, "%s darf nicht auf der Seite stehen" % k)
+    chk(k in co and co[k].get("menu") is False, "%s muss configurator_only mit menu=false sein" % k)
+chk({"quota.here.today", "quota.here.month", "quota.here.pause", "diag.here", "diag.fuel", "diag.google"} <= set(ids), "Kontingent-/Diagnosezeilen fehlen")
+for r in rows:
+    chk(r.get("section") in ("server", "kontingente", "diagnose"), "%s: section fehlt/ungueltig" % r["id"])
 chk({"connect.status.server", "connect.status.registration", "connect.status.error", "connect.restart_hint"} <= set(ids), "Statuszeilen fehlen")
 for k in ("connect.local_server", "connect.hosts_redirect", "connect.nossl", "connect.wizard_filter"):
     chk(by[k]["store"].startswith("options:"), "%s: store muss options:<key> sein" % k)

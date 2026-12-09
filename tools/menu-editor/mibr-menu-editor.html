@@ -1272,36 +1272,6 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Also writes the traffic flow (speeds) into the navigation, next to the traffic events. Takes effect at once. Default: on."
 },
 {
-"id": "traffic.today",
-"parent": "network",
-"kind": "status",
-"since": 8,
-"de": "Heute",
-"en": "Today",
-"desc_de": "HERE-Abrufe heute (UTC) von der Tagesgrenze. Die Grenze stellt der Konfigurator ein (Standard 400, höchstens 500).",
-"desc_en": "HERE requests today (UTC) of the daily limit. The limit is set in the configurator (default 400, at most 500)."
-},
-{
-"id": "traffic.month",
-"parent": "network",
-"kind": "status",
-"since": 8,
-"de": "Diesen Monat",
-"en": "This month",
-"desc_de": "HERE-Abrufe in diesem Monat (UTC) von der Monatsgrenze (Standard 2400, höchstens 2500).",
-"desc_en": "HERE requests this month (UTC) of the monthly limit (default 2400, at most 2500)."
-},
-{
-"id": "traffic.pause",
-"parent": "network",
-"kind": "status",
-"since": 8,
-"de": "Verkehr Pause",
-"en": "Traffic pause",
-"desc_de": "Warum der Live-Verkehr gerade nichts abruft: keine, Tages- oder Monatslimit, Schlüssel abgelehnt, HERE-Ratenlimit, kein Schlüssel, Uhr nicht gesetzt oder aus.",
-"desc_en": "Why live traffic is not fetching right now: none, daily or monthly limit, key rejected, HERE rate limit, no key, clock not set or off."
-},
-{
 "id": "traffic.interval",
 "parent": "network",
 "kind": "list",
@@ -1485,6 +1455,14 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Page of the Connect tile (long press). Only with the module installed."
 },
 {
+"id": "connect.section.server",
+"parent": "connect",
+"kind": "hint",
+"since": 10,
+"de": "Connect-Server",
+"en": "Connect server"
+},
+{
 "id": "connect.local_server",
 "parent": "connect",
 "kind": "toggle",
@@ -1525,49 +1503,110 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there"
 },
 {
-"id": "traffic.live",
+"id": "connect.section.kontingente",
 "parent": "connect",
-"kind": "toggle",
+"kind": "hint",
 "since": 10,
-"de": "Live-Verkehr",
-"en": "Live traffic"
+"de": "Kontingente",
+"en": "Quotas"
 },
 {
-"id": "fuel.online",
+"id": "traffic.today",
 "parent": "connect",
-"kind": "toggle",
+"kind": "status",
+"since": 8,
+"moved": {
 "since": 10,
-"de": "Online-Tankstellen (E10, Preis)",
-"en": "Online fuel stations (E10, price)",
-"desc_de": "Sorte ueber bestehendes fuel.type (Standard E10)",
-"desc_en": "Fuel type via existing fuel.type (default E10)"
+"from": "network"
+},
+"de": "HERE Verkehr heute",
+"en": "HERE traffic today",
+"desc_de": "HERE-Abrufe heute (UTC) von der Tagesgrenze. Die Grenze stellt der Konfigurator ein (Standard 400, höchstens 500).",
+"desc_en": "HERE requests today (UTC) of the daily limit. The limit is set in the configurator (default 400, at most 500)."
 },
 {
-"id": "streetview.enabled",
+"id": "traffic.month",
 "parent": "connect",
-"kind": "toggle",
+"kind": "status",
+"since": 8,
+"moved": {
 "since": 10,
-"de": "Street View",
-"en": "Street View"
+"from": "network"
+},
+"de": "HERE Verkehr diesen Monat",
+"en": "HERE traffic this month",
+"desc_de": "HERE-Abrufe in diesem Monat (UTC) von der Monatsgrenze (Standard 2400, höchstens 2500).",
+"desc_en": "HERE requests this month (UTC) of the monthly limit (default 2400, at most 2500)."
 },
 {
-"id": "earth.enabled",
+"id": "traffic.pause",
 "parent": "connect",
-"kind": "toggle",
+"kind": "status",
+"since": 8,
+"moved": {
 "since": 10,
-"de": "Google Earth",
-"en": "Google Earth"
+"from": "network"
+},
+"de": "HERE Pause",
+"en": "HERE pause",
+"desc_de": "Warum der Live-Verkehr gerade nichts abruft: keine, Tages- oder Monatslimit, Schlüssel abgelehnt, HERE-Ratenlimit, kein Schlüssel, Uhr nicht gesetzt oder aus.",
+"desc_en": "Why live traffic is not fetching right now: none, daily or monthly limit, key rejected, HERE rate limit, no key, clock not set or off."
 },
 {
-"id": "navi.quick",
+"id": "quota.fuel.today",
 "parent": "connect",
-"kind": "list",
+"kind": "status",
 "since": 10,
-"de": "Navi-Schnelltasten (experimentell)",
-"en": "Navi quick buttons (experimental)",
-"values": "Aus, Verkehr, Street View, Beides",
-"desc_de": "Experimentell, Standard aus bis Unit-Evidenz vorliegt",
-"desc_en": "Experimental, off until unit evidence exists"
+"de": "Tankerkönig heute",
+"en": "Tankerkoenig today"
+},
+{
+"id": "quota.google.month",
+"parent": "connect",
+"kind": "status",
+"since": 10,
+"de": "Google Street View diesen Monat",
+"en": "Google Street View this month"
+},
+{
+"id": "connect.section.diagnose",
+"parent": "connect",
+"kind": "hint",
+"since": 10,
+"de": "Diagnose",
+"en": "Diagnostics"
+},
+{
+"id": "diag.here",
+"parent": "connect",
+"kind": "status",
+"since": 10,
+"de": "HERE",
+"en": "HERE"
+},
+{
+"id": "diag.fuel",
+"parent": "connect",
+"kind": "status",
+"since": 10,
+"de": "Tankerkönig",
+"en": "Tankerkoenig"
+},
+{
+"id": "diag.google",
+"parent": "connect",
+"kind": "status",
+"since": 10,
+"de": "Google",
+"en": "Google"
+},
+{
+"id": "diag.restart_needed",
+"parent": "connect",
+"kind": "status",
+"since": 10,
+"de": "Neustart nötig",
+"en": "Restart needed"
 },
 {
 "id": "connect.status.server",
@@ -1600,6 +1639,18 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "since": 10,
 "de": "Neustart",
 "en": "Restart"
+},
+{
+"id": "navi.quick",
+"parent": "connect",
+"kind": "list",
+"since": 10,
+"de": "Navi-Schnelltasten (experimentell)",
+"en": "Navi quick buttons (experimental)",
+"values": "Aus, Verkehr, Street View, Beides",
+"configurator_only": true,
+"desc_de": "Experimentell, Standard aus bis Unit-Evidenz vorliegt",
+"desc_en": "Experimental, off until unit evidence exists"
 }
 ]
 }</script>

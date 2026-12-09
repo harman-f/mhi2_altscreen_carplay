@@ -107,9 +107,6 @@ network.lteopen	network	-
 network.wlansim	network	-		
 telemetry.traffic	network	-		
 telemetry.traffic.tfp	network	-		
-traffic.today	network	-		
-traffic.month	network	-		
-traffic.pause	network	-		
 traffic.interval	network	-		
 traffic.daily	network	-		
 traffic.monthly	network	-		
@@ -125,17 +122,24 @@ diagnostics	advanced	-
 version	root	-		
 vehicle.values	root	-		
 connect	root	-		
+connect.section.server	connect	-		
 connect.local_server	connect	-		
 connect.hosts_redirect	connect	-		
 connect.nossl	connect	-		
 connect.wizard_filter	connect	-		
-traffic.live	connect	-		
-fuel.online	connect	-		
-streetview.enabled	connect	-		
-earth.enabled	connect	-		
-navi.quick	connect	-		
+connect.section.kontingente	connect	-		
+traffic.today	connect	-		
+traffic.month	connect	-		
+traffic.pause	connect	-		
+quota.fuel.today	connect	-		
+quota.google.month	connect	-		
+connect.section.diagnose	connect	-		
+diag.here	connect	-		
+diag.fuel	connect	-		
+diag.google	connect	-		
+diag.restart_needed	connect	-		
 connect.status.server	connect	-		
 connect.status.registration	connect	-		
 connect.status.error	connect	-		
 connect.restart_hint	connect	-		
-crc32=ea82684c
+crc32=0bda0231

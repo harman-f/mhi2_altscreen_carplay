@@ -130,9 +130,28 @@ def adapt_package(mod, base, notes):
                         "desc": {"de": "Seite der Connect-Kachel (Langdruck). Nur mit installiertem Modul.", "en": "Page of the Connect tile (long press). Only with the module installed."},
                         "requires": ["module:" + name], "profiles": list(mod.get("profiles", []))})
     opos, spos = 300, 420
-    for r in mod["rows"]:
-        r = dict(r)
+    # `configurator_only` entries (registry 4d1f929e6): never a menu row of the unit. With configurator_id: alias check only; without: a row flagged
+    # configurator_only (editor/configurator catalog), same generation as a menu row.
+    items = [dict(r) for r in mod["rows"]] + [dict(r, _cfg=True) for r in mod.get("configurator_only", [])]
+    sections = {x["id"]: x["label"] for x in mod.get("sections", [])}
+    cur_section = None
+    moves = []
+    for r in items:
         rid = r["id"]
+        cfg = r.pop("_cfg", False)
+        # a row without `section` continues the section of the row before it (the registry lists the status rows last, they are diagnostics)
+        sec = r.get("section", cur_section) if not cfg else None
+        if not cfg and sec and sec != cur_section:
+            need(sec in sections, "%s: unknown section %s" % (rid, sec))
+            pos += 10
+            out["rows"].append({"pos": pos, "id": page + ".section." + sec, "parent": page, "since": 10, "kind": "hint", "block": "hint",
+                                "label": sections[sec], "requires": ["module:" + name], "profiles": list(mod.get("profiles", []))})
+            cur_section = sec
+        if r.get("block") == "status" and str(r.get("source", "")).startswith("ref:"):
+            # an existing row of another module (registry: "move the existing row, not twice"): moved onto this page at this position
+            pos += 10
+            moves.append({"id": r["source"][4:], "pos": pos, "label": r["label"]})
+            continue
         if r.get("configurator_id"):
             alias = base.get("row:" + r["configurator_id"])
             need(alias is not None, "%s: configurator_id %s is not an existing row" % (rid, r["configurator_id"]))
@@ -145,6 +164,8 @@ def adapt_package(mod, base, notes):
             if "default" in r and sw is not None and r["default"] != sw["default"]:
                 notes.append("default %s: module %s, existing %s (%s)" % (rid, r["default"], sw["default"], alias["id"]))
             out.setdefault("aliases", []).append({"id": rid, "row": alias["id"]})
+            if cfg or r.get("menu") is False:
+                continue
             # a mirror row on the page: same switch / store as the existing row, own id (like cp.wireless), module labels
             pos += 10
             mir = {k: alias[k] for k in ("kind", "block", "store", "switch", "default", "apply", "values", "values_text") if k in alias}
@@ -164,6 +185,8 @@ def adapt_package(mod, base, notes):
             row["desc"] = r["hint"]
         if r.get("experimental"):
             row["experimental"] = True
+        if cfg or r.get("menu") is False:
+            row["configurator_only"] = True
         reqs = []
         for q in r.get("requires", []):
             if q == "switch:telemetry=on":
@@ -174,7 +197,7 @@ def adapt_package(mod, base, notes):
         if reqs:
             row["requires"] = reqs
         if r["block"] == "status":
-            row.update({"kind": "status", "source": r["source"], "stale_after_s": r["stale_after_s"], "map": r["map"],
+            row.update({"kind": "status", "source": r["source"], "stale_after_s": r["stale_after_s"], "map": r.get("map", {}),
                         "na_label": r["na_label"]})
         elif r["block"] == "switch":
             row.update({"kind": "toggle", "store": r["store"], "default": r["default"], "apply": r["apply"]})
@@ -207,9 +230,9 @@ def adapt_package(mod, base, notes):
     # `moves`: rows of ANOTHER module that move onto this package page by page assignment only (parent changes, id/switch/store stay).
     #   "moves": ["traffic.today", ...] or [{"id": "traffic.today", "pos": 1400}], optional "moves_since" (catalog version of the move, default
     #   the version of the package rows). A saved menu of an older catalog gets the row moved (not duplicated), see MibrMenuLayout.
-    if mod.get("moves"):
-        need(isinstance(mod["moves"], list), "moves: list expected")
-        out["moves"] = [dict(x) if isinstance(x, dict) else {"id": x} for x in mod["moves"]]
+    if mod.get("moves") or moves:
+        need(isinstance(mod.get("moves", []), list), "moves: list expected")
+        out["moves"] = [dict(x) if isinstance(x, dict) else {"id": x} for x in mod.get("moves", [])] + moves
         out["moves_since"] = mod.get("moves_since", 10)
         out["moves_page"] = page
     return out
@@ -244,6 +267,8 @@ def apply_moves(m):
                 r["pos"] = last
             r["parent"] = page
             r["moved"] = {"since": mod["moves_since"], "from": old}
+            if "label" in mv:
+                r["label"] = mv["label"]
     m.rows.sort(key=lambda r: r["pos"])
 
 
@@ -471,6 +496,7 @@ def render_block_table(m):
     s.append(jarr("APPLY", [jstr(r.get("apply", "live")) for r in rows]))
     s.append(jarr("REQUIRES", [jstr(";".join(r.get("requires", []))) for r in rows]))
     s.append(jarr("PROFILES", [jstr(",".join(r.get("profiles", []))) for r in rows]))
+    s.append(jarr("SOURCE", [jstr(r.get("source", "")) for r in rows]))
     s.append(" static final int[] STALE_AFTER_S={%s};\n" % ",".join(str(r.get("stale_after_s", -1)) for r in rows))
     s.append(" static final boolean[] CONFIGURATOR_ONLY={%s};\n" % ",".join("true" if r.get("configurator_only") else "false" for r in rows))
     s.append(jarr("SW_ID", [jstr(x["id"]) for x in m.switches]))

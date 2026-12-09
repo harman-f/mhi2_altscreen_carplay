@@ -3084,6 +3084,7 @@
       }
     },
     "configurator_only": [
+      "navi.quick",
       "wireless.hookmode"
     ],
     "status_labels": {
