@@ -14,7 +14,7 @@ REGISTRY_JSON="${REGISTRY_JSON:-$REPO/settings/registry.json}"
 for executable in "$J9_HOME/bin/javac" "$J9_HOME/bin/jar"; do
   test -x "$executable" || { echo "J9_EXECUTABLE_MISSING=$executable" >&2; exit 21; }
 done
-for input in "$LSD_JAR" "$OEM_ACTIVATOR_SOURCE" "$OEM_WIDGET_FACTORY_SOURCE" "$REGISTRY_JSON" ${OEM_FUEL_WARNING_SOURCE:+"$OEM_FUEL_WARNING_SOURCE"}; do
+for input in "$LSD_JAR" "$OEM_ACTIVATOR_SOURCE" "$OEM_WIDGET_FACTORY_SOURCE" "$REGISTRY_JSON" ${OEM_FUEL_WARNING_SOURCE:+"$OEM_FUEL_WARNING_SOURCE"} ${OEM_PHONE_BATTERY_BINDING_SOURCE:+"$OEM_PHONE_BATTERY_BINDING_SOURCE"} ${OEM_PHONE_BATTERY_SUPPORT_SOURCE:+"$OEM_PHONE_BATTERY_SUPPORT_SOURCE"}; do
   test -s "$input" || { echo "BUILD_INPUT_MISSING=$input" >&2; exit 22; }
 done
 # The API lsd.jar is a build input pinned per firmware profile (profile.json hmi.api_jar_sha256).
@@ -32,6 +32,8 @@ python3 "$MODULE/prepare_oem_sources.py" \
   --activator "$OEM_ACTIVATOR_SOURCE" \
   --widget-factory "$OEM_WIDGET_FACTORY_SOURCE" \
   ${OEM_FUEL_WARNING_SOURCE:+--fuel-warning "$OEM_FUEL_WARNING_SOURCE"} \
+  ${OEM_PHONE_BATTERY_BINDING_SOURCE:+--phone-battery-binding "$OEM_PHONE_BATTERY_BINDING_SOURCE"} \
+  ${OEM_PHONE_BATTERY_SUPPORT_SOURCE:+--phone-battery-support "$OEM_PHONE_BATTERY_SUPPORT_SOURCE"} \
   --out-dir "$OUT/oem-source" \
   --profile "$PROFILE"
 FUEL_CLASS=de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/PoiTargetFuelWarning
@@ -42,6 +44,17 @@ if [ -n "${OEM_FUEL_WARNING_SOURCE:-}" ]; then
   EXTRA_CLASSES+=("$FUEL_CLASS.class")
 else
   echo "FUEL_POPUP_GATE=NOT_WIRED (OEM_FUEL_WARNING_SOURCE not set; the stock fuel popup always shows)"
+fi
+# Phone battery in the cluster: both patched OEM files are needed together (the stage is created by the
+# binding, the support flag announces it); one without the other would announce a function that is missing.
+BAT_DIR=de/vw/mib/bap/mqbab2/telephone/functions/carplay
+if [ -n "${OEM_PHONE_BATTERY_BINDING_SOURCE:-}" ] && [ -n "${OEM_PHONE_BATTERY_SUPPORT_SOURCE:-}" ]; then
+  EXTRA_SOURCES+=("$OUT/oem-source/$BAT_DIR/TelephoneBindingFactoryCarPlay.java" "$OUT/oem-source/$BAT_DIR/MobileServiceSupportCarPlay.java")
+  EXTRA_CLASSES+=("$BAT_DIR/TelephoneBindingFactoryCarPlay.class" "$BAT_DIR/MobileServiceSupportCarPlay.class")
+elif [ -n "${OEM_PHONE_BATTERY_BINDING_SOURCE:-}${OEM_PHONE_BATTERY_SUPPORT_SOURCE:-}" ]; then
+  echo "ERROR: set both OEM_PHONE_BATTERY_BINDING_SOURCE and OEM_PHONE_BATTERY_SUPPORT_SOURCE or neither" >&2; exit 23
+else
+  echo "PHONE_BATTERY=NOT_WIRED (OEM_PHONE_BATTERY_*_SOURCE not set; no iPhone battery in the cluster)"
 fi
 mkdir -p "$OUT/classes"
 # The committed MibrSettingsCatalog/MibrMenuDefinition are the production menu snapshot and are

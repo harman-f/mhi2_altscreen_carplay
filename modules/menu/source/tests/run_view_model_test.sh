@@ -34,7 +34,9 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrPopupEditorModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrVdataDiag.java" \
   "$MODULE/java/de/mibr/hmi/MibrRgiManeuvers.java" "$MODULE/java/de/mibr/hmi/MibrRgiGuidance.java" \
+  "$MODULE/java/de/mibr/hmi/MibrRgiSnapshot.java" \
   "$MODULE/java/de/mibr/hmi/MibrFuelPopupGate.java" \
+  "$MODULE/java/de/mibr/hmi/MibrPhoneBattery.java" \
   "$MODULE/java/de/mibr/hmi/MibrCarPlayMenuModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Protocol.java" \
   "$MODULE/java/de/mibr/hmi/MibrV3Client.java" \
@@ -53,7 +55,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/tests/MibrDurableRevisionTest.java" \
   "$MODULE/tests/MibrDropdownFrameTest.java" \
   "$MODULE/tests/MibrMenuRestoredNoticeTest.java"   "$MODULE/tests/MibrSafeSliderTest.java"   "$MODULE/tests/MibrSafeRevisionTest.java" \
-  "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java" "$MODULE/tests/MibrFuelPopupGateTest.java"
+  "$MODULE/tests/MibrScalingBindingTest.java" "$MODULE/tests/MibrZoomSliderTest.java" "$MODULE/tests/MibrAdvancedOptionsTest.java" "$MODULE/tests/MibrFuelPopupGateTest.java" "$MODULE/tests/MibrPhoneBatteryTest.java"
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrViewStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrCanonicalElementMenuTest
 "$JAVA" -Dmibr.menu.standard="$(cd "$MODULE/../../.." && pwd)/tools/menu-editor/standard-menu.txt" \
@@ -71,3 +73,4 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrScalingBindingTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAdvancedOptionsTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrFuelPopupGateTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrPhoneBatteryTest

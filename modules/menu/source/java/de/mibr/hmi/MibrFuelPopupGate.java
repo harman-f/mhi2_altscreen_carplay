@@ -1,7 +1,6 @@
 package de.mibr.hmi;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 
 /**
@@ -19,7 +18,7 @@ import java.io.FileOutputStream;
  */
 public final class MibrFuelPopupGate {
     static final int WANT_FUEL = 0x04;
-    static final long STALE_MS = 5000L;
+    static final long STALE_MS = MibrRgiSnapshot.STALE_MS;
     static final String LOG = "/tmp/mibr-fuel-gate.log";
     static final long LOG_MAX = 65536L;
 
@@ -30,8 +29,7 @@ public final class MibrFuelPopupGate {
     static String logFile = LOG;
     static long fakeNow = 0L;
 
-    private static String lastHeartbeat = "";
-    private static long heartbeatSeenAt;
+    private static final MibrRgiSnapshot snapshot = new MibrRgiSnapshot();
     private static int lastState = -1;
 
     private MibrFuelPopupGate() { }
@@ -46,7 +44,7 @@ public final class MibrFuelPopupGate {
         boolean r = false;
         try {
             if (vdataSwitch.persistedOn()) {
-                MibrRgiGuidance g = fresh(read());
+                MibrRgiGuidance g = snapshot.fresh(guidanceFile, fakeNow);
                 r = g != null && decide(true, true, g.guiding(), g.vehicleStatusWant);
             }
         } catch (Throwable t) {
@@ -54,34 +52,6 @@ public final class MibrFuelPopupGate {
         }
         changed(r ? 1 : 0);
         return r;
-    }
-
-    private static long now() { return fakeNow != 0L ? fakeNow : System.currentTimeMillis(); }
-
-    /** A snapshot counts while its heartbeat changed within STALE_MS. */
-    private static synchronized MibrRgiGuidance fresh(MibrRgiGuidance g) {
-        if (g == null) return null;
-        long t = now();
-        if (!g.heartbeat.equals(lastHeartbeat)) { lastHeartbeat = g.heartbeat; heartbeatSeenAt = t; }
-        return t - heartbeatSeenAt <= STALE_MS ? g : null;
-    }
-
-    private static MibrRgiGuidance read() {
-        File f = new File(guidanceFile);
-        long n = f.length();
-        if (n <= 0L || n > 8192L) return null;
-        FileInputStream in = null;
-        try {
-            byte[] b = new byte[(int) n];
-            in = new FileInputStream(f);
-            int got = 0, k;
-            while (got < b.length && (k = in.read(b, got, b.length - got)) > 0) got += k;
-            return MibrRgiGuidance.parse(new String(b, 0, got, "UTF-8"));
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (in != null) try { in.close(); } catch (Throwable ignored) { }
-        }
     }
 
     private static synchronized void changed(int state) {
