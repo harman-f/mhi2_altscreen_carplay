@@ -122,6 +122,19 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* Connect module (beta9): navi.quick. No Java switch yet (c_only); the Gate reads the file. */
     {"MIBR_NAVI_QUICKBUTTONS/1","off|traffic|streetview|both","off",MIBR_CONFIG_DIR "/features/navi-quickbuttons.conf","NAVI_QUICK_GET","NAVI_QUICK_SET","navi_quick",
      "MIBR_V3_HOST_NAVI_QUICK_PATH","/tmp/mibr-navi-quick-readonly.conf"},
+    /* popup filter (MibrPopupGate in the HMI jar): the stock "Internet access" question. ask = stock, allow/deny answer the
+     * data request like the yes/no button. The HMI reads this file directly. */
+    {"MIBR_POPUP_INTERNET/1","ask|allow|deny","ask",MIBR_CONFIG_DIR "/features/popup-internet.conf","POPUP_INTERNET_GET","POPUP_INTERNET_SET","popup_internet",
+     "MIBR_V3_HOST_POPUP_INTERNET_PATH","/tmp/mibr-popup-internet-readonly.conf"},
+    /* popup filter: stock question after a new SIM was inserted (data only or phone too). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_SIM_INSERTED/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-inserted.conf","POPUP_SIM_INSERTED_GET","POPUP_SIM_INSERTED_SET","popup_sim_inserted",
+     "MIBR_V3_HOST_POPUP_SIM_INSERTED_PATH","/tmp/mibr-popup-sim-inserted-readonly.conf"},
+    /* popup filter: stock notice "SIM only for data" (CarPlay / Android Auto connected). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_SIM_DATAONLY/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-dataonly.conf","POPUP_SIM_DATAONLY_GET","POPUP_SIM_DATAONLY_SET","popup_sim_dataonly",
+     "MIBR_V3_HOST_POPUP_SIM_DATAONLY_PATH","/tmp/mibr-popup-sim-dataonly-readonly.conf"},
+    /* popup filter: stock notice "SAP downgrade" (Android Auto + rSAP). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_SIM_SAP/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-sap.conf","POPUP_SIM_SAP_GET","POPUP_SIM_SAP_SET","popup_sim_sap",
+     "MIBR_V3_HOST_POPUP_SIM_SAP_PATH","/tmp/mibr-popup-sim-sap-readonly.conf"},
 };
 /* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,

@@ -1016,6 +1016,54 @@
 "desc_en": "Additionally joins the unit's home WLAN while the SIM card (LTE) is the connection. Services that bind to the WLAN address (for example telemetry with uplink choice) then use WLAN, everything else stays on LTE. When the unit takes WLAN itself (SIM removed), everything is handed back. RAM only, hotspot untouched. Default: off."
 },
 {
+"id": "network.popup_internet",
+"parent": "network",
+"kind": "list",
+"since": 10,
+"de": "Internetzugriff-Abfrage",
+"en": "Internet access prompt",
+"values": "Fragen, Immer erlauben, Immer ablehnen",
+"configurator_only": true,
+"desc_de": "Was mit der Werks-Abfrage „Internetzugriff erlauben?“ geschieht: Fragen (Werksverhalten), immer erlauben oder immer ablehnen. Erlauben und Ablehnen antworten wie die Tasten Ja und Nein des Popups, auch nach einem Neustart. Beachte das LTE-Datenvolumen. Standard: Fragen.",
+"desc_en": "What happens to the factory question „Allow internet access?“: ask (factory behaviour), always allow or always deny. Allow and deny answer like the yes and no buttons of the popup, also after a restart. Mind the LTE data budget. Default: ask."
+},
+{
+"id": "network.popup_sim_inserted",
+"parent": "network",
+"kind": "list",
+"since": 10,
+"de": "Popup: neue SIM (Daten/Telefonie)",
+"en": "Popup: new SIM (data/phone)",
+"values": "Anzeigen, Ausblenden",
+"configurator_only": true,
+"desc_de": "Werks-Abfrage nach dem Einlegen einer neuen SIM-Karte (nur Daten oder auch Telefonie). Ausblenden: das Popup erscheint nicht, es bleibt bei der Werkseinstellung der Unit. Standard: Anzeigen.",
+"desc_en": "Factory question after a new SIM card was inserted (data only or phone too). Hide: the popup does not appear, the unit keeps its factory setting. Default: show."
+},
+{
+"id": "network.popup_sim_dataonly",
+"parent": "network",
+"kind": "list",
+"since": 10,
+"de": "Hinweis: SIM nur für Daten",
+"en": "Notice: SIM data only",
+"values": "Anzeigen, Ausblenden",
+"configurator_only": true,
+"desc_de": "Werks-Hinweis, dass die SIM nur für Daten genutzt wird, solange CarPlay oder Android Auto verbunden ist. Ausblenden unterdrückt nur die Anzeige, nicht die Umschaltung. Standard: Anzeigen.",
+"desc_en": "Factory notice that the SIM is used for data only while CarPlay or Android Auto is connected. Hide suppresses only the display, not the switch itself. Default: show."
+},
+{
+"id": "network.popup_sim_sap",
+"parent": "network",
+"kind": "list",
+"since": 10,
+"de": "Hinweis: SAP-Herabstufung",
+"en": "Notice: SAP downgrade",
+"values": "Anzeigen, Ausblenden",
+"configurator_only": true,
+"desc_de": "Werks-Hinweis zur SAP-Herabstufung bei Android Auto mit rSAP. Ausblenden unterdrückt nur die Anzeige. Standard: Anzeigen.",
+"desc_en": "Factory notice about the SAP downgrade with Android Auto and rSAP. Hide suppresses only the display. Default: show."
+},
+{
 "id": "telemetry.traffic",
 "parent": "network",
 "kind": "toggle",

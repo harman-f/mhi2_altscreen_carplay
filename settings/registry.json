@@ -699,6 +699,71 @@
       "set_op": "NAVI_QUICK_SET",
       "storage_group": "broker.navi_quick",
       "writer": "broker"
+    },
+    {
+      "id": "popup_internet",
+      "magic": "MIBR_POPUP_INTERNET/1",
+      "format": "cas",
+      "basename": "popup-internet.conf",
+      "type": "enum",
+      "allowed": [
+        "ask",
+        "allow",
+        "deny"
+      ],
+      "default": "ask",
+      "get_op": "POPUP_INTERNET_GET",
+      "set_op": "POPUP_INTERNET_SET",
+      "storage_group": "broker.popup_internet",
+      "writer": "broker"
+    },
+    {
+      "id": "popup_sim_inserted",
+      "magic": "MIBR_POPUP_SIM_INSERTED/1",
+      "format": "cas",
+      "basename": "popup-sim-inserted.conf",
+      "type": "enum",
+      "allowed": [
+        "show",
+        "hide"
+      ],
+      "default": "show",
+      "get_op": "POPUP_SIM_INSERTED_GET",
+      "set_op": "POPUP_SIM_INSERTED_SET",
+      "storage_group": "broker.popup_sim_inserted",
+      "writer": "broker"
+    },
+    {
+      "id": "popup_sim_dataonly",
+      "magic": "MIBR_POPUP_SIM_DATAONLY/1",
+      "format": "cas",
+      "basename": "popup-sim-dataonly.conf",
+      "type": "enum",
+      "allowed": [
+        "show",
+        "hide"
+      ],
+      "default": "show",
+      "get_op": "POPUP_SIM_DATAONLY_GET",
+      "set_op": "POPUP_SIM_DATAONLY_SET",
+      "storage_group": "broker.popup_sim_dataonly",
+      "writer": "broker"
+    },
+    {
+      "id": "popup_sim_sap",
+      "magic": "MIBR_POPUP_SIM_SAP/1",
+      "format": "cas",
+      "basename": "popup-sim-sap.conf",
+      "type": "enum",
+      "allowed": [
+        "show",
+        "hide"
+      ],
+      "default": "show",
+      "get_op": "POPUP_SIM_SAP_GET",
+      "set_op": "POPUP_SIM_SAP_SET",
+      "storage_group": "broker.popup_sim_sap",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -2756,6 +2821,54 @@
       }
     },
     {
+      "id": "broker.popup_internet",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-popup-internet.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/popup-internet.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read directly by modules/menu/source/java/de/mibr/hmi/MibrPopupGate.java)"
+      }
+    },
+    {
+      "id": "broker.popup_sim_inserted",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-popup-sim-inserted.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/popup-sim-inserted.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read directly by modules/menu/source/java/de/mibr/hmi/MibrPopupGate.java)"
+      }
+    },
+    {
+      "id": "broker.popup_sim_dataonly",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-popup-sim-dataonly.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/popup-sim-dataonly.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read directly by modules/menu/source/java/de/mibr/hmi/MibrPopupGate.java)"
+      }
+    },
+    {
+      "id": "broker.popup_sim_sap",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-popup-sim-sap.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/popup-sim-sap.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read directly by modules/menu/source/java/de/mibr/hmi/MibrPopupGate.java)"
+      }
+    },
+    {
       "id": "broker.google_streetview",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target_path": "/mnt/app/root/mibr/config/features/google-streetview.conf",
@@ -2980,7 +3093,12 @@
     "/tmp/mibr-wlansim-gate.log",
     "/tmp/mibr-bt-wake.status",
     "/tmp/mibr-daemon-settings.status",
-    "/tmp/mibr-wireless-hookmode-readonly.conf"
+    "/tmp/mibr-wireless-hookmode-readonly.conf",
+    "/tmp/mibr-popup-gate.log",
+    "/tmp/mibr-popup-internet-readonly.conf",
+    "/tmp/mibr-popup-sim-inserted-readonly.conf",
+    "/tmp/mibr-popup-sim-dataonly-readonly.conf",
+    "/tmp/mibr-popup-sim-sap-readonly.conf"
   ],
   "deployed_paths": [
     "/mnt/app/root/mibr/modules/connect/v2f1",
@@ -3046,6 +3164,7 @@
       "modules/carplay/menu.registry.json",
       "modules/navigation/menu.registry.json",
       "modules/wireless/menu.registry.json",
+      "modules/popupfilter/menu.registry.json",
       "modules/audio/menu.registry.json",
       "modules/connect/menu.registry.json"
     ],
@@ -3085,6 +3204,10 @@
     },
     "configurator_only": [
       "navi.quick",
+      "network.popup_internet",
+      "network.popup_sim_dataonly",
+      "network.popup_sim_inserted",
+      "network.popup_sim_sap",
       "wireless.hookmode"
     ],
     "status_labels": {

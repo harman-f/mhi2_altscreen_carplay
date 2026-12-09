@@ -186,7 +186,7 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==43u);
+    assert(MIBR_SWITCH_COUNT==47u);
     assert(!strcmp(mibr_switch_defs[32].capability,"auxheater_plan")&&!strcmp(mibr_switch_defs[32].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/auxheater-plan.conf"));
     assert(mibr_switch_for_op("AUXHEATER_PLAN_SET",&set)==&mibr_switch_defs[32]&&set==1);

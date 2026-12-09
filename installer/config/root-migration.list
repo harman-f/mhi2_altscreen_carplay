@@ -82,6 +82,11 @@ altscreen-u2/config/mibr-google-streetview.conf config/features/google-streetvie
 altscreen-u2/config/mibr-navi-quickbuttons.conf config/features/navi-quickbuttons.conf file
 # beta10: wireless hook mode (hybrid|gate), no legacy file ever existed
 altscreen-u2/config/mibr-wireless-hookmode.conf config/features/wireless-hookmode.conf file
+# beta10: popup filter (MibrPopupGate), no legacy file ever existed
+altscreen-u2/config/mibr-popup-internet.conf config/features/popup-internet.conf file
+altscreen-u2/config/mibr-popup-sim-inserted.conf config/features/popup-sim-inserted.conf file
+altscreen-u2/config/mibr-popup-sim-dataonly.conf config/features/popup-sim-dataonly.conf file
+altscreen-u2/config/mibr-popup-sim-sap.conf config/features/popup-sim-sap.conf file
 # plan: KEEP_AT_LEGACY cpvc-r5.profile; planned name kept
 altscreen-u2/config/cpvc-r5.profile config/cockpit/cpvc-r5.profile file
 # zoom boot autostart (cpvc_config.sh ZOOM_AUTOSTART=$BASE/config/cockpit/cpvc-r5-zoom.autostart); added 2026-11-05

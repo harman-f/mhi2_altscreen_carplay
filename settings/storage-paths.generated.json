@@ -572,6 +572,30 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.popup_internet": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-popup-internet.conf",
+      "target": "/mnt/app/root/mibr/config/features/popup-internet.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.popup_sim_inserted": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-popup-sim-inserted.conf",
+      "target": "/mnt/app/root/mibr/config/features/popup-sim-inserted.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.popup_sim_dataonly": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-popup-sim-dataonly.conf",
+      "target": "/mnt/app/root/mibr/config/features/popup-sim-dataonly.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
+    "broker.popup_sim_sap": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-popup-sim-sap.conf",
+      "target": "/mnt/app/root/mibr/config/features/popup-sim-sap.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "broker.google_streetview": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target": "/mnt/app/root/mibr/config/features/google-streetview.conf",

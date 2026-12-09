@@ -14,7 +14,7 @@ REGISTRY_JSON="${REGISTRY_JSON:-$REPO/settings/registry.json}"
 for executable in "$J9_HOME/bin/javac" "$J9_HOME/bin/jar"; do
   test -x "$executable" || { echo "J9_EXECUTABLE_MISSING=$executable" >&2; exit 21; }
 done
-for input in "$LSD_JAR" "$OEM_ACTIVATOR_SOURCE" "$OEM_WIDGET_FACTORY_SOURCE" "$REGISTRY_JSON" ${OEM_FUEL_WARNING_SOURCE:+"$OEM_FUEL_WARNING_SOURCE"} ${OEM_WLAN_MAIN_SOURCE:+"$OEM_WLAN_MAIN_SOURCE"}; do
+for input in "$LSD_JAR" "$OEM_ACTIVATOR_SOURCE" "$OEM_WIDGET_FACTORY_SOURCE" "$REGISTRY_JSON" ${OEM_FUEL_WARNING_SOURCE:+"$OEM_FUEL_WARNING_SOURCE"} ${OEM_WLAN_MAIN_SOURCE:+"$OEM_WLAN_MAIN_SOURCE"} ${OEM_NETWORKING_SOURCE:+"$OEM_NETWORKING_SOURCE"} ${OEM_EVENT_DISPATCHER_SOURCE:+"$OEM_EVENT_DISPATCHER_SOURCE"}; do
   test -s "$input" || { echo "BUILD_INPUT_MISSING=$input" >&2; exit 22; }
 done
 # The API lsd.jar is a build input pinned per firmware profile (profile.json hmi.api_jar_sha256).
@@ -33,6 +33,8 @@ python3 "$MODULE/prepare_oem_sources.py" \
   --widget-factory "$OEM_WIDGET_FACTORY_SOURCE" \
   ${OEM_FUEL_WARNING_SOURCE:+--fuel-warning "$OEM_FUEL_WARNING_SOURCE"} \
   ${OEM_WLAN_MAIN_SOURCE:+--wlan-main "$OEM_WLAN_MAIN_SOURCE"} \
+  ${OEM_NETWORKING_SOURCE:+--networking "$OEM_NETWORKING_SOURCE"} \
+  ${OEM_EVENT_DISPATCHER_SOURCE:+--event-dispatcher "$OEM_EVENT_DISPATCHER_SOURCE"} \
   --out-dir "$OUT/oem-source" \
   --profile "$PROFILE"
 FUEL_CLASS=de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/PoiTargetFuelWarning
@@ -52,6 +54,25 @@ if [ -n "${OEM_WLAN_MAIN_SOURCE:-}" ]; then
 else
   echo "WLAN_SIM_GATE=NOT_WIRED (OEM_WLAN_MAIN_SOURCE not set; the stock WLAN menu forces the hotspot role with a SIM)"
 fi
+# Popup filter (MibrPopupGate). Both inputs are optional and independent; without them the stock popups stay.
+# TargetASLNetworking has stock inner classes ($NadListener, $Reset with a synthetic constructor): only the outer class is
+# overridden, the compile-only stubs in oem-stubs/ let javac accept those constructors and are never put into the jar.
+NET_CLASS=de/vw/mib/asl/internal/connectivity/TargetASLNetworking
+DISPATCHER_CLASS=de/vw/mib/event/internal/dispatcher/SystemEventDispatcherImpl
+STUB_SOURCES=()
+if [ -n "${OEM_NETWORKING_SOURCE:-}" ]; then
+  EXTRA_SOURCES+=("$OUT/oem-source/$NET_CLASS.java")
+  EXTRA_CLASSES+=("$NET_CLASS.class")
+  mapfile -t STUB_SOURCES < <(find "$MODULE/oem-stubs" -type f -name '*.java' -print | sort)
+else
+  echo "POPUP_INTERNET_GATE=NOT_WIRED (OEM_NETWORKING_SOURCE not set; the stock internet access popup always asks)"
+fi
+if [ -n "${OEM_EVENT_DISPATCHER_SOURCE:-}" ]; then
+  EXTRA_SOURCES+=("$OUT/oem-source/$DISPATCHER_CLASS.java")
+  EXTRA_CLASSES+=("$DISPATCHER_CLASS.class")
+else
+  echo "POPUP_SIM_GATE=NOT_WIRED (OEM_EVENT_DISPATCHER_SOURCE not set; the stock SIM/NAD popups always show)"
+fi
 mkdir -p "$OUT/classes"
 # The committed MibrSettingsCatalog/MibrMenuDefinition are the production menu snapshot and are
 # compiled from java/. The generator output in $OUT/catalog is a check only: compiling both gives
@@ -69,7 +90,8 @@ mapfile -t SOURCES < <(find "$MODULE/java/de/mibr/hmi" "$MODULE/java/mib/mu1440/
   "$OUT/profile/de/mibr/hmi/MibrProfileBinding.java" \
   "$OUT/oem-source/de/vw/mib/cio/internal/Activator.java" \
   "$OUT/oem-source/generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java" \
-  ${EXTRA_SOURCES[@]+"${EXTRA_SOURCES[@]}"}
+  ${EXTRA_SOURCES[@]+"${EXTRA_SOURCES[@]}"} \
+  ${STUB_SOURCES[@]+"${STUB_SOURCES[@]}"}
 (
   cd "$OUT/classes"
   "$J9_HOME/bin/jar" cf "$OUT/MIBR-HMI-CarPlay-Settings-Home.jar" \

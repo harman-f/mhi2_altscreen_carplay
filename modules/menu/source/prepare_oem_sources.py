@@ -21,6 +21,8 @@ DEFAULT_PROFILE = "skoda-mu1440-p4526"
 PROFILES_DIR = Path(__file__).resolve().parents[2] / "profiles"
 FUEL_WARNING_PATH = "de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/PoiTargetFuelWarning.java"
 WLAN_MAIN_PATH = "de/vw/mib/asl/internal/connectivity/StateWLANMain.java"
+NETWORKING_PATH = "de/vw/mib/asl/internal/connectivity/TargetASLNetworking.java"
+EVENT_DISPATCHER_PATH = "de/vw/mib/event/internal/dispatcher/SystemEventDispatcherImpl.java"
 _CACHE = {}
 
 
@@ -101,6 +103,39 @@ def patch_wlan_main(text, anchors=None):
     return text
 
 
+def patch_popup_input(text, section, label, anchors=None):
+    """Optional inputs of the popup filter (profiles with a networking / event_dispatcher section): every edit anchor must
+    occur exactly "expected_count" times (default 1), the patched text must carry the gate call, and the original
+    already-patched markers must be absent."""
+    anchors = anchors or load_anchors()
+    if section not in anchors:
+        raise ValueError(label + "_NOT_DEFINED_FOR_PROFILE")
+    spec = anchors[section]
+    expected = spec.get("expected_count", 1)
+    for marker in spec["already_patched_markers"]:
+        if marker in text:
+            raise ValueError(label + "_ALREADY_PATCHED")
+    for edit in spec["edits"]:
+        count = text.count(edit["old"])
+        if count != expected:
+            raise ValueError(edit["label"] + "_ANCHOR_COUNT=" + str(count) + " (expected " + str(expected) + ")")
+        text = text.replace(edit["old"], edit["new"])
+    for marker in spec["already_patched_markers"]:
+        if text.count(marker) < expected:
+            raise ValueError(label + "_PATCH_RESULT_INVALID")
+    return text
+
+
+def patch_networking(text, anchors=None):
+    """TargetASLNetworking: internet access popup gate (ask|allow|deny) at the sender."""
+    return patch_popup_input(text, "networking", "NETWORKING", anchors)
+
+
+def patch_event_dispatcher(text, anchors=None):
+    """SystemEventDispatcherImpl: drop the three SIM/NAD popup HMI events (popup filter)."""
+    return patch_popup_input(text, "event_dispatcher", "EVENT_DISPATCHER", anchors)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activator", required=True, type=Path,
@@ -111,6 +146,10 @@ def main():
                         help="optional local source for PoiTargetFuelWarning (fuel-popup gate)")
     parser.add_argument("--wlan-main", type=Path, default=None,
                         help="optional local source for StateWLANMain (wlansim gate, stock WLAN menu)")
+    parser.add_argument("--networking", type=Path, default=None,
+                        help="optional local source for TargetASLNetworking (popup filter: internet access popup)")
+    parser.add_argument("--event-dispatcher", type=Path, default=None,
+                        help="optional local source for SystemEventDispatcherImpl (popup filter: SIM/NAD popup events)")
     parser.add_argument("--out-dir", required=True, type=Path,
                         help="private generated-source directory")
     parser.add_argument("--profile", default=DEFAULT_PROFILE,
@@ -128,6 +167,12 @@ def main():
         wlan = None
         if args.wlan_main is not None:
             wlan = patch_wlan_main(args.wlan_main.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)
+        net = None
+        if args.networking is not None:
+            net = patch_networking(args.networking.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)
+        disp = None
+        if args.event_dispatcher is not None:
+            disp = patch_event_dispatcher(args.event_dispatcher.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)
         a_path = args.out_dir / "de/vw/mib/cio/internal/Activator.java"
         w_path = args.out_dir / "generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java"
         a_path.parent.mkdir(parents=True, exist_ok=True)
@@ -142,7 +187,12 @@ def main():
             wl_path = args.out_dir / WLAN_MAIN_PATH
             wl_path.parent.mkdir(parents=True, exist_ok=True)
             wl_path.write_text(wlan, encoding="utf-8", newline="\n")
-        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(2 + (fuel is not None) + (wlan is not None)) + " outputs=private-build-only")
+        for patched, rel in ((net, NETWORKING_PATH), (disp, EVENT_DISPATCHER_PATH)):
+            if patched is not None:
+                o_path = args.out_dir / rel
+                o_path.parent.mkdir(parents=True, exist_ok=True)
+                o_path.write_text(patched, encoding="utf-8", newline="\n")
+        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(2 + (fuel is not None) + (wlan is not None) + (net is not None) + (disp is not None)) + " outputs=private-build-only")
         return 0
     except (OSError, UnicodeError, ValueError) as error:
         raise SystemExit(str(error))

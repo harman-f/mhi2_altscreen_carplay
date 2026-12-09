@@ -64,6 +64,39 @@ class PrepareOemSourcesTest(unittest.TestCase):
                 "    this.bundleContext.addServiceListener(this, string);\n"
                 "        ServiceReference[] serviceReferenceArray = this.bundleContext.getServiceReferences(null, string);\n", ""))
 
+    def test_popup_filter_networking_gate_once(self):
+        site = ("    public void dsiDataConfigurationUpdateDataRequest(int n, int n2) {\n"
+                "        TargetASLNetworking.writeBooleanToDatapool((int)1429472000, (boolean)true);\n"
+                "        if (!this.shownConfirmInternetPopup) {")
+        text = "class T {\n" + site + "\n            this.sendHMIEvent(15);\n        }\n}\n"
+        patched = prepare_oem_sources.patch_networking(text)
+        self.assertEqual(patched.count("de.mibr.hmi.MibrPopupGate.internetMode()"), 1)
+        # the stock question stays as the last else branch; allow/deny answer like the yes/no handlers
+        self.assertIn("} else if (!this.shownConfirmInternetPopup) {", patched)
+        self.assertIn("this.dsiDataConfiguration.acceptDataRequest(100, true);\n            this.onInternetBlockedByUserChanged(false);", patched)
+        self.assertIn("this.dsiDataConfiguration.acceptDataRequest(100, false);\n            this.onInternetBlockedByUserChanged(true);", patched)
+        with self.assertRaisesRegex(ValueError, "NETWORKING_ALREADY_PATCHED"):
+            prepare_oem_sources.patch_networking(patched)
+        with self.assertRaisesRegex(ValueError, "ANCHOR_COUNT=0"):
+            prepare_oem_sources.patch_networking("class T {}\n")
+        with self.assertRaisesRegex(ValueError, "ANCHOR_COUNT=2"):
+            prepare_oem_sources.patch_networking(text + text)
+
+    def test_popup_filter_event_dispatcher_gate_once(self):
+        site = ("    public void onSystemEvent(int n) {\n"
+                "        int n2 = ServiceManager.systemEventIdMap.getInternalSystemEventId(n);")
+        text = "class D {\n" + site + "\n    }\n}\n"
+        patched = prepare_oem_sources.patch_event_dispatcher(text)
+        self.assertEqual(patched.count("de.mibr.hmi.MibrPopupGate.dropEvent(n)"), 1)
+        # the guard runs first and only for the three popup event ids, then the stock body follows unchanged
+        self.assertLess(patched.index("MibrPopupGate.dropEvent"), patched.index("getInternalSystemEventId"))
+        for ev in ("EV_SIM_INSERTED", "EV_SIM_DATAONLY", "EV_SIM_SAP"):
+            self.assertIn("de.mibr.hmi.MibrPopupGate." + ev, patched)
+        with self.assertRaisesRegex(ValueError, "EVENT_DISPATCHER_ALREADY_PATCHED"):
+            prepare_oem_sources.patch_event_dispatcher(patched)
+        with self.assertRaisesRegex(ValueError, "ANCHOR_COUNT=0"):
+            prepare_oem_sources.patch_event_dispatcher("class D {}\n")
+
     def test_wlan_main_gate_two_anchors(self):
         site = "if (ASLWLANData.isSimOrSurfstickInserted()) {\n                this.setRoleAP();\n            }"
         text = "class S {\n void a() {\n  " + site + "\n }\n void b() {\n  " + site + "\n }\n}\n"

@@ -83,6 +83,10 @@ final class MibrBlockTable {
   "auxheater.plan",
   "network.lteopen",
   "network.wlansim",
+  "network.popup_internet",
+  "network.popup_sim_inserted",
+  "network.popup_sim_dataonly",
+  "network.popup_sim_sap",
   "telemetry.traffic",
   "telemetry.traffic.tfp",
   "traffic.interval",
@@ -195,6 +199,10 @@ final class MibrBlockTable {
   "switch",
   "switch",
   "switch",
+  "dropdown",
+  "dropdown",
+  "dropdown",
+  "dropdown",
   "switch",
   "switch",
   "dropdown",
@@ -317,6 +325,10 @@ final class MibrBlockTable {
   "network",
   "network",
   "network",
+  "network",
+  "network",
+  "network",
+  "network",
   "scaling",
   "scaling",
   "scaling",
@@ -408,6 +420,10 @@ final class MibrBlockTable {
   "classic",
   "virtual",
   "virtual",
+  "cas",
+  "cas",
+  "cas",
+  "cas",
   "cas",
   "cas",
   "cas",
@@ -531,6 +547,10 @@ final class MibrBlockTable {
   "auxheater_plan",
   "wireless_lteopen",
   "wireless_wlansim",
+  "popup_internet",
+  "popup_sim_inserted",
+  "popup_sim_dataonly",
+  "popup_sim_sap",
   "telemetry_traffic",
   "telemetry_traffic_tfp",
   "telemetry_traffic_interval_min",
@@ -643,6 +663,10 @@ final class MibrBlockTable {
   "off",
   "on",
   "off",
+  "ask",
+  "show",
+  "show",
+  "show",
   "on",
   "on",
   "7",
@@ -755,6 +779,10 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "ask|allow|deny",
+  "show|hide",
+  "show|hide",
+  "show|hide",
   "",
   "",
   "5|7|10|15|20|30|45|60",
@@ -867,6 +895,10 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "Fragen|Immer erlauben|Immer ablehnen",
+  "Anzeigen|Ausblenden",
+  "Anzeigen|Ausblenden",
+  "Anzeigen|Ausblenden",
   "",
   "",
   "5 Min.|7 Min.|10 Min.|15 Min.|20 Min.|30 Min.|45 Min.|60 Min.",
@@ -979,6 +1011,10 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "Ask|Always allow|Always deny",
+  "Show|Hide",
+  "Show|Hide",
+  "Show|Hide",
   "",
   "",
   "5 min|7 min|10 min|15 min|20 min|30 min|45 min|60 min",
@@ -1088,6 +1124,10 @@ final class MibrBlockTable {
   "live",
   "module-restart",
   "module-restart",
+  "live",
+  "live",
+  "live",
+  "live",
   "live",
   "live",
   "live",
@@ -1205,6 +1245,10 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
+  "",
+  "",
+  "",
   "switch:telemetry_enabled=on;file:/fs/sda0/mib-telemetry",
   "switch:telemetry_enabled=on;file:/fs/sda0/mib-telemetry",
   "switch:telemetry_enabled=on;file:/fs/sda0/mib-telemetry",
@@ -1315,6 +1359,10 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "skoda-mu1440",
+  "skoda-mu1440",
+  "skoda-mu1440",
+  "skoda-mu1440",
   "",
   "",
   "",
@@ -1445,6 +1493,10 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
+  "",
+  "",
+  "",
   "file:/fs/sda0/mib-telemetry/state/traffic-counter.json#today",
   "file:/fs/sda0/mib-telemetry/state/traffic-counter.json#month",
   "file:/fs/sda0/mib-telemetry/logs/status.json#pause",
@@ -1460,8 +1512,8 @@ final class MibrBlockTable {
   "file:/tmp/mibr-connect.restart-needed#pending",
   ""
  };
- static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,600,600,600,600,600,600,600,600,600,0,-1};
- static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true};
+ static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,600,600,600,600,600,600,600,600,600,0,-1};
+ static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true};
  static final String[] SW_ID={
   "carplay_nav",
   "sd_log",
@@ -1505,7 +1557,11 @@ final class MibrBlockTable {
   "google_streetview",
   "wireless_wlansim",
   "wireless_hookmode",
-  "navi_quick"
+  "navi_quick",
+  "popup_internet",
+  "popup_sim_inserted",
+  "popup_sim_dataonly",
+  "popup_sim_sap"
  };
  static final String[] SW_VERB={
   "CARPLAY_NAV",
@@ -1550,7 +1606,11 @@ final class MibrBlockTable {
   "GOOGLE_STREETVIEW",
   "WIRELESS_WLANSIM",
   "WIRELESS_HOOKMODE",
-  "NAVI_QUICK"
+  "NAVI_QUICK",
+  "POPUP_INTERNET",
+  "POPUP_SIM_INSERTED",
+  "POPUP_SIM_DATAONLY",
+  "POPUP_SIM_SAP"
  };
  static final String[] SW_FILE={
   "/mnt/app/root/mibr/config/navigation/carplay-nav.conf",
@@ -1595,7 +1655,11 @@ final class MibrBlockTable {
   "/mnt/app/root/mibr/config/features/google-streetview.conf",
   "/mnt/app/root/mibr/config/features/wireless-wlansim.conf",
   "/mnt/app/root/mibr/config/features/wireless-hookmode.conf",
-  "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf"
+  "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf",
+  "/mnt/app/root/mibr/config/features/popup-internet.conf",
+  "/mnt/app/root/mibr/config/features/popup-sim-inserted.conf",
+  "/mnt/app/root/mibr/config/features/popup-sim-dataonly.conf",
+  "/mnt/app/root/mibr/config/features/popup-sim-sap.conf"
  };
  static final String[] SW_MAGIC={
   "MIBR_CARPLAY_NAV/1",
@@ -1640,7 +1704,11 @@ final class MibrBlockTable {
   "MIBR_STREETVIEW/1",
   "MIBR_WIRELESS_WLANSIM/1",
   "MIBR_WIRELESS_HOOKMODE/1",
-  "MIBR_NAVI_QUICKBUTTONS/1"
+  "MIBR_NAVI_QUICKBUTTONS/1",
+  "MIBR_POPUP_INTERNET/1",
+  "MIBR_POPUP_SIM_INSERTED/1",
+  "MIBR_POPUP_SIM_DATAONLY/1",
+  "MIBR_POPUP_SIM_SAP/1"
  };
  static final String[] SW_VALUES={
   "on|off",
@@ -1685,7 +1753,11 @@ final class MibrBlockTable {
   "on|off",
   "on|off",
   "hybrid|gate",
-  "off|traffic|streetview|both"
+  "off|traffic|streetview|both",
+  "ask|allow|deny",
+  "show|hide",
+  "show|hide",
+  "show|hide"
  };
  static final String[] SW_DEFAULT={
   "off",
@@ -1730,7 +1802,11 @@ final class MibrBlockTable {
   "off",
   "off",
   "hybrid",
-  "off"
+  "off",
+  "ask",
+  "show",
+  "show",
+  "show"
  };
  static final String[] OPT_KEY={
   "telemetry_traffic_interval_min",

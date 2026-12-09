@@ -90,5 +90,29 @@
       }
     ]
   },
+  "networking": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPopupGate"
+    ],
+    "edits": [
+      {
+        "label": "NETWORKING_INTERNET_POPUP_GATE",
+        "old": "    public void dsiDataConfigurationUpdateDataRequest(int n, int n2) {\n        TargetASLNetworking.writeBooleanToDatapool((int)1429472000, (boolean)true);\n        if (!this.shownConfirmInternetPopup) {",
+        "new": "    public void dsiDataConfigurationUpdateDataRequest(int n, int n2) {\n        TargetASLNetworking.writeBooleanToDatapool((int)1429472000, (boolean)true);\n        int mibrInternetMode = 0;\n        try {\n            mibrInternetMode = de.mibr.hmi.MibrPopupGate.internetMode();\n        }\n        catch (Throwable throwable) {\n            mibrInternetMode = 0;\n        }\n        if (mibrInternetMode == 1) {\n            this.confirmInternetConnection = true;\n            this.dsiDataConfiguration.acceptDataRequest(100, true);\n            this.onInternetBlockedByUserChanged(false);\n        } else if (mibrInternetMode == 2) {\n            this.confirmInternetConnection = false;\n            this.dsiDataConfiguration.acceptDataRequest(100, false);\n            this.onInternetBlockedByUserChanged(true);\n        } else if (!this.shownConfirmInternetPopup) {"
+      }
+    ]
+  },
+  "event_dispatcher": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPopupGate"
+    ],
+    "edits": [
+      {
+        "label": "EVENT_DISPATCHER_SIM_POPUP_GATE",
+        "old": "    public void onSystemEvent(int n) {\n        int n2 = ServiceManager.systemEventIdMap.getInternalSystemEventId(n);",
+        "new": "    public void onSystemEvent(int n) {\n        if (n == de.mibr.hmi.MibrPopupGate.EV_SIM_INSERTED || n == de.mibr.hmi.MibrPopupGate.EV_SIM_DATAONLY || n == de.mibr.hmi.MibrPopupGate.EV_SIM_SAP) {\n            boolean mibrDrop = false;\n            try {\n                mibrDrop = de.mibr.hmi.MibrPopupGate.dropEvent(n);\n            }\n            catch (Throwable throwable) {\n                mibrDrop = false;\n            }\n            if (mibrDrop) {\n                return;\n            }\n        }\n        int n2 = ServiceManager.systemEventIdMap.getInternalSystemEventId(n);"
+      }
+    ]
+  },
   "adapter_from": []
 }
