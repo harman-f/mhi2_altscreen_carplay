@@ -657,7 +657,7 @@ status_sync(){
     _sst=starting; _sph=bluetooth; _spk=; _sch=
     if [ -r "$DIOLOG" ]; then
         _sfl2=$STATUSF.lines.$$
-        grep -E '\[wireless-recovery\] generation [0-9]+: |\[iap-tunnel\] authenticated|wireless ready|WiFi config \(ch=[0-9]+\)|peer=bt:[0-9A-Fa-f:]+' "$DIOLOG" > "$_sfl2" 2>/dev/null
+        grep -E '\[wireless-recovery\] generation [0-9]+: |\[iap-tunnel\] authenticated|wireless ready|WiFi config \(ch=[0-9]+\)|peer=(Some\(")?bt:[0-9A-Fa-f:]+' "$DIOLOG" > "$_sfl2" 2>/dev/null
         _sx=; _sy=; _sch=; _spk=
         while IFS= read -r _ll || [ -n "$_ll" ]; do
             case "$_ll" in
@@ -672,6 +672,8 @@ status_sync(){
                     _c=${_ll#*"(ch="}; _c=${_c%%[!0-9]*}; _sch=$_c ;;
             esac
             case "$_ll" in
+                *"peer=Some(\"bt:"[0-9A-Fa-f]*)
+                    _c=${_ll#*"peer=Some(\"bt:"}; _c=${_c%%[!0-9A-Fa-f:]*}; _spk=${_c%"${_c#?????????????????}"} ;;
                 *"peer=bt:"[0-9A-Fa-f]*)
                     _c=${_ll#*"peer=bt:"}; _c=${_c%%[!0-9A-Fa-f:]*}; _spk=${_c%"${_c#?????????????????}"} ;;
             esac

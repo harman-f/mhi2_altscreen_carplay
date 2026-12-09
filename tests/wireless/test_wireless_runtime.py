@@ -2368,6 +2368,23 @@ class TestStatusSync(Base):
         self.assertEqual(self.status()["phase"], "streaming")
         self.assertIn("status: starting -> connected (streaming)", (self.t / "mibr-wireless.log").read_text())
 
+    def test_status_real_car_log_of_2026_12_09_and_no_fallback_after_rfcomm_disconnect(self):
+        # beta10 car test: these exact dio-log lines were written while the file stayed starting/bluetooth
+        self.start_now()
+        self.log_add('[bridge] RFCOMM connected gen=1 peer=Some("bt:17:68:25:CC:C3:F8")',
+                     "[iap2] replying 0x5703 WiFi config (ch=11)",
+                     "[bridge] iAP2 marker received from RFCOMM",
+                     "[wireless-recovery] generation 3: Streaming",
+                     "[bridge] disconnecting BT RFCOMM gen=3 peer=bt:17:68:25:CC:C3:F8 (Wi-Fi iAPChannel authenticated + Streaming)",
+                     "[bridge] RFCOMM disconnected gen=3")
+        self.assertTrue(self.wait_state("connected"), self.status())
+        st = self.status()
+        self.assertEqual(st["phase"], "streaming")
+        self.assertEqual(st.get("channel"), "11")
+        self.assertNotIn("17:68:25:CC:C3:F8", str(st))   # the full address never reaches the status file
+        time.sleep(3)
+        self.assertEqual(self.status()["state"], "connected")
+
     def test_status_survives_a_broken_awk_binary(self):
         bad = self.tmp / "bad-awk"
         put(bad, "#!/bin/sh\nexit 2\n", 0o755)
