@@ -4,7 +4,7 @@
  * Localhost TCP push server (127.0.0.1:19811) for the native wireless daemon (its settings-client thread).
  *
  * Derived from LuKa's CarPlaySettingsServer (mib2q-carplay-rgi, pinned commit bfc8da9, GPL-3.0,
- * Copyright (c) 2026 LuKa (@LuKa_dev)); adapted for the MIBR menu JAR (CaneTLOTW/M.I.B._Research#194, beta10-hybrid):
+ * Copyright (c) 2026 LuKa (@LuKa_dev)); adapted for the MIBR menu JAR (research issue 194, beta10-hybrid):
  * same wire protocol, logging through System.err, Java 1.2 source level.
  *
  * publish() only stores the newest snapshot and wakes the writer thread, so HMI threads never block on the socket.

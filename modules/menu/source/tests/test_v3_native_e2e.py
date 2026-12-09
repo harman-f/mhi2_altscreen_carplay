@@ -16,7 +16,7 @@ APP = HERE.parent
 JAVA = APP / "java/de/mibr/hmi"
 BIN = os.environ.get("MIBR_V3_NATIVE_SERVICE_BIN")
 CLI = os.environ.get("MIBR_PINNED_ALT111_CLI")
-SOURCES = ("MibrSettingsCatalog", "MibrMenuDefinition", "MibrI18n", "MibrDraftChoiceModel",
+SOURCES = ("MibrSettingsCatalog", "MibrBlockTable", "MibrMenuDefinition", "MibrI18n", "MibrDraftChoiceModel",
            "MibrPopupEditorModel", "MibrScalingState", "MibrV3Protocol", "MibrV3Client", "MibrV3Session", "MibrWirelessMenu", "MibrTrafficStatus", "MibrTrafficOptions", "MibrWirelessStatus", "MibrBootGuardStatus")
 
 

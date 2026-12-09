@@ -6,7 +6,7 @@
  * Derived from the behaviour of LuKa's CarPlayBtProfileGuard (mib2q-carplay-rgi, pinned commit bfc8da9,
  * GPL-3.0, Copyright (c) 2026 LuKa (@LuKa_dev)): a known CarPlay phone whose DSIBluetooth TrustedDevice shows an
  * active service type (ACL/HFP/A2DP) while no RFCOMM link exists is the cue for an outbound iAP2 attempt; the power
- * state decides MMI standby and the wake after it. Reimplemented for the MIBR menu JAR (CaneTLOTW/M.I.B._Research#194,
+ * state decides MMI standby and the wake after it. Reimplemented for the MIBR menu JAR (research issue 194,
  * beta10-hybrid), without LuKa's profile blocking, discoverable beacon and new-phone probe.
  * Written as Java 1.2 source (no generics, no for-each, no StringBuilder).
  */

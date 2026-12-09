@@ -7,7 +7,7 @@
  *
  * Derived from the behaviour of LuKa's CarPlayBtProfileGuard (mib2q-carplay-rgi, pinned commit bfc8da9, GPL-3.0,
  * Copyright (c) 2026 LuKa (@LuKa_dev)); reimplemented for the MIBR menu JAR in the style of MibrComfortSource
- * (CaneTLOTW/M.I.B._Research#194, beta10-hybrid). NOT ported: LuKa's blocking/disconnecting of stock BT profiles,
+ * (research issue 194, beta10-hybrid). NOT ported: LuKa's blocking/disconnecting of stock BT profiles,
  * the discoverable beacon and the new-phone probe (/tmp/carplay_bt_probe), so stock Bluetooth behaves as before.
  *
  * Subscribes with setNotification (DSIBluetooth: BTSTATE, TRUSTEDDEVICES; DSIPowerManagement: POWERMANAGEMENTSTATE,

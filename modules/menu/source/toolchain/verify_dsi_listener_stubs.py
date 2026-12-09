@@ -4,7 +4,7 @@
 Usage: verify_dsi_listener_stubs.py <lsd.jar>
 Fails when an adapter lacks a method of DSIBluetoothListener / DSIPowerManagementListener (the car would throw
 AbstractMethodError at the first callback) or declares one the interface does not have.
-SPDX-License-Identifier: GPL-3.0-only. Written for CaneTLOTW/M.I.B._Research#194 (beta10-hybrid).
+SPDX-License-Identifier: GPL-3.0-only. Written for research issue 194 (beta10-hybrid).
 """
 import pathlib
 import re

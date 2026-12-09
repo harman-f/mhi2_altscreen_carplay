@@ -5,7 +5,7 @@
  *
  * Derived from LuKa's CarPlaySettingsUi.formatDaemonSettings / publishDaemonSettings (mib2q-carplay-rgi, pinned
  * commit bfc8da9, GPL-3.0, Copyright (c) 2026 LuKa (@LuKa_dev)); adapted for the MIBR menu JAR
- * (CaneTLOTW/M.I.B._Research#194, beta10-hybrid).
+ * (research issue 194, beta10-hybrid).
  *
  * There is NO second settings store: the values come from the broker-owned durable switch files that the menu already
  * edits (MibrDurableSwitch.persistedValue(), read only):

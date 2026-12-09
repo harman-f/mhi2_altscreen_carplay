@@ -8,7 +8,7 @@
  * The method lists follow the interfaces as LuKa's CarPlayBtProfileGuard implements them (mib2q-carplay-rgi, pinned
  * commit bfc8da9, GPL-3.0, Copyright (c) 2026 LuKa (@LuKa_dev)). The exact MU1440 interfaces are in lsd.jar, which this
  * repository does not hold: tools/verify_dsi_listener_stubs.py compares this file with `javap` output of that jar and
- * fails on any missing method (CaneTLOTW/M.I.B._Research#194, beta10-hybrid).
+ * fails on any missing method (research issue 194, beta10-hybrid).
  */
 package de.mibr.hmi;
 
