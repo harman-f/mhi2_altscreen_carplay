@@ -212,6 +212,11 @@ final class MibrMenuLayout {
         for(;n!=null;n=n.parent)if(n.expert)throw new Invalid("EXPERT_LOCKED");
     }
     /** Page by its number, or null: root is -1. */
+    /** Page node by its menu id (e.g. "connect"), or null. */
+    Node pageById(String id){
+        for(int i=0;i<pages.size();i++)if(((Node)pages.elementAt(i)).id.equals(id))return (Node)pages.elementAt(i);
+        return null;
+    }
     Node page(int number){
         if(number==-1)return root;
         return number>=0&&number<pages.size()?(Node)pages.elementAt(number):null;

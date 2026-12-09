@@ -27,8 +27,8 @@ final class MibrOemTileLongPress {
     static final int LONG_PRESS_MS = 800;
     /** Tile id of the stock smartphone tile; the Sgm names its clone master, list item and button after it. */
     static final String TILE_SMARTPHONE = "SmartPhoneIntegration";
-    /** Tile id of the Connect tile. Empty until it is known from the unit (Sgm naming "gridMenuPlateWidgetListListItem<id>CloneMaster"): no hook then. */
-    static final String TILE_CONNECT = "";
+    /** Connect tile (confirmed from the SmJournal, ev 1234002896): ListItem "OnlineBrowser", clone master gridMenuPlateWidgetListOnlineBrowserCloneMaster, target 131741070; matched by item name, never by the button name. */
+    static final String TILE_CONNECT = "item:OnlineBrowser";
     /*
      * A tile spec is a bare id (legacy: ListItem<id> + Button<id>, field ...ListListItem<id>CloneMaster),
      * "item:<ListItem name>" (button of any name, e.g. "Button") or "target:<numeric widget target id>".

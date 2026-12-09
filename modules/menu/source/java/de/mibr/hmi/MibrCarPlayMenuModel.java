@@ -151,6 +151,10 @@ public final class MibrCarPlayMenuModel {
         load();
         selected = -1;
         screen = CATEGORIES;
+        String start = MibrConnectMenu.startPage;
+        MibrConnectMenu.startPage = null;
+        MibrMenuLayout.Node target = start == null ? null : layout.pageById(start);
+        if (target != null && target != layout.root) { page = target; screen = ITEMS; }
         render();
     }
 

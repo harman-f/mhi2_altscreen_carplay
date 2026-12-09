@@ -16,6 +16,8 @@ final class MibrConnectMenu {
     static String statusPath="/tmp/mibr-connect.status";
     static String restartPath="/tmp/mibr-connect.restart-needed";
     static final long STALE_MS=600000L;
+    /** Menu page id the next menu open starts on (set by the Connect tile long press), consumed by the menu model; null = root. */
+    static volatile String startPage;
     private static final String[] STATUS={"connect.status.server","connect.status.registration","connect.status.error","connect.restart_hint"};
     private static final String[] OPTIONS_ROWS={"connect.local_server","connect.hosts_redirect","connect.nossl","connect.wizard_filter"};
     private static final String[] MIRRORS={"traffic.live","fuel.online","streetview.enabled","earth.enabled"};
