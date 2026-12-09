@@ -541,7 +541,7 @@ int main(int argc,char **argv){
                             char shown[4*64+1];size_t w=0;
                             for(q=0;q<got;q++){
                                 if(head[q]>=32&&head[q]<127)shown[w++]=(char)head[q];
-                                else w+=(size_t)sprintf(shown+w,"\x%02x",head[q]);
+                                else w+=(size_t)sprintf(shown+w,"\\x%02x",head[q]);
                             }
                             shown[w]=0;fclose(bad);
                             fprintf(stderr,"MIBR switch %s file %s starts with: %s\n",def->capability,path,shown);
