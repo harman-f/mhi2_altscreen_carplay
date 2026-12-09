@@ -51,7 +51,12 @@
 # beta10.1 named change: mibmqtt ed2bf7a8 in the flash (owner_v1 PUT with the Connect wizard PIN); equivalent to the package state. c2b4535c, 6520070e, 32f6bf1c, c0fbb189, 644ac28a and a8181704 stay replaceable known states
 # beta10.2 named change: mibmqtt b1335976 in the flash (PIN + Street View quota + destinations module); equivalent to the package state. ed2bf7a8 (beta10.1 build, never shipped) stays a replaceable known state
 # beta10.2 final: mibmqtt a33e4566 in the flash (fuel counter/limit, here=/fuel= status lines); equivalent to the package state. b1335976 (beta10.2 interim, never shipped) stays a replaceable known state
-/mnt/app/root/mibr/telemetry/bin/mibmqtt a33e456653ec35bc1f2b9b81b87e8ff8191138892c6a0cc5cf33a497c5370e41 keep-mibmqtt-a33e4566
+# beta10.3: mibmqtt 5a7dffb1 in the flash (connectsrv catalog counters, owner off, 50 m filter); a33e4566 (beta10.2) stays a replaceable known state
+/mnt/app/root/mibr/telemetry/bin/mibmqtt 5a7dffb15798f106e3f0de9bf3a2b95356062498e28a6ff81607aaa7d5ded46b keep-mibmqtt-5a7dffb1
+# live states of the beta10.3 test unit (2026-12-09/10), replaceable by this package: mibmqtt b69462a1 (mqtt swap, interim build) and MIBR-CarPlay.jar 103771ba (beta10.3 HMI jar without the six OEM overrides)
+/mnt/app/root/mibr/telemetry/bin/mibmqtt b69462a16a62f03374a53da4a77ffa8219edcd88f1f7fcc1ddaf1a6d566fc464 known-mibmqtt-b69462a1
+/mnt/app/eso/hmi/lsd/jars/MIBR-CarPlay.jar 103771ba277d421873120ce77309b43353de3620bab1ef8ada51e8091686766e known-beta10_3-jar-without-overrides-103771ba
+/mnt/app/root/mibr/telemetry/bin/mibmqtt a33e456653ec35bc1f2b9b81b87e8ff8191138892c6a0cc5cf33a497c5370e41 known-mibmqtt-a33e4566
 /mnt/app/root/mibr/telemetry/bin/mibmqtt b133597670fa7ba2889eaf4a61cfc016c056c9e6d32fb8112092b6abed45a699 known-mibmqtt-b1335976
 /mnt/app/root/mibr/telemetry/bin/mibmqtt ed2bf7a8c68289f3a7d74a5c7778a18c6e97a9de1b3d9ca216f383603148713c known-mibmqtt-ed2bf7a8
 /mnt/app/root/mibr/telemetry/bin/mibmqtt c2b4535c888099ce1e5366ec2b29ddcd92f11408e45bffbc2eca84691ca21c7a known-mibmqtt-c2b4535c

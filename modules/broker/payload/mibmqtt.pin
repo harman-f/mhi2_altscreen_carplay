@@ -1,7 +1,8 @@
 # mibmqtt for the flash (beta10.2, named change to a protected path)
-sha256=a33e456653ec35bc1f2b9b81b87e8ff8191138892c6a0cc5cf33a497c5370e41
+sha256=5a7dffb15798f106e3f0de9bf3a2b95356062498e28a6ff81607aaa7d5ded46b
 size=16.55 MB
-contents=a33e4566 (work/192-go127-qnx @e0f02e31b: fuel counter/limit telemetry_fuel_daily, here=/fuel= status lines; Street View quota/counter, owner_v1 PUT with the Connect wizard PIN from options.conf connect_pin / telemetry_connect_pin, 4-8 digits, default 1234, never logged) supersedes b1335976 (52bda934f), ed2bf7a8 (44de259d5), c2b4535c, 6520070e, 32f6bf1c, c0fbb189, 644ac28a, a8181704, 573fd413, 8ea94f2b; a successor may still come
+contents=5a7dffb1 (beta10.3: connectsrv owner off, 50 m filter, per-answer service counter and override use in requests.jsonl) supersedes a33e4566 (beta10.2); earlier:
+# a33e4566 (work/192-go127-qnx @e0f02e31b: fuel counter/limit telemetry_fuel_daily, here=/fuel= status lines; Street View quota/counter, owner_v1 PUT with the Connect wizard PIN from options.conf connect_pin / telemetry_connect_pin, 4-8 digits, default 1234, never logged) supersedes b1335976 (52bda934f), ed2bf7a8 (44de259d5), c2b4535c, 6520070e, 32f6bf1c, c0fbb189, 644ac28a, a8181704, 573fd413, 8ea94f2b; a successor may still come
 target=/mnt/app/root/mibr/telemetry/bin/mibmqtt
 rollback=modules/broker/runtime/mibr-control/mibr-mqtt-rollback.ksh 1|2|3
 # The binary is not stored in this repository: pass it to tools/release/build_modular.py with --mibmqtt FILE (SHA-256 is checked).
