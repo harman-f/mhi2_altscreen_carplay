@@ -2445,21 +2445,41 @@ class TestBeta9WatchLoopAndSiChain(Base):
         finally:
             p.kill()
 
-    def test_dio_running_in_si_mode_checks_the_real_child_not_the_stale_pid_file(self):
+    PIDIN_LIST = ("     pid tid name               prio STATE       Blocked\n"
+                  "  6635660   1 apps/dio_manager    10r SIGSUSPEND\n"
+                  "  6635660   2 apps/dio_manager    10r RECEIVE     1\n")
+    PIDIN_MEM_HOOK = ("     pid tid name               prio STATE       code  data        stack\n"
+                      "6635660   1 apps/dio_manager    10r SIGSUSPEND  12K  400K(8M)   16K(4M)\n"
+                      "    ldqnx.so.2  @b0300000    1M   20K\n"
+                      "    libcarplay_hook.so @b0500000   44K  4K\n")
+    PIDIN_MEM_PLAIN = PIDIN_MEM_HOOK.replace("    libcarplay_hook.so @b0500000   44K  4K\n", "")
+
+    def pidin_stub(self, listing, mem):
+        """Captured-style pidin: 'pidin -p dio_manager' lists the process, 'pidin -p <pid> mem' the mappings (mem None = unusable)."""
+        put(self.tmp / "pidin.list", listing)
+        put(self.tmp / "pidin.mem", mem or "")
+        put(self.stubs / "pidin", '#!/bin/sh\nif [ "$3" = mem ]; then cat "%s/pidin.mem"; else cat "%s/pidin.list"; fi\nexit 0\n'
+            % (px(self.tmp), px(self.tmp)), 0o755)
+
+    def si_env(self, mode):
+        wrap = self.tmp / "si-wrap.ksh"
+        put(wrap, '#!/bin/sh\necho "%s"\n' % mode, 0o755)
+        self.env.update(WCP_SI_WRAPPER=px(wrap))
+
+    def test_dio_running_in_si_mode_looks_for_the_hook_in_the_child_memory_map(self):
         self.make_payload()
         put(self.t / "mibr-wireless-dio.pid", "3666046" + NL)  # dead pid, as on the car
-        wrap = self.tmp / "si-wrap.ksh"
-        put(wrap, '#!/bin/sh\necho "armed rearm"\n', 0o755)
-        marker = "addon-marker-" + str(os.getpid())
-        put(self.stubs / "pidin", '#!/bin/sh\n[ -f "%s/si-child" ] && echo "6635660 dio_manager %s"\nexit 0\n' % (px(self.tmp), marker), 0o755)
-        self.env.update(WCP_SI_WRAPPER=px(wrap), WCP_SI_MARK=marker)
+        self.si_env("armed rearm")
+        self.pidin_stub("", None)
+        self.assertIn("dio=stopped", self.run_ctl("status").stdout)   # no dio_manager at all
+        self.pidin_stub(self.PIDIN_LIST, self.PIDIN_MEM_PLAIN)
+        self.assertIn("dio=stopped", self.run_ctl("status").stdout)   # a foreign dio_manager without the hook
+        self.pidin_stub(self.PIDIN_LIST, self.PIDIN_MEM_HOOK)
+        self.assertIn("dio=running", self.run_ctl("status").stdout)   # the wireless child
+        self.pidin_stub(self.PIDIN_LIST, None)
+        self.assertIn("dio=running", self.run_ctl("status").stdout)   # mem unavailable: a living dio_manager counts
+        self.si_env("stock no")                                       # stock mode: the stale pid file alone is stopped
         self.assertIn("dio=stopped", self.run_ctl("status").stdout)
-        put(self.tmp / "si-child", "1")
-        self.assertIn("dio=running", self.run_ctl("status").stdout)
-        # stock mode: the stale pid file alone still means stopped
-        put(wrap, '#!/bin/sh\necho "stock no"\n', 0o755)
-        self.assertIn("dio=stopped", self.run_ctl("status").stdout)
-
 
 if __name__ == "__main__":
     unittest.main()

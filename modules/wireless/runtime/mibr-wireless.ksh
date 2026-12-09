@@ -902,12 +902,26 @@ dio_stop(){
     return 0
 }
 # SI mode: the unit's smartphone_integrator launches the dio_manager child itself, so the pid file written by the control program can
-# name a dead process (car 2026-12: file 3666046, running child 6635660). Then the process table decides: a dio_manager whose
-# command line carries our marker (default: the addon root, WCP_SI_MARK) counts as the running chain.
-DIO_SI_MARK=${WCP_SI_MARK:-$ROOT}
+# name a dead process (car 2026-12: file 3666046, running child 6635660). The SI child shows up in pidin as plain
+# "/mnt/app/eso/bin/apps/dio_manager" without arguments, so no args marker works: the chain counts as running when a dio_manager
+# has the wireless hook (libcarplay_hook.so) mapped ("pidin -p <pid> mem"). Without a usable mem listing a living dio_manager counts.
+DIO_SI_HOOK=${WCP_SI_HOOK:-libcarplay_hook.so}
 si_child_running(){
-    _sio=$(pidin -p dio_manager arg 2>/dev/null)
-    case "$_sio" in *"$DIO_SI_MARK"*) return 0 ;; esac
+    _sio=$(pidin -p dio_manager 2>/dev/null)
+    _alive=0
+    while IFS= read -r _sl; do
+        case "$_sl" in *dio_manager*) ;; *) continue ;; esac
+        set -- $_sl
+        case "$1" in ""|*[!0-9]*) continue ;; esac
+        _alive=1
+        _m=$(pidin -p "$1" mem 2>/dev/null)
+        case "$_m" in *"$DIO_SI_HOOK"*) return 0 ;; esac
+        # a mem listing that does not name the hook means: not the wireless child; an empty listing means: mem unavailable
+        [ -z "$_m" ] && _nomem=1
+    done <<EOF
+$_sio
+EOF
+    [ "$_alive" = 1 ] && [ "$_nomem" = 1 ] && return 0
     return 1
 }
 dio_running(){
