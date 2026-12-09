@@ -12,6 +12,8 @@
 PATH=/bin:/usr/bin:/sbin:/usr/sbin:/proc/boot:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
 export PATH
 R="${CM_ROOT:-}"
+# the unit has no date binary (car test beta10): a time stamp only where one exists
+stamp(){ if [ "$1" = day ]; then _f='+%Y-%m-%d'; else _f='+%Y-%m-%d %H:%M:%S'; fi; if whence date >/dev/null 2>&1; then date "$_f"; else print -r -- "ohne-Uhr"; fi; }
 SD="${CM_SD:-/fs/sda0}"
 AWK="${CM_AWK:-/mnt/app/armle/usr/bin/awk}"
 SHABIN="${CM_SHA:-$SD/esd/isotx2-gate/sha256sum}"
@@ -65,7 +67,7 @@ gate() { V2F1_SRC="$PKG" V2F1_SRCJAR="$SRCJAR_NAME" ksh "$GATE" "$@"; }
 gate_state() { gate status 2>&1 | $AWK '/Zustand: / { print $2; exit }'; }
 
 do_check() {
-  say "== connect-module check $(date '+%Y-%m-%d %H:%M:%S') (rein lesend)"
+  say "== connect-module check $(stamp) (rein lesend)"
   [ -x "$AWK" ] || die "awk fehlt ($AWK)"
   [ -f "$APPLY" ] || die "connect-apply.ksh fehlt ($APPLY)"
   pkg_check
@@ -81,7 +83,7 @@ put_marker() {
   mount -uw "$R/mnt/app" || die "mount -uw /mnt/app"
   RW_OPEN="$R/mnt/app"
   mkdir -p "${MARKER%/*}" 2>/dev/null
-  { print -r -- "MIBR_MODULE_CONNECT/1"; print -r -- "version=$MODVER"; print -r -- "date=$(date '+%Y-%m-%d')"; } > "$MARKER.new" && mv "$MARKER.new" "$MARKER" || { rm -f "$MARKER.new"; die "Marker schreiben"; }
+  { print -r -- "MIBR_MODULE_CONNECT/1"; print -r -- "version=$MODVER"; print -r -- "date=$(stamp day)"; } > "$MARKER.new" && mv "$MARKER.new" "$MARKER" || { rm -f "$MARKER.new"; die "Marker schreiben"; }
   sync; rorestore
 }
 drop_marker() {
@@ -122,7 +124,7 @@ do_install() {
 }
 
 do_rollback() {
-  say "== connect-module rollback $(date '+%Y-%m-%d %H:%M:%S') (Reihenfolge: apply off -> v2f1-gate rollback -> Marker)"
+  say "== connect-module rollback $(stamp) (Reihenfolge: apply off -> v2f1-gate rollback -> Marker)"
   [ -f "$APPLY" ] || die "connect-apply.ksh fehlt ($APPLY): erst hosts/Flag/Wizard von Hand zuruecknehmen"
   ksh "$APPLY" off || die "connect-apply off fehlgeschlagen - nicht weitergemacht"
   st=$(gate_state)

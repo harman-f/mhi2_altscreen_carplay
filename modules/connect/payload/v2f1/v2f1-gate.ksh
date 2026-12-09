@@ -64,7 +64,7 @@ LOGOK=0
 log(){ print -r -- "$*"; [ "$LOGOK" = 1 ] && print -r -- "$*" >> "$LOG"; }
 die(){ log "FEHLER: $*"; mount -ur /mnt/app 2>/dev/null; exit 1; }
 
-sd_log(){ mount -uw $SD 2>/dev/null; if : >> "$LOG" 2>/dev/null; then LOGOK=1; else LOGOK=0; fi; }
+sd_log(){ mount -uw $SD 2>/dev/null; mkdir -p "$PKG" 2>/dev/null; if : >> "$LOG" 2>/dev/null; then LOGOK=1; else LOGOK=0; fi; }
 sd_rw(){ mount -uw $SD || die "SD nicht schreibbar"; mkdir -p $STATE 2>/dev/null; : >> "$LOG" || die "Log auf SD nicht schreibbar"; LOGOK=1; }
 fsize(){ ls -lL "$1" 2>/dev/null | $AWK '{print $5}'; }
 shaof(){ if [ -x $SHABIN ]; then $SHABIN "$1" | $AWK '{print $1}'; else print -r -- NOSHA; fi; }
