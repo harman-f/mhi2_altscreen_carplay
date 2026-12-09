@@ -23,7 +23,7 @@ class MenuRowsConsistency(unittest.TestCase):
         self.configurator_only = {f["id"] for f in self.catalog["functions"] if f.get("configurator_only")}
 
     def test_one_catalog_number_and_unique_ids(self):
-        self.assertEqual(self.catalog["catalog"], 10)
+        self.assertEqual(self.catalog["catalog"], 11)
         self.assertEqual(len(self.ids), len(set(self.ids)))
         self.assertTrue(all(f.get("since", 0) <= self.catalog["catalog"] for f in self.catalog["functions"]))
 
@@ -74,7 +74,7 @@ class MenuRowsConsistency(unittest.TestCase):
         block = re.search(r"IDS=\{(.*?)\};", text, re.S).group(1)
         java_ids = re.findall(r'"([^"]+)"', block)
         self.assertEqual(sorted(java_ids), sorted(i for i in self.ids if i not in self.configurator_only))
-        self.assertIn("CATALOG=10", text.replace(" ", ""))
+        self.assertIn("CATALOG=11", text.replace(" ", ""))
 
     def test_standard_menu_rows_are_catalog_rows(self):
         rows = [l.split("\t")[0] for l in (EDITOR / "standard-menu.txt").read_text(encoding="utf-8").splitlines()

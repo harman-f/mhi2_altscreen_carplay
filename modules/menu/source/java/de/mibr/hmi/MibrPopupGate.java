@@ -14,35 +14,49 @@ import java.io.FileOutputStream;
  *   popup-sim-inserted.conf  MIBR_POPUP_SIM_INSERTED/1   show (default) | hide   "SIM: data only or phone too?"  (event 576)
  *   popup-sim-dataonly.conf  MIBR_POPUP_SIM_DATAONLY/1   show (default) | hide   "SIM only data" notice         (event -461171456)
  *   popup-sim-sap.conf       MIBR_POPUP_SIM_SAP/1        show (default) | hide   "SAP downgrade" notice         (event -427617024)
+ *   popup-carplay-media.conf     MIBR_POPUP_CARPLAY_MEDIA/1      show | hide  "connection via CarPlay, no longer a Media source" (event 879176704, beta10.1, hypothesis)
+ *   popup-bt-audio-quality.conf  MIBR_POPUP_BT_AUDIO_QUALITY/1   show | hide  Bluetooth audio quality hint (A2DP enabled, event 485, beta10.1, hypothesis)
  *
  * internetMode() is called by the stock TargetASLNetworking.dsiDataConfigurationUpdateDataRequest (an OEM override):
  * allow/deny answer the data request exactly like the yes/no button of the "Internet access" popup, ask is the stock question.
- * dropEvent(id) is called by the stock SystemEventDispatcherImpl.onSystemEvent (an OEM override) for the three SIM/NAD popup
- * events only; true = the event is not queued, so the popup never opens.
+ * onEvent(id) is called by the stock SystemEventDispatcherImpl.onSystemEvent (an OEM override) for every system event: it
+ * writes a diagnostic trace of the event ids (first 10 minutes after class load, log capped) and returns dropEvent(id), which is
+ * true only for the five popup events with their switch on hide; true = the event is not queued, so the popup never opens.
  *
  * Cheap: each file is re-read at most every 30 s, or at once when its lastModified/length changed (that check is itself
  * throttled to once per second). Only state changes (and, rate limited, automatic answers) are logged to /tmp, 64 KB at most.
  */
 public final class MibrPopupGate {
-    static final int INTERNET = 0, SIM_INSERTED = 1, SIM_DATAONLY = 2, SIM_SAP = 3, COUNT = 4;
+    static final int INTERNET = 0, SIM_INSERTED = 1, SIM_DATAONLY = 2, SIM_SAP = 3, CARPLAY_MEDIA = 4, BT_AUDIO = 5, COUNT = 6;
 
     /** Stock event ids sent with sendHMIEvent in the pinned MU1440 P4526 lsd.jar. */
     public static final int EV_SIM_INSERTED = 576;
     public static final int EV_SIM_DATAONLY = -461171456;
     public static final int EV_SIM_SAP = -427617024;
+    /** beta10.1, found in the decompile, NOT yet proven on the unit (see the diagnostic log): ASLHandler.updateConnectingPopUp... = SMARTPHONEINTEGRATION_CONNECTION_START. */
+    public static final int EV_CARPLAY_START = 879176704;
+    /** beta10.1: TargetASLPhoneBluetoothSetup.sendA2DPEnabled = ASLPhoneSystemEventConstants.A2DP_ENABLED (a small id, not scrambled). */
+    public static final int EV_A2DP_ENABLED = 485;
 
     static final String DIR = "/mnt/app/root/mibr/config/features/";
-    static final String[] FILE = {"popup-internet.conf", "popup-sim-inserted.conf", "popup-sim-dataonly.conf", "popup-sim-sap.conf"};
-    static final String[] MAGIC = {"MIBR_POPUP_INTERNET/1", "MIBR_POPUP_SIM_INSERTED/1", "MIBR_POPUP_SIM_DATAONLY/1", "MIBR_POPUP_SIM_SAP/1"};
-    static final String[] NAME = {"internet", "sim_inserted", "sim_dataonly", "sim_sap"};
+    static final String[] FILE = {"popup-internet.conf", "popup-sim-inserted.conf", "popup-sim-dataonly.conf", "popup-sim-sap.conf",
+        "popup-carplay-media.conf", "popup-bt-audio-quality.conf"};
+    static final String[] MAGIC = {"MIBR_POPUP_INTERNET/1", "MIBR_POPUP_SIM_INSERTED/1", "MIBR_POPUP_SIM_DATAONLY/1", "MIBR_POPUP_SIM_SAP/1",
+        "MIBR_POPUP_CARPLAY_MEDIA/1", "MIBR_POPUP_BT_AUDIO_QUALITY/1"};
+    static final String[] NAME = {"internet", "sim_inserted", "sim_dataonly", "sim_sap", "carplay_media", "bt_audio_quality"};
+    /** event id per switch (index 0, the internet switch, has no event: it is read by the sender). */
+    static final int[] EVENT = {0, EV_SIM_INSERTED, EV_SIM_DATAONLY, EV_SIM_SAP, EV_CARPLAY_START, EV_A2DP_ENABLED};
     /** index 0 is always the default (= stock). */
-    static final String[][] VALUES = {{"ask", "allow", "deny"}, {"show", "hide"}, {"show", "hide"}, {"show", "hide"}};
+    static final String[][] VALUES = {{"ask", "allow", "deny"}, {"show", "hide"}, {"show", "hide"}, {"show", "hide"}, {"show", "hide"}, {"show", "hide"}};
     static final String LOG = "/tmp/mibr-popup-gate.log";
     static final long LOG_MAX = 65536L;
     static final long RECHECK_MS = 30000L;
     static final long STAT_MS = 1000L;
     static final long ANSWER_LOG_MS = 60000L;
     static final int FILE_MAX = 256;
+    /** diagnostic trace of every system event id: only this long after the class was loaded, and only while the log is below LOG_MAX. */
+    static final long DIAG_MS = 600000L;
+    static final int DIAG_IDS = 96;
 
     /* injectable for host tests */
     static String dir = DIR;
@@ -57,6 +71,12 @@ public final class MibrPopupGate {
     private static final long[] seenLength = new long[COUNT];
     private static final int[] lastState = new int[COUNT];
     private static long answerLogAt;
+    private static long diagStart = System.currentTimeMillis();
+    private static boolean diagOff;
+    private static final int[] diagId = new int[DIAG_IDS];
+    private static final int[] diagCount = new int[DIAG_IDS];
+    private static final int[] diagNext = new int[DIAG_IDS];
+    private static int diagUsed;
 
     static {
         for (int i = 0; i < COUNT; i++) {
@@ -81,13 +101,31 @@ public final class MibrPopupGate {
         return r;
     }
 
-    /** True if the stock SIM/NAD popup event must be dropped. Ids other than the three popup events are never dropped. Never throws. */
+    /**
+     * Called by the stock SystemEventDispatcherImpl.onSystemEvent (an OEM override) for EVERY system event: writes the diagnostic
+     * trace while it is active, then answers dropEvent(id). Never throws.
+     */
+    public static boolean onEvent(int id) {
+        if (!diagOff) {
+            try {
+                diag(id);
+            } catch (Throwable t) {
+                diagOff = true;
+            }
+        }
+        return dropEvent(id);
+    }
+
+    /** True if the stock popup event must be dropped. Ids other than the five popup events are never dropped. Never throws. */
     public static boolean dropEvent(int id) {
-        int sw;
-        if (id == EV_SIM_INSERTED) sw = SIM_INSERTED;
-        else if (id == EV_SIM_DATAONLY) sw = SIM_DATAONLY;
-        else if (id == EV_SIM_SAP) sw = SIM_SAP;
-        else return false;
+        int sw = -1;
+        for (int i = 1; i < COUNT; i++) {
+            if (id == EVENT[i]) {
+                sw = i;
+                break;
+            }
+        }
+        if (sw < 0) return false;
         int r = 0;
         try {
             r = current(sw);
@@ -95,8 +133,43 @@ public final class MibrPopupGate {
             r = 0;
         }
         changed(sw, r);
-        if (r == 1) log("event " + id + " dropped (" + NAME[sw] + " hide)");
+        if (r == 1) answered("event " + id + " dropped (" + NAME[sw] + " hide), rate limited");
         return r == 1;
+    }
+
+    /**
+     * Diagnostic trace: one line per distinct event id when it is first seen, then again at its 2nd, 5th, 10th, 20th, 50th, 100th ... occurrence
+     * (counted instead of one line per event). The caller class is deliberately NOT logged: Java 1.2 has only printStackTrace (a Throwable
+     * per event, text to parse) and the sender of an id is known from the decompile (see the README); the order of first sightings is in the log.
+     */
+    private static synchronized void diag(int id) {
+        long t = now() - diagStart;
+        if (t > DIAG_MS || t < 0L) {
+            diagOff = true;
+            return;
+        }
+        int k = -1;
+        for (int i = 0; i < diagUsed; i++) {
+            if (diagId[i] == id) {
+                k = i;
+                break;
+            }
+        }
+        if (k < 0) {
+            if (diagUsed >= DIAG_IDS) return;
+            k = diagUsed++;
+            diagId[k] = id;
+            diagNext[k] = 1;
+        }
+        diagCount[k]++;
+        if (diagCount[k] < diagNext[k]) return;
+        int c = diagCount[k];
+        diagNext[k] = c < 2 ? 2 : c < 5 ? 5 : c < 10 ? 10 : c < 20 ? 20 : c < 50 ? 50 : c < 100 ? 100 : c * 2;
+        String tag = "";
+        for (int i = 1; i < COUNT; i++) {
+            if (id == EVENT[i]) tag = " [" + NAME[i] + "]";
+        }
+        if (!log("ev +" + t + "ms id=" + id + tag + " n=" + c)) diagOff = true;
     }
 
     /** Pure parser of a switch file: index into VALUES[sw] for the exact magic and a value= line on line 3, else 0 (default). */
@@ -185,6 +258,14 @@ public final class MibrPopupGate {
             seenLength[i] = -1L;
         }
         answerLogAt = 0L;
+        diagStart = now();
+        diagOff = false;
+        diagUsed = 0;
+        for (int i = 0; i < DIAG_IDS; i++) {
+            diagId[i] = 0;
+            diagCount[i] = 0;
+            diagNext[i] = 0;
+        }
     }
 
     private static synchronized void changed(int sw, int state) {
@@ -200,14 +281,17 @@ public final class MibrPopupGate {
         log(msg);
     }
 
-    private static void log(String msg) {
+    /** Appends one line unless the log is above LOG_MAX; false = not written (capped or not writable). */
+    private static boolean log(String msg) {
         FileOutputStream out = null;
         try {
             File f = new File(logFile);
-            if (f.length() > LOG_MAX) return;
+            if (f.length() > LOG_MAX) return false;
             out = new FileOutputStream(logFile, true);
             out.write((System.currentTimeMillis() + " " + msg + "\n").getBytes("UTF-8"));
+            return true;
         } catch (Throwable ignored) {
+            return false;
         } finally {
             if (out != null) try { out.close(); } catch (Throwable ignored) { }
         }

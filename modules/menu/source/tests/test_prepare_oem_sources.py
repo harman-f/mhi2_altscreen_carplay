@@ -87,11 +87,10 @@ class PrepareOemSourcesTest(unittest.TestCase):
                 "        int n2 = ServiceManager.systemEventIdMap.getInternalSystemEventId(n);")
         text = "class D {\n" + site + "\n    }\n}\n"
         patched = prepare_oem_sources.patch_event_dispatcher(text)
-        self.assertEqual(patched.count("de.mibr.hmi.MibrPopupGate.dropEvent(n)"), 1)
-        # the guard runs first and only for the three popup event ids, then the stock body follows unchanged
-        self.assertLess(patched.index("MibrPopupGate.dropEvent"), patched.index("getInternalSystemEventId"))
-        for ev in ("EV_SIM_INSERTED", "EV_SIM_DATAONLY", "EV_SIM_SAP"):
-            self.assertIn("de.mibr.hmi.MibrPopupGate." + ev, patched)
+        self.assertEqual(patched.count("de.mibr.hmi.MibrPopupGate.onEvent(n)"), 1)
+        # the guard (diagnostic trace + drop decision, any Throwable = no drop) runs first, then the stock body follows unchanged
+        self.assertLess(patched.index("MibrPopupGate.onEvent"), patched.index("getInternalSystemEventId"))
+        self.assertIn("catch (Throwable throwable)", patched)
         with self.assertRaisesRegex(ValueError, "EVENT_DISPATCHER_ALREADY_PATCHED"):
             prepare_oem_sources.patch_event_dispatcher(patched)
         with self.assertRaisesRegex(ValueError, "ANCHOR_COUNT=0"):

@@ -9,7 +9,7 @@ const {TextEncoder,TextDecoder}=require("node:util");
 const {JSDOM,VirtualConsole}=require("jsdom");
 const read=f=>fs.readFileSync(path.join(__dirname,f),"utf8");
 const catalog=JSON.parse(read("function-catalog.json"));
-assert.equal(catalog.catalog,10,"catalog 10 (beta9)");
+assert.equal(catalog.catalog,11,"catalog 11 (beta10.1)");
 const entry=catalog.functions.find(f=>f.id==="vehicle.values");
 assert.ok(entry&&entry.kind==="fixedpage"&&entry.parent==="root"&&entry.since===7,"vehicle.values: fixed page on the root level, since 7");
 assert.equal(entry.de,"Fahrzeugwerte");assert.equal(entry.en,"Vehicle values");
@@ -19,7 +19,7 @@ const underConnect=id=>{for(let p=id;p&&p!=="root";p=parentOf[p])if(p==="connect
 const outside=catalog.functions.filter(f=>!underConnect(f.id));
 assert.equal(outside.at(-1).id,"vehicle.values","last catalog entry outside the Connect page: the standard menu main level ends with it");
 const std=read("standard-menu.txt").split("\n").filter(Boolean);
-assert.equal(std[1],"catalog=10");
+assert.equal(std[1],"catalog=11");
 const mainLevel=std.filter(l=>l.split("\t")[1]==="root");
 assert.equal(mainLevel.at(-2),"vehicle.values\troot\t-\t\t","standard menu: Fahrzeugwerte at the end of the main level (before the Connect page)");
 assert.ok(/^connect\troot/.test(mainLevel.at(-1)),"standard menu: the Connect page closes the main level");

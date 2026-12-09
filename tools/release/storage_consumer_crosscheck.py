@@ -53,8 +53,8 @@ def inspect(source, inventory):
     j = source[J]
     matches = PATTERN.findall(j)
     # c_only switches (beta10: wireless_hookmode, read by the wireless shell script) have no Java reader
-    c_only = {"wireless_hookmode", "popup_internet", "popup_sim_inserted", "popup_sim_dataonly", "popup_sim_sap"}   # popup_*: read by MibrPopupGate (own reader, not MibrDurableSwitch)
-    check(len(original) == 47 and len(matches) == 42, "broker/Java count drift")
+    c_only = {"wireless_hookmode"}
+    check(len(original) == 49 and len(matches) == 48, "broker/Java count drift")
     by_id = {item[3]: item for item in matches}
     check(len(by_id) == 42, "duplicate Java capability")
     check("new FileInputStream(f)" in j and "persistedValue()" in j,

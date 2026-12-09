@@ -18,6 +18,7 @@ import menu_blocks as mb
 NEW_SINCE_BETA8 = {"connect", "connect.nossl", "connect.restart_hint", "connect.status.error", "connect.status.registration",
                    "connect.status.server", "navi.quick", "wireless.hookmode",
                    "network.popup_internet", "network.popup_sim_inserted", "network.popup_sim_dataonly", "network.popup_sim_sap",
+                   "network.popup_carplay_media", "network.popup_bt_audio_quality",
                    # registry 4d1f929e6: section headers and the Kontingente/Diagnose status rows of the Connect page
                    "connect.section.server", "connect.section.kontingente", "connect.section.diagnose", "quota.fuel.today", "quota.google.month",
                    "diag.here", "diag.fuel", "diag.google", "diag.restart_needed"}
@@ -26,7 +27,8 @@ RETIRED_SINCE_BETA8 = set()
 MOVED_SINCE_BETA8 = {"connect.wizard_filter", "connect.local_server", "connect.hosts_redirect",
                      # moved from the Netzwerk page to "Kontingente" on the Connect page (registry `ref:` rows)
                      "traffic.today", "traffic.month", "traffic.pause"}
-NEW_SWITCHES_SINCE_BETA8 = {"navi_quick", "wireless_hookmode", "popup_internet", "popup_sim_inserted", "popup_sim_dataonly", "popup_sim_sap"}
+NEW_SWITCHES_SINCE_BETA8 = {"navi_quick", "wireless_hookmode", "popup_internet", "popup_sim_inserted", "popup_sim_dataonly", "popup_sim_sap",
+                            "popup_carplay_media", "popup_bt_audio_quality"}
 
 
 def golden_catalog():

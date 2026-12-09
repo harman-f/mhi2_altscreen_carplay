@@ -206,7 +206,7 @@ def build(root=ROOT):
             else:
                 rows[path]["evidence"].append(lead)
 
-    require(len(rev["records"]) == 60, "known 60-record registry drift")
+    require(len(rev["records"]) == 62, "known 62-record registry drift")
     require(len(dynamic) >= 7, "incomplete legacy navigation root scan")
 
     # Named high-risk marker contracts anchor interpretations but cannot
@@ -234,7 +234,7 @@ def build(root=ROOT):
         "counts": {
             "canonical_carplay_groups": 13, "canonical_broker_switches": 41,
             "persistent_path_rows": len(rows),
-            "additional_candidate_rows": len(rows) - 60,
+            "additional_candidate_rows": len(rows) - 62,
             "nav_composed_path_leads": len(dynamic),
             "external_boot_hook_paths": len(OUTSIDE_MOUNT),
             "high_risk_marker_contracts": len(marker_index),

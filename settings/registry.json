@@ -764,6 +764,38 @@
       "set_op": "POPUP_SIM_SAP_SET",
       "storage_group": "broker.popup_sim_sap",
       "writer": "broker"
+    },
+    {
+      "id": "popup_carplay_media",
+      "magic": "MIBR_POPUP_CARPLAY_MEDIA/1",
+      "format": "cas",
+      "basename": "popup-carplay-media.conf",
+      "type": "enum",
+      "allowed": [
+        "show",
+        "hide"
+      ],
+      "default": "show",
+      "get_op": "POPUP_CARPLAY_MEDIA_GET",
+      "set_op": "POPUP_CARPLAY_MEDIA_SET",
+      "storage_group": "broker.popup_carplay_media",
+      "writer": "broker"
+    },
+    {
+      "id": "popup_bt_audio_quality",
+      "magic": "MIBR_POPUP_BT_AUDIO_QUALITY/1",
+      "format": "cas",
+      "basename": "popup-bt-audio-quality.conf",
+      "type": "enum",
+      "allowed": [
+        "show",
+        "hide"
+      ],
+      "default": "show",
+      "get_op": "POPUP_BT_AUDIO_QUALITY_GET",
+      "set_op": "POPUP_BT_AUDIO_QUALITY_SET",
+      "storage_group": "broker.popup_bt_audio_quality",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -2869,6 +2901,30 @@
       }
     },
     {
+      "id": "broker.popup_carplay_media",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-popup-carplay-media.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/popup-carplay-media.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read directly by modules/menu/source/java/de/mibr/hmi/MibrPopupGate.java)"
+      }
+    },
+    {
+      "id": "broker.popup_bt_audio_quality",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-popup-bt-audio-quality.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/popup-bt-audio-quality.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c (read directly by modules/menu/source/java/de/mibr/hmi/MibrPopupGate.java)"
+      }
+    },
+    {
       "id": "broker.google_streetview",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target_path": "/mnt/app/root/mibr/config/features/google-streetview.conf",
@@ -3098,7 +3154,9 @@
     "/tmp/mibr-popup-internet-readonly.conf",
     "/tmp/mibr-popup-sim-inserted-readonly.conf",
     "/tmp/mibr-popup-sim-dataonly-readonly.conf",
-    "/tmp/mibr-popup-sim-sap-readonly.conf"
+    "/tmp/mibr-popup-sim-sap-readonly.conf",
+    "/tmp/mibr-popup-carplay-media-readonly.conf",
+    "/tmp/mibr-popup-bt-audio-quality-readonly.conf"
   ],
   "deployed_paths": [
     "/mnt/app/root/mibr/modules/connect/v2f1",

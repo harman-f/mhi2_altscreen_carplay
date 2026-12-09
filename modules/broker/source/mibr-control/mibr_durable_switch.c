@@ -135,6 +135,12 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* popup filter: stock notice "SAP downgrade" (Android Auto + rSAP). hide = the HMI event is dropped. */
     {"MIBR_POPUP_SIM_SAP/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-sap.conf","POPUP_SIM_SAP_GET","POPUP_SIM_SAP_SET","popup_sim_sap",
      "MIBR_V3_HOST_POPUP_SIM_SAP_PATH","/tmp/mibr-popup-sim-sap-readonly.conf"},
+    /* popup filter (beta10.1, hypothesis): stock notice "connection via CarPlay, device no longer a Media source". hide = the HMI event 879176704 is dropped. */
+    {"MIBR_POPUP_CARPLAY_MEDIA/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-carplay-media.conf","POPUP_CARPLAY_MEDIA_GET","POPUP_CARPLAY_MEDIA_SET","popup_carplay_media",
+     "MIBR_V3_HOST_POPUP_CARPLAY_MEDIA_PATH","/tmp/mibr-popup-carplay-media-readonly.conf"},
+    /* popup filter (beta10.1, hypothesis): stock Bluetooth audio quality hint (A2DP enabled, event 485). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_BT_AUDIO_QUALITY/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-bt-audio-quality.conf","POPUP_BT_AUDIO_QUALITY_GET","POPUP_BT_AUDIO_QUALITY_SET","popup_bt_audio_quality",
+     "MIBR_V3_HOST_POPUP_BT_AUDIO_QUALITY_PATH","/tmp/mibr-popup-bt-audio-quality-readonly.conf"},
 };
 /* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,

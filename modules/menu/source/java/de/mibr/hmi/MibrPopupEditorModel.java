@@ -73,11 +73,20 @@ public final class MibrPopupEditorModel {
         NET_WLANSIM = SAFE_END + 41,
         /** Connect page: navigation quick buttons (broker NAVI_QUICK_*, off|traffic|streetview|both, default off). */
         NAVI_QUICK = SAFE_END + 42,
-        /** Netzwerk > Pop-ups (beta10.1): popup filter switches (ask|allow|deny, show|hide), file read by MibrPopupGate. */
-        POPUP_INTERNET = SAFE_END + 43, POPUP_SIM_INSERTED = SAFE_END + 44, POPUP_SIM_DATAONLY = SAFE_END + 45, POPUP_SIM_SAP = SAFE_END + 46,
+        /** Netzwerk page (beta10 popup filter, MibrPopupGate): factory popups. Internet ask|allow|deny, the others show|hide (broker POPUP_*), default = stock. */
+        NET_POPUP_INTERNET = SAFE_END + 43, NET_POPUP_SIM_INSERTED = SAFE_END + 44, NET_POPUP_SIM_DATAONLY = SAFE_END + 45,
+        NET_POPUP_SIM_SAP = SAFE_END + 46, NET_POPUP_CARPLAY_MEDIA = SAFE_END + 47, NET_POPUP_BT_AUDIO = SAFE_END + 48,
         /** Connect page: owner PIN of the registration wizard (options.conf connect_pin, 4-8 digits, default 1234; slot 12 of MibrTrafficOptions). */
-        CONNECT_PIN = SAFE_END + 47,
-        VIRTUAL_END = SAFE_END + 48;
+        CONNECT_PIN = SAFE_END + 49,
+        VIRTUAL_END = SAFE_END + 50;
+    /** The popup filter rows (all dropdowns). */
+    static boolean isPopupFilter(int index){return index>=NET_POPUP_INTERNET&&index<=NET_POPUP_BT_AUDIO;}
+    /** Menu row id of a popup filter row; the value labels are the i18n keys "<id>.v.<value>". */
+    static String popupRowId(int index){
+        return index==NET_POPUP_INTERNET?"network.popup_internet":index==NET_POPUP_SIM_INSERTED?"network.popup_sim_inserted":
+            index==NET_POPUP_SIM_DATAONLY?"network.popup_sim_dataonly":index==NET_POPUP_SIM_SAP?"network.popup_sim_sap":
+            index==NET_POPUP_CARPLAY_MEDIA?"network.popup_carplay_media":"network.popup_bt_audio_quality";
+    }
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -123,10 +132,12 @@ public final class MibrPopupEditorModel {
         if(index==NAV_FUELPRICES)return MibrDurableSwitch.NAV_FUELPRICES;
         if(index==GOOGLE_STREETVIEW)return MibrDurableSwitch.GOOGLE_STREETVIEW;
         if(index==NAVI_QUICK)return MibrDurableSwitch.NAVI_QUICK;
-        if(index==POPUP_INTERNET)return MibrDurableSwitch.POPUP_INTERNET;
-        if(index==POPUP_SIM_INSERTED)return MibrDurableSwitch.POPUP_SIM_INSERTED;
-        if(index==POPUP_SIM_DATAONLY)return MibrDurableSwitch.POPUP_SIM_DATAONLY;
-        if(index==POPUP_SIM_SAP)return MibrDurableSwitch.POPUP_SIM_SAP;
+        if(index==NET_POPUP_INTERNET)return MibrDurableSwitch.POPUP_INTERNET;
+        if(index==NET_POPUP_SIM_INSERTED)return MibrDurableSwitch.POPUP_SIM_INSERTED;
+        if(index==NET_POPUP_SIM_DATAONLY)return MibrDurableSwitch.POPUP_SIM_DATAONLY;
+        if(index==NET_POPUP_SIM_SAP)return MibrDurableSwitch.POPUP_SIM_SAP;
+        if(index==NET_POPUP_CARPLAY_MEDIA)return MibrDurableSwitch.POPUP_CARPLAY_MEDIA;
+        if(index==NET_POPUP_BT_AUDIO)return MibrDurableSwitch.POPUP_BT_AUDIO_QUALITY;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;

@@ -112,6 +112,8 @@ final class MibrBlockTable {
   "network.popup_sim_inserted",
   "network.popup_sim_dataonly",
   "network.popup_sim_sap",
+  "network.popup_carplay_media",
+  "network.popup_bt_audio_quality",
   "vehicle_data",
   "engine.type",
   "auxheater.plan",
@@ -219,6 +221,8 @@ final class MibrBlockTable {
   "dropdown",
   "switch",
   "switch",
+  "dropdown",
+  "dropdown",
   "dropdown",
   "dropdown",
   "dropdown",
@@ -346,6 +350,8 @@ final class MibrBlockTable {
   "popups",
   "popups",
   "popups",
+  "popups",
+  "popups",
   "vehicle_page",
   "vehicle_page",
   "vehicle_page",
@@ -459,6 +465,8 @@ final class MibrBlockTable {
   "options:telemetry_traffic_mb",
   "options:telemetry_traffic_tfp_profile",
   "options:telemetry_traffic_incidents_every",
+  "cas",
+  "cas",
   "cas",
   "cas",
   "cas",
@@ -580,6 +588,8 @@ final class MibrBlockTable {
   "popup_sim_inserted",
   "popup_sim_dataonly",
   "popup_sim_sap",
+  "popup_carplay_media",
+  "popup_bt_audio_quality",
   "vehicle_data",
   "",
   "auxheater_plan",
@@ -694,6 +704,8 @@ final class MibrBlockTable {
   "b",
   "3",
   "ask",
+  "show",
+  "show",
   "show",
   "show",
   "show",
@@ -814,6 +826,8 @@ final class MibrBlockTable {
   "show|hide",
   "show|hide",
   "show|hide",
+  "show|hide",
+  "show|hide",
   "",
   "",
   "",
@@ -928,6 +942,8 @@ final class MibrBlockTable {
   "b (Standard)|a|ab|sec (Abschnittsbyte)|los (Klasse aus jamFactor)",
   "Aus|Jeder Abruf|Jeder 2. Abruf|Jeder 3. Abruf|Jeder 4. Abruf|Jeder 5. Abruf|Jeder 6. Abruf",
   "Fragen|Immer erlauben|Immer ablehnen",
+  "Anzeigen|Ausblenden",
+  "Anzeigen|Ausblenden",
   "Anzeigen|Ausblenden",
   "Anzeigen|Ausblenden",
   "Anzeigen|Ausblenden",
@@ -1048,6 +1064,8 @@ final class MibrBlockTable {
   "Show|Hide",
   "Show|Hide",
   "Show|Hide",
+  "Show|Hide",
+  "Show|Hide",
   "",
   "",
   "",
@@ -1161,6 +1179,8 @@ final class MibrBlockTable {
   "module-restart",
   "module-restart",
   "module-restart",
+  "live",
+  "live",
   "live",
   "live",
   "live",
@@ -1289,6 +1309,8 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
+  "",
   ""
  };
  static final String[] PROFILES={
@@ -1395,6 +1417,8 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "skoda-mu1440",
+  "skoda-mu1440",
   "skoda-mu1440",
   "skoda-mu1440",
   "skoda-mu1440",
@@ -1523,10 +1547,12 @@ final class MibrBlockTable {
   "",
   "",
   "",
+  "",
+  "",
   ""
  };
- static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,600,600,600,600,600,600,600,600,600,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
- static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
+ static final int[] STALE_AFTER_S={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,20,20,20,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,600,600,600,600,600,600,600,600,600,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
+ static final boolean[] CONFIGURATOR_ONLY={false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
  static final String[] SW_ID={
   "carplay_nav",
   "sd_log",
@@ -1574,7 +1600,9 @@ final class MibrBlockTable {
   "popup_internet",
   "popup_sim_inserted",
   "popup_sim_dataonly",
-  "popup_sim_sap"
+  "popup_sim_sap",
+  "popup_carplay_media",
+  "popup_bt_audio_quality"
  };
  static final String[] SW_VERB={
   "CARPLAY_NAV",
@@ -1623,7 +1651,9 @@ final class MibrBlockTable {
   "POPUP_INTERNET",
   "POPUP_SIM_INSERTED",
   "POPUP_SIM_DATAONLY",
-  "POPUP_SIM_SAP"
+  "POPUP_SIM_SAP",
+  "POPUP_CARPLAY_MEDIA",
+  "POPUP_BT_AUDIO_QUALITY"
  };
  static final String[] SW_FILE={
   "/mnt/app/root/mibr/config/navigation/carplay-nav.conf",
@@ -1672,7 +1702,9 @@ final class MibrBlockTable {
   "/mnt/app/root/mibr/config/features/popup-internet.conf",
   "/mnt/app/root/mibr/config/features/popup-sim-inserted.conf",
   "/mnt/app/root/mibr/config/features/popup-sim-dataonly.conf",
-  "/mnt/app/root/mibr/config/features/popup-sim-sap.conf"
+  "/mnt/app/root/mibr/config/features/popup-sim-sap.conf",
+  "/mnt/app/root/mibr/config/features/popup-carplay-media.conf",
+  "/mnt/app/root/mibr/config/features/popup-bt-audio-quality.conf"
  };
  static final String[] SW_MAGIC={
   "MIBR_CARPLAY_NAV/1",
@@ -1721,7 +1753,9 @@ final class MibrBlockTable {
   "MIBR_POPUP_INTERNET/1",
   "MIBR_POPUP_SIM_INSERTED/1",
   "MIBR_POPUP_SIM_DATAONLY/1",
-  "MIBR_POPUP_SIM_SAP/1"
+  "MIBR_POPUP_SIM_SAP/1",
+  "MIBR_POPUP_CARPLAY_MEDIA/1",
+  "MIBR_POPUP_BT_AUDIO_QUALITY/1"
  };
  static final String[] SW_VALUES={
   "on|off",
@@ -1768,6 +1802,8 @@ final class MibrBlockTable {
   "hybrid|gate",
   "off|traffic|streetview|both",
   "ask|allow|deny",
+  "show|hide",
+  "show|hide",
   "show|hide",
   "show|hide",
   "show|hide"
@@ -1817,6 +1853,8 @@ final class MibrBlockTable {
   "hybrid",
   "off",
   "ask",
+  "show",
+  "show",
   "show",
   "show",
   "show"

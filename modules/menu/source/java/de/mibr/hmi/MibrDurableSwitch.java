@@ -151,24 +151,31 @@ final class MibrDurableSwitch {
     static final MibrDurableSwitch NAVI_QUICK=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/navi-quickbuttons.conf","MIBR_NAVI_QUICKBUTTONS/1","NAVI_QUICK","navi_quick",
         new String[]{"off","traffic","streetview","both"},"off");
-    /** beta10.1 Netzwerk > Pop-ups: the four popup-filter switches; MibrPopupGate (HMI jar) reads the same files. All defaults are the stock behaviour. */
+    /** beta10 popup filter (Skoda MU1440): read directly by MibrPopupGate in the OEM overrides; values show|hide, internet ask|allow|deny; default = stock. */
+    private static final String[] SHOW_HIDE={"show","hide"};
     static final MibrDurableSwitch POPUP_INTERNET=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/popup-internet.conf","MIBR_POPUP_INTERNET/1","POPUP_INTERNET","popup_internet",
         new String[]{"ask","allow","deny"},"ask");
     static final MibrDurableSwitch POPUP_SIM_INSERTED=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/popup-sim-inserted.conf","MIBR_POPUP_SIM_INSERTED/1","POPUP_SIM_INSERTED","popup_sim_inserted",
-        new String[]{"show","hide"},"show");
+        SHOW_HIDE,"show");
     static final MibrDurableSwitch POPUP_SIM_DATAONLY=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/popup-sim-dataonly.conf","MIBR_POPUP_SIM_DATAONLY/1","POPUP_SIM_DATAONLY","popup_sim_dataonly",
-        new String[]{"show","hide"},"show");
+        SHOW_HIDE,"show");
     static final MibrDurableSwitch POPUP_SIM_SAP=new MibrDurableSwitch(
         "/mnt/app/root/mibr/config/features/popup-sim-sap.conf","MIBR_POPUP_SIM_SAP/1","POPUP_SIM_SAP","popup_sim_sap",
-        new String[]{"show","hide"},"show");
+        SHOW_HIDE,"show");
+    static final MibrDurableSwitch POPUP_CARPLAY_MEDIA=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/popup-carplay-media.conf","MIBR_POPUP_CARPLAY_MEDIA/1","POPUP_CARPLAY_MEDIA","popup_carplay_media",
+        SHOW_HIDE,"show");
+    static final MibrDurableSwitch POPUP_BT_AUDIO_QUALITY=new MibrDurableSwitch(
+        "/mnt/app/root/mibr/config/features/popup-bt-audio-quality.conf","MIBR_POPUP_BT_AUDIO_QUALITY/1","POPUP_BT_AUDIO_QUALITY","popup_bt_audio_quality",
+        SHOW_HIDE,"show");
     static final MibrDurableSwitch[] ALL={CARPLAY_NAV,SD_LOG,NAV_TEXT,NAV_NIGHT,NAV_SOURCE,NAV_DISPLAY,NAV_BOTTOM,NAV_SIDE,NAV_LANES,
         SAFE_VOLL,SAFE_WIDE,SAFE_CENTER,EXPERT_MODE,WIRELESS,
         WIRELESS_USB,WIRELESS_AUTO,WIRELESS_KEYS,WIRELESS_PADMODE,WIRELESS_SPEED,WIRELESS_INTERNET,WIRELESS_DEBUG,
         WIRELESS_FOLLOW,WIRELESS_FPS,WIRELESS_ALTSCREEN,WIRELESS_ZOOM,CARPLAY_CALLS,CARPLAY_COVER_COCKPIT,
-        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX,COCKPIT_PHONE_MODE,TELEMETRY_TRAFFIC,TELEMETRY_TRAFFIC_TFP,NAV_FUELPRICES,GOOGLE_STREETVIEW,NAVI_QUICK,WIRELESS_WLANSIM,POPUP_INTERNET,POPUP_SIM_INSERTED,POPUP_SIM_DATAONLY,POPUP_SIM_SAP};
+        TELEMETRY,TELEMETRY_SSH,TELEMETRY_UPLINK,VEHICLE_DATA,GOOGLE_EARTH,AUXHEATER_PLAN,WIRELESS_LTEOPEN,AUDIO_UPMIX,COCKPIT_PHONE_MODE,TELEMETRY_TRAFFIC,TELEMETRY_TRAFFIC_TFP,NAV_FUELPRICES,GOOGLE_STREETVIEW,NAVI_QUICK,POPUP_INTERNET,POPUP_SIM_INSERTED,POPUP_SIM_DATAONLY,POPUP_SIM_SAP,POPUP_CARPLAY_MEDIA,POPUP_BT_AUDIO_QUALITY,WIRELESS_WLANSIM};
 
     final String file,verb,capability;
     private final String magic;

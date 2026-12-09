@@ -20,7 +20,7 @@ class PopupGateRegistry(unittest.TestCase):
     def test_switch_tables_equal_registry(self):
         files, magics, names = str_array("FILE"), str_array("MAGIC"), str_array("NAME")
         sws = REG["switches"]
-        self.assertEqual(len(sws), 4)
+        self.assertEqual(len(sws), 6)
         self.assertEqual([s["basename"] for s in sws], files)
         self.assertEqual([s["magic"] for s in sws], magics)
         self.assertEqual(["popup_" + n for n in names], [s["id"] for s in sws])
@@ -47,12 +47,13 @@ class PopupGateRegistry(unittest.TestCase):
         self.assertIn("EV_SIM_INSERTED = 576;", GATE)
         self.assertIn("EV_SIM_DATAONLY = -461171456;", GATE)
         self.assertIn("EV_SIM_SAP = -427617024;", GATE)
+        self.assertIn("EV_CARPLAY_START = 879176704;", GATE)
+        self.assertIn("EV_A2DP_ENABLED = 485;", GATE)
 
     def test_anchor_guard_uses_the_gate_constants(self):
         anchors = json.loads((REPO / "modules/profiles/skoda-mu1440-p4526/hmi/oem-anchors.json").read_text(encoding="utf-8"))
         new = anchors["event_dispatcher"]["edits"][0]["new"]
-        for c in ("EV_SIM_INSERTED", "EV_SIM_DATAONLY", "EV_SIM_SAP"):
-            self.assertIn("MibrPopupGate." + c, new)
+        self.assertIn("MibrPopupGate.onEvent(n)", new)
         net = anchors["networking"]["edits"][0]["new"]
         self.assertIn("acceptDataRequest(100, true)", net)
         self.assertIn("acceptDataRequest(100, false)", net)

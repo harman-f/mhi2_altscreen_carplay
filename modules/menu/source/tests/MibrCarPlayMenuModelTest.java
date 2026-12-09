@@ -232,14 +232,15 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         // beta10.1: the four popup switches are native rows on Netzwerk > Pop-ups
         check(menu.keyForRow(2) == -1 && menu.groupForRow(2) >= 0, "Pop-ups is a page");
         into(menu, view, "Pop-ups", "Pop-ups");
-        check(view.rows.length == 4 && "Internetzugriff-Abfrage".equals(view.rows[0]) && "Popup: neue SIM (Daten/Telefonie)".equals(view.rows[1])
-              && "Hinweis: SIM nur für Daten".equals(view.rows[2]) && "Hinweis: SAP-Herabstufung".equals(view.rows[3]), "Pop-ups rows");
-        check(menu.keyForRow(0) == MibrPopupEditorModel.POPUP_INTERNET && menu.keyForRow(1) == MibrPopupEditorModel.POPUP_SIM_INSERTED
-              && menu.keyForRow(2) == MibrPopupEditorModel.POPUP_SIM_DATAONLY && menu.keyForRow(3) == MibrPopupEditorModel.POPUP_SIM_SAP, "popup rows map to their virtual keys");
-        check(MibrPopupEditorModel.durable(MibrPopupEditorModel.POPUP_INTERNET) == MibrDurableSwitch.POPUP_INTERNET && "ask".equals(MibrDurableSwitch.POPUP_INTERNET.defaultValue())
-              && editor.options(MibrPopupEditorModel.POPUP_INTERNET).length == 3 && !editor.directToggle(MibrPopupEditorModel.POPUP_INTERNET), "internet popup: dropdown ask/allow/deny, default ask");
-        check(!editor.directToggle(MibrPopupEditorModel.POPUP_SIM_SAP) && "show".equals(MibrDurableSwitch.POPUP_SIM_SAP.defaultValue())
-              && editor.options(MibrPopupEditorModel.POPUP_SIM_SAP).length == 2, "SIM notices: show/hide dropdowns (not on/off checkboxes), default show");
+        check(view.rows.length == 6 && "Internetzugriff-Abfrage".equals(view.rows[0]) && "Popup: neue SIM (Daten/Telefonie)".equals(view.rows[1])
+              && "Hinweis: SIM nur für Daten".equals(view.rows[2]) && "Hinweis: SAP-Herabstufung".equals(view.rows[3])
+              && view.rows[4].startsWith("Hinweis: Verbindung") && view.rows[5].startsWith("Hinweis: Bluetooth"), "Pop-ups rows");
+        check(menu.keyForRow(0) == MibrPopupEditorModel.NET_POPUP_INTERNET && menu.keyForRow(1) == MibrPopupEditorModel.NET_POPUP_SIM_INSERTED
+              && menu.keyForRow(2) == MibrPopupEditorModel.NET_POPUP_SIM_DATAONLY && menu.keyForRow(3) == MibrPopupEditorModel.NET_POPUP_SIM_SAP, "popup rows map to their virtual keys");
+        check(MibrPopupEditorModel.durable(MibrPopupEditorModel.NET_POPUP_INTERNET) == MibrDurableSwitch.POPUP_INTERNET && "ask".equals(MibrDurableSwitch.POPUP_INTERNET.defaultValue())
+              && editor.options(MibrPopupEditorModel.NET_POPUP_INTERNET).length == 3 && !editor.directToggle(MibrPopupEditorModel.NET_POPUP_INTERNET), "internet popup: dropdown ask/allow/deny, default ask");
+        check(!editor.directToggle(MibrPopupEditorModel.NET_POPUP_SIM_SAP) && "show".equals(MibrDurableSwitch.POPUP_SIM_SAP.defaultValue())
+              && editor.options(MibrPopupEditorModel.NET_POPUP_SIM_SAP).length == 2, "SIM notices: show/hide dropdowns (not on/off checkboxes), default show");
         menu.back();
         check("Netzwerk".equals(view.title), "Pop-ups back to Netzwerk");
         menu.back();

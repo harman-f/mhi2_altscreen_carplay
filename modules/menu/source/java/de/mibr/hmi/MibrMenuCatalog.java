@@ -124,6 +124,8 @@ final class MibrMenuCatalog {
   "network.popup_sim_inserted",
   "network.popup_sim_dataonly",
   "network.popup_sim_sap",
+  "network.popup_carplay_media",
+  "network.popup_bt_audio_quality",
   "wireless_net",
   "wireless.internet",
   "telemetry",
@@ -272,6 +274,8 @@ final class MibrMenuCatalog {
   "toggle",
   "toggle",
   "page",
+  "list",
+  "list",
   "list",
   "list",
   "list",
@@ -428,6 +432,8 @@ final class MibrMenuCatalog {
   "Popup: neue SIM (Daten/Telefonie)",
   "Hinweis: SIM nur für Daten",
   "Hinweis: SAP-Herabstufung",
+  "Hinweis: Verbindung über CarPlay",
+  "Hinweis: Bluetooth-Audioqualität",
   "Netzwerk",
   "Car-WLAN-Internet",
   "Telemetrie (MQTT)",
@@ -580,6 +586,8 @@ final class MibrMenuCatalog {
   "Popup: new SIM (data/phone)",
   "Notice: SIM data only",
   "Notice: SAP downgrade",
+  "Notice: connection via CarPlay",
+  "Notice: Bluetooth audio quality",
   "Network",
   "Car WLAN internet",
   "Telemetry (MQTT)",
@@ -732,6 +740,8 @@ final class MibrMenuCatalog {
   "popups",
   "popups",
   "popups",
+  "popups",
+  "popups",
   "network",
   "wireless_net",
   "network",
@@ -763,7 +773,7 @@ final class MibrMenuCatalog {
   "advanced",
   "advanced"
  };
- static final int[] SINCE={6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,11,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,11,6,6,8,7,11,1,1,1,1,1,1,8,8,6,8,8,10,10,10,10,10,10,11,10,8,8,8,10,10,10,10,10,10,10,10,10,10,10,6,7,9,11,11,11,11,11,6,6,3,6,6,8,8,8,8,8,8,8,8,11,7,6,1,7,1,1,1,1,6,6,6,1,2,1,1,1};
+ static final int[] SINCE={6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,11,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,11,6,6,8,7,11,1,1,1,1,1,1,8,8,6,8,8,10,10,10,10,10,10,11,10,8,8,8,10,10,10,10,10,10,10,10,10,10,10,6,7,9,11,11,11,11,11,11,11,6,6,3,6,6,8,8,8,8,8,8,8,8,11,7,6,1,7,1,1,1,1,6,6,6,1,2,1,1,1};
  static final String[] MOVED_ID={
   "wireless_cp",
   "cp.follow",
