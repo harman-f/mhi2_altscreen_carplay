@@ -101,6 +101,7 @@ optsig(){ osg=; while IFS= read -r ol; do osg="$osg$ol|"; done < "$OPTNEW" 2>/de
 apply_options(){
     [ -s "$OPTNEW" ] || return 1
     first=; read first < "$OPTNEW"
+    [ -n "$MIBR_CR" ] && first=${first%"$MIBR_CR"}
     if [ "$first" != "MIBR_OPTIONS/1" ]; then
         note "OPTIONS_REQUEST_INVALID"; rm -f "$OPTNEW"
         if [ "$OPTLIB_OK" = 1 ]; then OPT_CRC=; OPT_KEYS=; OPT_BAD="header,"; opts_ack REJECTED; fi

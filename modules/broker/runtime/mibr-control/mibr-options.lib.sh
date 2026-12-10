@@ -34,6 +34,12 @@ mibr_opt_token(){
 
 [ -r "$OPTTAB" ] && . "$OPTTAB"
 
+# A carriage return (an options.conf edited or copied on Windows has CRLF line ends). There is no printf on the unit,
+# so awk (only under /mnt/app/armle on the MU1440) emits it; without awk MIBR_CR stays empty and lines are compared as they are.
+MIBR_OPT_AWK=${MIBR_AWK:-/mnt/app/armle/usr/bin/awk}
+[ -x "$MIBR_OPT_AWK" ] || MIBR_OPT_AWK=awk
+MIBR_CR=$("$MIBR_OPT_AWK" 'BEGIN { ORS = ""; print "\r" }' 2>/dev/null)
+
 # opts_validate FILE: 0 = every line is a known key with a valid value, header and crc32 line present.
 # Sets OPT_KEYS (comma list of the keys seen), OPT_CRC (the crc32 value) and OPT_BAD (comma list of offenders).
 opts_validate(){
@@ -42,6 +48,7 @@ opts_validate(){
     _first=1; _bytes=0
     while IFS= read -r _l || [ -n "$_l" ]; do
         _bytes=$((_bytes + ${#_l} + 1))
+        [ -n "$MIBR_CR" ] && _l=${_l%"$MIBR_CR"}
         if [ "$_first" = 1 ]; then
             _first=0
             [ "$_l" = "$MIBR_OPT_MAGIC" ] || { OPT_BAD="header,"; return 1; }

@@ -288,6 +288,24 @@ class TelemetryScript(unittest.TestCase):
         self.run_script("stop")
         self.assertTrue(self.until(lambda: not self.alive()))
 
+    def test_options_request_with_crlf_line_ends_is_accepted(self):
+        # an options.conf saved on Windows (CRLF) must not be rejected as "header"/bad values; keys are reported without CR
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        opt = self.sd / "mibr-config" / "options.conf"
+        self.env.update(MIBR_TELEMETRY_OPTNEW=str(req), MIBR_TELEMETRY_OPTION_DEBOUNCE="2")
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        req.write_bytes(b"MIBR_OPTIONS/1\r\nversion=1\r\ntelemetry_traffic_daily=250\r\ncarplay_nav=on\r\ncrc32=0badf00d\r\n")
+        self.assertTrue(self.until(lambda: opt.exists() and not req.exists()), "CRLF request copied to the SD card")
+        self.assertTrue(self.until(lambda: self.ack().get("result") == "OK"))
+        a = self.ack()
+        self.assertEqual((a["request_crc"], a["keys"]), ("0badf00d", "version,telemetry_traffic_daily,carplay_nav"))
+        self.assertNotIn("OPTIONS_REQUEST_INVALID", (self.t / "tele.log").read_text())
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
     def test_connect_hook_runs_after_a_successful_options_write_only(self):
         self.files()
         self.switch("on")

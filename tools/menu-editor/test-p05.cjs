@@ -382,7 +382,7 @@ async function main(){
   const ids=new Set();
   for(const [f,magic] of [["view-profiles.conf","MIBR_NAV_VIEW_PROFILES/3"],["keys.conf","MIBR_KEYS/1"],["options.conf","MIBR_OPTIONS/1"]]){
     const t=written["mibr-config/"+f];
-    assert.ok(t.startsWith(magic+"\n"),f+" magic");assert.ok(crcOk(t),f+" crc32");
+    assert.ok(t.startsWith(magic+"\n"),f+" magic");assert.ok(!t.includes("\r"),f+" LF only (no CR)");assert.ok(crcOk(t),f+" crc32");
     const m=t.match(/^export\.id=(\d{8}T\d{6}Z-[0-9a-f]{8})$/m);assert.ok(m,f+" export.id");ids.add(m[1]);
     assert.equal(t.split("\n").filter(l=>l.startsWith("export.id=")).length,1,f+" one export.id");
   }

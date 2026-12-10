@@ -17,3 +17,6 @@
 *.md whitespace=-blank-at-eol
 tools/source-overlays/*.diff whitespace=-blank-at-eol
 *.png binary
+# Unit configuration files and SD templates are read by the unit's ksh/awk/Java: never CRLF, also on Windows checkouts.
+*.conf text eol=lf
+*.example text eol=lf
