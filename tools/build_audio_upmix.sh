@@ -57,7 +57,7 @@ qnx-inner)
   [ -d /b/upstream-src/hook ] || { echo "upstream-src missing" >&2; exit 2; }
   python3 -I $MOD/prepare_upmix.py /b/upstream-src $W/gen
   R=$W/gen/upstream; O=$W/out; mkdir -p $O
-  FL=(-mfloat-abi=softfp -mfpu=neon -mcpu=cortex-a9 -marm -mno-unaligned-access -O2 -ffp-contract=off -std=gnu99 -fPIC -fvisibility=hidden
+  FL=(-mfloat-abi=softfp -mfpu=neon -mcpu=cortex-a9 -marm -mno-unaligned-access -O2 -ffp-contract=off -fno-math-errno -std=gnu99 -fPIC -fvisibility=hidden
       -ffunction-sections -fdata-sections -D_QNX_SOURCE -DMHI2_NV_SIX_CHANNEL_QUALIFIED=$Q -DMHI2_NV_STOCK_BRIDGE "-DSPA_NV_STOCK_DEVICE=\"$DEV\""
       -I$R/tests/mocks -I$R/hook -I$R/hook/audio -I$R/hook/framework -I$MOD)
   SRC=($W/gen/audio_hook_mu1440_nv.c $MOD/nvidia_pcm_sink.c $MOD/codec_stub.c $MOD/hook_main_audio_only.c)

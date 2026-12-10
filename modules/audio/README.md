@@ -60,10 +60,11 @@ library has no constructor (`INIT_ARRAY` holds only the toolchain's `frame_dummy
 
 | Path | Content |
 | --- | --- |
-| `source/upmix/` | Own and adapted sources (NVIDIA PCM sink, stock bridge, hook entry, stubs), the patch set (`upmix_patch.py`, `prepare_upmix.py`), `UPSTREAM.lock`, host test |
+| `source/upmix/` | Own and adapted sources (NVIDIA PCM sink, stock bridge, hook entry, stubs), the patch set (`upmix_patch.py`, `upmix_perf_patch.py`, `prepare_upmix.py`), `UPSTREAM.lock`, host test |
 | `runtime/upmix/audio.ksh` | SD-card installer/runtime: `check`, `install`, `uninstall`, `status`, `level` |
 | `runtime/upmix/awk/` | JSON patch (`patch_si.awk`) and validation (`compare.awk`) helpers |
 | `tests/audio-upmix/test_patch_si.py` | Host test of the awk helpers on synthetic JSON |
+| `tests/audio-upmix/test_upmix_perf.py`, `upmix_perf_harness.c` | Host test of the performance patches against the unpatched pin (OFF bypass, switch, unchanged normal/intense) |
 | `tools/build_audio_upmix.sh` | `host` (unit test) and `qnx` (cross build in the pinned toolchain image) |
 | `tools/fetch_audio_upmix_upstream.sh` | Fetches the pinned upstream hook tree (not stored in this repository) |
 | `tools/stage_audio_upmix_kit.sh` | Assembles the SD kit folder `mibr-audio-upmix/` from the build |
@@ -91,10 +92,26 @@ earlier hash either, so a byte-identical rebuild is not claimed.
 
 Base: yety-ua's K3346 audio work, pinned at `feb077310a10ce9aef357ebb6467c549eca972ee` (NVIDIA PCM sink, QSA shim,
 stock-bridge approach; these sources are included here with changes), on top of LuKa's hook tree pinned at
-`a63d54741839c7d30d32dd4e149f693856bcb0db` (fetched at build time, never stored here). Alignment with LuKa's current
-`main` is open; this build stays on those pins.
+`a63d54741839c7d30d32dd4e149f693856bcb0db` (fetched at build time, never stored here). This build stays on those pins; of LuKa's current
+`main` (`9fbe0f1`, compared) only the full OFF bypass is backported, as patch hunks (`upmix_perf_patch.py`).
 See [NOTICE.md](NOTICE.md), [ACKNOWLEDGEMENTS.md](../../ACKNOWLEDGEMENTS.md) and
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
+
+## CPU on the Tegra (performance patches)
+
+Applied to the fetched pin by `prepare_upmix.py` (`source/upmix/upmix_perf_patch.py`):
+
+- **Full OFF bypass** (backport from LuKa `main`): once the 300 ms level fade has reached plain stereo, the STFT engine is not
+  run; output stays `L R 0 0 0 0` with the same 1024-frame delay, gain and cabin guard (bit-identical to what the running
+  engine produced at that point), and a wake-up re-arms the engine while keeping the delay ring. Host: 302 -> 16 ns/frame.
+- **NEON division / square root** (ARMv7 NEON path only): reciprocal and reciprocal-square-root estimates plus two
+  Newton-Raphson steps (relative error ~1e-7) instead of scalar `vdiv`/`vsqrt` (clang armv7a, scene_engine: 109 -> 9 `vdiv.f32`,
+  56 -> 0 `vsqrt.f32`). The scalar/host path and `-DSCENE_SIMD_EXACT_DIV` keep the IEEE operations.
+- **Flush-to-zero** (FPSCR bit 24) around the SCENE processing call on ARM, restored afterwards; `-fno-math-errno` in the ARM
+  flags. `-ffp-contract=off` is kept (no fused multiply-add on this core; it keeps the host and device sequences comparable).
+
+Unmeasured on a unit: the ARM numbers are instruction counts from a syntax/assembly build only (no QNX toolchain or emulator
+here); the NEON estimate path is verified by arithmetic simulation, not by running it. Normal/Intense host output is unchanged.
 
 ## Evidence and limits
 

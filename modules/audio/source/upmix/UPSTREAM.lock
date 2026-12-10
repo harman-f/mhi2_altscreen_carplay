@@ -10,5 +10,5 @@ LUKA_PATHS="hook tests/mocks"
 YETY_URL=https://github.com/yety-ua/mhi2-k3346-carplay-audio-upmix.git
 YETY_COMMIT=feb077310a10ce9aef357ebb6467c549eca972ee
 #
-# Newer LuKa main at the time of writing (not used by this build; comparison with it is open):
-LUKA_MAIN_SEEN=08502ad77c35e9ad03881d1879c0daccf29eee06
+# Newer LuKa main at the time of writing (not fetched; only its OFF bypass is backported as a patch, see upmix_perf_patch.py):
+LUKA_MAIN_SEEN=9fbe0f1440c245b093f6d51e4e0e491ae2456c34

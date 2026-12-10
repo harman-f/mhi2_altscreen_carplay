@@ -16,6 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from upmix_patch import upmix_patch  # noqa: E402
+import upmix_perf_patch  # noqa: E402
 
 PROFILE = dict(
     name="MHI2 SKG13 MU1440 AirPlay 210.81 NVIDIA",
@@ -122,6 +123,7 @@ def main():
     (out / "upstream").mkdir(parents=True)
     shutil.copytree(up / "hook", out / "upstream/hook")
     shutil.copytree(up / "tests/mocks", out / "upstream/tests/mocks")
+    upmix_perf_patch.apply(out / "upstream")   # OFF bypass backport, NEON div/sqrt estimates, flush-to-zero
     # Logging default path of the tested build (SD card, never the unit flash); WARN/ERROR only.
     lg = out / "upstream/hook/framework/logging.h"
     t = lg.read_bytes().decode()
