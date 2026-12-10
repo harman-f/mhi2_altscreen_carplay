@@ -304,18 +304,31 @@ static int engine_op(void *context,const char *op,const char *value,char *out,si
     if(pid>0){(void)kill(pid,SIGKILL);(void)waitpid(pid,&status,0);rc=-1;}
     return rc;
 }
+/* wireless control script (optional module): SD log target of the MIBR convention (same volume and root as the
+ * cockpit diagnostics); the test build points both at a temporary directory. */
+#ifdef ALT111_SETTINGS_TEST
+#define MIBR_WIRELESS_LOG_DIR (getenv("MIBR_WIRELESS_LOG_DIR")?getenv("MIBR_WIRELESS_LOG_DIR"):"/net/mmx/fs/sda0/esd/carplay-test/logs")
+#define MIBR_WIRELESS_SD_MOUNT (getenv("MIBR_WIRELESS_SD_MOUNT")?getenv("MIBR_WIRELESS_SD_MOUNT"):"/net/mmx/fs/sda0")
+#else
+#define MIBR_WIRELESS_LOG_DIR "/net/mmx/fs/sda0/esd/carplay-test/logs"
+#define MIBR_WIRELESS_SD_MOUNT "/net/mmx/fs/sda0"
+#endif
 /* r55: cockpit view helper (position counter, safe area per view). Same pattern as the engine helper: fixed script
  * path, fixed argv (no shell string), key/value already allowlisted by the caller, 12 s bound. */
 static int view_op(void *context,const char *op,const char *key,const char *value,char *out,size_t cap){
     int fds[2],status=0,rc=-1,w;pid_t pid;size_t n=0;long long t0;
     const char *script,*shell="/bin/ksh";
     (void)context;
-    if(!out||cap<16||!op||(strcmp(op,"get")&&strcmp(op,"set")&&strcmp(op,"menu")&&strcmp(op,"guard")))return -1;
+    /* r15i: no reconnect ops anymore (software USB reconnect removed, see docs/findings r15i). */
+    if(!out||cap<16||!op||(strcmp(op,"get")&&strcmp(op,"set")&&strcmp(op,"menu")&&strcmp(op,"wireless")&&strcmp(op,"guard")&&strcmp(op,"telemetry")))return -1;
     if(!strcmp(op,"set")&&(!key||!value))return -1;
     script=!strcmp(op,"menu")?MIBR_SCRIPTS_DIR "/mibr-menu.ksh":!strcmp(op,"guard")?MIBR_SCRIPTS_DIR "/boot-guard.ksh":
-           MIBR_SCRIPTS_DIR "/mibr-view.ksh";
+           !strcmp(op,"telemetry")?MIBR_SCRIPTS_DIR "/mibr-telemetry.ksh":
+           !strcmp(op,"wireless")?MIBR_ROOT_DIR "/addons/wireless/bin/mibr-wireless.ksh":MIBR_SCRIPTS_DIR "/mibr-view.ksh";
 #ifdef ALT111_SETTINGS_TEST
-    if(strcmp(op,"menu")&&strcmp(op,"guard")&&getenv("MIBR_VIEW_SCRIPT"))script=getenv("MIBR_VIEW_SCRIPT");
+    if(strcmp(op,"menu")&&strcmp(op,"wireless")&&strcmp(op,"guard")&&strcmp(op,"telemetry")&&getenv("MIBR_VIEW_SCRIPT"))script=getenv("MIBR_VIEW_SCRIPT");
+    if(!strcmp(op,"wireless")&&getenv("MIBR_WIRELESS_SCRIPT"))script=getenv("MIBR_WIRELESS_SCRIPT");
+    if(!strcmp(op,"telemetry")&&getenv("MIBR_TELEMETRY_SCRIPT"))script=getenv("MIBR_TELEMETRY_SCRIPT");
     if(!strcmp(op,"guard")&&getenv("MIBR_GUARD_SCRIPT"))script=getenv("MIBR_GUARD_SCRIPT");
     if(!strcmp(op,"menu")&&getenv("MIBR_MENU_SCRIPT"))script=getenv("MIBR_MENU_SCRIPT");
     if(getenv("MIBR_VIEW_SHELL"))shell=getenv("MIBR_VIEW_SHELL");
@@ -330,7 +343,12 @@ static int view_op(void *context,const char *op,const char *key,const char *valu
         (void)close(fds[1]);
         if(!strcmp(op,"set"))(void)execl(shell,"ksh",script,"set",key,value,(char *)NULL);
         else if(!strcmp(op,"menu"))(void)execl(shell,"ksh",script,"load",(char *)NULL);
+        /* wireless control script: the caller allowlists the verb (key); collect-logs always goes to the SD log root */
+        else if(!strcmp(op,"wireless")&&key&&!strcmp(key,"collect-logs"))
+            (void)execl(shell,"ksh",script,"collect-logs",MIBR_WIRELESS_LOG_DIR,MIBR_WIRELESS_SD_MOUNT,(char *)NULL);
+        else if(!strcmp(op,"wireless")&&key)(void)execl(shell,"ksh",script,key,(char *)NULL);
         else if(!strcmp(op,"guard"))(void)execl(shell,"ksh",script,"reset",(char *)NULL);
+        else if(!strcmp(op,"telemetry"))(void)execl(shell,"ksh",script,"apply",(char *)NULL);
         else (void)execl(shell,"ksh",script,"get",(char *)NULL);
         _exit(127);
     }
@@ -366,7 +384,7 @@ static void audit(int role,const char *in,const char *out,unsigned long t0){
     int mutating=0;
     if(op){op=strchr(op+1,' ');
         if(op){op++;
-            mutating=!strncmp(op,"SET",3)||!strncmp(op,"ACTION",6)||!strncmp(op,"REQUEST_STATUS",14)||!strncmp(op,"ENGINE_SET",10)||!strncmp(op,"VIEW_SET",8)||!strncmp(op,"MENU_LOAD",9)||!strncmp(op,"BOOTGUARD_RESET",15);}}
+            mutating=!strncmp(op,"SET",3)||!strncmp(op,"ACTION",6)||!strncmp(op,"REQUEST_STATUS",14)||!strncmp(op,"ENGINE_SET",10)||!strncmp(op,"VIEW_SET",8)||!strncmp(op,"MENU_LOAD",9)||!strncmp(op,"WIRELESS_CTL",12)||!strncmp(op,"BOOTGUARD_RESET",15)||!strncmp(op,"TELEMETRY_APPLY",15);}}
     if(!mutating&&!strstr(out," ERR "))return;
     for(i=0;i<sizeof(req)-1&&in[i]&&in[i]!='\n';i++){req[i]=in[i];}
     req[i]=0;
@@ -513,7 +531,23 @@ int main(int argc,char **argv){
             if(strlen(path)<sizeof(slot->path)){
                 strcpy(slot->path,path);
                 if(!mibr_switch_load(def,path,&slot->state,err,sizeof(err)))slot->ready=1;
-                else fprintf(stderr,"MIBR switch %s disabled: %s\n",def->capability,err);
+                else{
+                    fprintf(stderr,"MIBR switch %s disabled: %s\n",def->capability,err);
+                    /* beta10.1 (F11): name the bytes that are wrong; switch files hold no secrets */
+                    if(!strcmp(err,"INVALID_SWITCH_FILE")){
+                        FILE *bad=fopen(path,"rb");
+                        if(bad){
+                            unsigned char head[64];size_t got=fread(head,1,sizeof(head),bad),q;
+                            char shown[4*64+1];size_t w=0;
+                            for(q=0;q<got;q++){
+                                if(head[q]>=32&&head[q]<127)shown[w++]=(char)head[q];
+                                else w+=(size_t)sprintf(shown+w,"\\x%02x",head[q]);
+                            }
+                            shown[w]=0;fclose(bad);
+                            fprintf(stderr,"MIBR switch %s file %s starts with: %s\n",def->capability,path,shown);
+                        }
+                    }
+                }
             }
 #ifdef ALT111_SETTINGS_TEST
             if(getenv(def->host_env)&&slot->ready){

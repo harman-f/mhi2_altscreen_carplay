@@ -14,6 +14,7 @@
 #include <unistd.h>
 #define SWITCH_CAP 96u
 #define PATH_CAP 512u
+/* BEGIN GENERATED mibr_switch_defs (modules/<module>/menu.registry.json via generate_catalog.py --blocks; do not edit) */
 const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     {"MIBR_CARPLAY_NAV/1","on|off","off",MIBR_CONFIG_DIR "/navigation/carplay-nav.conf","CARPLAY_NAV_GET","CARPLAY_NAV_SET","carplay_nav",
      "MIBR_V3_HOST_CARPLAY_NAV_PATH","/tmp/mibr-carplay-nav-readonly.conf"},
@@ -41,7 +42,113 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
      "MIBR_V3_HOST_SAFE_CENTER_PATH","/tmp/mibr-safe-center-readonly.conf"},
     {"MIBR_EXPERT_MODE/1","on|off","off",MIBR_CONFIG_DIR "/features/expert-mode.conf","EXPERT_MODE_GET","EXPERT_MODE_SET","expert_mode",
      "MIBR_V3_HOST_EXPERT_MODE_PATH","/tmp/mibr-expert-mode-readonly.conf"},
+    /* optional wireless CarPlay module: the choice of the user; the module reads this file at boot (mibr-wireless.ksh) */
+    {"MIBR_WIRELESS/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless.conf","WIRELESS_GET","WIRELESS_SET","wireless",
+     "MIBR_V3_HOST_WIRELESS_PATH","/tmp/mibr-wireless-readonly.conf"},
+    /* options of the wireless menu page; mibr-wireless.ksh renders them into the native receiver policy (modules/wireless/runtime) */
+    {"MIBR_WIRELESS_USB/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-usb.conf","WIRELESS_USB_GET","WIRELESS_USB_SET","wireless_usb",
+     "MIBR_V3_HOST_WIRELESS_USB_PATH","/tmp/mibr-wireless-usb-readonly.conf"},
+    {"MIBR_WIRELESS_AUTO/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-auto.conf","WIRELESS_AUTO_GET","WIRELESS_AUTO_SET","wireless_auto",
+     "MIBR_V3_HOST_WIRELESS_AUTO_PATH","/tmp/mibr-wireless-auto-readonly.conf"},
+    {"MIBR_WIRELESS_KEYS/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-keys.conf","WIRELESS_KEYS_GET","WIRELESS_KEYS_SET","wireless_keys",
+     "MIBR_V3_HOST_WIRELESS_KEYS_PATH","/tmp/mibr-wireless-keys-readonly.conf"},
+    {"MIBR_WIRELESS_PADMODE/1","cursor|dpad","cursor",MIBR_CONFIG_DIR "/features/wireless-padmode.conf","WIRELESS_PADMODE_GET","WIRELESS_PADMODE_SET","wireless_padmode",
+     "MIBR_V3_HOST_WIRELESS_PADMODE_PATH","/tmp/mibr-wireless-padmode-readonly.conf"},
+    {"MIBR_WIRELESS_SPEED/1","veryslow|slow|normal|fast","normal",MIBR_CONFIG_DIR "/features/wireless-speed.conf","WIRELESS_SPEED_GET","WIRELESS_SPEED_SET","wireless_speed",
+     "MIBR_V3_HOST_WIRELESS_SPEED_PATH","/tmp/mibr-wireless-speed-readonly.conf"},
+    {"MIBR_WIRELESS_INTERNET/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-internet.conf","WIRELESS_INTERNET_GET","WIRELESS_INTERNET_SET","wireless_internet",
+     "MIBR_V3_HOST_WIRELESS_INTERNET_PATH","/tmp/mibr-wireless-internet-readonly.conf"},
+    {"MIBR_WIRELESS_DEBUG/1","off|normal|intense","off",MIBR_CONFIG_DIR "/features/wireless-debug.conf","WIRELESS_DEBUG_GET","WIRELESS_DEBUG_SET","wireless_debug",
+     "MIBR_V3_HOST_WIRELESS_DEBUG_PATH","/tmp/mibr-wireless-debug-readonly.conf"},
+    /* wireless options of the CarPlay page and the two cockpit adapters (calls, title/cover) */
+    {"MIBR_WIRELESS_FOLLOW/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-follow.conf","WIRELESS_FOLLOW_GET","WIRELESS_FOLLOW_SET","wireless_follow",
+     "MIBR_V3_HOST_WIRELESS_FOLLOW_PATH","/tmp/mibr-wireless-follow-readonly.conf"},
+    {"MIBR_WIRELESS_FPS/1","30|60","30",MIBR_CONFIG_DIR "/features/wireless-fps.conf","WIRELESS_FPS_GET","WIRELESS_FPS_SET","wireless_fps",
+     "MIBR_V3_HOST_WIRELESS_FPS_PATH","/tmp/mibr-wireless-fps-readonly.conf"},
+    {"MIBR_WIRELESS_ALTSCREEN/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-altscreen.conf","WIRELESS_ALTSCREEN_GET","WIRELESS_ALTSCREEN_SET","wireless_altscreen",
+     "MIBR_V3_HOST_WIRELESS_ALTSCREEN_PATH","/tmp/mibr-wireless-altscreen-readonly.conf"},
+    {"MIBR_WIRELESS_ZOOM/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-zoom.conf","WIRELESS_ZOOM_GET","WIRELESS_ZOOM_SET","wireless_zoom",
+     "MIBR_V3_HOST_WIRELESS_ZOOM_PATH","/tmp/mibr-wireless-zoom-readonly.conf"},
+    {"MIBR_CARPLAY_CALLS/1","on|off","on",MIBR_CONFIG_DIR "/features/carplay-calls-cockpit.conf","CARPLAY_CALLS_GET","CARPLAY_CALLS_SET","carplay_calls_cockpit",
+     "MIBR_V3_HOST_CARPLAY_CALLS_PATH","/tmp/mibr-carplay-calls-readonly.conf"},
+    {"MIBR_CARPLAY_COVER/1","on|off","on",MIBR_CONFIG_DIR "/features/carplay-cover-cockpit.conf","CARPLAY_COVER_GET","CARPLAY_COVER_SET","carplay_cover_cockpit",
+     "MIBR_V3_HOST_CARPLAY_COVER_PATH","/tmp/mibr-carplay-cover-readonly.conf"},
+    /* r17: in-car telemetry service (mibmqtt on the SD card). Off by default; mibr-telemetry.ksh reads this file. */
+    {"MIBR_TELEMETRY/1","on|off","off",MIBR_CONFIG_DIR "/features/telemetry.conf","TELEMETRY_GET","TELEMETRY_SET","telemetry_enabled",
+     "MIBR_V3_HOST_TELEMETRY_PATH","/tmp/mibr-telemetry-readonly.conf"},
+    /* r17 Netzwerk page: SSH over the tailnet and the uplink of the telemetry service; mibmqtt reads both files at start. */
+    {"MIBR_TELEMETRY_SSH/1","on|off","off",MIBR_CONFIG_DIR "/features/telemetry-ssh.conf","TELEMETRY_SSH_GET","TELEMETRY_SSH_SET","telemetry_ssh",
+     "MIBR_V3_HOST_TELEMETRY_SSH_PATH","/tmp/mibr-telemetry-ssh-readonly.conf"},
+    {"MIBR_TELEMETRY_UPLINK/1","lte_first|wlan_first|lte_only|wlan_only|system","lte_first",MIBR_CONFIG_DIR "/features/telemetry-uplink.conf","TELEMETRY_UPLINK_GET","TELEMETRY_UPLINK_SET","telemetry_uplink",
+     "MIBR_V3_HOST_TELEMETRY_UPLINK_PATH","/tmp/mibr-telemetry-uplink-readonly.conf"},
+    /* vehicle data to the iPhone: on = vdata.mode and vstatus.mode say "send"; legacy_set mirrors the value into both files */
+    {"MIBR_VEHICLE_DATA/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-data.conf","VEHICLE_DATA_GET","VEHICLE_DATA_SET","vehicle_data",
+     "MIBR_V3_HOST_VEHICLE_DATA_PATH","/tmp/mibr-vehicle-data-readonly.conf"},
+    /* optional Google Earth module (beta4): on = the plain file <root>/state/google_earth_enabled exists (the gate JAR and the module read only
+     * that file); legacy_set mirrors the value into it (create on, remove off). Default off. Takes effect after a full restart. */
+    {"MIBR_GOOGLE_EARTH/1","on|off","off",MIBR_CONFIG_DIR "/features/google-earth.conf","GOOGLE_EARTH_GET","GOOGLE_EARTH_SET","google_earth_enabled",
+     "MIBR_V3_HOST_GOOGLE_EARTH_PATH","/tmp/mibr-google-earth-readonly.conf"},
+    /* beta5 Netzwerk page: write the HA departure time into timer 1 of the factory aux heater (Java MibrAuxHeaterPlan reads this file). */
+    {"MIBR_AUXHEATER_PLAN/1","on|off","off",MIBR_CONFIG_DIR "/features/auxheater-plan.conf","AUXHEATER_PLAN_GET","AUXHEATER_PLAN_SET","auxheater_plan",
+     "MIBR_V3_HOST_AUXHEATER_PLAN_PATH","/tmp/mibr-auxheater-plan-readonly.conf"},
+    /* Netzwerk page: "Internet via LTE for nav/Earth" (default on). mibr-wireless.ksh reads the file; on = the pf anchor mibr_uplink is
+     * loaded while LTE (ecm0) is the uplink (RAM only), see modules/wireless/runtime. Applied by the module's watcher / next boot. */
+    {"MIBR_WIRELESS_LTEOPEN/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-lteopen.conf","WIRELESS_LTEOPEN_GET","WIRELESS_LTEOPEN_SET","wireless_lteopen",
+     "MIBR_V3_HOST_WIRELESS_LTEOPEN_PATH","/tmp/mibr-wireless-lteopen-readonly.conf"},
+    {"MIBR_AUDIO_UPMIX/1","off|normal|intense","off",MIBR_CONFIG_DIR "/features/audio-upmix.conf","AUDIO_UPMIX_GET","AUDIO_UPMIX_SET","audio_upmix",
+     "MIBR_V3_HOST_AUDIO_UPMIX_PATH","/tmp/mibr-audio-upmix-readonly.conf"},
+    /* beta6 CarPlay page: which phone the cockpit shows while CarPlay is connected (Java MibrNativePhone reads this file). Default vehicle. */
+    {"MIBR_COCKPIT_PHONE/1","vehicle|carplay","vehicle",MIBR_CONFIG_DIR "/features/cockpit-phone.conf","COCKPIT_PHONE_GET","COCKPIT_PHONE_SET","cockpit_phone_mode",
+     "MIBR_V3_HOST_COCKPIT_PHONE_PATH","/tmp/mibr-cockpit-phone-readonly.conf"},
+    /* beta6 Netzwerk page: HERE live traffic (mibmqtt polls this file, default ON; the file format is also read by the navigation gate and must not change). */
+    {"MIBR_TELEMETRY_TRAFFIC/1","on|off","on",MIBR_CONFIG_DIR "/features/telemetry-traffic.conf","TELEMETRY_TRAFFIC_GET","TELEMETRY_TRAFFIC_SET","telemetry_traffic",
+     "MIBR_V3_HOST_TELEMETRY_TRAFFIC_PATH","/tmp/mibr-telemetry-traffic-readonly.conf"},
+    /* beta6 Netzwerk page: traffic flow (TFP) next to the traffic events; polled by mibmqtt, default on. */
+    {"MIBR_TELEMETRY_TRAFFIC_TFP/1","on|off","on",MIBR_CONFIG_DIR "/features/telemetry-traffic-tfp.conf","TELEMETRY_TRAFFIC_TFP_GET","TELEMETRY_TRAFFIC_TFP_SET","telemetry_traffic_tfp",
+     "MIBR_V3_HOST_TELEMETRY_TRAFFIC_TFP_PATH","/tmp/mibr-telemetry-traffic-tfp-readonly.conf"},
+    /* beta6 Erweitert: fuel prices (Gate v2d MibrFuelPoiSource / MibrServiceGate read this file: line 1 magic, value=on). Default off. */
+    {"MIBR_NAV_FUELPRICES/1","on|off","off",MIBR_CONFIG_DIR "/features/nav-fuelprices.conf","NAV_FUELPRICES_GET","NAV_FUELPRICES_SET","nav_fuelprices",
+     "MIBR_V3_HOST_NAV_FUELPRICES_PATH","/tmp/mibr-nav-fuelprices-readonly.conf"},
+    /* beta6 Erweitert: Street View (Gate v2d MibrStreetViewGate / MibrServiceGate read this file: line 1 magic, value=on). Default off. */
+    {"MIBR_STREETVIEW/1","on|off","off",MIBR_CONFIG_DIR "/features/google-streetview.conf","GOOGLE_STREETVIEW_GET","GOOGLE_STREETVIEW_SET","google_streetview",
+     "MIBR_V3_HOST_GOOGLE_STREETVIEW_PATH","/tmp/mibr-google-streetview-readonly.conf"},
+    /* Netzwerk page: "WLAN alongside SIM" (default off). mibr-wireless.ksh reads the file; on = mlan0 joins the home network while the SIM
+     * link (ecm0) is up and the pf anchor mibr_wlan routes mlan0-sourced traffic out through mlan0 (RAM only), see modules/wireless/runtime. */
+    {"MIBR_WIRELESS_WLANSIM/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-wlansim.conf","WIRELESS_WLANSIM_GET","WIRELESS_WLANSIM_SET","wireless_wlansim",
+     "MIBR_V3_HOST_WIRELESS_WLANSIM_PATH","/tmp/mibr-wireless-wlansim-readonly.conf"},
+    /* beta10: hook/library pair of the wireless dio_manager (hybrid = seam hook, gate = beta9 gate hook + inline library). No Java switch: configurator/ssh only. */
+    {"MIBR_WIRELESS_HOOKMODE/1","hybrid|gate","hybrid",MIBR_CONFIG_DIR "/features/wireless-hookmode.conf","WIRELESS_HOOKMODE_GET","WIRELESS_HOOKMODE_SET","wireless_hookmode",
+     "MIBR_V3_HOST_WIRELESS_HOOKMODE_PATH","/tmp/mibr-wireless-hookmode-readonly.conf"},
+    /* Connect module (beta9): navi.quick. No Java switch yet (c_only); the Gate reads the file. */
+    {"MIBR_NAVI_QUICKBUTTONS/1","off|traffic|streetview|both","off",MIBR_CONFIG_DIR "/features/navi-quickbuttons.conf","NAVI_QUICK_GET","NAVI_QUICK_SET","navi_quick",
+     "MIBR_V3_HOST_NAVI_QUICK_PATH","/tmp/mibr-navi-quick-readonly.conf"},
+    /* popup filter (MibrPopupGate in the HMI jar): the stock "Internet access" question. ask = stock, allow/deny answer the
+     * data request like the yes/no button. The HMI reads this file directly. */
+    {"MIBR_POPUP_INTERNET/1","ask|allow|deny","ask",MIBR_CONFIG_DIR "/features/popup-internet.conf","POPUP_INTERNET_GET","POPUP_INTERNET_SET","popup_internet",
+     "MIBR_V3_HOST_POPUP_INTERNET_PATH","/tmp/mibr-popup-internet-readonly.conf"},
+    /* popup filter: stock question after a new SIM was inserted (data only or phone too). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_SIM_INSERTED/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-inserted.conf","POPUP_SIM_INSERTED_GET","POPUP_SIM_INSERTED_SET","popup_sim_inserted",
+     "MIBR_V3_HOST_POPUP_SIM_INSERTED_PATH","/tmp/mibr-popup-sim-inserted-readonly.conf"},
+    /* popup filter: stock notice "SIM only for data" (CarPlay / Android Auto connected). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_SIM_DATAONLY/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-dataonly.conf","POPUP_SIM_DATAONLY_GET","POPUP_SIM_DATAONLY_SET","popup_sim_dataonly",
+     "MIBR_V3_HOST_POPUP_SIM_DATAONLY_PATH","/tmp/mibr-popup-sim-dataonly-readonly.conf"},
+    /* popup filter: stock notice "SAP downgrade" (Android Auto + rSAP). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_SIM_SAP/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-sap.conf","POPUP_SIM_SAP_GET","POPUP_SIM_SAP_SET","popup_sim_sap",
+     "MIBR_V3_HOST_POPUP_SIM_SAP_PATH","/tmp/mibr-popup-sim-sap-readonly.conf"},
+    /* popup filter (beta10.1, hypothesis): stock notice "connection via CarPlay, device no longer a Media source". hide = the HMI event 2910004 is dropped. */
+    {"MIBR_POPUP_CARPLAY_MEDIA/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-carplay-media.conf","POPUP_CARPLAY_MEDIA_GET","POPUP_CARPLAY_MEDIA_SET","popup_carplay_media",
+     "MIBR_V3_HOST_POPUP_CARPLAY_MEDIA_PATH","/tmp/mibr-popup-carplay-media-readonly.conf"},
+    /* popup filter (beta10.1, hypothesis): stock Bluetooth audio quality hint (A2DP enabled, event 485). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_BT_AUDIO_QUALITY/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-bt-audio-quality.conf","POPUP_BT_AUDIO_QUALITY_GET","POPUP_BT_AUDIO_QUALITY_SET","popup_bt_audio_quality",
+     "MIBR_V3_HOST_POPUP_BT_AUDIO_QUALITY_PATH","/tmp/mibr-popup-bt-audio-quality-readonly.conf"},
+    /* beta10.2, LIVE TEST ONLY (MibrPopupGate.keepSimMode, TargetASLPhoneSetter override): keep = CarPlay / Android Auto connect no longer writes the SIM data-only flag nor shows its notice. */
+    {"MIBR_SIM_MODE_ON_CARPLAY/1","stock|keep","stock",MIBR_CONFIG_DIR "/features/sim-mode-on-carplay.conf","SIM_MODE_ON_CARPLAY_GET","SIM_MODE_ON_CARPLAY_SET","sim_mode_on_carplay",
+     "MIBR_V3_HOST_SIM_MODE_ON_CARPLAY_PATH","/tmp/mibr-sim-mode-on-carplay-readonly.conf"},
+    /* beta10.3 arrow jump: on = the right arrow on the factory sport stopwatch page opens the Fahrzeugwerte page (MibrCarArrowGate); off = factory behaviour */
+    {"MIBR_VEHICLE_ARROW_JUMP/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-arrow-jump.conf","VEHICLE_ARROW_JUMP_GET","VEHICLE_ARROW_JUMP_SET","vehicle_arrow_jump",
+     "MIBR_V3_HOST_VEHICLE_ARROW_JUMP_PATH","/tmp/mibr-vehicle-arrow-jump-readonly.conf"},
 };
+/* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */
 const struct mibr_switch_def mibr_view_key_defs[MIBR_VIEW_KEY_COUNT]={
@@ -139,9 +246,30 @@ static int raw_read_cap(const char *path,char *buf,size_t cap,size_t *size){
     buf[n]=0;*size=n;return 0;
 }
 static int raw_read(const char *path,char *buf,size_t *size){return raw_read_cap(path,buf,SWITCH_CAP,size);}
+/* beta10.3: nav_fuelprices also holds the fuel type and the sort order of the fuel-prices rows ("fuel=e10|e5|diesel", "sort=dist|price|hmi",
+ * in this order, each optional). Exactly these two keys, validated; anything else stays INVALID_SWITCH_FILE. */
+static int extra_key(const char *s,const char *key,const char **allowed,char *out,size_t cap,size_t *used,const char **next){
+    size_t k=strlen(key),n;const char *e;int i,ok=0;
+    if(strncmp(s,key,k)||s[k]!='=')return 1;           /* key not present: nothing taken */
+    e=strchr(s,'\n');if(!e)return -1;n=(size_t)(e-s)-k-1;
+    for(i=0;allowed[i];i++)if(strlen(allowed[i])==n&&!strncmp(s+k+1,allowed[i],n))ok=1;
+    if(!ok||*used+(size_t)(e-s)+1>=cap)return -1;
+    memcpy(out+*used,s,(size_t)(e-s)+1);*used+=(size_t)(e-s)+1;*next=e+1;return 0;
+}
+static int extra_lines_ok(const struct mibr_switch_def *def,const char *s,char *out,size_t cap){
+    static const char *fuel[]={"e10","e5","diesel",NULL},*sort[]={"dist","price","hmi",NULL};
+    size_t used=0;
+    out[0]=0;
+    if(!*s)return 1;
+    if(strcmp(def->capability,"nav_fuelprices"))return 0;
+    if(extra_key(s,"fuel",fuel,out,cap,&used,&s)<0)return 0;
+    if(extra_key(s,"sort",sort,out,cap,&used,&s)<0)return 0;
+    out[used]=0;
+    return !*s;
+}
 static int canonical(const struct mibr_switch_def *def,const struct mibr_switch *state,char *out,size_t cap){
-    int n=snprintf(out,cap,"%s\nrevision=%llu\nvalue=%s\n",def->magic,
-        (unsigned long long)state->revision,state->value);
+    int n=snprintf(out,cap,"%s\nrevision=%llu\nvalue=%s\n%s",def->magic,
+        (unsigned long long)state->revision,state->value,state->extra);
     return n>0&&(size_t)n<cap?n:-1;
 }
 static int legacy_load(const struct mibr_switch_def *def,const char *path,struct mibr_switch *out,
@@ -163,7 +291,8 @@ static int legacy_load(const struct mibr_switch_def *def,const char *path,struct
     v=end+1;
     if(strncmp(v,"value=",6))return failure(error,error_cap,"INVALID_SWITCH_FILE");
     v+=6;end=strchr(v,'\n');
-    if(!end||end[1]||end-v>=(long)sizeof(out->value))return failure(error,error_cap,"INVALID_SWITCH_FILE");
+    if(!end||end-v>=(long)sizeof(out->value)||!extra_lines_ok(def,end+1,out->extra,sizeof(out->extra)))
+        return failure(error,error_cap,"INVALID_SWITCH_FILE");
     memcpy(out->value,v,(size_t)(end-v));out->value[end-v]=0;
     if(!mibr_switch_valid(def,out->value))return failure(error,error_cap,"INVALID_SWITCH_FILE");
     k=canonical(def,out,want,sizeof(want));
@@ -193,7 +322,56 @@ static int sync_dir(const char *path){
     return rc;
 }
 static int same(const struct mibr_switch *a,const struct mibr_switch *b){
-    return a->stored==b->stored&&a->revision==b->revision&&!strcmp(a->value,b->value);
+    return a->stored==b->stored&&a->revision==b->revision&&!strcmp(a->value,b->value)&&!strcmp(a->extra,b->extra);
+}
+/* The vehicle-data hook and the Java sources read plain mode files ("send" or "off", first line) that no longer have
+ * another writer. The switch file lives in <config>/features/, the mode files in <config>/vehicle/; both are written
+ * through a stage file and renamed, inside the caller's read-write window. */
+static int write_mode_file(const char *dir,const char *name,const char *text){
+    char final[PATH_CAP],stage[PATH_CAP];
+    if(snprintf(final,sizeof(final),"%s/%s",dir,name)>=(int)sizeof(final)||
+       snprintf(stage,sizeof(stage),"%s.stage.%ld",final,(long)getpid())>=(int)sizeof(stage))return -1;
+    if(create_file(stage,text,strlen(text))||rename(stage,final)){(void)unlink(stage);return -1;}
+    return 0;
+}
+static int mirror_vehicle_data(const char *path,const char *value){
+    char dir[PATH_CAP],*slash;const char *text=strcmp(value,"on")?"off\n":"send\n";
+    if(strlen(path)>=sizeof(dir)-16)return -1;
+    strcpy(dir,path);
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../features */
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../config   */
+    strcat(dir,"/vehicle");
+    if(mkdir(dir,0755)&&errno!=EEXIST)return -1;
+    if(write_mode_file(dir,"vdata.mode",text)||write_mode_file(dir,"vstatus.mode",text))return -1;
+    return sync_dir(strcat(dir,"/vdata.mode"));
+}
+/* Google Earth: the switch file lives in <config>/features/, the presence file in <root>/state/ (root = parent of config). "on" creates it,
+ * "off" removes it (a missing file is already off). Same read-write window as the switch file. */
+static int mirror_google_earth(const char *path,const char *value){
+    char dir[PATH_CAP],final[PATH_CAP],*slash;
+    if(strlen(path)>=sizeof(dir)-32)return -1;
+    strcpy(dir,path);
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../features */
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../config   */
+    slash=strrchr(dir,'/');if(!slash)return -1;*slash=0;      /* .../mibr     */
+    strcat(dir,"/state");
+    if(mkdir(dir,0755)&&errno!=EEXIST)return -1;
+    if(!strcmp(value,"on")){
+        if(write_mode_file(dir,"google_earth_enabled","on\n"))return -1;
+    }else{
+        if(snprintf(final,sizeof(final),"%s/google_earth_enabled",dir)>=(int)sizeof(final))return -1;
+        if(unlink(final)&&errno!=ENOENT)return -1;
+    }
+    return sync_dir(strcat(dir,"/google_earth_enabled"));
+}
+/* every mirrored switch in one place: 0 when there is nothing to mirror or the mirror succeeded */
+static int mirror_switch(const struct mibr_switch_def *def,const char *path,const char *value){
+    if(!strcmp(def->capability,"vehicle_data"))return mirror_vehicle_data(path,value);
+    if(!strcmp(def->capability,"google_earth_enabled"))return mirror_google_earth(path,value);
+    return 0;
+}
+static int is_mirrored(const struct mibr_switch_def *def){
+    return !strcmp(def->capability,"vehicle_data")||!strcmp(def->capability,"google_earth_enabled");
 }
 static int legacy_set(const struct mibr_switch_def *def,const char *path,const struct mibr_switch *observed,
  const char *value,uint64_t revision,const struct mibr_switch_guard *guard,
@@ -206,7 +384,18 @@ static int legacy_set(const struct mibr_switch_def *def,const char *path,const s
     if(legacy_load(def,path,&now,err,sizeof(err)))return failure(error,cap,err);
     if(revision!=observed->revision||!same(&now,observed))
         return failure(error,cap,"STALE_REVISION");
-    if(!strcmp(now.value,value))return 1;
+    if(!strcmp(now.value,value)){
+        /* unchanged value: the switch file stays, but the mode files are brought in line (an upgrade can leave them
+         * saying "off" while the switch reads its default "on", or one of the two files out of step) */
+        if(is_mirrored(def)){
+            if(guard->enter_rw(guard->context))return failure(error,cap,"STORAGE_UNAVAILABLE");
+            rc=mirror_switch(def,path,value);
+            ro=guard->restore_ro(guard->context);
+            if(ro)return failure(error,cap,"RO_RESTORE_FAILED");
+            if(rc)return failure(error,cap,"STORAGE_UNAVAILABLE");
+        }
+        return 1;
+    }
     if(revision==UINT64_MAX)return failure(error,cap,"REVISION_EXHAUSTED");
     next=now;next.revision++;next.stored=1;
     strcpy(next.value,value);n=canonical(def,&next,buf,sizeof(buf));
@@ -216,6 +405,8 @@ static int legacy_set(const struct mibr_switch_def *def,const char *path,const s
     if(guard->enter_rw(guard->context))return failure(error,cap,"STORAGE_UNAVAILABLE");
     if(legacy_load(def,path,&now,err,sizeof(err))||!same(&now,observed))
         goto done;
+    /* mode files first: a failure leaves the switch file untouched, a retry writes both again */
+    if(mirror_switch(def,path,value))goto done;
     if(create_file(stage,buf,(size_t)n)||rename(stage,path))goto done;
     renamed=1;
     if(sync_dir(path)||legacy_load(def,path,&confirm,err,sizeof(err))||

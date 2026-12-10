@@ -20,12 +20,10 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 # Rows that MIBR adds inside native Skoda menus (owner list 2026-12-09): the Pop-ups group and the Wlan/LTE rows of
 # Netzwerk, the fuel / Street View / Earth / Home Assistant rows of Navigation.
 NATIVE = {
-    "popups", "network.popup_internet", "network.popup_sim_inserted", "network.popup_sim_dataonly",
-    "network.popup_sim_sap", "network.popup_carplay_media", "network.popup_bt_audio_quality",
-    "network.sim_mode_on_carplay", "network.wlansim", "network.lteopen",
+    "popups", "network.popup_carplay_media", "network.popup_bt_audio_quality", "network.lteopen",
     "nav.fuelprices", "fuel.type", "google.earth", "google.streetview", "streetview.radius", "nav.destinations_ha",
 }
-NATIVE_HOST = {"popups": "network", "network.wlansim": "network", "network.lteopen": "network",
+NATIVE_HOST = {"popups": "network", "network.lteopen": "network",
                "nav.fuelprices": "nav_main", "fuel.type": "nav_main", "google.earth": "nav_main",
                "google.streetview": "nav_main", "streetview.radius": "nav_main", "nav.destinations_ha": "nav_main"}
 
@@ -48,10 +46,7 @@ PROJECT = {
     "connect.pin": ("options.connectPin", "digits", 4, 8),
     "scaling.main.zoomFactor": ("options.scaling.mainZoom", "enum"), "scaling.cluster.zoomFactor": ("options.scaling.clusterZoom", "enum"),
     "scaling.main.physicalSize": ("options.scaling.mainPhysical", "enum"), "scaling.cluster.physicalSize": ("options.scaling.clusterPhysical", "enum"),
-    "network.popup_internet": ("switches.popupInternet", "enum"), "network.popup_sim_inserted": ("switches.popupSimInserted", "enum"),
-    "network.popup_sim_dataonly": ("switches.popupSimDataonly", "enum"), "network.popup_sim_sap": ("switches.popupSimSap", "enum"),
     "network.popup_carplay_media": ("switches.popupCarplayMedia", "enum"), "network.popup_bt_audio_quality": ("switches.popupBtAudioQuality", "enum"),
-    "network.sim_mode_on_carplay": ("switches.simModeOnCarplay", "enum"),
 }
 # options.conf key per project path (the unit-side name); None where the key differs from the schema listing.
 OPTION_KEY = {

@@ -30,7 +30,7 @@ final class MibrSsmNativePage implements MibrOwnedSsmPageHost.Driver {
     /** r15: private, never-entered Tsmv handler that supplies the safe-area slider rows (fail closed). */
     private MibrSafeSliderSource sliders;
     private Timer checkTimer;
-    private boolean cancelled,left,returning,checkScheduled,nativeEntryUncertain;
+    private boolean cancelled,left,returning,checkScheduled,nativeEntryUncertain,stopwatchSource;
     private int epoch,phase,checks,homeSelected,homeFocused,homeFirst;
     private final NativeListener listener=new NativeListener(){
         public void viewEntered(View view){
@@ -76,16 +76,25 @@ final class MibrSsmNativePage implements MibrOwnedSsmPageHost.Driver {
     }
     private static void later(Runnable action){de.vw.mib.widgets.internal.ServiceManager.eventDispatcher.invoke(action);}
     static synchronized void enable(){enabled=true;bindIfReady();}
-    static synchronized void captureHome(ViewModel view,MibrHomeList list){latestHome=view;latestList=list;bindIfReady();}
+    static synchronized void captureHome(ViewModel view,MibrHomeList list){
+        latestHome=view;latestList=list;bindIfReady();
+        try{MibrCarArrowGate.install();}catch(Throwable ignored){} // late retry: the factory consumer exists by now
+    }
     static synchronized void releaseHome(ViewModel view,MibrHomeList list){
         if(latestHome==view && latestList==list){latestHome=null;latestList=null;}
     }
     private static void bindIfReady(){
-        if(!enabled || latestHome==null || latestList==null)return;
+        // HOME is not needed to bind: the arrow jump opens the page without HOME (begin() checks HOME for the tile path).
+        if(!enabled)return;
         if(current==null || current.host.state()==MibrOwnedSsmPageHost.DETACHED){
             final MibrSsmNativePage page=new MibrSsmNativePage();
             page.host=new MibrOwnedSsmPageHost(page,new MibrOwnedSsmPageHost.Observer(){
-                public void closed(){MibrHomeAnimationMirror.ownTransitionEnded();MibrOemPageEntry.completed(page.host);}
+                public void closed(){
+                    MibrHomeAnimationMirror.ownTransitionEnded();MibrOemPageEntry.completed(page.host);
+                    String err=page.host.error();
+                    MibrConnectMenu.startPage=null;
+                    MibrCarArrowGate.pageClosed(err!=null && err.indexOf("MIBR_SSM_EXTERNAL_PAGE_LEAVE")<0);
+                }
             });
             if(MibrOemPageEntry.bind(page.host))current=page;
         }
@@ -101,13 +110,19 @@ final class MibrSsmNativePage implements MibrOwnedSsmPageHost.Driver {
         if(cancelled){probeLater();return;}
         try{
             ViewModel home=latestHome;MibrHomeList list=latestList;
-            if(!enabled || home==null || list==null)throw new IllegalStateException("MIBR_SSM_HOME_CAPTURE_MISSING");
-            source=MibrSsmSourceBinding.capture(home);
+            stopwatchSource=MibrOemPageEntry.takeStopwatchSource();
+            if(stopwatchSource){
+                if(!enabled)throw new IllegalStateException("MIBR_SSM_DISABLED");
+                source=MibrSsmSourceBinding.captureStopwatch();
+            }else{
+                if(!enabled || home==null || list==null)throw new IllegalStateException("MIBR_SSM_HOME_CAPTURE_MISSING");
+                source=MibrSsmSourceBinding.capture(home);
+            }
             if(ServiceManager.timerManager==null)throw new IllegalStateException("MIBR_SSM_TIMER_SERVICE_MISSING");
             checkTimer=ServiceManager.timerManager.createTimer("MibrSsmTransitionCheck",100L,false,IDLE,
                 de.vw.mib.widgets.internal.ServiceManager.eventDispatcher);
             if(checkTimer==null)throw new IllegalStateException("MIBR_SSM_TIMER_UNAVAILABLE");
-            homeSelected=list.get_selectedIndex();homeFocused=list.getFocusedIndex();homeFirst=list.getFirstVisibleIndex();
+            if(!stopwatchSource){homeSelected=list.get_selectedIndex();homeFocused=list.getFocusedIndex();homeFirst=list.getFirstVisibleIndex();}
             isolated=new MibrIsolatedSsmServices(source);
             ViewHandler candidate=source.loader.getViewHandler(SSM_CLASS);
             if(!(candidate instanceof AbstractViewHandler) || candidate==source.handler ||
@@ -142,7 +157,7 @@ final class MibrSsmNativePage implements MibrOwnedSsmPageHost.Driver {
                 source.provider,source.home.getShortViewHandlerName(),true);
             if(previous==null || previous==own)throw new IllegalStateException("MIBR_SSM_HOME_RESTORE_UNAVAILABLE");
             previous.setup();returnView=previous.getView();
-            if(returnView==null || returnView.get_targetId()!=33077553)
+            if(returnView==null || !stopwatchSource && returnView.get_targetId()!=33077553)
                 throw new IllegalStateException("MIBR_SSM_HOME_RESTORE_IDENTITY");
             returnView.addViewChangedListener(returnListener);
             nativeEntryUncertain=true;source.enter(foreground,previous);nativeEntryUncertain=false;
@@ -165,7 +180,7 @@ final class MibrSsmNativePage implements MibrOwnedSsmPageHost.Driver {
                     if(returnView!=null){
                         if(foreground!=null && foreground.getView()==returnView){
                             if(!foreground.isActive()){armCheck();return;}
-                            restoreFocus();
+                            if(!stopwatchSource)restoreFocus();
                         }
                         removeReturnListener();
                     }

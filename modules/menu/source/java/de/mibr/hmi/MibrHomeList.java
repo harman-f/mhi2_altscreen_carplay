@@ -30,6 +30,15 @@ public final class MibrHomeList extends WidgetList {
     private MibrHomeAnimationMirror mirror;
     private de.vw.mib.view.internal.AbstractViewHandler mirrorHandler;
     private MibrOemTileLongPress oemLongPress;
+    private MibrOemTileLongPress connectLongPress;
+    /** Connect tile long press: opens the own menu on the page "connect" (only while the Connect module is installed). */
+    private static final Runnable OPEN_CONNECT_PAGE = new Runnable() {
+        public void run() {
+            if (!MibrConnectMenu.installed()) return;
+            MibrConnectMenu.startPage = "connect";
+            OPEN_OWN_PAGE.run();
+        }
+    };
     private MibrTileRenderer tileRenderer;
     /** Opens the owned CarPlay settings page; shared by our tile and the OEM long press. */
     private static final Runnable OPEN_OWN_PAGE = new Runnable() {
@@ -329,6 +338,15 @@ public final class MibrHomeList extends WidgetList {
             oemLongPress = null;
             System.err.println("MIBR_OEM_LONGPRESS_FAILED " + t);
         }
+        if (connectLongPress == null && MibrConnectMenu.installed()) {
+            try {
+                connectLongPress = MibrOemTileLongPress.install(handler, OPEN_CONNECT_PAGE, MibrOemTileLongPress.TILE_CONNECT);
+                System.out.println("MIBR_CONNECT_LONGPRESS " + (connectLongPress != null ? "INSTALLED" : "NO_TILE"));
+            } catch (Throwable t) {
+                connectLongPress = null;
+                System.err.println("MIBR_CONNECT_LONGPRESS_FAILED " + t);
+            }
+        }
     }
 
     public void activate() {
@@ -339,6 +357,10 @@ public final class MibrHomeList extends WidgetList {
     }
 
     private void refreshOemLongPress() {
+        if (connectLongPress != null) {
+            try { connectLongPress.refresh(); }
+            catch (Throwable t) { System.err.println("MIBR_CONNECT_LONGPRESS_REFRESH_FAILED " + t); }
+        }
         if (oemLongPress != null) {
             try { oemLongPress.refresh(); }
             catch (Throwable t) { System.err.println("MIBR_OEM_LONGPRESS_REFRESH_FAILED " + t); }
@@ -353,6 +375,7 @@ public final class MibrHomeList extends WidgetList {
             mirror = null; mirrorHandler = null;
         }
         if (oemLongPress != null) { oemLongPress.restore(); oemLongPress = null; }
+        if (connectLongPress != null) { connectLongPress.restore(); connectLongPress = null; }
         ownedTiles.removeAllElements();
         MibrSsmNativePage.releaseHome(owner,this);
         WidgetModel[] saved = original;

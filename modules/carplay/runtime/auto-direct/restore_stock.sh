@@ -100,6 +100,7 @@ if ! stock_route >/dev/null 2>&1; then
   FAIL=1
 fi
 
+backup_locate || true   # flash copy of an earlier version, else the SD copy
 if [ -r "$BACKUP" ]; then
   B=$(hash256 "$BACKUP")
   if [ "$B" = "$EXPECTED_SMARTPHONE" ]; then

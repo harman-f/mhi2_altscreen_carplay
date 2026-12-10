@@ -10,7 +10,18 @@ void mibr_rgi_guidance_reset(struct mibr_rgi_guidance *g)
     unsigned seq = g->seq;
 
     memset(g, 0, sizeof(*g));
+    g->batt_level = g->batt_chg = -1;
     g->seq = seq + 1;
+}
+
+void mibr_rgi_guidance_vehicle(struct mibr_rgi_guidance *g, int vs_want, int batt_level, int batt_chg)
+{
+    if (g->vs_want != vs_want || g->batt_level != batt_level || g->batt_chg != batt_chg) {
+        g->vs_want = vs_want;
+        g->batt_level = batt_level;
+        g->batt_chg = batt_chg;
+        g->seq++;
+    }
 }
 
 static void copy_line(char *dst, size_t cap, const char *src)
@@ -170,6 +181,13 @@ size_t mibr_rgi_guidance_text(const struct mibr_rgi_guidance *g, int receiving, 
     put(&t, "dist_man=%ld\ndist_rem=%ld\ntime_rem=%ld\n", g->have_dist_man ? (long)g->dist_to_maneuver : -1L,
         g->have_dist_rem ? (long)g->distance_remaining : -1L, g->have_time ? (long)g->time_remaining : -1L);
     put(&t, "road=%s\ndest=%s\n", g->road, g->destination);
+    put(&t, "vs_want=%x\n", (unsigned)g->vs_want);
+    if (g->batt_level >= 0) {
+        put(&t, "batt_level=%d\n", g->batt_level);
+    }
+    if (g->batt_chg >= 0) {
+        put(&t, "batt_chg=%d\n", g->batt_chg);
+    }
     if (m) {
         put(&t, "man_index=%u\ntype=%u\nangle=%d\nside=%u\njunction=%u\nafter=%s\nangles=", m->index, m->type,
             m->exit_angle, m->driving_side, m->junction_type, m->after_road);

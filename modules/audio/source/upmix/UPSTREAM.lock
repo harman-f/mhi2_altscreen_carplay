@@ -1,0 +1,14 @@
+# Pinned third-party inputs of the CarPlay UpMix hook. Nothing from these trees is stored in this repository;
+# tools/fetch_audio_upmix_upstream.sh fetches exactly the listed commit and verifies it.
+#
+# Hook sources (audio engine, SCENE upmix, hook framework, mock headers), GPL-3.0-or-later, Copyright (c) 2026 LuKa (@LuKa_dev):
+LUKA_URL=https://github.com/luka-dev/mib2q-carplay-rgi.git
+LUKA_COMMIT=a63d54741839c7d30d32dd4e149f693856bcb0db
+LUKA_PATHS="hook tests/mocks"
+#
+# The NVIDIA PCM sink, QSA shim, stock-bridge approach and hook entry in this directory are adapted from yety-ua (GPL-3.0-or-later):
+YETY_URL=https://github.com/yety-ua/mhi2-k3346-carplay-audio-upmix.git
+YETY_COMMIT=feb077310a10ce9aef357ebb6467c549eca972ee
+#
+# Newer LuKa main at the time of writing (not used by this build; comparison with it is open):
+LUKA_MAIN_SEEN=08502ad77c35e9ad03881d1879c0daccf29eee06

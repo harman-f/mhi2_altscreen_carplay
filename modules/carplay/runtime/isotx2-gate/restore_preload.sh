@@ -7,7 +7,9 @@ BASE=$(cd "$BASE" 2>/dev/null && pwd) || exit 2
 HASH="${MIBR_SHA256:-$BASE/../../payload/sha256sum}"
 TARGET=/mnt/system/etc/boot/startup.sh
 DST_LIB=/mnt/app/eso/lib/libmibr_isotx2_gate.so
-BACKUP=/mnt/app/root/mibr-isotx2-gate-backup/startup.sh.stock
+BACKDIR=/mnt/app/root/mibr-isotx2-gate-backup
+BACKUP_NAME=startup.sh.stock
+BACKUP="$BACKDIR/$BACKUP_NAME"
 DISABLE_MARKER=/mnt/app/root/mibr-isotx2-gate-disable
 TMP=/tmp/startup.sh.mibr-isotx2-restore.$$
 LEGACYTMP=/tmp/startup.sh.mibr-isotx2-legacy.$$
@@ -16,6 +18,26 @@ BLOCK=/tmp/startup.sh.mibr-isotx2-block.$$
 EXPECTED_STOCK=869a64efbb3c0423951c2c31899743f4c635871b8c81236a459df36ee41793b8
 EXPECTED_SIZE=33908
 STOCK_LINE='    MALLOC_ARENA_CACHE_MAXSZ=400000 on -p 15 /eso/bin/apps/displaymanager ${DM_EXTRA_OPTS} ${LVDS2} &'
+
+# Read only: the stock backup is the flash copy of an earlier version, else the one the installer script kept on the
+# backup SD (<SD>/MIBR-Backup/<unit-key>/isotx2-gate/). Nothing is written to either.
+SD_BK_ROOT=${MIBR_SD_ROOT:-/fs/sda0}
+SD_BK_POINTER=${MIBR_BACKUP_POINTER:-/mnt/app/root/mibr/state/backup-root}
+locate_backup()
+{
+    BACKUP="$BACKDIR/$BACKUP_NAME"
+    [ -r "$BACKUP" ] && return 0
+    [ -r "$SD_BK_POINTER" ] || return 1
+    SD_BK_KEY=
+    while IFS= read -r SD_BK_LINE || [ -n "$SD_BK_LINE" ]; do
+        case "$SD_BK_LINE" in key=*) SD_BK_KEY=${SD_BK_LINE#key=}; break ;; esac
+    done < "$SD_BK_POINTER"
+    case "$SD_BK_KEY" in ''|*[!A-Za-z0-9._-]*|.*) return 1 ;; esac
+    [ -r "$SD_BK_ROOT/MIBR-Backup/$SD_BK_KEY/isotx2-gate/$BACKUP_NAME" ] || return 1
+    BACKUP="$SD_BK_ROOT/MIBR-Backup/$SD_BK_KEY/isotx2-gate/$BACKUP_NAME"
+    return 0
+}
+locate_backup || true
 
 cleanup()
 {
