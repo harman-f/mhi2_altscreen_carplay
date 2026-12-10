@@ -3094,6 +3094,39 @@
    "default": "off"
   },
   {
+   "id": "dev.vnc_input",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "VNC Eingabe (Touch, Tasten)",
+   "en": "VNC input (touch, keys)",
+   "parent": "dev_tools",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "input",
+    "optionsKey": "dev_vnc_input"
+   },
+   "ctl": {
+    "path": "options.devVncInput",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
    "id": "dev.vnc_fps",
    "tab": "main",
    "kind": "list",
@@ -3221,6 +3254,117 @@
    },
    "ctl": {
     "path": "options.devVncAllowLte",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "dev.vnc_lte_fps",
+   "tab": "main",
+   "kind": "list",
+   "de": "VNC Bildrate (LTE)",
+   "en": "VNC frame rate (LTE)",
+   "parent": "dev_tools",
+   "values": "1 Bild/s, 2 Bilder/s, 5 Bilder/s",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "lte_fps",
+    "optionsKey": "dev_vnc_lte_fps"
+   },
+   "ctl": {
+    "path": "options.devVncLteFps",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "1",
+     "de": "1 Bild/s",
+     "en": "1 frame/s"
+    },
+    {
+     "v": "2",
+     "de": "2 Bilder/s",
+     "en": "2 frames/s"
+    },
+    {
+     "v": "5",
+     "de": "5 Bilder/s",
+     "en": "5 frames/s"
+    }
+   ],
+   "default": "1"
+  },
+  {
+   "id": "dev.vnc_lte_autooff_min",
+   "tab": "main",
+   "kind": "list",
+   "de": "VNC Auto-Aus (LTE)",
+   "en": "VNC auto-off (LTE)",
+   "parent": "dev_tools",
+   "values": "10 min, 30 min, 60 min",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "lte_autooff_min",
+    "optionsKey": "dev_vnc_lte_autooff_min"
+   },
+   "ctl": {
+    "path": "options.devVncLteAutoOffMin",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "10",
+     "de": "10 min",
+     "en": "10 min"
+    },
+    {
+     "v": "30",
+     "de": "30 min",
+     "en": "30 min"
+    },
+    {
+     "v": "60",
+     "de": "60 min",
+     "en": "60 min"
+    }
+   ],
+   "default": "10"
+  },
+  {
+   "id": "dev.vnc_lte_kombi",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "VNC Cockpit-Karte (LTE)",
+   "en": "VNC cockpit map (LTE)",
+   "parent": "dev_tools",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "lte_kombi",
+    "optionsKey": "dev_vnc_lte_kombi"
+   },
+   "ctl": {
+    "path": "options.devVncLteKombi",
     "type": "bool"
    },
    "opts": [

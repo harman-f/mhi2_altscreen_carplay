@@ -3495,6 +3495,39 @@ var MIBR_BUILD_ID="1.5.0-beta.27+wireless10.2 / catalog 11";window.MIBR_BUILD_ID
    "default": "off"
   },
   {
+   "id": "dev.vnc_input",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "VNC Eingabe (Touch, Tasten)",
+   "en": "VNC input (touch, keys)",
+   "parent": "dev_tools",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "input",
+    "optionsKey": "dev_vnc_input"
+   },
+   "ctl": {
+    "path": "options.devVncInput",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
    "id": "dev.vnc_fps",
    "tab": "main",
    "kind": "list",
@@ -3622,6 +3655,117 @@ var MIBR_BUILD_ID="1.5.0-beta.27+wireless10.2 / catalog 11";window.MIBR_BUILD_ID
    },
    "ctl": {
     "path": "options.devVncAllowLte",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "dev.vnc_lte_fps",
+   "tab": "main",
+   "kind": "list",
+   "de": "VNC Bildrate (LTE)",
+   "en": "VNC frame rate (LTE)",
+   "parent": "dev_tools",
+   "values": "1 Bild/s, 2 Bilder/s, 5 Bilder/s",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "lte_fps",
+    "optionsKey": "dev_vnc_lte_fps"
+   },
+   "ctl": {
+    "path": "options.devVncLteFps",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "1",
+     "de": "1 Bild/s",
+     "en": "1 frame/s"
+    },
+    {
+     "v": "2",
+     "de": "2 Bilder/s",
+     "en": "2 frames/s"
+    },
+    {
+     "v": "5",
+     "de": "5 Bilder/s",
+     "en": "5 frames/s"
+    }
+   ],
+   "default": "1"
+  },
+  {
+   "id": "dev.vnc_lte_autooff_min",
+   "tab": "main",
+   "kind": "list",
+   "de": "VNC Auto-Aus (LTE)",
+   "en": "VNC auto-off (LTE)",
+   "parent": "dev_tools",
+   "values": "10 min, 30 min, 60 min",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "lte_autooff_min",
+    "optionsKey": "dev_vnc_lte_autooff_min"
+   },
+   "ctl": {
+    "path": "options.devVncLteAutoOffMin",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "10",
+     "de": "10 min",
+     "en": "10 min"
+    },
+    {
+     "v": "30",
+     "de": "30 min",
+     "en": "30 min"
+    },
+    {
+     "v": "60",
+     "de": "60 min",
+     "en": "60 min"
+    }
+   ],
+   "default": "10"
+  },
+  {
+   "id": "dev.vnc_lte_kombi",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "VNC Cockpit-Karte (LTE)",
+   "en": "VNC cockpit map (LTE)",
+   "parent": "dev_tools",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "lte_kombi",
+    "optionsKey": "dev_vnc_lte_kombi"
+   },
+   "ctl": {
+    "path": "options.devVncLteKombi",
     "type": "bool"
    },
    "opts": [
@@ -5399,6 +5543,17 @@ var MIBR_BUILD_ID="1.5.0-beta.27+wireless10.2 / catalog 11";window.MIBR_BUILD_ID
 "desc_en": "Developer tool: shows the main display on a PC over VNC, access only through an SSH tunnel. Default off."
 },
 {
+"id": "dev.vnc_input",
+"parent": "dev_tools",
+"kind": "toggle",
+"since": 11,
+"de": "VNC Eingabe (Touch, Tasten)",
+"en": "VNC input (touch, keys)",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: leitet Mausklicks und einzelne Tasten des VNC-Betrachters an die Einheit weiter (Home, Menü, Drehrad; Notruf und Auswurf sind gesperrt). Wirkt nur für das Hauptdisplay. Standard an.",
+"desc_en": "Developer tool VNC: forwards mouse clicks and selected keys of the VNC viewer to the unit (Home, Menu, rotary; emergency call and eject are blocked). Only for the main display. Default on."
+},
+{
 "id": "dev.vnc_fps",
 "parent": "dev_tools",
 "kind": "list",
@@ -5407,8 +5562,8 @@ var MIBR_BUILD_ID="1.5.0-beta.27+wireless10.2 / catalog 11";window.MIBR_BUILD_ID
 "en": "VNC frame rate",
 "values": "1 Bild/s, 2 Bilder/s, 5 Bilder/s",
 "configurator_only": true,
-"desc_de": "Entwicklerwerkzeug VNC: Bilder pro Sekunde der Fernansicht. Mehr Bilder belasten die Einheit stärker. Standard: 2 Bilder/s.",
-"desc_en": "Developer tool VNC: frames per second of the screen mirroring. More frames put more load on the unit. Default: 2 frames/s."
+"desc_de": "Entwicklerwerkzeug VNC: Bilder pro Sekunde der Fernansicht. Mehr Bilder belasten die Einheit stärker. Gilt im WLAN-Profil. Standard: 2 Bilder/s.",
+"desc_en": "Developer tool VNC: frames per second of the screen mirroring. More frames put more load on the unit. Applies to the WLAN profile. Default: 2 frames/s."
 },
 {
 "id": "dev.vnc_autooff_min",
@@ -5419,8 +5574,8 @@ var MIBR_BUILD_ID="1.5.0-beta.27+wireless10.2 / catalog 11";window.MIBR_BUILD_ID
 "en": "VNC auto-off",
 "values": "10 min, 30 min, 60 min",
 "configurator_only": true,
-"desc_de": "Entwicklerwerkzeug VNC: schaltet die Fernansicht nach dieser Zeit automatisch wieder aus. Standard: 30 min.",
-"desc_en": "Developer tool VNC: switches the screen mirroring off again automatically after this time. Default: 30 min."
+"desc_de": "Entwicklerwerkzeug VNC: schaltet die Fernansicht nach dieser Zeit automatisch wieder aus. Gilt im WLAN-Profil. Standard: 30 min.",
+"desc_en": "Developer tool VNC: switches the screen mirroring off again automatically after this time. Applies to the WLAN profile. Default: 30 min."
 },
 {
 "id": "dev.vnc_kombi",
@@ -5430,8 +5585,8 @@ var MIBR_BUILD_ID="1.5.0-beta.27+wireless10.2 / catalog 11";window.MIBR_BUILD_ID
 "de": "VNC Cockpit-Karte",
 "en": "VNC cockpit map",
 "configurator_only": true,
-"desc_de": "Entwicklerwerkzeug VNC: stellt einen zweiten VNC-Bildschirm mit der Kombi-Karte (Cockpit) bereit. Standard aus.",
-"desc_en": "Developer tool VNC: provides a second VNC screen with the instrument cluster map (cockpit). Default off."
+"desc_de": "Entwicklerwerkzeug VNC: stellt einen zweiten VNC-Bildschirm mit der Kombi-Karte (Cockpit) bereit. Gilt im WLAN-Profil. Standard aus.",
+"desc_en": "Developer tool VNC: provides a second VNC screen with the instrument cluster map (cockpit). Applies to the WLAN profile. Default off."
 },
 {
 "id": "dev.vnc_allow_lte",
@@ -5441,8 +5596,43 @@ var MIBR_BUILD_ID="1.5.0-beta.27+wireless10.2 / catalog 11";window.MIBR_BUILD_ID
 "de": "VNC auch über LTE",
 "en": "VNC also over LTE",
 "configurator_only": true,
-"desc_de": "Entwicklerwerkzeug VNC: erlaubt die Fernansicht auch, wenn die Einheit nur über LTE online ist. Das verbraucht Datenvolumen der SIM-Karte. Standard aus.",
-"desc_en": "Developer tool VNC: allows the screen mirroring even when the unit is online over LTE only. This uses data volume of the SIM card. Default off."
+"desc_de": "Entwicklerwerkzeug VNC: erlaubt die Fernansicht auch, wenn die Einheit nur über LTE online ist. Das verbraucht Datenvolumen der SIM-Karte. Standard an.",
+"desc_en": "Developer tool VNC: allows the screen mirroring even when the unit is online over LTE only. This uses data volume of the SIM card. Default on."
+},
+{
+"id": "dev.vnc_lte_fps",
+"parent": "dev_tools",
+"kind": "list",
+"since": 11,
+"de": "VNC Bildrate (LTE)",
+"en": "VNC frame rate (LTE)",
+"values": "1 Bild/s, 2 Bilder/s, 5 Bilder/s",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: Bilder pro Sekunde der Fernansicht. Mehr Bilder belasten die Einheit stärker. Gilt im LTE-Profil (spart Datenvolumen). Standard: 1 Bild/s.",
+"desc_en": "Developer tool VNC: frames per second of the screen mirroring. More frames put more load on the unit. Applies to the LTE profile (saves data volume). Default: 1 frame/s."
+},
+{
+"id": "dev.vnc_lte_autooff_min",
+"parent": "dev_tools",
+"kind": "list",
+"since": 11,
+"de": "VNC Auto-Aus (LTE)",
+"en": "VNC auto-off (LTE)",
+"values": "10 min, 30 min, 60 min",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: schaltet die Fernansicht nach dieser Zeit automatisch wieder aus. Gilt im LTE-Profil. Standard: 10 min.",
+"desc_en": "Developer tool VNC: switches the screen mirroring off again automatically after this time. Applies to the LTE profile. Default: 10 min."
+},
+{
+"id": "dev.vnc_lte_kombi",
+"parent": "dev_tools",
+"kind": "toggle",
+"since": 11,
+"de": "VNC Cockpit-Karte (LTE)",
+"en": "VNC cockpit map (LTE)",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: stellt einen zweiten VNC-Bildschirm mit der Kombi-Karte (Cockpit) bereit. Gilt im LTE-Profil. Standard aus.",
+"desc_en": "Developer tool VNC: provides a second VNC screen with the instrument cluster map (cockpit). Applies to the LTE profile. Default off."
 },
 {
 "id": "dev.vnc_status",
@@ -5452,8 +5642,8 @@ var MIBR_BUILD_ID="1.5.0-beta.27+wireless10.2 / catalog 11";window.MIBR_BUILD_ID
 "de": "VNC",
 "en": "VNC",
 "configurator_only": true,
-"desc_de": "Zustand der Bildschirm-Fernansicht (VNC), nur Anzeige. Beispielwert: aus.",
-"desc_en": "State of the screen mirroring (VNC), display only. Example value: off."
+"desc_de": "Zustand der Bildschirm-Fernansicht (VNC), nur Anzeige: aus, wartet auf Client oder verbunden. Beispielwert: aus.",
+"desc_en": "State of the screen mirroring (VNC), display only: off, waiting for a client or connected. Example value: off."
 },
 {
 "id": "version",
@@ -7741,6 +7931,10 @@ connect();
 <div class="navv-row"><label for="sys-options-devVncAutoOffMin">VNC Auto-Aus (dev_vnc_autooff_min)</label><select id="sys-options-devVncAutoOffMin" data-sys="options.devVncAutoOffMin"><option value="10">10 min</option><option value="30">30 min</option><option value="60">60 min</option></select></div>
 <div class="navv-row"><label for="sys-options-devVncKombi">VNC Cockpit-Karte (dev_vnc_kombi)</label><input type="checkbox" id="sys-options-devVncKombi" data-sys="options.devVncKombi"></div>
 <div class="navv-row"><label for="sys-options-devVncAllowLte">VNC auch über LTE (dev_vnc_allow_lte)</label><input type="checkbox" id="sys-options-devVncAllowLte" data-sys="options.devVncAllowLte"></div>
+<div class="navv-row"><label for="sys-options-devVncLteFps">VNC Bildrate LTE (dev_vnc_lte_fps)</label><select id="sys-options-devVncLteFps" data-sys="options.devVncLteFps"><option value="1">1 Bild/s</option><option value="2">2 Bilder/s</option><option value="5">5 Bilder/s</option></select></div>
+<div class="navv-row"><label for="sys-options-devVncLteAutoOffMin">VNC Auto-Aus LTE (dev_vnc_lte_autooff_min)</label><select id="sys-options-devVncLteAutoOffMin" data-sys="options.devVncLteAutoOffMin"><option value="10">10 min</option><option value="30">30 min</option><option value="60">60 min</option></select></div>
+<div class="navv-row"><label for="sys-options-devVncLteKombi">VNC Cockpit-Karte LTE (dev_vnc_lte_kombi)</label><input type="checkbox" id="sys-options-devVncLteKombi" data-sys="options.devVncLteKombi"></div>
+<div class="navv-row"><label for="sys-options-devVncInput">VNC Eingabe (dev_vnc_input)</label><input type="checkbox" id="sys-options-devVncInput" data-sys="options.devVncInput"></div>
 <p class="navv-note">VNC: Entwicklerwerkzeug, Zugang nur über SSH-Tunnel, Standard aus. Über LTE verbraucht die Fernansicht Datenvolumen. Gilt erst mit einem Paket, das die Funktion enthält.</p>
 <div class="navv-row"><label for="sys-options-telemetryTraffic">Live-Verkehr (HERE) (telemetry_traffic)</label><input type="checkbox" id="sys-options-telemetryTraffic" data-sys="options.telemetryTraffic"></div>
 <div class="navv-row"><label for="sys-options-telemetryTrafficTfp">Verkehrsfluss (TFP) (telemetry_traffic_tfp)</label><input type="checkbox" id="sys-options-telemetryTrafficTfp" data-sys="options.telemetryTrafficTfp"></div>
@@ -8153,7 +8347,7 @@ var PHYS_TOKEN={100:"BASE",120:"P20",130:"P30",150:"P50"},PHYS=[];
 for(var pp=50;pp<=200;pp+=10)PHYS.push(PHYS_TOKEN[pp]||String(pp));
 function physPct(v){for(var k in PHYS_TOKEN)if(PHYS_TOKEN[k]===v)return Number(k);return Number(v)}
 function defaults(){return {
- options:{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,audioUpmix:"off",navFuelprices:false,googleStreetview:false,telemetryTraffic:true,telemetryTrafficTfp:true,connectServer:false,connectHosts:false,connectNossl:false,connectWizardFilter:false,connectPin:"1234",navDestinationsHa:false,trafficIntervalMin:7,trafficDaily:400,trafficMonthly:2400,trafficMb:30,trafficTfpProfile:"b",trafficIncidentsEvery:3,fuelType:"e10",streetviewRadius:150,fuelDaily:500,cockpitPhone:"vehicle",devVncEnabled:false,devVncFps:"2",devVncAutoOffMin:"30",devVncKombi:false,devVncAllowLte:false,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}},
+ options:{viewConfigMode:"global",carplayNav:false,language:"AUTO",expertMode:false,sdLog:false,telemetry:false,googleEarth:false,audioUpmix:"off",navFuelprices:false,googleStreetview:false,telemetryTraffic:true,telemetryTrafficTfp:true,connectServer:false,connectHosts:false,connectNossl:false,connectWizardFilter:false,connectPin:"1234",navDestinationsHa:false,trafficIntervalMin:7,trafficDaily:400,trafficMonthly:2400,trafficMb:30,trafficTfpProfile:"b",trafficIncidentsEvery:3,fuelType:"e10",streetviewRadius:150,fuelDaily:500,cockpitPhone:"vehicle",devVncEnabled:false,devVncFps:"2",devVncAutoOffMin:"30",devVncKombi:false,devVncAllowLte:true,devVncLteFps:"1",devVncLteAutoOffMin:"10",devVncLteKombi:false,devVncInput:true,scaling:{mainZoom:"AUTO",clusterZoom:"AUTO",mainPhysical:"BASE",clusterPhysical:"BASE"}},
  keys:{viewStep:"4/40",viewResyncLong:"4/40",carplaySwitchLong:"4/44",menu:16,zoomWheelSource:40,zoomWheelAuto:seatUnit()},
  switches:(function(){var o={};SWITCHES.forEach(function(w){o[w.name]=w.def});return o})()}}
 /* SEAT platform defaults set zoom.wheel_auto=1 (seat-mu14xx.conf); Škoda 0. */
@@ -8208,6 +8402,10 @@ function validate(x){
  d.options.devVncAutoOffMin=pick(o,d.options.devVncAutoOffMin,"devVncAutoOffMin",["10", "30", "60"],"options");
  d.options.devVncKombi=bool(o,d.options.devVncKombi,"devVncKombi","options");
  d.options.devVncAllowLte=bool(o,d.options.devVncAllowLte,"devVncAllowLte","options");
+ d.options.devVncLteFps=pick(o,d.options.devVncLteFps,"devVncLteFps",["1", "2", "5"],"options");
+ d.options.devVncLteAutoOffMin=pick(o,d.options.devVncLteAutoOffMin,"devVncLteAutoOffMin",["10", "30", "60"],"options");
+ d.options.devVncLteKombi=bool(o,d.options.devVncLteKombi,"devVncLteKombi","options");
+ d.options.devVncInput=bool(o,d.options.devVncInput,"devVncInput","options");
  d.options.scaling={mainZoom:pick(s,ds.mainZoom,"mainZoom",ZOOMS,"options.scaling"),clusterZoom:pick(s,ds.clusterZoom,"clusterZoom",ZOOMS,"options.scaling"),
   mainPhysical:pick(s,ds.mainPhysical,"mainPhysical",PHYS,"options.scaling"),clusterPhysical:pick(s,ds.clusterPhysical,"clusterPhysical",PHYS,"options.scaling")};
  SWITCHES.forEach(function(w){d.switches[w.name]=pick(sw,d.switches[w.name],w.name,w.allowed,"switches")});
@@ -8373,7 +8571,7 @@ function keysText(id,k){
 }
 function optionsText(id,o){
   return withCrc(["MIBR_OPTIONS/1","version=1","export.id="+id,"view_config_mode="+(o.viewConfigMode==="perView"?"per_view":"global"),
-    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),"google_earth_enabled="+onOff(o.googleEarth),"audio_upmix="+o.audioUpmix,"nav_fuelprices="+onOff(o.navFuelprices),"google_streetview="+onOff(o.googleStreetview),"telemetry_traffic="+onOff(o.telemetryTraffic),"telemetry_traffic_tfp="+onOff(o.telemetryTrafficTfp),"telemetry_traffic_interval_min="+o.trafficIntervalMin,"telemetry_traffic_daily="+o.trafficDaily,"telemetry_traffic_monthly="+o.trafficMonthly,"telemetry_traffic_mb="+o.trafficMb,"telemetry_traffic_tfp_profile="+o.trafficTfpProfile,"telemetry_traffic_incidents_every="+o.trafficIncidentsEvery,"telemetry_connect_server="+onOff(o.connectServer),"connect_hosts="+onOff(o.connectHosts),"connect_nossl="+onOff(o.connectNossl),"connect_wizard_filter="+onOff(o.connectWizardFilter),"connect_pin="+o.connectPin,"nav_destinations_ha="+onOff(o.navDestinationsHa),"telemetry_fuel_type="+o.fuelType,"telemetry_streetview_radius_m="+o.streetviewRadius,"telemetry_fuel_daily="+o.fuelDaily,"cockpit_phone_mode="+o.cockpitPhone,"dev_vnc_enabled="+onOff(o.devVncEnabled),"dev_vnc_fps="+o.devVncFps,"dev_vnc_autooff_min="+o.devVncAutoOffMin,"dev_vnc_kombi="+onOff(o.devVncKombi),"dev_vnc_allow_lte="+onOff(o.devVncAllowLte),
+    "carplay_nav="+onOff(o.carplayNav),"menu.language="+o.language,"expert_mode="+onOff(o.expertMode),"sd_log="+onOff(o.sdLog),"telemetry_enabled="+onOff(o.telemetry),"google_earth_enabled="+onOff(o.googleEarth),"audio_upmix="+o.audioUpmix,"nav_fuelprices="+onOff(o.navFuelprices),"google_streetview="+onOff(o.googleStreetview),"telemetry_traffic="+onOff(o.telemetryTraffic),"telemetry_traffic_tfp="+onOff(o.telemetryTrafficTfp),"telemetry_traffic_interval_min="+o.trafficIntervalMin,"telemetry_traffic_daily="+o.trafficDaily,"telemetry_traffic_monthly="+o.trafficMonthly,"telemetry_traffic_mb="+o.trafficMb,"telemetry_traffic_tfp_profile="+o.trafficTfpProfile,"telemetry_traffic_incidents_every="+o.trafficIncidentsEvery,"telemetry_connect_server="+onOff(o.connectServer),"connect_hosts="+onOff(o.connectHosts),"connect_nossl="+onOff(o.connectNossl),"connect_wizard_filter="+onOff(o.connectWizardFilter),"connect_pin="+o.connectPin,"nav_destinations_ha="+onOff(o.navDestinationsHa),"telemetry_fuel_type="+o.fuelType,"telemetry_streetview_radius_m="+o.streetviewRadius,"telemetry_fuel_daily="+o.fuelDaily,"cockpit_phone_mode="+o.cockpitPhone,"dev_vnc_enabled="+onOff(o.devVncEnabled),"dev_vnc_fps="+o.devVncFps,"dev_vnc_autooff_min="+o.devVncAutoOffMin,"dev_vnc_kombi="+onOff(o.devVncKombi),"dev_vnc_allow_lte="+onOff(o.devVncAllowLte),"dev_vnc_lte_fps="+o.devVncLteFps,"dev_vnc_lte_autooff_min="+o.devVncLteAutoOffMin,"dev_vnc_lte_kombi="+onOff(o.devVncLteKombi),"dev_vnc_input="+onOff(o.devVncInput),
     "scaling.main.zoomFactor="+o.scaling.mainZoom,"scaling.cluster.zoomFactor="+o.scaling.clusterZoom,
     "scaling.main.physicalSize="+o.scaling.mainPhysical,"scaling.cluster.physicalSize="+o.scaling.clusterPhysical]);
 }

@@ -257,7 +257,45 @@
     "on",
     "off"
    ],
+   "default": "on"
+  },
+  {
+   "key": "dev_vnc_lte_fps",
+   "kind": "enum",
+   "allowed": [
+    "1",
+    "2",
+    "5"
+   ],
+   "default": "1"
+  },
+  {
+   "key": "dev_vnc_lte_autooff_min",
+   "kind": "enum",
+   "allowed": [
+    "10",
+    "30",
+    "60"
+   ],
+   "default": "10"
+  },
+  {
+   "key": "dev_vnc_lte_kombi",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
    "default": "off"
+  },
+  {
+   "key": "dev_vnc_input",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "on"
   },
   {
    "key": "scaling.main.zoomFactor",

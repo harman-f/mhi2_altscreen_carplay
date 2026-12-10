@@ -166,9 +166,13 @@ Special cases that remain: `MibrTrafficOptions` (not contiguous for `connect_pin
 | `dev.vnc_fps` | Entwickler | options.conf `dev_vnc_fps` (1, 2, 5 frames per second), file key `fps` | 2 |
 | `dev.vnc_autooff_min` | Entwickler | options.conf `dev_vnc_autooff_min` (10, 30, 60 min), file key `autooff_min` | 30 |
 | `dev.vnc_kombi` | Entwickler | second VNC screen with the cluster map. options.conf `dev_vnc_kombi`, file key `kombi` | off |
-| `dev.vnc_allow_lte` | Entwickler | allow VNC over LTE (uses data volume). options.conf `dev_vnc_allow_lte`, file key `allow_lte` | off |
-| `dev.vnc_status` | Entwickler | status line "VNC" (display only, example value `aus`) | - |
+| `dev.vnc_allow_lte` | Entwickler | allow VNC over LTE (uses data volume). options.conf `dev_vnc_allow_lte`, file key `allow_lte` | on |
+| `dev.vnc_lte_fps` | Entwickler | frames per second in the LTE profile. options.conf `dev_vnc_lte_fps` (1, 2, 5), file key `lte_fps` | 1 |
+| `dev.vnc_lte_autooff_min` | Entwickler | auto-off in the LTE profile. options.conf `dev_vnc_lte_autooff_min` (10, 30, 60 min), file key `lte_autooff_min` | 10 |
+| `dev.vnc_lte_kombi` | Entwickler | cluster map screen in the LTE profile. options.conf `dev_vnc_lte_kombi`, file key `lte_kombi` | off |
+| `dev.vnc_input` | Entwickler | forward mouse clicks and selected keys of the viewer (touch, Home, Menu, rotary; emergency call and eject blocked). options.conf `dev_vnc_input`, file key `input` | on |
+| `dev.vnc_status` | Entwickler | status line "VNC" (display only): field `state` of `/tmp/mibr-vnc-main.status` (`listening` = waits for a client, `connected`); no file = `aus` | - |
 
-The planned unit file `features/dev-vnc.conf` has the first line `MIBR_DEV_VNC/1`, then `enabled=0|1`, `fps=1|2|5`, `autooff_min=10|30|60`, `kombi=0|1`, `allow_lte=0|1`. The SD export does not write it yet; the configurator only writes the options.conf keys.
+The planned unit file `features/dev-vnc.conf` has the first line `MIBR_DEV_VNC/1`, then `enabled=0|1`, `fps=1|2|5`, `autooff_min=10|30|60`, `kombi=0|1` (WLAN profile), `lte_fps=1|2|5`, `lte_autooff_min=10|30|60`, `lte_kombi=0|1` (LTE profile), `allow_lte=0|1` (default 1), `input=0|1` (default 1). The SD export does not write it yet; the configurator only writes the options.conf keys.
 
 A new page of the catalog is now created before the rows that belong below it when a saved menu of an older catalog is migrated (`MibrMenuLayout.build`, pages first), so a new row on a new page appears there regardless of the catalog order.

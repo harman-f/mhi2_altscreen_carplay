@@ -1817,6 +1817,17 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "desc_en": "Developer tool: shows the main display on a PC over VNC, access only through an SSH tunnel. Default off."
 },
 {
+"id": "dev.vnc_input",
+"parent": "dev_tools",
+"kind": "toggle",
+"since": 11,
+"de": "VNC Eingabe (Touch, Tasten)",
+"en": "VNC input (touch, keys)",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: leitet Mausklicks und einzelne Tasten des VNC-Betrachters an die Einheit weiter (Home, Menü, Drehrad; Notruf und Auswurf sind gesperrt). Wirkt nur für das Hauptdisplay. Standard an.",
+"desc_en": "Developer tool VNC: forwards mouse clicks and selected keys of the VNC viewer to the unit (Home, Menu, rotary; emergency call and eject are blocked). Only for the main display. Default on."
+},
+{
 "id": "dev.vnc_fps",
 "parent": "dev_tools",
 "kind": "list",
@@ -1825,8 +1836,8 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "VNC frame rate",
 "values": "1 Bild/s, 2 Bilder/s, 5 Bilder/s",
 "configurator_only": true,
-"desc_de": "Entwicklerwerkzeug VNC: Bilder pro Sekunde der Fernansicht. Mehr Bilder belasten die Einheit stärker. Standard: 2 Bilder/s.",
-"desc_en": "Developer tool VNC: frames per second of the screen mirroring. More frames put more load on the unit. Default: 2 frames/s."
+"desc_de": "Entwicklerwerkzeug VNC: Bilder pro Sekunde der Fernansicht. Mehr Bilder belasten die Einheit stärker. Gilt im WLAN-Profil. Standard: 2 Bilder/s.",
+"desc_en": "Developer tool VNC: frames per second of the screen mirroring. More frames put more load on the unit. Applies to the WLAN profile. Default: 2 frames/s."
 },
 {
 "id": "dev.vnc_autooff_min",
@@ -1837,8 +1848,8 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "en": "VNC auto-off",
 "values": "10 min, 30 min, 60 min",
 "configurator_only": true,
-"desc_de": "Entwicklerwerkzeug VNC: schaltet die Fernansicht nach dieser Zeit automatisch wieder aus. Standard: 30 min.",
-"desc_en": "Developer tool VNC: switches the screen mirroring off again automatically after this time. Default: 30 min."
+"desc_de": "Entwicklerwerkzeug VNC: schaltet die Fernansicht nach dieser Zeit automatisch wieder aus. Gilt im WLAN-Profil. Standard: 30 min.",
+"desc_en": "Developer tool VNC: switches the screen mirroring off again automatically after this time. Applies to the WLAN profile. Default: 30 min."
 },
 {
 "id": "dev.vnc_kombi",
@@ -1848,8 +1859,8 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "de": "VNC Cockpit-Karte",
 "en": "VNC cockpit map",
 "configurator_only": true,
-"desc_de": "Entwicklerwerkzeug VNC: stellt einen zweiten VNC-Bildschirm mit der Kombi-Karte (Cockpit) bereit. Standard aus.",
-"desc_en": "Developer tool VNC: provides a second VNC screen with the instrument cluster map (cockpit). Default off."
+"desc_de": "Entwicklerwerkzeug VNC: stellt einen zweiten VNC-Bildschirm mit der Kombi-Karte (Cockpit) bereit. Gilt im WLAN-Profil. Standard aus.",
+"desc_en": "Developer tool VNC: provides a second VNC screen with the instrument cluster map (cockpit). Applies to the WLAN profile. Default off."
 },
 {
 "id": "dev.vnc_allow_lte",
@@ -1859,8 +1870,43 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "de": "VNC auch über LTE",
 "en": "VNC also over LTE",
 "configurator_only": true,
-"desc_de": "Entwicklerwerkzeug VNC: erlaubt die Fernansicht auch, wenn die Einheit nur über LTE online ist. Das verbraucht Datenvolumen der SIM-Karte. Standard aus.",
-"desc_en": "Developer tool VNC: allows the screen mirroring even when the unit is online over LTE only. This uses data volume of the SIM card. Default off."
+"desc_de": "Entwicklerwerkzeug VNC: erlaubt die Fernansicht auch, wenn die Einheit nur über LTE online ist. Das verbraucht Datenvolumen der SIM-Karte. Standard an.",
+"desc_en": "Developer tool VNC: allows the screen mirroring even when the unit is online over LTE only. This uses data volume of the SIM card. Default on."
+},
+{
+"id": "dev.vnc_lte_fps",
+"parent": "dev_tools",
+"kind": "list",
+"since": 11,
+"de": "VNC Bildrate (LTE)",
+"en": "VNC frame rate (LTE)",
+"values": "1 Bild/s, 2 Bilder/s, 5 Bilder/s",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: Bilder pro Sekunde der Fernansicht. Mehr Bilder belasten die Einheit stärker. Gilt im LTE-Profil (spart Datenvolumen). Standard: 1 Bild/s.",
+"desc_en": "Developer tool VNC: frames per second of the screen mirroring. More frames put more load on the unit. Applies to the LTE profile (saves data volume). Default: 1 frame/s."
+},
+{
+"id": "dev.vnc_lte_autooff_min",
+"parent": "dev_tools",
+"kind": "list",
+"since": 11,
+"de": "VNC Auto-Aus (LTE)",
+"en": "VNC auto-off (LTE)",
+"values": "10 min, 30 min, 60 min",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: schaltet die Fernansicht nach dieser Zeit automatisch wieder aus. Gilt im LTE-Profil. Standard: 10 min.",
+"desc_en": "Developer tool VNC: switches the screen mirroring off again automatically after this time. Applies to the LTE profile. Default: 10 min."
+},
+{
+"id": "dev.vnc_lte_kombi",
+"parent": "dev_tools",
+"kind": "toggle",
+"since": 11,
+"de": "VNC Cockpit-Karte (LTE)",
+"en": "VNC cockpit map (LTE)",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: stellt einen zweiten VNC-Bildschirm mit der Kombi-Karte (Cockpit) bereit. Gilt im LTE-Profil. Standard aus.",
+"desc_en": "Developer tool VNC: provides a second VNC screen with the instrument cluster map (cockpit). Applies to the LTE profile. Default off."
 },
 {
 "id": "dev.vnc_status",
@@ -1870,8 +1916,8 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 "de": "VNC",
 "en": "VNC",
 "configurator_only": true,
-"desc_de": "Zustand der Bildschirm-Fernansicht (VNC), nur Anzeige. Beispielwert: aus.",
-"desc_en": "State of the screen mirroring (VNC), display only. Example value: off."
+"desc_de": "Zustand der Bildschirm-Fernansicht (VNC), nur Anzeige: aus, wartet auf Client oder verbunden. Beispielwert: aus.",
+"desc_en": "State of the screen mirroring (VNC), display only: off, waiting for a client or connected. Example value: off."
 },
 {
 "id": "version",

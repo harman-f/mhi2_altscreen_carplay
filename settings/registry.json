@@ -3175,7 +3175,7 @@
     "/tmp/mibr-wireless-zoom-readonly.conf",
     "/tmp/mibr-wireless.env",
     "/tmp/mibr-wireless.status",
-    "/tmp/mibr-vnc.state",
+    "/tmp/mibr-vnc-main.status",
     "/tmp/mibr-telemetry-readonly.conf",
     "/tmp/mibr-telemetry-ssh-readonly.conf",
     "/tmp/mibr-telemetry-uplink-readonly.conf",
@@ -3341,6 +3341,10 @@
       "dev.vnc_autooff_min",
       "dev.vnc_kombi",
       "dev.vnc_allow_lte",
+      "dev.vnc_input",
+      "dev.vnc_lte_fps",
+      "dev.vnc_lte_autooff_min",
+      "dev.vnc_lte_kombi",
       "dev.vnc_status"
     ],
     "status_labels": {

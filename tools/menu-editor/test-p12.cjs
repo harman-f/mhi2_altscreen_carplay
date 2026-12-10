@@ -32,7 +32,7 @@ const rowMeta=JSON.parse(read("row-meta.json"));
   assert.ok(m,"embedded row meta");assert.deepEqual(JSON.parse(m[1]),rowMeta,"embedded row meta equals row-meta.json");
   assert.deepEqual(rowMeta.rows.map(r=>r.id),catalog.functions.map(f=>f.id),"row meta lists every catalog row in catalog order");
   const tabs={main:0,connect:0,native:0};rowMeta.rows.forEach(r=>{tabs[r.tab]++});
-  assert.deepEqual(tabs,{main:126,connect:22,native:10},"rows per tab");
+  assert.deepEqual(tabs,{main:130,connect:22,native:10},"rows per tab");
   const tabOf=Object.fromEntries(rowMeta.rows.map(r=>[r.id,r.tab]));
   for(const id of ["connect","connect.pin","connect.section.server","connect.section.kontingente","connect.section.diagnose","traffic.today","diag.here","connect.status.error"])assert.equal(tabOf[id],"connect",id+" in the Connect tab");
   for(const id of ["popups","network.popup_carplay_media","network.popup_bt_audio_quality","network.lteopen","nav.fuelprices","fuel.type","google.earth","google.streetview","streetview.radius","nav.destinations_ha"])assert.equal(tabOf[id],"native",id+" in the native-menu tab");
@@ -94,7 +94,7 @@ async function tabs(){
   assert.deepEqual(Object.keys(seen).sort(),catalog.functions.map(f=>f.id).sort(),"every catalog row is in one tab");
   // tab 1: six entries; Connect is an entry only (its rows are in tab 2); native rows are not listed
   click("#menuSel [data-mt=main]");
-  assert.equal(tableIds().length,126);
+  assert.equal(tableIds().length,130);
   let ids=treeIds();
   for(const e of ["carplay_cp","nav_main","connect","network","vehicle_page","advanced"])assert.ok(ids.includes(e),"main tab shows "+e);
   assert.ok(!ids.includes("connect.pin")&&!ids.includes("popups")&&!ids.includes("network.wlansim")&&!ids.includes("nav.fuelprices"),"rows of the other tabs are not in the main tree");
@@ -117,10 +117,10 @@ async function tabs(){
     assert.deepEqual([en.kind,fps.kind,off.kind,ko.kind,lte.kind,st.kind],["toggle","list","list","toggle","toggle","status"]);
     assert.equal(en.de,"Bildschirm-Fernansicht (VNC)");assert.equal(en.en,"Screen mirroring (VNC)");
     assert.equal(en.desc_de,"Entwicklerwerkzeug: zeigt das Hauptdisplay per VNC am PC, Zugang nur \u00fcber SSH-Tunnel. Standard aus.");
-    assert.match(lte.desc_de,/Datenvolumen/);assert.match(st.desc_de,/Beispielwert: aus/);assert.ok(pg.configurator_only&&en.configurator_only,"VNC rows are configurator-only until the unit has the function");
+    assert.match(lte.desc_de,/Datenvolumen/);assert.match(st.desc_de,/Beispielwert: aus/);assert.match(lte.desc_de,/Standard an/,"VNC over LTE is on by default");assert.equal(row("dev.vnc_input").kind,"toggle");assert.equal(row("dev.vnc_lte_fps").kind,"list");assert.equal(row("dev.vnc_lte_kombi").kind,"toggle");assert.ok(pg.configurator_only&&en.configurator_only,"VNC rows are configurator-only until the unit has the function");
     assert.ok(![en,fps,off,ko,lte,st,pg].some(r=>std.some(l=>l.indexOf(r.id)>=0)),"VNC rows are not in the standard menu");
     const meta=Object.fromEntries(rowMeta.rows.map(r=>[r.id,r]));
-    for(const [id,path,key,fkey,def] of [["dev.vnc_enabled","options.devVncEnabled","dev_vnc_enabled","enabled","off"],["dev.vnc_fps","options.devVncFps","dev_vnc_fps","fps","2"],["dev.vnc_autooff_min","options.devVncAutoOffMin","dev_vnc_autooff_min","autooff_min","30"],["dev.vnc_kombi","options.devVncKombi","dev_vnc_kombi","kombi","off"],["dev.vnc_allow_lte","options.devVncAllowLte","dev_vnc_allow_lte","allow_lte","off"]]){
+    for(const [id,path,key,fkey,def] of [["dev.vnc_enabled","options.devVncEnabled","dev_vnc_enabled","enabled","off"],["dev.vnc_fps","options.devVncFps","dev_vnc_fps","fps","2"],["dev.vnc_autooff_min","options.devVncAutoOffMin","dev_vnc_autooff_min","autooff_min","30"],["dev.vnc_kombi","options.devVncKombi","dev_vnc_kombi","kombi","off"],["dev.vnc_allow_lte","options.devVncAllowLte","dev_vnc_allow_lte","allow_lte","on"],["dev.vnc_lte_fps","options.devVncLteFps","dev_vnc_lte_fps","lte_fps","1"],["dev.vnc_lte_autooff_min","options.devVncLteAutoOffMin","dev_vnc_lte_autooff_min","lte_autooff_min","10"],["dev.vnc_lte_kombi","options.devVncLteKombi","dev_vnc_lte_kombi","lte_kombi","off"],["dev.vnc_input","options.devVncInput","dev_vnc_input","input","on"]]){
       const m=meta[id];assert.equal(m.ctl.path,path,id+" path");assert.equal(m.store.optionsKey,key,id+" options key");
       assert.equal(m.store.file,"features/dev-vnc.conf");assert.equal(m.store.magic,"MIBR_DEV_VNC/1");assert.equal(m.store.key,fkey,id+" unit file key");assert.equal(m.default,def,id+" default");
     }

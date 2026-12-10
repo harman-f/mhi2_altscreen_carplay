@@ -49,6 +49,8 @@ PROJECT = {
     "dev.vnc_enabled": ("options.devVncEnabled", "bool"), "dev.vnc_fps": ("options.devVncFps", "enum"),
     "dev.vnc_autooff_min": ("options.devVncAutoOffMin", "enum"), "dev.vnc_kombi": ("options.devVncKombi", "bool"),
     "dev.vnc_allow_lte": ("options.devVncAllowLte", "bool"),
+    "dev.vnc_lte_fps": ("options.devVncLteFps", "enum"), "dev.vnc_lte_autooff_min": ("options.devVncLteAutoOffMin", "enum"),
+    "dev.vnc_lte_kombi": ("options.devVncLteKombi", "bool"), "dev.vnc_input": ("options.devVncInput", "bool"),
     "network.popup_carplay_media": ("switches.popupCarplayMedia", "enum"), "network.popup_bt_audio_quality": ("switches.popupBtAudioQuality", "enum"),
 }
 # options.conf key per project path (the unit-side name); None where the key differs from the schema listing.
@@ -66,6 +68,8 @@ OPTION_KEY = {
     "options.connectWizardFilter": "connect_wizard_filter", "options.connectPin": "connect_pin",
     "options.devVncEnabled": "dev_vnc_enabled", "options.devVncFps": "dev_vnc_fps", "options.devVncAutoOffMin": "dev_vnc_autooff_min",
     "options.devVncKombi": "dev_vnc_kombi", "options.devVncAllowLte": "dev_vnc_allow_lte",
+    "options.devVncLteFps": "dev_vnc_lte_fps", "options.devVncLteAutoOffMin": "dev_vnc_lte_autooff_min",
+    "options.devVncLteKombi": "dev_vnc_lte_kombi", "options.devVncInput": "dev_vnc_input",
     "options.scaling.mainZoom": "scaling.main.zoomFactor", "options.scaling.clusterZoom": "scaling.cluster.zoomFactor",
     "options.scaling.mainPhysical": "scaling.main.physicalSize", "options.scaling.clusterPhysical": "scaling.cluster.physicalSize",
 }
@@ -74,6 +78,7 @@ OPTION_KEY = {
 PLANNED_FILE = {
     "dev.vnc_enabled": "enabled", "dev.vnc_fps": "fps", "dev.vnc_autooff_min": "autooff_min",
     "dev.vnc_kombi": "kombi", "dev.vnc_allow_lte": "allow_lte",
+    "dev.vnc_lte_fps": "lte_fps", "dev.vnc_lte_autooff_min": "lte_autooff_min", "dev.vnc_lte_kombi": "lte_kombi", "dev.vnc_input": "input",
 }
 
 def load(path):
