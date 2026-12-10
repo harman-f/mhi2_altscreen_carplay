@@ -1,0 +1,23 @@
+{
+  "schema": 0,
+  "vehicle_id": "<VEHICLE_ID>",
+  "vehicle_name": "<VEHICLE_NAME>",
+  "tailnet_hostname": "<TAILNET_HOSTNAME>",
+  "control_url": "<TAILSCALE_CONTROL_URL>",
+  "state_dir": "/fs/sda0/mib-telemetry/state",
+  "authkey_file": "/fs/sda0/mib-telemetry/authkey",
+  "broker": "<MQTT_BROKER_HOST:PORT>",
+  "broker_lan": "<MQTT_BROKER_LAN_HOST:PORT>",
+  "mqtt_user": "<MQTT_USER>",
+  "mqtt_password_file": "/fs/sda0/mib-telemetry/mqtt-password",
+  "topic_prefix": "mib",
+  "discovery_prefix": "homeassistant",
+  "source": "exlap",
+  "enabled": true,
+  "traffic": {
+    "key_file": "/fs/sda0/mibr/here_api_key"
+  },
+  "streetview": {
+    "key_file": "/fs/sda0/mibr/google_maps_api_key"
+  }
+}

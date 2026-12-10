@@ -242,6 +242,15 @@ def audit_markdown_links(errors: list[str], files: list[Path]) -> None:
                 )
 
 
+def audit_secrets(errors: list[str]) -> None:
+    """Secrets / internal addresses never live in the repository (tools/check_secrets_placeholders.py)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_secrets_placeholders as scanner
+
+    for rel, line, rule in scanner.scan(ROOT):
+        fail(errors, f"{rel}:{line}: {rule} (use a <PLACEHOLDER>; see docs/configuration/SECRETS_AND_PLACEHOLDERS.md)")
+
+
 def main() -> int:
     # Regression fixtures are assembled without embedding the disallowed cleartext
     # identity in this checker source, which is itself scanned as a public text file.
@@ -264,6 +273,7 @@ def main() -> int:
     audit_artifact_hashes(errors)
     audit_tree(errors, files)
     audit_markdown_links(errors, files)
+    audit_secrets(errors)
 
     if errors:
         print("PUBLICATION_AUDIT=FAIL")
