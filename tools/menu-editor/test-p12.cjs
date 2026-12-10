@@ -32,7 +32,7 @@ const rowMeta=JSON.parse(read("row-meta.json"));
   assert.ok(m,"embedded row meta");assert.deepEqual(JSON.parse(m[1]),rowMeta,"embedded row meta equals row-meta.json");
   assert.deepEqual(rowMeta.rows.map(r=>r.id),catalog.functions.map(f=>f.id),"row meta lists every catalog row in catalog order");
   const tabs={main:0,connect:0,native:0};rowMeta.rows.forEach(r=>{tabs[r.tab]++});
-  assert.deepEqual(tabs,{main:119,connect:22,native:10},"rows per tab");
+  assert.deepEqual(tabs,{main:126,connect:22,native:10},"rows per tab");
   const tabOf=Object.fromEntries(rowMeta.rows.map(r=>[r.id,r.tab]));
   for(const id of ["connect","connect.pin","connect.section.server","connect.section.kontingente","connect.section.diagnose","traffic.today","diag.here","connect.status.error"])assert.equal(tabOf[id],"connect",id+" in the Connect tab");
   for(const id of ["popups","network.popup_carplay_media","network.popup_bt_audio_quality","network.lteopen","nav.fuelprices","fuel.type","google.earth","google.streetview","streetview.radius","nav.destinations_ha"])assert.equal(tabOf[id],"native",id+" in the native-menu tab");
@@ -94,7 +94,7 @@ async function tabs(){
   assert.deepEqual(Object.keys(seen).sort(),catalog.functions.map(f=>f.id).sort(),"every catalog row is in one tab");
   // tab 1: six entries; Connect is an entry only (its rows are in tab 2); native rows are not listed
   click("#menuSel [data-mt=main]");
-  assert.equal(tableIds().length,119);
+  assert.equal(tableIds().length,126);
   let ids=treeIds();
   for(const e of ["carplay_cp","nav_main","connect","network","vehicle_page","advanced"])assert.ok(ids.includes(e),"main tab shows "+e);
   assert.ok(!ids.includes("connect.pin")&&!ids.includes("popups")&&!ids.includes("network.wlansim")&&!ids.includes("nav.fuelprices"),"rows of the other tabs are not in the main tree");
@@ -107,6 +107,33 @@ async function tabs(){
   assert.match(cell("cp.phone",2),/Fahrzeug \(vehicle\) \/ CarPlay \(carplay\)/);
   assert.match(cell("cp.phone",4),/options\.conf: cockpit_phone_mode/);
   {const c=ctl("cp.phone");assert.equal(c.value,"vehicle");fire(c,"carplay");assert.equal(w.MIBR_system.get().options.cockpitPhone,"carplay","table edit flows into the project");assert.equal(ctl("cp.phone").value,"carplay");fire(ctl("cp.phone"),"vehicle")}
+  // developer tools (VNC screen mirroring): page "Entwickler" on the System page, options.conf keys, everything off by default
+  {
+    const row=id=>catalog.functions.find(f=>f.id===id);
+    const pg=row("dev_tools");
+    assert.ok(pg&&pg.kind==="page"&&pg.parent==="advanced"&&pg.de==="Entwickler"&&pg.since===11,"Entwickler page under System");
+    const en=row("dev.vnc_enabled"),fps=row("dev.vnc_fps"),off=row("dev.vnc_autooff_min"),ko=row("dev.vnc_kombi"),lte=row("dev.vnc_allow_lte"),st=row("dev.vnc_status");
+    assert.ok([en,fps,off,ko,lte,st].every(r=>r&&r.parent==="dev_tools"&&r.since===11),"VNC rows are children of the Entwickler page");
+    assert.deepEqual([en.kind,fps.kind,off.kind,ko.kind,lte.kind,st.kind],["toggle","list","list","toggle","toggle","status"]);
+    assert.equal(en.de,"Bildschirm-Fernansicht (VNC)");assert.equal(en.en,"Screen mirroring (VNC)");
+    assert.equal(en.desc_de,"Entwicklerwerkzeug: zeigt das Hauptdisplay per VNC am PC, Zugang nur \u00fcber SSH-Tunnel. Standard aus.");
+    assert.match(lte.desc_de,/Datenvolumen/);assert.match(st.desc_de,/Beispielwert: aus/);assert.ok(pg.configurator_only&&en.configurator_only,"VNC rows are configurator-only until the unit has the function");
+    assert.ok(![en,fps,off,ko,lte,st,pg].some(r=>std.some(l=>l.indexOf(r.id)>=0)),"VNC rows are not in the standard menu");
+    const meta=Object.fromEntries(rowMeta.rows.map(r=>[r.id,r]));
+    for(const [id,path,key,fkey,def] of [["dev.vnc_enabled","options.devVncEnabled","dev_vnc_enabled","enabled","off"],["dev.vnc_fps","options.devVncFps","dev_vnc_fps","fps","2"],["dev.vnc_autooff_min","options.devVncAutoOffMin","dev_vnc_autooff_min","autooff_min","30"],["dev.vnc_kombi","options.devVncKombi","dev_vnc_kombi","kombi","off"],["dev.vnc_allow_lte","options.devVncAllowLte","dev_vnc_allow_lte","allow_lte","off"]]){
+      const m=meta[id];assert.equal(m.ctl.path,path,id+" path");assert.equal(m.store.optionsKey,key,id+" options key");
+      assert.equal(m.store.file,"features/dev-vnc.conf");assert.equal(m.store.magic,"MIBR_DEV_VNC/1");assert.equal(m.store.key,fkey,id+" unit file key");assert.equal(m.default,def,id+" default");
+    }
+    assert.deepEqual(meta["dev.vnc_fps"].opts.map(o=>o.v),["1","2","5"]);assert.deepEqual(meta["dev.vnc_autooff_min"].opts.map(o=>o.v),["10","30","60"]);
+    assert.match(cell("dev.vnc_fps",2),/1 Bild\/s \(1\) \/ 2 Bilder\/s \(2\) \/ 5 Bilder\/s \(5\)/);
+    assert.match(cell("dev.vnc_fps",3),/^2 Bilder\/s/,"VNC frame rate default");
+    assert.match(cell("dev.vnc_autooff_min",3),/^30 min/,"VNC auto-off default");
+    assert.match(cell("dev.vnc_fps",4),/features\/dev-vnc\.conf.*options\.conf: dev_vnc_fps/);
+    assert.match(cell("dev.vnc_enabled",4),/options\.conf: dev_vnc_enabled/);
+    fire(ctl("dev.vnc_fps"),"5");assert.equal(w.MIBR_system.get().options.devVncFps,"5","table edit flows into the project");
+    fire(ctl("dev.vnc_autooff_min"),"60");assert.equal(w.MIBR_system.get().options.devVncAutoOffMin,"60");
+    fire(ctl("dev.vnc_fps"),"2");fire(ctl("dev.vnc_autooff_min"),"30");
+  }
   // tab 2: Connect page with its three sections
   click("#menuSel [data-mt=connect]");
   assert.equal(tableIds().length,22);

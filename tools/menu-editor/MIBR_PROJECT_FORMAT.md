@@ -125,6 +125,11 @@ Projektweite Einstellungen der Einheit, im Reiter „View-Konfigurator“ unter 
 | `options.telemetry` | `telemetry_enabled` | Boolean, `false`; startet den Telemetrie-Dienst von der SD-Karte (MQTT, r17) |
 | `options.audioUpmix` | `audio_upmix` | `off`, `normal`, `intense`; `off`. CarPlay UpMix, Aus / Normal / Intensiv; wirkt ab der nächsten Wiedergabe |
 | `options.cockpitPhone` | `cockpit_phone_mode` | `vehicle`, `carplay`; `vehicle`. Cockpit-Telefon: Fahrzeug / CarPlay, welches Telefon das Cockpit zeigt, solange CarPlay verbunden ist; wirkt ohne Neustart |
+| `options.devVncEnabled` | `dev_vnc_enabled` | Boolean, `false`. Entwicklerwerkzeug Bildschirm-Fernansicht (VNC), Zugang nur über SSH-Tunnel. Geplante Einheitendatei `features/dev-vnc.conf` (`MIBR_DEV_VNC/1`, Schlüssel `enabled=0\|1`), wird vom SD-Export noch nicht geschrieben |
+| `options.devVncFps` | `dev_vnc_fps` | `1`, `2`, `5` (Bilder/s); `2`. Schlüssel `fps` derselben Datei |
+| `options.devVncAutoOffMin` | `dev_vnc_autooff_min` | `10`, `30`, `60` (min); `30`. Schlüssel `autooff_min` |
+| `options.devVncKombi` | `dev_vnc_kombi` | Boolean, `false`. Zweiter VNC-Bildschirm mit der Kombi-Karte; Schlüssel `kombi=0\|1` |
+| `options.devVncAllowLte` | `dev_vnc_allow_lte` | Boolean, `false`. VNC auch über LTE (verbraucht Datenvolumen); Schlüssel `allow_lte=0\|1` |
 | `options.googleEarth` | `google_earth_enabled` | Boolean, `false`; Ein/Aus der Satellitenkarte, nur wirksam mit installiertem Zusatzmodul, wirkt nach vollständigem Neustart |
 | `options.scaling.mainZoom` / `clusterZoom` | `scaling.main.zoomFactor` / `scaling.cluster.zoomFactor` | `AUTO`, `70`, `85`, `100`, `125`, `150`; `AUTO` |
 | `options.scaling.mainPhysical` / `clusterPhysical` | `scaling.main.physicalSize` / `scaling.cluster.physicalSize` | 50–200 % in 10-%-Schritten (r15j): 100/120/130/150 % als `BASE`/`P20`/`P30`/`P50`, alle anderen Stufen als Zahl `50` … `200`; `BASE` |
@@ -166,7 +171,7 @@ Es handelt sich um einen Browser-Mock-up-Test, **nicht** um einen Fahrzeugtest. 
 | `/mibr-menu/mibr-menu.txt` | `MIBR_MENU/1`, unverändert (kein `export.id`, das Format ist streng) | ja |
 | `/mibr-config/view-profiles.conf` | `MIBR_NAV_VIEW_PROFILES/3` wie der `.conf`-Export, plus Zeile 3 `export.id=` | nein, Fahrzeugseite folgt |
 | `/mibr-config/keys.conf` | `MIBR_KEYS/1`: `version=1`, `export.id`, `key.view_step`, `key.view_resync_long`, `key.carplay_switch_long`, `key.menu`, `zoom.wheel_source`, `zoom.wheel_auto` (`0`/`1`) | nein |
-| `/mibr-config/options.conf` | `MIBR_OPTIONS/1`: `version=1`, `export.id`, `view_config_mode` (`global`/`per_view`), `carplay_nav`, `expert_mode`, `sd_log`, `telemetry_enabled` (`on`/`off`), `google_earth_enabled` (`on`/`off`), `audio_upmix` (`off`/`normal`/`intense`), `cockpit_phone_mode` (`vehicle`/`carplay`), `menu.language` (`AUTO`/`de`/`en`), `scaling.{main,cluster}.zoomFactor`, `scaling.{main,cluster}.physicalSize` | nein |
+| `/mibr-config/options.conf` | `MIBR_OPTIONS/1`: `version=1`, `export.id`, `view_config_mode` (`global`/`per_view`), `carplay_nav`, `expert_mode`, `sd_log`, `telemetry_enabled` (`on`/`off`), `google_earth_enabled` (`on`/`off`), `audio_upmix` (`off`/`normal`/`intense`), `cockpit_phone_mode` (`vehicle`/`carplay`), `cockpit_phone_mode` (`vehicle`/`carplay`), `dev_vnc_enabled` (`on`/`off`), `dev_vnc_fps` (`1`/`2`/`5`), `dev_vnc_autooff_min` (`10`/`30`/`60`), `dev_vnc_kombi` (`on`/`off`), `dev_vnc_allow_lte` (`on`/`off`), `menu.language` (`AUTO`/`de`/`en`), `scaling.{main,cluster}.zoomFactor`, `scaling.{main,cluster}.physicalSize` | nein |
 | `/mibr-config/mibr-project.json` | Projektdatei mit `exportId`, nur zum Zurückladen in den Editor | wird ignoriert |
 
 Alle `/mibr-config/*.conf` enden mit `crc32=<8 hex>`, berechnet über alle Bytes davor. Jede Datei ist höchstens 16384 Byte groß. Alle Dateien eines Exports tragen dieselbe `export.id=<JJJJMMTTThhmmssZ>-<8 hex>`. Eine `export.id`, die beim Import eines Profils als unbekannter Schlüssel übernommen wurde, ersetzt der nächste Export.
@@ -189,6 +194,8 @@ Neue Werte im Projekt:
 | JSON | Einheit | Werte, Standard |
 | --- | --- | --- |
 | `options.cockpitPhone` | `options.conf`: `cockpit_phone_mode` | `vehicle`, `carplay`; `vehicle` (schon im Export) |
+| `options.devVncEnabled` / `devVncKombi` / `devVncAllowLte` | `options.conf`: `dev_vnc_enabled` / `dev_vnc_kombi` / `dev_vnc_allow_lte` | Boolean; `false` (Entwicklerwerkzeug, Funktion noch nicht im Paket) |
+| `options.devVncFps` / `devVncAutoOffMin` | `options.conf`: `dev_vnc_fps` / `dev_vnc_autooff_min` | `1`, `2`, `5`; `2` / `10`, `30`, `60`; `30` |
 | `options.connectPin` | `options.conf`: `connect_pin` | 4–8 Ziffern; `1234` |
 | `options.navDestinationsHa` | `options.conf`: `nav_destinations_ha` | Boolean; `false`. Wirkt erst mit dem Gate-Starter |
 | `switches.popupInternet` | Schalterdatei `features/popup-internet.conf` | `ask`, `allow`, `deny`; `ask` |

@@ -161,5 +161,14 @@ Special cases that remain: `MibrTrafficOptions` (not contiguous for `connect_pin
 | `nav.destinations_ha` | Navigation | options.conf `nav_destinations_ha`, mirrored by the Connect apply hook to `features/nav-destinations-ha.conf` | off (effective only with the gate starter of a later gate update) |
 | `quota.fuel.today` | Connect > Kontingente | status from `fuel-counter.json#day_n`, limit `telemetry_fuel_daily` (options.conf, default 500, UTC day, 1 to 5000, configurator only) | - |
 | `cp.phone` (`cockpit_phone_mode`) | CarPlay > Telefon/Anrufe/Cover | durable switch vehicle or carplay | vehicle |
+| `dev_tools` | System (Erweitert) > Entwickler | page that groups the developer tools; since 11, not in the standard menu | - |
+| `dev.vnc_enabled` | Entwickler | screen mirroring (VNC), developer tool, access only through an SSH tunnel. options.conf `dev_vnc_enabled`; planned unit file `features/dev-vnc.conf`, magic `MIBR_DEV_VNC/1`, key `enabled` | off |
+| `dev.vnc_fps` | Entwickler | options.conf `dev_vnc_fps` (1, 2, 5 frames per second), file key `fps` | 2 |
+| `dev.vnc_autooff_min` | Entwickler | options.conf `dev_vnc_autooff_min` (10, 30, 60 min), file key `autooff_min` | 30 |
+| `dev.vnc_kombi` | Entwickler | second VNC screen with the cluster map. options.conf `dev_vnc_kombi`, file key `kombi` | off |
+| `dev.vnc_allow_lte` | Entwickler | allow VNC over LTE (uses data volume). options.conf `dev_vnc_allow_lte`, file key `allow_lte` | off |
+| `dev.vnc_status` | Entwickler | status line "VNC" (display only, example value `aus`) | - |
+
+The planned unit file `features/dev-vnc.conf` has the first line `MIBR_DEV_VNC/1`, then `enabled=0|1`, `fps=1|2|5`, `autooff_min=10|30|60`, `kombi=0|1`, `allow_lte=0|1`. The SD export does not write it yet; the configurator only writes the options.conf keys.
 
 A new page of the catalog is now created before the rows that belong below it when a saved menu of an older catalog is migrated (`MibrMenuLayout.build`, pages first), so a new row on a new page appears there regardless of the catalog order.

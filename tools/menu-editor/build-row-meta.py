@@ -46,6 +46,9 @@ PROJECT = {
     "connect.pin": ("options.connectPin", "digits", 4, 8),
     "scaling.main.zoomFactor": ("options.scaling.mainZoom", "enum"), "scaling.cluster.zoomFactor": ("options.scaling.clusterZoom", "enum"),
     "scaling.main.physicalSize": ("options.scaling.mainPhysical", "enum"), "scaling.cluster.physicalSize": ("options.scaling.clusterPhysical", "enum"),
+    "dev.vnc_enabled": ("options.devVncEnabled", "bool"), "dev.vnc_fps": ("options.devVncFps", "enum"),
+    "dev.vnc_autooff_min": ("options.devVncAutoOffMin", "enum"), "dev.vnc_kombi": ("options.devVncKombi", "bool"),
+    "dev.vnc_allow_lte": ("options.devVncAllowLte", "bool"),
     "network.popup_carplay_media": ("switches.popupCarplayMedia", "enum"), "network.popup_bt_audio_quality": ("switches.popupBtAudioQuality", "enum"),
 }
 # options.conf key per project path (the unit-side name); None where the key differs from the schema listing.
@@ -61,10 +64,17 @@ OPTION_KEY = {
     "options.streetviewRadius": "telemetry_streetview_radius_m", "options.navDestinationsHa": "nav_destinations_ha",
     "options.connectServer": "telemetry_connect_server", "options.connectHosts": "connect_hosts", "options.connectNossl": "connect_nossl",
     "options.connectWizardFilter": "connect_wizard_filter", "options.connectPin": "connect_pin",
+    "options.devVncEnabled": "dev_vnc_enabled", "options.devVncFps": "dev_vnc_fps", "options.devVncAutoOffMin": "dev_vnc_autooff_min",
+    "options.devVncKombi": "dev_vnc_kombi", "options.devVncAllowLte": "dev_vnc_allow_lte",
     "options.scaling.mainZoom": "scaling.main.zoomFactor", "options.scaling.clusterZoom": "scaling.cluster.zoomFactor",
     "options.scaling.mainPhysical": "scaling.main.physicalSize", "options.scaling.clusterPhysical": "scaling.cluster.physicalSize",
 }
 
+# Rows whose unit file is planned but not written by the SD export yet: row -> key inside features/dev-vnc.conf.
+PLANNED_FILE = {
+    "dev.vnc_enabled": "enabled", "dev.vnc_fps": "fps", "dev.vnc_autooff_min": "autooff_min",
+    "dev.vnc_kombi": "kombi", "dev.vnc_allow_lte": "allow_lte",
+}
 
 def load(path):
     with open(path, encoding="utf-8") as f:
@@ -108,6 +118,9 @@ def build():
             if sw.get("options_export"):
                 m["store"]["optionsKey"] = sw["id"]
             default = sw.get("default")
+        elif rid in PLANNED_FILE:
+            m["store"] = {"type": "switch", "switch": "dev_vnc", "file": "features/dev-vnc.conf", "magic": "MIBR_DEV_VNC/1", "key": PLANNED_FILE[rid]}
+            default = None
         elif store and store.startswith("options:"):
             m["store"] = {"type": "options", "key": store[8:]}
             default = r.get("default")

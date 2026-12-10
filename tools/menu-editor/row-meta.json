@@ -3061,6 +3061,191 @@
    "default": "on"
   },
   {
+   "id": "dev.vnc_enabled",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Bildschirm-Fernansicht (VNC)",
+   "en": "Screen mirroring (VNC)",
+   "parent": "dev_tools",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "enabled",
+    "optionsKey": "dev_vnc_enabled"
+   },
+   "ctl": {
+    "path": "options.devVncEnabled",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "dev.vnc_fps",
+   "tab": "main",
+   "kind": "list",
+   "de": "VNC Bildrate",
+   "en": "VNC frame rate",
+   "parent": "dev_tools",
+   "values": "1 Bild/s, 2 Bilder/s, 5 Bilder/s",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "fps",
+    "optionsKey": "dev_vnc_fps"
+   },
+   "ctl": {
+    "path": "options.devVncFps",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "1",
+     "de": "1 Bild/s",
+     "en": "1 frame/s"
+    },
+    {
+     "v": "2",
+     "de": "2 Bilder/s",
+     "en": "2 frames/s"
+    },
+    {
+     "v": "5",
+     "de": "5 Bilder/s",
+     "en": "5 frames/s"
+    }
+   ],
+   "default": "2"
+  },
+  {
+   "id": "dev.vnc_autooff_min",
+   "tab": "main",
+   "kind": "list",
+   "de": "VNC Auto-Aus",
+   "en": "VNC auto-off",
+   "parent": "dev_tools",
+   "values": "10 min, 30 min, 60 min",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "autooff_min",
+    "optionsKey": "dev_vnc_autooff_min"
+   },
+   "ctl": {
+    "path": "options.devVncAutoOffMin",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "10",
+     "de": "10 min",
+     "en": "10 min"
+    },
+    {
+     "v": "30",
+     "de": "30 min",
+     "en": "30 min"
+    },
+    {
+     "v": "60",
+     "de": "60 min",
+     "en": "60 min"
+    }
+   ],
+   "default": "30"
+  },
+  {
+   "id": "dev.vnc_kombi",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "VNC Cockpit-Karte",
+   "en": "VNC cockpit map",
+   "parent": "dev_tools",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "kombi",
+    "optionsKey": "dev_vnc_kombi"
+   },
+   "ctl": {
+    "path": "options.devVncKombi",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "dev.vnc_allow_lte",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "VNC auch über LTE",
+   "en": "VNC also over LTE",
+   "parent": "dev_tools",
+   "store": {
+    "type": "switch",
+    "switch": "dev_vnc",
+    "file": "features/dev-vnc.conf",
+    "magic": "MIBR_DEV_VNC/1",
+    "key": "allow_lte",
+    "optionsKey": "dev_vnc_allow_lte"
+   },
+   "ctl": {
+    "path": "options.devVncAllowLte",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "dev.vnc_status",
+   "tab": "main",
+   "kind": "status",
+   "de": "VNC",
+   "en": "VNC",
+   "parent": "dev_tools"
+  },
+  {
    "id": "version",
    "tab": "main",
    "kind": "fixedpage",
@@ -3149,6 +3334,14 @@
    "kind": "fixedpage",
    "de": "Diagnose",
    "en": "Diagnostics",
+   "parent": "advanced"
+  },
+  {
+   "id": "dev_tools",
+   "tab": "main",
+   "kind": "page",
+   "de": "Entwickler",
+   "en": "Developer",
    "parent": "advanced"
   },
   {
