@@ -151,7 +151,7 @@ class Base(unittest.TestCase):
                  "umask 077",
                  "ch=11; [ -f %s/autoconf.badch ] && ch=99" % tmp,
                  "{ echo \"CP_SSID='Car WLAN'\"; echo CP_PASSPHRASE=auto-pass-9; echo CP_CHANNEL=$ch",
-                 "  echo CP_IP_ADDRESS=10.173.189.1; echo CP_BT_MAC=11:22:33:44:55:66; echo CP_MODEL=FromHelper; } > \"$2\"",
+                 "  echo CP_IP_ADDRESS=192.0.2.1; echo CP_BT_MAC=11:22:33:44:55:66; echo CP_MODEL=FromHelper; } > \"$2\"",
                  r"""[ -f %s/autoconf.raw ] && printf '%%s\n' 'CP_RAW=x\y\tz' >> "$2" """ % tmp,
                  '[ -f %s/autoconf.manual ] && echo "export CP_MANUAL=1" >> "$2"' % tmp,
                  'echo "auto-pass-9 must not be logged" >&2',
