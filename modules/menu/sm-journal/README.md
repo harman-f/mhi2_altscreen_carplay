@@ -61,7 +61,7 @@ auftauchen, State-IDs der Seiten stehen in `c553` und den `enter`-Zeilen. Danach
 ## Build (im Menü-JAR)
 
 Der Einhängepunkt ist `MibrHomeCio.activate` (Start) und `deactivate` (Stopp), je ein `try/catch Throwable`.
-`patches/mibr-sm-journal-hook.patch` enthält den Diff gegen `/tmp/fw` (Branch `claude/project-thread-ni7cli`, Stand
+`patches/mibr-sm-journal-hook.patch` enthält den Diff gegen `/tmp/fw` (Branch `project-thread-ni7cli`, Stand
 `fa276b3`; `git apply --check` geprüft):
 
 1. `MibrHomeCio.java`: Aufruf `MibrSmJournal.start()` bzw. `.stop()`.
@@ -96,4 +96,4 @@ Quellen: `modules/menu/source/java/de/mibr/hmi/MibrSmJournal*.java`, Test `modul
 (nur das Logformat; `MibrSmJournal` selbst braucht die OEM-Klassen und ist nicht hosttestbar). Hook: `MibrHomeCio.activate`
 (`MibrSmJournal.start()` am Ende) und `MibrHomeCio.deactivate` (`MibrSmJournal.stop()` zuerst). Ohne `sm-journal.on` auf der SD
 passiert nichts ausser einer Dateipruefung; es gibt keinen Menue- oder Konfigurator-Schalter. Herkunft: Research
-`claude/project-thread-ni7cli` @9ae2357, `patches/mibr-sm-journal-hook.patch` von Hand angewandt (Kontext wich ab).
+`project-thread-ni7cli` @9ae2357, `patches/mibr-sm-journal-hook.patch` von Hand angewandt (Kontext wich ab).

@@ -117,15 +117,9 @@ connect.status.error	connect	-
 connect.restart_hint	connect	-		
 network	root	-		
 network.lteopen	network	-		
-network.wlansim	network	-		
 popups	network	-		
-network.popup_internet	popups	-		
-network.popup_sim_inserted	popups	-		
-network.popup_sim_dataonly	popups	-		
-network.popup_sim_sap	popups	-		
 network.popup_carplay_media	popups	-		
 network.popup_bt_audio_quality	popups	-		
-network.sim_mode_on_carplay	popups	-		
 wireless_net	network	-		
 wireless.internet	wireless_net	-		
 telemetry	network	-		
@@ -157,4 +151,4 @@ calib.image	advanced	-
 sourceVersion	advanced	-		
 expert.mode	advanced	-		
 menu.load	advanced	-		
-crc32=88a1030d
+crc32=a9bec35f

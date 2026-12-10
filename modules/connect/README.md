@@ -62,7 +62,7 @@ Mit (1) entfaellt die Abhaengigkeit von `certs-in`; das Modul braucht dann nicht
 2. **`connect_nossl`-Kopplung:** Folgen-Logik nur, solange der Options-Anwender den Schluessel nicht mit Default schreibt (siehe oben); Builder entscheidet.
 3. **Status-Quelle:** Datei `<state_dir>/connect/status` (`listening`, `registered`, `last_error`) oder MQTT `mib/mib/connect/status` muss der Telemetrie-Thread liefern; bis dahin zeigt die Zeile nur "Gestartet (wartet)". `listening` ermittelt das Modul inzwischen selbst per netstat; `registered`/`err16` bleiben auf die Datei angewiesen.
 4. **`module:google-earth`-Marker:** Vorschlag `/fs/sda0/mibr-v2f/state/installed` (SD); Builder bestaetigt.
-5. **Zertifikat/TLS:** reguelaerer Weg ist das Flag (Entscheidung Mathias); eigene CA (`install-ca` der Vorlage) ist bewusst nicht uebernommen. Flag gilt fuer ALLE Java-TLS-Verbindungen.
+5. **Zertifikat/TLS:** reguelaerer Weg ist das Flag (Entscheidung des Maintainers); eigene CA (`install-ca` der Vorlage) ist bewusst nicht uebernommen. Flag gilt fuer ALLE Java-TLS-Verbindungen.
 6. **Mount-Rueckfall:** `mount -ur` wie in der Vorlage/v2f1-gate (nicht "vorheriger Zustand" gemerkt); /mnt/system und /mnt/app sind im Normalbetrieb ro.
 7. Der Registry-Eintrag `streetview.enabled` verlangt `switch:earth.enabled=on`; wie der Builder diese Querbedingung aus der Marker-Datei `state/google_earth_enabled` liest, ist offen.
 8. Nicht auf der Unit geprueft: Pfade `/mnt/system/etc/hosts`, `/eso/hmi/no-ssl-cert-check` (aus Vorlage/KONZEPT uebernommen), `/fs/sda0/mibr-config/options.conf`.

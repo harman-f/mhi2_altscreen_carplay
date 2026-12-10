@@ -927,7 +927,7 @@ echo "$*" >> "$N/wpa.calls"
 [ "$1" = -i ] && shift 2
 TS="00:43:45.248: "
 case "$1" in
-status) echo "${TS}bssid=6c:63:f8:16:2a:ce"; echo "ssid=Home"; echo "wpa_state=$(cat "$N/wpa_state" 2>/dev/null || echo DISCONNECTED)" ;;
+status) echo "${TS}bssid=02:00:00:00:00:01"; echo "ssid=Home"; echo "wpa_state=$(cat "$N/wpa_state" 2>/dev/null || echo DISCONNECTED)" ;;
 list_networks) echo "${TS}network id / ssid / bssid / flags"; for i in $(cat "$N/networks" 2>/dev/null); do printf '%s\tHome\tany\t[CURRENT]\n' "$i"; done ;;
 add_network) i=$(cat "$N/nextid" 2>/dev/null || echo 0); echo $((i+1)) > "$N/nextid"; echo "$i" >> "$N/networks"; echo "${TS}$i" ;;
 remove_network) grep -vx "$2" "$N/networks" > "$N/networks.new"; mv "$N/networks.new" "$N/networks"; echo "${TS}OK" ;;
@@ -939,8 +939,8 @@ FAKE_NET_IFCONFIG = r"""#!/bin/sh
 echo "$*" >> "$FAKE_NET/ifconfig.calls"
 a=$(cat "$FAKE_NET/$1" 2>/dev/null)
 echo "$1: flags=8843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> mtu 1500"
-echo "	address: 44:e4:ee:12:d9:24"
-[ -z "$a" ] || echo "	inet $a netmask 0xffffff00 broadcast 192.168.20.255"
+echo "	address: 02:00:00:00:00:02"
+[ -z "$a" ] || echo "	inet $a netmask 0xffffff00 broadcast 10.20.30.255"
 exit 0
 """
 FAKE_NETSTAT = r"""#!/bin/sh
@@ -1383,9 +1383,9 @@ class TestPacketFilter(Base):
         self.wl_boot()
         self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "0", 30))
         self.netfile("wpa_state", "COMPLETED" + NL)
-        self.netfile("mlan0", "192.168.20.68" + NL)
+        self.netfile("mlan0", "10.20.30.68" + NL)
         self.assertTrue(self.wait_for(lambda: self.wl_anchor() != [], 30), self.pfcalls() + [self.log()])
-        self.assertEqual(self.wl_anchor(), ["pass out quick on ecm0 route-to (mlan0 192.168.20.1) from (mlan0) to any keep state"])
+        self.assertEqual(self.wl_anchor(), ["pass out quick on ecm0 route-to (mlan0 10.20.30.1) from (mlan0) to any keep state"])
         live = (self.pfs / "live").read_text()
         self.assertIn('anchor "mibr_wlan"', live)
         self.assertLess(live.index('anchor "mibr_wlan"'), live.index("anchor dns_data"))
@@ -1395,8 +1395,8 @@ class TestPacketFilter(Base):
         self.assertEqual(self.etc_bytes(), {n: stock_profile_dns(n, self.EOL).encode() for n in PF_NAMES})
         self.assertIn("wlansim: anchor loaded", self.log())
         # a known default route via mlan0 wins over the guess
-        self.netfile("mlan0gw", "192.168.20.254" + NL)
-        self.assertTrue(self.wait_for(lambda: self.wl_anchor() and "192.168.20.254" in self.wl_anchor()[0], 30), self.wl_anchor())
+        self.netfile("mlan0gw", "10.20.30.254" + NL)
+        self.assertTrue(self.wait_for(lambda: self.wl_anchor() and "10.20.30.254" in self.wl_anchor()[0], 30), self.wl_anchor())
 
     def test_wlansim_coexists_with_the_lte_anchor(self):
         self.wl_setup(lte="on")
@@ -1413,7 +1413,7 @@ class TestPacketFilter(Base):
         self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "0", 30))
         self.netfile("wpa_state", "COMPLETED" + NL)
         self.assertTrue(self.wait_for(lambda: self.netfile("dhcp.calls") != "", 30))
-        self.netfile("mlan0", "192.168.20.68" + NL)
+        self.netfile("mlan0", "10.20.30.68" + NL)
         self.assertTrue(self.wait_for(lambda: self.wl_anchor() != [], 30))
         return int((self.t / "mibr-wireless-wlansim-dhcp.pid").read_text().split()[0])
 
@@ -2105,7 +2105,7 @@ FAKE_IFCONFIG = """#!/bin/sh
 cat "$FAKE_UAP/ifconfig.$1" 2>/dev/null
 exit 0
 """
-CLIENT_ON = "mlan0: flags=8843<UP>\n\tstatus: active\n\tssid Home\n\tbssid 6c:63:f8:16:2a:ce chan %d\n"
+CLIENT_ON = "mlan0: flags=8843<UP>\n\tstatus: active\n\tssid Home\n\tbssid 02:00:00:00:00:01 chan %d\n"
 CLIENT_OFF = "mlan0: flags=8843<UP>\n\tstatus: no carrier\n"
 
 
@@ -2337,13 +2337,13 @@ class TestStatusSync(Base):
     def test_streaming_generation_becomes_connected_with_phone_and_channel(self):
         self.start_now()
         self.assertEqual(self.status()["state"], "starting")
-        put(self.persist / "wireless_peer_names.conf", "bt:17:68:25:CC:C3:F8	Mathias iPhone" + NL)
+        put(self.persist / "wireless_peer_names.conf", "bt:00:11:22:33:A4:B5	Test iPhone" + NL)
         self.log_add("[iap2] replying 0x5703 WiFi config (ch=6)",
-                     "[bridge] disconnecting BT RFCOMM gen=1 peer=bt:17:68:25:CC:C3:F8 (Wi-Fi iAPChannel authenticated + Streaming)",
+                     "[bridge] disconnecting BT RFCOMM gen=1 peer=bt:00:11:22:33:A4:B5 (Wi-Fi iAPChannel authenticated + Streaming)",
                      "[wireless-recovery] generation 5: Streaming")
         self.assertTrue(self.wait_state("connected"), self.status())
         st = self.status()
-        self.assertEqual((st["phase"], st["phone"], st["channel"]), ("streaming", "Mathias iPhone", "6"))
+        self.assertEqual((st["phase"], st["phone"], st["channel"]), ("streaming", "Test iPhone", "6"))
         self.assertEqual(st["receiver_pid"], (self.t / "mibr-wireless-dio.pid").read_text().strip())
 
     def test_altscreen_status_file_is_a_second_witness_for_streaming(self):
@@ -2365,7 +2365,7 @@ class TestStatusSync(Base):
         self.start_now()
         self.log_add("[iap-tunnel] authenticated gen=0x40000001; subscribing NowPlaying/Telephony/Power (RGD/PASCD via hook)",
                      "[wireless-recovery] generation 3: Streaming",
-                     "[bridge] disconnecting BT RFCOMM gen=3 peer=bt:17:68:25:CC:C3:F8 (Wi-Fi iAPChannel authenticated + Streaming)")
+                     "[bridge] disconnecting BT RFCOMM gen=3 peer=bt:00:11:22:33:A4:B5 (Wi-Fi iAPChannel authenticated + Streaming)")
         self.assertTrue(self.wait_state("connected"), self.status())
         self.assertEqual(self.status()["phase"], "streaming")
         self.assertIn("status: starting -> connected (streaming)", (self.t / "mibr-wireless.log").read_text())
@@ -2373,17 +2373,17 @@ class TestStatusSync(Base):
     def test_status_real_car_log_of_2026_12_09_and_no_fallback_after_rfcomm_disconnect(self):
         # beta10 car test: these exact dio-log lines were written while the file stayed starting/bluetooth
         self.start_now()
-        self.log_add('[bridge] RFCOMM connected gen=1 peer=Some("bt:17:68:25:CC:C3:F8")',
+        self.log_add('[bridge] RFCOMM connected gen=1 peer=Some("bt:00:11:22:33:A4:B5")',
                      "[iap2] replying 0x5703 WiFi config (ch=11)",
                      "[bridge] iAP2 marker received from RFCOMM",
                      "[wireless-recovery] generation 3: Streaming",
-                     "[bridge] disconnecting BT RFCOMM gen=3 peer=bt:17:68:25:CC:C3:F8 (Wi-Fi iAPChannel authenticated + Streaming)",
+                     "[bridge] disconnecting BT RFCOMM gen=3 peer=bt:00:11:22:33:A4:B5 (Wi-Fi iAPChannel authenticated + Streaming)",
                      "[bridge] RFCOMM disconnected gen=3")
         self.assertTrue(self.wait_state("connected"), self.status())
         st = self.status()
         self.assertEqual(st["phase"], "streaming")
         self.assertEqual(st.get("channel"), "11")
-        self.assertNotIn("17:68:25:CC:C3:F8", str(st))   # the full address never reaches the status file
+        self.assertNotIn("00:11:22:33:A4:B5", str(st))   # the full address never reaches the status file
         time.sleep(3)
         self.assertEqual(self.status()["state"], "connected")
 
@@ -2397,10 +2397,10 @@ class TestStatusSync(Base):
 
     def test_unnamed_phone_shows_only_the_last_address_bytes(self):
         self.start_now()
-        self.log_add("[bridge] disconnecting BT RFCOMM gen=1 peer=bt:17:68:25:CC:C3:F8 (x)",
+        self.log_add("[bridge] disconnecting BT RFCOMM gen=1 peer=bt:00:11:22:33:A4:B5 (x)",
                      "[wireless-recovery] generation 1: Streaming")
         self.assertTrue(self.wait_state("connected"))
-        self.assertEqual(self.status()["phone"], "iPhone ..C3:F8")
+        self.assertEqual(self.status()["phone"], "iPhone ..A4:B5")
 
     def test_session_end_goes_back_to_ready_and_stages_map(self):
         self.start_now()

@@ -80,7 +80,7 @@ Risks (hypotheses): 60 fps may exceed the Tegra decoder (the hook's `decoder_opt
 1. `fps` option (shell, tests, hook patch, broker switch, menu row).
 2. Broker switches `wireless_follow`, `wireless_fps`, `wireless_altscreen`, `wireless_zoom`, `carplay_calls_cockpit`, `carplay_cover_cockpit` (registry, `mibr_durable_switch.c`, Java `MibrDurableSwitch`).
 3. Menu page **CarPlay** (`carplay_cp`, catalog 4) and the same rows in the HTML configurator (catalog embedded in both editor files regenerated): `cp.wireless` (mirror of the master switch), `cp.follow`, `cp.fps`, `cp.altscreen`, `cp.zoom`, `cp.calls`, `cp.cover`, `cp.forget` (mirror, tap twice), plus the existing safe-area pages and the scaling page **moved** here (one copy each, not duplicated). Users with a stored menu file keep their old layout; the page then appears under Advanced.
-4. Cockpit adapters cherry-picked from `claude/project-thread-qcvi1u@a8dc799` as separate commits.
+4. Cockpit adapters cherry-picked from `project-thread-qcvi1u@a8dc799` as separate commits.
 
 ## 6. Open / hypotheses
 

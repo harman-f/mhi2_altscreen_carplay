@@ -1,6 +1,6 @@
 # Payload-Manifest Connect-Modul (Verweise, keine Binaerkopien)
 
-Stand 2026-12-09. Alle Quellen liegen im Repo; Quelle = Pfad relativ zum Repo-Root (Branch `claude/project-thread-ifxasg`, Paket @ b5e1e1c49). SHA-256 zusaetzlich in `SHA256SUMS` (gleiche Datei-Namen wie `packages/mibr-v2f1/SHA256SUMS`).
+Stand 2026-12-09. Alle Quellen liegen im Repo; Quelle = Pfad relativ zum Repo-Root (Branch `project-thread-ifxasg`, Paket @ b5e1e1c49). SHA-256 zusaetzlich in `SHA256SUMS` (gleiche Datei-Namen wie `packages/mibr-v2f1/SHA256SUMS`).
 
 | Datei | Quelle (Repo) | Ziel auf der Unit | Groesse (B) | SHA-256 |
 |---|---|---|---|---|

@@ -795,7 +795,7 @@ if_addr(){ "$IFCONFIG" "$1" 2>/dev/null | "$AWKBIN" '$1=="inet" && $2!="0.0.0.0"
 ecm_real(){ _ea=$(if_addr ecm0); [ -n "$_ea" ] && [ "$_ea" != 10.64.64.64 ]; }
 wl_netpresent(){ [ -n "$1" ] && wpa_out list_networks | "$AWKBIN" -v id="$1" '$1==id { f=1 } END { exit !f }'; }
 # wl_gateway: default route via mlan0 (netstat -rn) when there is one; the DHCP client with -R sets none, so otherwise the .1 of the
-# /24 of mlan0 (the router of the proven setup 192.168.20.1; the lease file is not known on the unit)
+# /24 of mlan0 (the router of the proven setup 10.20.30.1; the lease file is not known on the unit)
 wl_gateway(){
     _wg=$("$NETSTAT" -rn 2>/dev/null | "$AWKBIN" '$1=="default" && $NF=="mlan0" { print $2; exit }')
     if [ -z "$_wg" ]; then
