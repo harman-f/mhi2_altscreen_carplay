@@ -188,7 +188,7 @@ def compile_review(inventory):
         "source_sha256": inventory["source_sha256"],
         "counts": {
             "carplay_file_groups": 13,
-            "broker_switches": 41,
+            "broker_switches": 51,
             "review_records": len(records),
             "unmatched_lexical_references": len(unmatched),
             "unresolved_source_lines": len(unresolved),
@@ -235,7 +235,7 @@ def self_test():
     ids = {row["id"] for row in review["records"]}
     assert "broker:carplay_nav" in ids
     assert "carplay:mibr-carplay111-viewareas.conf" in ids
-    assert len([r for r in review["records"] if r["id"].startswith("broker:")]) == 41
+    assert len([r for r in review["records"] if r["id"].startswith("broker:")]) == 51
     assert len([r for r in review["records"] if r["id"].startswith("carplay:")]) == 13
     bad = copy.deepcopy(inventory)
     bad["broker"]["switches"][0]["current_path"] = (

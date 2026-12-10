@@ -143,7 +143,7 @@ def inspect(source, inventory):
 
 def self_test(files, inventory):
     result = inspect(files, inventory)
-    assert result["counts"]["matched_broker_switches"] == 41
+    assert result["counts"]["matched_broker_switches"] == 50  # 51 broker switches; wireless_hookmode is C-only (shell reader), checked above as c_only
     for file, old, new in (
         (J, "/mnt/app/root/mibr/config/navigation/carplay-nav.conf",
          "/mnt/app/root/mibr/config/navigation/wrong-nav.conf"),

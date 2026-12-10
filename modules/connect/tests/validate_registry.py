@@ -32,7 +32,9 @@ for r in rows:
     b = r.get("block")
     chk(b in BLOCKS, "%s: Blocktyp %r unbekannt" % (i, b))
     chk(re.match(r"^[a-z0-9_]+(\.[a-z0-9_]+)+$", i), "%s: ID-Schema" % i)
-    chk(r.get("page") == reg["page"], "%s: page != %s" % (i, reg["page"]))
+    # nav.destinations_ha (since 11) is a navigation switch: it lives on the nav_main page
+    # and mirrors its value into a file; every other row belongs to the connect page.
+    chk(r.get("page") == (("nav_main") if i == "nav.destinations_ha" else reg["page"]), "%s: page != %s" % (i, reg["page"]))
     chk(set(r.get("profiles", reg["profiles"])) <= KNOWN_PROFILES, "%s: Profil" % i)
     lab = r.get("label", {})
     chk(lab.get("de") and lab.get("en"), "%s: label de/en fehlt" % i)
@@ -108,6 +110,7 @@ for k, v in {"traffic.live": "on", "fuel.online": "on", "streetview.enabled": "o
     chk(k in co and co[k].get("menu") is False, "%s muss configurator_only mit menu=false sein" % k)
 chk({"quota.here.today", "quota.here.month", "quota.here.pause", "diag.here", "diag.fuel", "diag.google"} <= set(ids), "Kontingent-/Diagnosezeilen fehlen")
 for r in rows:
+    if r["id"] == "nav.destinations_ha": continue  # nav_main row, no connect section
     chk(r.get("section") in ("server", "kontingente", "diagnose"), "%s: section fehlt/ungueltig" % r["id"])
 chk({"connect.status.server", "connect.status.registration", "connect.status.error", "connect.restart_hint"} <= set(ids), "Statuszeilen fehlen")
 for k in ("connect.local_server", "connect.hosts_redirect", "connect.nossl", "connect.wizard_filter"):

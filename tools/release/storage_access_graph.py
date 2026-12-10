@@ -232,7 +232,7 @@ def build(root=ROOT):
         "kind": "source-linked-storage-access-review-graph",
         "status": "PARTIAL_REQUIRES_COMPLETE_READER_WRITER_AND_RESTORE_AUDIT",
         "counts": {
-            "canonical_carplay_groups": 13, "canonical_broker_switches": 41,
+            "canonical_carplay_groups": 13, "canonical_broker_switches": 51,
             "persistent_path_rows": len(rows),
             "additional_candidate_rows": len(rows) - 64,
             "nav_composed_path_leads": len(dynamic),
@@ -275,7 +275,7 @@ def self_test():
     report = build()
     counts = report["counts"]
     assert counts["canonical_carplay_groups"] == 13
-    assert counts["canonical_broker_switches"] == 41
+    assert counts["canonical_broker_switches"] == 51
     assert counts["high_risk_marker_contracts"] == 6
     assert counts["nav_composed_path_leads"] >= 7
     assert not report["migration_authorized"]
