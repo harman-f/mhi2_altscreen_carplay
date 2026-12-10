@@ -228,3 +228,8 @@ The source subset under `modules/navigation/source/third_party/luka-rgd` comes f
 `df73e061a29c4d996550716987f42a9243daa09a`. Its GPL-3.0 license and exact file
 provenance are included in that directory. Firmware libraries required for local
 linking are external inputs and are not redistributed by this source publication.
+
+
+### MHI2Q-EVO — pairing TLV8 candidate
+
+Project: https://github.com/mlb-evo/mhi2q-evo at `ea4c077d7308b20468a8424433ceb27f837f5fac`. Copyright (c) 2024-2026 LuKa (@LuKa_dev) and contributors. Two unmodified original TLV8 files are incorporated for compile-only testing under GPL-3.0-only; upstream additional permissions and scope are retained with the source. See [pairing provenance](modules/wireless/source/pairing/README.md). No proprietary inputs or full receiver imported.
