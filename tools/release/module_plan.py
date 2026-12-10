@@ -66,7 +66,8 @@ def classify(index: dict, changed: list[str], all_inputs: bool = False) -> dict:
         if p.startswith("modules/profiles/"):
             unowned.discard(p)  # profile layout metadata, not a ready profile build
         if p == "modules/README.md" or any(
-            p == f"modules/{name}/README.md" for name in index["modules"]
+            p in (f"modules/{name}/README.md", f"modules/{name}/NOTICE.md")
+            for name in index["modules"]
         ):
             unowned.discard(p)  # module owner metadata, not a source input
         # Any unowned file inside an actual module remains a hard failure.
@@ -87,13 +88,15 @@ def classify(index: dict, changed: list[str], all_inputs: bool = False) -> dict:
 
 def self_test(index: dict) -> None:
     x = classify(index, ["modules/carplay/source/altscreen111-gen2/alt111.c"])
-    assert x["affected_modules"] == ["broker", "carplay", "menu", "navigation"], x
+    assert x["affected_modules"] == ["audio", "broker", "carplay", "menu", "navigation", "wireless"], x
     x = classify(index, ["modules/broker/source/mibr-control/mibr_control.c"])
-    assert x["affected_modules"] == ["broker", "menu", "navigation"], x
+    assert x["affected_modules"] == ["audio", "broker", "menu", "navigation"], x
     x = classify(index, ["modules/navigation/runtime/gen2_nav_config.sh"])
     assert x["direct_modules"] == ["navigation"], x
     x = classify(index, ["modules/carplay/source/new-not-declared/new.c"])
     assert x["unknown_owner_paths"], x
+    x = classify(index, ["modules/audio/NOTICE.md"])
+    assert not x["unknown_owner_paths"], x
     x = classify(index, ["modules/module-index.json"])
     assert x["affected_modules"] == sorted(index["modules"]) and not x["unknown_owner_paths"], x
     x = classify(index, ["settings/registry.json", "settings/hmi-bindings.generated.json",

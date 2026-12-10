@@ -82,7 +82,11 @@ check_tool_hash "$MIBR_PRIVATE_INPUT_ROOT/SHA256SUMS" "$MIBR_PRIVATE_INPUT_MANIF
   exit 22
 }
 for profile in "${PROFILES[@]}"; do
-  for filename in lsd.jar Activator.java WidgetFactoryImpl.java; do
+  files="lsd.jar Activator.java WidgetFactoryImpl.java"
+  # the fuel-popup gate and phone battery call sites exist only for the Skoda profile
+  # (oem-anchors.json fuel_warning, phone_battery_binding, phone_battery_support)
+  [[ "$profile" == skoda-mu1440-p4526 ]] && files="$files PoiTargetFuelWarning.java TelephoneBindingFactoryCarPlay.java MobileServiceSupportCarPlay.java"
+  for filename in $files; do
     grep -Eq "^[0-9a-f]{64}  $profile/$filename$" "$MIBR_PRIVATE_INPUT_ROOT/SHA256SUMS" || {
       echo 'PRIVATE_INPUT_MANIFEST_INCOMPLETE' >&2
       exit 22
@@ -149,6 +153,22 @@ for profile in "${PROFILES[@]}"; do
   lsd="$private_profile/lsd.jar"
   activator="$private_profile/Activator.java"
   widget_factory="$private_profile/WidgetFactoryImpl.java"
+  fuel_warning=
+  [[ "$profile" == skoda-mu1440-p4526 ]] && fuel_warning="$private_profile/PoiTargetFuelWarning.java"
+  wlan_main=
+  [[ "$profile" == skoda-mu1440-p4526 && -f "$private_profile/StateWLANMain.java" ]] && wlan_main="$private_profile/StateWLANMain.java"
+  popup_net=
+  [[ "$profile" == skoda-mu1440-p4526 && -f "$private_profile/TargetASLNetworking.java" ]] && popup_net="$private_profile/TargetASLNetworking.java"
+  popup_disp=
+  [[ "$profile" == skoda-mu1440-p4526 && -f "$private_profile/SystemEventDispatcherImpl.java" ]] && popup_disp="$private_profile/SystemEventDispatcherImpl.java"
+  popup_setter=
+  [[ "$profile" == skoda-mu1440-p4526 && -f "$private_profile/TargetASLPhoneSetter.java" ]] && popup_setter="$private_profile/TargetASLPhoneSetter.java"
+  battery_binding=
+  battery_support=
+  if [[ "$profile" == skoda-mu1440-p4526 ]]; then
+    battery_binding="$private_profile/TelephoneBindingFactoryCarPlay.java"
+    battery_support="$private_profile/MobileServiceSupportCarPlay.java"
+  fi
 
   profile_out="$WORK/$profile"
   mkdir -p "$profile_out"
@@ -159,6 +179,13 @@ for profile in "${PROFILES[@]}"; do
       LSD_JAR="$lsd" \
       OEM_ACTIVATOR_SOURCE="$activator" \
       OEM_WIDGET_FACTORY_SOURCE="$widget_factory" \
+      OEM_FUEL_WARNING_SOURCE="$fuel_warning" \
+      OEM_WLAN_MAIN_SOURCE="$wlan_main" \
+      OEM_NETWORKING_SOURCE="$popup_net" \
+      OEM_EVENT_DISPATCHER_SOURCE="$popup_disp" \
+      OEM_PHONE_SETTER_SOURCE="$popup_setter" \
+      OEM_PHONE_BATTERY_BINDING_SOURCE="$battery_binding" \
+      OEM_PHONE_BATTERY_SUPPORT_SOURCE="$battery_support" \
       PROFILE="$profile" \
       OUT="$profile_out" \
       bash "$BUILD_SCRIPT"

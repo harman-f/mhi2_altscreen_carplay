@@ -116,6 +116,8 @@ public final class MibrSsmSourceBinding {
         ScreenAreaNode node;
         String path;
         int hits, nodes;
+        /** True: match the active factory stopwatch view by short name instead of the HOME view model. */
+        boolean stopwatch;
     }
 
     /** Resolves at the actual click, after HOME's init/enter/activate completed. */
@@ -142,6 +144,25 @@ public final class MibrSsmSourceBinding {
         return new Binding(scan, (AbstractViewHandler)source);
     }
 
+    /**
+     * Arrow jump: the source is the factory stopwatch view that is visible now (unique, linked, active) instead of HOME. Our page
+     * is entered over it and Back re-enters it. Services come from that view's handler like for HOME.
+     */
+    public static Binding captureStopwatch() throws Exception {
+        if (ServiceManager.screenAreaTree == null) throw new IllegalStateException("MIBR_SSM_SOURCE_SERVICES_UNAVAILABLE");
+        Scan scan = new Scan();
+        scan.stopwatch = true;
+        scan(ServiceManager.screenAreaTree.getScreenAreaNode(""), null, scan, 0);
+        if (scan.hits != 1 || scan.match == null || !scan.node.isActive())
+            throw new IllegalStateException("MIBR_SSM_STOPWATCH_NOT_UNIQUE_ACTIVE");
+        ViewHandler source = scan.match.getViewHandler();
+        if (!(source instanceof AbstractViewHandler) || source.getView() == null ||
+                !((AbstractViewHandler)source).isActivated())
+            throw new IllegalStateException("MIBR_SSM_STOPWATCH_HANDLER_NOT_INITIALIZED");
+        System.out.println("MIBR_ARROW_JUMP_SOURCE short=" + scan.match.getShortViewHandlerName());
+        return new Binding(scan, (AbstractViewHandler)source);
+    }
+
     /** The original HOME handler owning {@code owner}, or null while it is not (uniquely) registered. */
     static AbstractViewHandler findHandler(ViewModel owner) {
         if (owner == null || ServiceManager.screenAreaTree == null) return null;
@@ -162,7 +183,9 @@ public final class MibrSsmSourceBinding {
             if (!(entry instanceof ViewNode)) throw new IllegalStateException("MIBR_SSM_SCREEN_VIEW_TYPE");
             ViewNode node = (ViewNode)entry;
             SmartViewHandler smart = node.getViewHandler();
-            if (smart != null && smart.getView() == owner) {
+            if (smart != null && (result.stopwatch
+                    ? smart.isLinked() && smart.isActive() && MibrArrowJumpRule.isStopwatchView(smart.getShortViewHandlerName())
+                    : smart.getView() == owner)) {
                 result.hits++; result.match = smart; result.node = area; result.path = area.getScreenAreaPath();
             }
             List children = node.getChildren();

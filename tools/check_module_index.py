@@ -35,8 +35,11 @@ def validate(doc, root=ROOT, check_files=True):
             errors.append(f"{name}: depends_on must be a list")
         if not isinstance(mod.get("source"), list) or not mod["source"]:
             errors.append(f"{name}: source must be a nonempty list")
-        if not isinstance(mod.get("distribution"), str) or not mod["distribution"].startswith("common/"):
+        if not isinstance(mod.get("distribution"), str) or not mod["distribution"].startswith(("common/", "profiles/")):
             errors.append(f"{name}: missing common distribution owner")
+        if mod.get("optional") is not None and (mod["optional"] is not True or not mod.get("profile_scope")
+                                                or not set(mod["profile_scope"]) <= set(doc.get("profiles", []))):
+            errors.append(f"{name}: an optional module needs profile_scope within the declared profiles")
         if not mod.get("build_coverage") or not mod.get("evidence"):
             errors.append(f"{name}: build coverage and evidence are required")
         for field in OWNED_FIELDS:
@@ -120,7 +123,7 @@ def self_test(doc):
     altered["modules"]["carplay"]["source"].append("../unsafe")
     assert any("unsafe" in e for e in validate(altered, check_files=False))
     affected, unowned = impact(doc, ["modules/broker/source/mibr-control/mibr_v3_service.c"])
-    assert affected == ["broker", "menu", "navigation"] and not unowned
+    assert affected == ["audio", "broker", "menu", "navigation"] and not unowned
     affected, unowned = impact(doc, ["modules/carplay/source/unknown-core/new.c"])
     assert not affected and unowned == ["modules/carplay/source/unknown-core/new.c"]
     print("MODULE_INDEX_SELF_TEST=PASS")

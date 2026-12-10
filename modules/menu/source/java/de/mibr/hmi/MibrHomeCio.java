@@ -85,8 +85,20 @@ public final class MibrHomeCio {
         // Vehicle-data speed source (default off; reads vdata.mode). Must never affect HMI startup.
         try { MibrVdataBridge.start(); } catch (Throwable ignored) { }
         try { MibrVstatusSource.start(); } catch (Throwable ignored) { }
+        // r17 telemetry: read-only door-lock/window status snapshot (attached only while the telemetry switch is on).
+        try { MibrComfortSource.start(); } catch (Throwable ignored) { }
+        // r17 telemetry: read-only factory auxiliary-heater status snapshot (same telemetry switch).
+        try { MibrAuxHeaterSource.start(); } catch (Throwable ignored) { }
         // R2 CarPlay-Navigation: phone route guidance as the stock cockpit arrows (switch default off).
         try { MibrRgiCockpit.start(); } catch (Throwable ignored) { }
+        // CarPlay calls in the cockpit phone tab from the RAM call file (switch default on, inert without the file).
+        try { MibrCockpitCalls.start(); } catch (Throwable ignored) { }
+        // CarPlay title, artist and cover in the cockpit media tab from the RAM now-playing file (switch default on, inert without the file).
+        try { MibrCockpitNowPlaying.start(); } catch (Throwable ignored) { }
+        // The car's own phone in the cockpit and on the internal SIM while CarPlay is connected (switch default vehicle).
+        try { MibrNativePhone.start(); } catch (Throwable ignored) { }
+        // beta10: settings socket (127.0.0.1:19811) and Bluetooth wake file for the native wireless daemon; only with the wireless module on.
+        try { if (MibrDaemonSettings.wirelessEnabled()) { MibrDaemonSettings.start(); MibrBtWakeSource.start(); } } catch (Throwable ignored) { }
         MibrServiceHealth.markHmiUp();
     }
 
@@ -108,6 +120,10 @@ public final class MibrHomeCio {
             stage("CIO_SERVICES_READY");
             MibrSsmNativePage.enable();
         } else stage("FAIL_ACTIVATION_PREREQUISITE");
+        // Research recorder: does nothing unless /fs/sda0/mibr-debug/sm-journal.on exists.
+        try { MibrSmJournal.start(); } catch (Throwable ignored) { }
+        // Arrow jump (sport stopwatch > Fahrzeugwerte): wraps the factory event consumer; passes everything through if off.
+        try { MibrCarArrowGate.install(); } catch (Throwable ignored) { }
     }
 
     private static synchronized void maybeRegister(CioIntent candidate) {
@@ -149,6 +165,8 @@ public final class MibrHomeCio {
     /** Detach only MIBR-owned listener, CIO and owned view widgets on bundle stop. */
     public static synchronized void deactivate() {
         boolean detachFailed = false;
+        try { MibrSmJournal.stop(); } catch (Throwable ignored) { }
+        try { MibrCarArrowGate.uninstall(); } catch (Throwable ignored) { }
         try { MibrSsmNativePage.disable(); }
         catch(Throwable t){detachFailed=true;stage("FAIL_CIO_DETACH");}
         if (listening && dictionary != null && registrationListener != null) {
@@ -202,6 +220,7 @@ public final class MibrHomeCio {
             return false; // OEM Factory convention: false = permit.
         }
         public void execute(ContentInformationObject cio, CioActionParameters parameters) {
+            try { MibrCarArrowGate.install(); } catch (Throwable ignored) { } // the factory may have replaced the consumer since activate
             stage("HOME_CIO_EXECUTED");
             System.out.println("MIBR_R4_HOME_CIO_EXECUTED");
             if (!MibrOemPageEntry.requestOpen()) {
