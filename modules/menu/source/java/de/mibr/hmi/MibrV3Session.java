@@ -175,8 +175,15 @@ final class MibrV3Session {
         viewRefresh();
         if(scalingRefreshPending)scaleRefresh();
         if(!languageAsked)menuLanguageRefresh();
-        for(int i=0;i<MibrDurableSwitch.ALL.length;i++)
+        switchRefreshPending();
+    }
+    /** beta10.3 (F12/F13): the durable readbacks go out in steps. All of them at once overflowed the 32-call wire queue (49 switches),
+     *  the overflow got QUEUE_LIMIT_UNSENT and its rows showed "Status unavailable" for good. Each reply asks for the next ones. */
+    private void switchRefreshPending(){
+        for(int i=0;i<MibrDurableSwitch.ALL.length;i++){
+            if(wireQueue.size()>=MAX_WIRE_QUEUE-12)return;
             if(!MibrDurableSwitch.ALL[i].asked)switchRefresh(MibrDurableSwitch.ALL[i],MibrPopupEditorModel.keyOf(MibrDurableSwitch.ALL[i]));
+        }
     }
     /** On SET, publish only one complete matching post-commit original-core revision. */
     private void read(final int version,final String committedKey,final String wanted,
@@ -369,12 +376,16 @@ final class MibrV3Session {
         final int version=epoch;
         issue(id(),sw.verb+"_GET",new String[0],new String[0],new MibrV3Client.Listener(){
             public void onReply(final MibrV3Protocol.Frame f,final String error){relay(version,new Runnable(){public void run(){
-                if(error!=null)sw.failed(MibrI18n.pick("Nicht lesbar","Unable to read"));
-                try{
+                if("QUEUE_LIMIT_UNSENT".equals(error)){
+                    sw.asked=false;   // never sent: not a failure of the row, asked again by the next reply
+                }else if(error!=null){
+                    /* beta9: service error and parse error show the same short neutral text; the raw code is only in the log */
+                    sw.failed(MibrStatusBlock.serviceError(sw.verb,error));
+                }else try{
                     String[] reply=MibrV3Protocol.durableSwitch(f,sw);
-                    sw.readback(reply[0],reply[1],"ENABLED".equals(reply[2]));
-                    drafts.readback(key,reply[0]);
-                }catch(Throwable failure){sw.failed(MibrI18n.pick("Antwort ungültig","Invalid response"));}
+                    sw.readback(reply[0],reply[1],"ENABLED".equals(reply[2]),reply[3]);
+                    drafts.readback(key,sw.value());
+                }catch(Throwable failure){sw.failed(MibrStatusBlock.parseError(sw.verb,String.valueOf(failure.getMessage())));}
                 // r15f: after a STALE_REVISION the newest wish goes out with the revision just read
                 if(sw.values==null&&sw.resendAfterRead){
                     sw.resendAfterRead=false;
@@ -385,6 +396,7 @@ final class MibrV3Session {
                     }else MibrSafeArea.drop(sw);
                 }
                 changed();
+                switchRefreshPending();
             }});}
         });
     }
@@ -419,8 +431,8 @@ final class MibrV3Session {
                     String[] reply=MibrV3Protocol.durableSwitch(f,sw);
                     if(!wanted.equals(reply[0])||!"VERIFIED".equals(reply[3]))
                         throw new IllegalArgumentException(sw.verb+"_SAVE_UNVERIFIED");
-                    sw.readback(reply[0],reply[1],"ENABLED".equals(reply[2]));
-                    drafts.readback(key,reply[0]);
+                    sw.readback(reply[0],reply[1],"ENABLED".equals(reply[2]),reply[3]);
+                    drafts.readback(key,sw.value());
                     MibrDurableSwitch.sharedRevision(sw,reply[1]);
                     synchronized(sw){sw.staleRetry=false;}
                     saved=true;
@@ -429,6 +441,7 @@ final class MibrV3Session {
                     MibrSafeArea.drop(sw);
                 }
                 // r15 live edit: a slider moved on while this SET was in flight -> send the newest wish now.
+                if(saved&&sw==MibrDurableSwitch.TELEMETRY)telemetryApply();
                 if(saved&&sw.values==null){
                     String next=MibrSafeArea.due(sw);
                     if(next!=null){safeSend(sw,key,next);changed();return;}
@@ -784,6 +797,29 @@ final class MibrV3Session {
             }});}
         });
     }
+    private boolean wirelessBusy;
+    /** Wireless page: the broker runs one fixed verb of mibr-wireless.ksh (collect-logs, disconnect, forget); the row shows the outcome. */
+    void wirelessCtl(final String verb){
+        if(!attached||wirelessBusy)return;
+        wirelessBusy=true;
+        final String row=MibrWirelessMenu.idForVerb(verb);
+        MibrWirelessMenu.message(row,MibrI18n.pick("läuft…","running…"));changed();
+        final int version=epoch;
+        issue(id(),"WIRELESS_CTL",new String[]{"verb"},new String[]{verb},new MibrV3Client.Listener(){
+            public void onReply(final MibrV3Protocol.Frame f,final String error){relay(version,new Runnable(){public void run(){
+                wirelessBusy=false;
+                boolean ok=error==null&&f!=null&&f.ok();
+                MibrWirelessMenu.message(row,ok?MibrI18n.pick("erledigt","done"):MibrI18n.pick("fehlgeschlagen","failed"));
+                changed();
+            }});}
+        });
+    }
+    /** r17: after the telemetry switch was stored the broker starts or stops the SD service (fire and forget, the row shows only the stored value). */
+    private void telemetryApply(){
+        issue(id(),"TELEMETRY_APPLY",new String[0],new String[0],new MibrV3Client.Listener(){
+            public void onReply(final MibrV3Protocol.Frame f,final String error){}
+        });
+    }
     private boolean guardResetting;
     /** Diagnose page: the broker runs boot-guard.ksh reset; the row shows the outcome, the status line re-reads the files. */
     void bootGuardReset(){
@@ -839,7 +875,7 @@ final class MibrV3Session {
             finalWriter=new Thread(new Runnable(){public void run(){writeFinal(c,base,list);}},"MibrFinalWriter");
             finalWriter.setDaemon(true);finalWriter.start();
         }
-        attached=false;epoch++;menuLoading=false;guardResetting=false;MibrBootGuardStatus.message(null);MibrMenuLayout.message(null);resetWireQueue();busy=false;loaded=false;writable=false;scalingAvailable=false;scalingRefreshInFlight=false;scalingSetInFlight=false;scalingRefreshPending=false;MibrScalingState.reset();
+        attached=false;epoch++;menuLoading=false;wirelessBusy=false;guardResetting=false;MibrBootGuardStatus.message(null);MibrWirelessMenu.resetMessages();MibrMenuLayout.message(null);resetWireQueue();busy=false;loaded=false;writable=false;scalingAvailable=false;scalingRefreshInFlight=false;scalingSetInFlight=false;scalingRefreshPending=false;MibrScalingState.reset();
         for(int i=0;i<dirty.length;i++){dirty[i]=false;attempts[i]=0;}
     }
 

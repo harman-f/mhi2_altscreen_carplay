@@ -246,6 +246,77 @@ payload_target_ok(){
   esac
 }
 
+# User-owned things the installer must never write, replace or remove, whatever a package row says (beta6, 2026-12-08):
+# the Audio-UpMix hook (SD kit mibr-audio-upmix), the Google Earth gate JAR (SD kit v2d-gate), mibmqtt and the telemetry kit.
+AUDIO_HOOK=/mnt/app/eso/hooks/libmhi2_audio_hook.so
+# Named change (beta9): the flash copy of mibmqtt, /mnt/app/root/mibr/telemetry/bin/mibmqtt, is a package target (SHA-pinned in the
+# build, known state keep-mibmqtt-a33e4566 in known-states.list). Every other mibmqtt path stays protected.
+protected_target(){
+  case $1 in
+    /mnt/app/root/mibr/telemetry/bin/mibmqtt) return 1 ;;
+    /mnt/app/eso/hooks/*|*/MIBR-GoogleEarthGate.jar|*/mibmqtt|*/mib-telemetry|*/mib-telemetry/*) return 0 ;;
+  esac
+  return 1
+}
+# Audio-UpMix hook in smartphone_integrator.json: the SD kit appends AUDIO_HOOK to LD_PRELOAD of children.carplay.envs.
+# audio_hook_awk writes the same add/remove logic (kit awk/patch_si.awk) to $W/audio-hook.awk; the installer strips the
+# entry before it classifies the file (so the hooked file is recognised as stock/package) and re-adds it after a rewrite.
+audio_hook_awk(){
+  [ -f "$W/audio-hook.awk" ] && return 0
+  cat > "$W/audio-hook.awk" <<'AWKEOF'
+BEGIN { inch = 0; incp = 0; done = 0; rc = 0 }
+{
+  line = $0
+  if (line ~ /"children"[ \t]*:/) inch = 1
+  if (inch && !incp && line ~ /^[ \t]*"carplay"[ \t]*:/) incp = 1
+  if (incp && !done && line ~ /^[ \t]*"envs"[ \t]*:[ \t]*\[/) {
+    done = 1
+    if (line !~ /\][ \t]*,?[ \t]*$/) { rc = 5; print line; next }
+    p = index(line, "\"LD_PRELOAD=")
+    if (mode == "add") {
+      if (index(line, hook) > 0) { rc = 4; print line; next }
+      if (p > 0) {
+        rest = substr(line, p + 1); q = index(rest, "\""); cur = substr(substr(rest, 1, q - 1), 12)
+        line = substr(line, 1, p) "LD_PRELOAD=" cur ":" hook substr(rest, q)
+      } else {
+        b = index(line, "["); after = substr(line, b + 1)
+        sep = (after ~ /^[ \t]*\]/) ? "" : ", "
+        line = substr(line, 1, b) "\"LD_PRELOAD=" hook "\"" sep after
+      }
+      print line; next
+    }
+    if (mode == "remove") {
+      if (index(line, hook) == 0 || p == 0) { rc = 4; print line; next }
+      rest = substr(line, p + 1); q = index(rest, "\""); cur = substr(substr(rest, 1, q - 1), 12)
+      if (cur == hook) {
+        tail = substr(rest, q + 1)
+        if (substr(tail, 1, 2) == ", ") tail = substr(tail, 3)
+        else if (substr(tail, 1, 1) == ",") tail = substr(tail, 2)
+        head = substr(line, 1, p - 1)
+        if (substr(tail, 1, 1) == "]") {
+          if (substr(head, length(head) - 1) == ", ") head = substr(head, 1, length(head) - 2)
+          else if (substr(head, length(head)) == ",") head = substr(head, 1, length(head) - 1)
+        }
+        line = head tail
+      } else {
+        k = index(cur, ":" hook)
+        if (k > 0) cur = substr(cur, 1, k - 1) substr(cur, k + 1 + length(hook))
+        else {
+          k = index(cur, hook ":")
+          if (k > 0) cur = substr(cur, 1, k - 1) substr(cur, k + length(hook) + 1)
+          else { rc = 5; print $0; next }
+        }
+        line = substr(line, 1, p) "LD_PRELOAD=" cur substr(rest, q)
+      }
+      print line; next
+    }
+  }
+  print line
+}
+END { if (!done) exit 3; exit rc }
+AWKEOF
+}
+
 # stock_source TARGET STOCKSHA: path of verified stock bytes (own receipt, then legacy kit backup).
 stock_source(){
   _rf=$OWN/$(own_name "$1").owned
@@ -285,6 +356,7 @@ plan_payload(){
   while read -r _h _m _t _s; do
     _n=$((_n + 1))
     if ! payload_target_ok "$_t"; then block "payload target outside the allowed roots: $_t"; continue; fi
+    if protected_target "$_t"; then block "payload target is a protected user-owned path (audio hook, gate JAR, mibmqtt, telemetry kit): $_t"; continue; fi
     if grep -qF " $_t " "$W/payload.plan"; then block "duplicate payload target $_t"; continue; fi
     _real=$(rebase "$_t")
     if [ -L "$_real" ] || { [ -e "$_real" ] && [ ! -f "$_real" ]; }; then block "$_t is not a regular file"; continue; fi
@@ -310,6 +382,7 @@ plan_payload(){
       case $_s in ''|'#'*) continue ;; esac
       under_new "$_t" || continue
       is_config "$_t" && continue
+      protected_target "$_t" && continue
       grep -qF " $_t " "$W/payload.plan" || echo "$_t $_s" >> "$W/obsolete.list"
     done < "$PREVMF"
   fi
@@ -332,6 +405,7 @@ plan_variants(){
       *) block "variant target outside /mnt/system and /mnt/app/eso: $_t"; continue ;;
     esac
     if under_new "$_t" || ! _real=$(rebase "$_t"); then block "bad variant target $_t"; continue; fi
+    if protected_target "$_t"; then block "variant target is a protected user-owned path: $_t"; continue; fi
     case $_tf in "profiles/$PROFILE/integration/"*) ;; *) block "transform outside the profile integration dir: $_tf"; continue ;; esac
     _kh=$(pkg_sha "$_tf") || { block "transform not in package: $_tf"; continue; }
     [ "$_kh" = "$_ts" ] || { block "transform hash differs from variants.list: $_tf"; continue; }
@@ -342,6 +416,19 @@ plan_variants(){
     if grep -qF " $_t " "$W/var.plan"; then block "duplicate variant target $_t"; continue; fi
     if [ -L "$_real" ] || [ ! -f "$_real" ]; then block "OEM target missing or not a regular file: $_t"; continue; fi
     _cur=$(sha_of "$_real")
+    # Audio-UpMix co-install: a hook entry (AUDIO_HOOK in LD_PRELOAD) is user-owned. It is stripped for the classification
+    # (stripped bytes = stock/package -> normal flow) and put back after a rewrite; a file that already matches stays untouched.
+    _au=0; _src=$_real; _fs=-
+    if grep -qF "$AUDIO_HOOK" "$_real" 2>/dev/null; then
+      _aw=$(find_cmd awk) || { block "awk not found (needed to separate the Audio-UpMix hook entry in $_t)"; continue; }
+      audio_hook_awk
+      _src=$W/var.strip.$_n
+      "$_aw" -v hook="$AUDIO_HOOK" -v mode=remove -f "$W/audio-hook.awk" "$_real" > "$_src" 2>/dev/null
+      _arc=$?
+      if [ "$_arc" -eq 0 ]; then _au=1; _cur=$(sha_of "$_src"); say "  variant $_t: Audio-UpMix hook entry found (user-owned, preserved)"
+      elif [ "$_arc" -ne 4 ]; then block "Audio-UpMix hook entry in $_t cannot be separated safely (awk exit $_arc)"; continue
+      else _src=$_real; fi
+    fi
     _in=; _cls=; _act=apply
     if [ "$_cur" = "$_p" ]; then
       _act=skip; _cls=package
@@ -352,7 +439,17 @@ plan_variants(){
         fi
       fi
     elif [ "$_cur" = "$_s" ]; then
-      _in=$_real; _cls=stock
+      _in=$_src; _cls=stock
+    elif _lbl=$(known_state "$KNOWN" "$_t" "$_cur") && [ "${_lbl#keep-}" != "$_lbl" ]; then
+      # a known state labelled keep-* is equivalent to the package state (e.g. an engine choice of the kit or of
+      # mibr-engine on iap2.cfg): left as it is. The receipt records the bytes that are really there.
+      _act=skip; _cls=package; _p=$_cur
+      if [ ! -f "$OWN/$(own_name "$_t").owned" ] || [ "$(getkey "$OWN/$(own_name "$_t").owned" patched_sha256)" != "$_cur" ]; then
+        if _in=$(stock_source "$_t" "$_s"); then _cls=adopt
+        elif [ ! -f "$OWN/$(own_name "$_t").owned" ]; then _in=; warn "$_t is in a kept state ($_lbl) and no verified stock copy exists: --uninstall cannot restore it"
+        else _in=; warn "$_t is in a kept state ($_lbl) and no verified stock copy exists: the ownership receipt keeps its old patched hash"
+        fi
+      fi
     elif _lbl=$(known_state "$KNOWN" "$_t" "$_cur") || { [ -f "$OWN/$(own_name "$_t").owned" ] && [ "$(getkey "$OWN/$(own_name "$_t").owned" patched_sha256)" = "$_cur" ] && _lbl=owned; }; then
       if _in=$(stock_source "$_t" "$_s"); then _cls=previous:$_lbl
       else block "$_t is in a previous state ($_lbl) but no verified stock bytes are available"; continue
@@ -374,11 +471,28 @@ plan_variants(){
       _trc=$?
       if [ "$_trc" -ne 0 ]; then block "transform failed (exit $_trc) for $_t: $(head -1 "$W/var.err")"; continue; fi
       if [ "$(sha_of "$_out")" != "$_p" ]; then block "transform result for $_t has the wrong hash (expected $_p)"; continue; fi
+      if [ "$_au" = 1 ]; then
+        _aw=$(find_cmd awk) || { block "awk not found for $_t"; continue; }
+        "$_aw" -v hook="$AUDIO_HOOK" -v mode=add -v order=last -f "$W/audio-hook.awk" "$_out" > "$_out.hook" 2>/dev/null \
+          || { block "cannot put the Audio-UpMix hook entry back into $_t"; continue; }
+        _out=$_out.hook; _fs=$(sha_of "$_out")
+      fi
     fi
     [ -n "$_in" ] || _in=-
-    echo "$_n $_act $_t $_s $_p $_mode $_in $_cls $_out $_tf" >> "$W/var.plan"
+    echo "$_n $_act $_t $_s $_p $_mode $_in $_cls $_out $_tf $_fs" >> "$W/var.plan"
     say "  variant $_t: $_cls -> $_act"
   done < "$VAR"
+}
+
+# An OEM variant this installer applied earlier must stay part of the package; dropping it silently would leave
+# the unit pointing at files the new install removes (e.g. the wireless btstack wrapper).
+plan_variant_continuity(){
+  for _rf in "$OWN"/*.owned; do
+    [ -f "$_rf" ] || continue
+    [ "$(getkey "$_rf" kind)" = variant ] || continue
+    _vt=$(getkey "$_rf" target)
+    grep -qF " $_vt " "$W/var.plan" || block "OEM variant $_vt was applied by an earlier install but this package does not ship it: --uninstall first, then install this package"
+  done
 }
 
 legacy_kit_evidence(){
@@ -472,6 +586,7 @@ plan_apply(){
   say "[4] plan"
   plan_payload
   plan_variants
+  plan_variant_continuity
   plan_lsd
   plan_migration
   plan_space
@@ -665,7 +780,7 @@ step_backup(){
   while read -r _act _s _m _t _src _cls; do
     case $_act in replace|create) under_new "$_t" || echo "payload $_t $_s $_m - -" >> "$W/bk.cand" ;; esac
   done < "$W/payload.plan"
-  while read -r _n _act _t _s _p _m _in _cls _out _tf; do
+  while read -r _n _act _t _s _p _m _in _cls _out _tf _fs; do
     [ "$_act" = apply ] || continue
     if [ "$_in" = "$(rebase "$_t")" ]; then echo "variant $_t $_p $_m - -" >> "$W/bk.cand"
     else echo "variant $_t $_p $_m $_in $_s" >> "$W/bk.cand"; fi
@@ -735,7 +850,7 @@ write_variant_receipt(){ # n target stock patched mode
 step_variants(){
   say "[7] OEM integration"
   _first=1
-  while read -r _n _act _t _s _p _m _in _cls _out _tf; do
+  while read -r _n _act _t _s _p _m _in _cls _out _tf _fs; do
     if [ "$_act" = skip ] && [ "$_cls" = adopt ]; then
       _rel=${_t#/}
       if [ "$(sha_of "$BK/stock/$_rel")" != "$_s" ]; then
@@ -749,15 +864,53 @@ step_variants(){
     write_variant_receipt "$_n" "$_t" "$_s" "$_p" "$_m"
     if [ "$_first" = 1 ]; then _first=0; inject variants_mid; fi
     mnt_rw "$(rebase "$_t")" || die 12 "cannot remount for $_t"
-    put "$_out" "$(rebase "$_t")" "$_p" "$_m" || die 30 "cannot write $_t"
+    [ "$_fs" = - ] || [ -z "$_fs" ] && _fs=$_p   # with the Audio-UpMix hook put back the written bytes differ from the receipt hash
+    put "$_out" "$(rebase "$_t")" "$_fs" "$_m" || die 30 "cannot write $_t"
     say "  patched $_t"
   done < "$W/var.plan"
+}
+
+# vehicle data to the phone is ON by default: a missing mode file becomes "send"; an existing file (any value, e.g. the
+# user switched it off in the menu) is never touched. Rows go into $W/def.rows in the defaults receipt format.
+vdata_defaults(){
+  _vdoff=0
+  for _d in vdata:vdata.mode vstatus:vstatus.mode; do
+    _f=$NEW/config/vehicle/${_d#*:}
+    if [ -e "$_f" ]; then
+      echo "present vehicle/${_d#*:}" >> "$W/def.rows"
+      _vl=; read -r _vl < "$_f" 2>/dev/null
+      case $_vl in send*) ;; *) _vdoff=$((_vdoff + 1)) ;; esac
+      continue
+    fi
+    echo send > "$W/def.val"
+    put "$W/def.val" "$_f" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create default vehicle/${_d#*:}"
+    echo "created $LNEW/config/vehicle/${_d#*:} $(sha_of "$_f")" >> "$W/def.rows"; VD_NEW=1
+  done
+  # both mode files already say "off" (the user switched it off before the switch file existed): the switch file gets
+  # the same value in the format of the broker (mibr_durable_switch.c), else the menu would show the default "on".
+  # One file saying "send" is left alone: the switch reads its default and the next SET writes both files.
+  _vc=$NEW/config/features/vehicle-data.conf
+  if [ "$_vdoff" = 2 ] && [ ! -e "$_vc" ]; then
+    { echo "MIBR_VEHICLE_DATA/1"; echo "revision=1"; echo "value=off"; } > "$W/def.val"
+    mkdir -p "$NEW/config/features" || die 30 "cannot create features dir"
+    put "$W/def.val" "$_vc" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create vehicle-data.conf"
+    echo "created $LNEW/config/features/vehicle-data.conf $(sha_of "$_vc")" >> "$W/def.rows"; VD_NEW=1
+  fi
 }
 
 step_defaults(){
   say "[8] defaults"
   DR=$NEW/version/install-defaults.receipt
-  if [ -f "$DR" ]; then ok "not a first install (defaults receipt present): defaults untouched"; return 0; fi
+  if [ -f "$DR" ]; then
+    # not a first install: only the vehicle-data default may still be missing (an older MIBR install had no writer for it)
+    cp "$DR" "$W/def.rows" || die 30 "cannot read the defaults receipt"
+    VD_NEW=0
+    [ "$LEGACY_PRESENT" = 1 ] || vdata_defaults
+    if [ "$VD_NEW" = 1 ]; then
+      put "$W/def.rows" "$DR" "$(sha_of "$W/def.rows")" 644 || die 30 "cannot update defaults receipt"
+    fi
+    ok "not a first install (defaults receipt present): defaults untouched"; return 0
+  fi
   mkdir -p "$NEW/version" || die 30 "cannot create version dir"
   : > "$W/def.rows"
   if [ "$LEGACY_PRESENT" = 1 ]; then
@@ -771,6 +924,7 @@ step_defaults(){
       put "$W/def.val" "$_f" "$(sha_of "$W/def.val")" 644 || die 30 "cannot create default ${_d#*:}"
       echo "created $LNEW/config/features/${_d#*:} $(sha_of "$_f")" >> "$W/def.rows"
     done
+    vdata_defaults
     echo "not-written=autodirect-value (target path undecided); single-writer-gate only via --authorize-single-writer" >> "$W/def.rows"
   fi
   put "$W/def.rows" "$DR" "$(sha_of "$W/def.rows")" 644 || die 30 "cannot write defaults receipt"
@@ -991,13 +1145,18 @@ un_plan(){
     _t=$(getkey "$_rf" target); _ss=$(getkey "$_rf" stock_sha256); _ps=$(getkey "$_rf" patched_sha256)
     _bk=$(bkfile "$(getkey "$_rf" stock_backup)"); _m=$(getkey "$_rf" mode)
     _real=$(rebase "$_t") || { block "bad target in $_rf"; continue; }
-    _cur=$(sha_of "$_real")
+    _cur=$(sha_of "$_real"); _au=0
+    if grep -qF "$AUDIO_HOOK" "$_real" 2>/dev/null && _aw=$(find_cmd awk); then
+      # Audio-UpMix hook entry (user-owned): judged without it and put back after the restore
+      audio_hook_awk
+      if "$_aw" -v hook="$AUDIO_HOOK" -v mode=remove -f "$W/audio-hook.awk" "$_real" > "$W/un.strip" 2>/dev/null; then _au=1; _cur=$(sha_of "$W/un.strip"); fi
+    fi
     if [ "$_cur" = "$_ps" ]; then
       if [ "$(sha_of "$_bk")" != "$_ss" ]; then block "stock backup of $_t is missing or damaged"; continue; fi
-      echo "restore $_t $_bk $_m $_rf" >> "$W/un.var"
+      echo "restore $_t $_bk $_m $_rf $_au" >> "$W/un.var"
       say "  variant $_t: will be restored to stock"
     elif [ "$_cur" = "$_ss" ]; then
-      echo "drop $_t - - $_rf" >> "$W/un.var"
+      echo "drop $_t - - $_rf 0" >> "$W/un.var"
       say "  variant $_t: already stock, receipt will be dropped"
     else
       block "$_t was changed after install (sha256 $_cur): not restoring over foreign bytes"
@@ -1009,6 +1168,7 @@ un_plan(){
     while read -r _s _m _t _st _bk _pre; do
       case $_s in ''|'#'*) continue ;; esac
       _real=$(rebase "$_t") || { block "bad target in installed.manifest: $_t"; continue; }
+      if protected_target "$_t"; then warn "kept protected user-owned path $_t"; continue; fi
       _cur=$(sha_of "$_real")
       if under_new "$_t"; then
         case $_st in
@@ -1034,6 +1194,14 @@ un_plan(){
 un_apply(){
   mnt_rw "$NEW" || die 12 "cannot remount $APP read-write"
   [ ! -s "$W/un.var" ] || mnt_rw "$SYSTEM/x" || die 12 "cannot remount $SYSTEM read-write"
+  # 0. optional wireless module: stop its runtime and reset its flags/markers while its control script still exists
+  if [ -f "$NEW/addons/wireless/bin/mibr-wireless.ksh" ]; then
+    say "  wireless module: stopping runtime, clearing flags"
+    # 'remove' also takes the LTE opening out (older control scripts know only 'off')
+    "$SH_BIN" "$NEW/addons/wireless/bin/mibr-wireless.ksh" remove >> "${LOG:-/dev/null}" 2>&1 \
+      || "$SH_BIN" "$NEW/addons/wireless/bin/mibr-wireless.ksh" off >> "${LOG:-/dev/null}" 2>&1 \
+      || warn "wireless module: 'remove'/'off' reported a failure (flags may remain under /mnt/persist)"
+  fi
   # 1. hook first: the unit stops loading MIBR before anything it needs disappears
   if [ "$UN_LSD" = remove ]; then
     lsd_scan "$W/lsd.un"
@@ -1045,10 +1213,15 @@ un_apply(){
   inject un_after_lsd
   if [ "$UN_LSD" != none ]; then rm -f "$OWN/lsd-block.owned"; fi
   # 2. OEM variants back to stock
-  while read -r _a _t _bk _m _rf; do
+  while read -r _a _t _bk _m _rf _au; do
     case $_a in
       restore) mnt_rw "$(rebase "$_t")" || die 12 "remount"
-               put "$_bk" "$(rebase "$_t")" "$(sha_of "$_bk")" "$_m" || die 30 "cannot restore $_t"
+               _rsrc=$_bk
+               if [ "$_au" = 1 ]; then
+                 audio_hook_awk
+                 "$(find_cmd awk)" -v hook="$AUDIO_HOOK" -v mode=add -v order=last -f "$W/audio-hook.awk" "$_bk" > "$W/un.hook" 2>/dev/null                    && _rsrc=$W/un.hook || warn "could not keep the Audio-UpMix hook entry in $_t"
+               fi
+               put "$_rsrc" "$(rebase "$_t")" "$(sha_of "$_rsrc")" "$_m" || die 30 "cannot restore $_t"
                say "  restored $_t" ;;
     esac
     rm -f "$_rf"
@@ -1079,11 +1252,13 @@ un_apply(){
     fi
     rm -f "$_f"
   done
+  rm -f "$NEW/config/features/wireless.conf" "$NEW/config/features/mibr-wireless.enabled"
+  rm -f "$NEW/config/features/vehicle-data.conf"
   rm -f "$NEW/version/install-defaults.receipt" "$NEW/version/install-created.receipt" "$NEW/version/components.manifest" "$NEW/version/installed-version.properties"
   rm -f "$OWN"/*.owned
   rm -f "$PREVMF"
   prune "$OWN"
-  prune "$NEW/bin"; prune "$NEW/scripts"; prune "$NEW/config"
+  prune "$NEW/bin"; prune "$NEW/scripts"; prune "$NEW/config"; prune "$NEW/addons"
   if [ "$PURGE" = 1 ]; then
     rm -rf "$NEW" || die 30 "cannot purge $NEW"
     say "  purged $LNEW (backup and logs removed)"

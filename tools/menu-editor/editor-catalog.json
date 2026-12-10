@@ -506,8 +506,8 @@
 "id": "scaling.hint",
 "parent": "scaling",
 "kind": "hint",
-"de": "Mehr % = kleinere Darstellung. Wirkt nach Neuverbinden",
-"en": "More % = smaller display. Applies after reconnect"
+"de": "Mehr % = kleinere Darstellung. % wirkt sofort, Auto beim nächsten Verbinden",
+"en": "More % = smaller display. % applies immediately, Auto on the next connect"
 },
 {
 "id": "connect.section.server",
@@ -554,8 +554,8 @@
 "since": 10,
 "de": "Registrierungs-Dialog ausblenden",
 "en": "Hide registration dialog",
-"desc_de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin",
-"desc_en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there"
+"desc_de": "Gate v2d4 liest die Flash-Datei; apply-Hook spiegelt den Options-Wert dorthin. Schluessel fehlt = folgt dem lokalen Server: an, sobald Server an ist, weil der echte Registrierungs-Dialog dann nicht abschliessen kann",
+"desc_en": "Gate v2d4 reads the flash file; the apply hook mirrors the option value there. Key unset = follows the local server: on once the server is on, because the real registration dialog cannot complete then"
 },
 {
 "id": "connect.pin",
@@ -1341,16 +1341,6 @@
 "desc_en": "Opens the factory firewall of the unit for map tiles (navigation, Google Earth) and the tailnet while LTE is the connection: DNS, HTTP/HTTPS and the Tailscale ports, outbound only and in RAM only. A restart or a profile switch of the unit is followed automatically. Default: on."
 },
 {
-"id": "network.wlansim",
-"parent": "network",
-"kind": "toggle",
-"since": 9,
-"de": "WLAN parallel zur SIM",
-"en": "WLAN alongside SIM",
-"desc_de": "Verbindet das Heim-WLAN der Unit zusätzlich, solange die SIM-Karte (LTE) die Verbindung ist. Dienste, die sich an die WLAN-Adresse binden (z. B. Telemetrie mit Verbindungswahl), gehen dann über WLAN, der Rest bleibt auf LTE. Übernimmt die Unit das WLAN selbst (SIM entfernt), wird alles zurückgegeben. Nur im RAM, Hotspot unberührt. Standard: aus.",
-"desc_en": "Additionally joins the unit's home WLAN while the SIM card (LTE) is the connection. Services that bind to the WLAN address (for example telemetry with uplink choice) then use WLAN, everything else stays on LTE. When the unit takes WLAN itself (SIM removed), everything is handed back. RAM only, hotspot untouched. Default: off."
-},
-{
 "id": "popups",
 "parent": "network",
 "kind": "page",
@@ -1492,50 +1482,6 @@
 "desc_en": "Incidents with a cause (accident, roadworks, closure) are fetched by telemetry in every Nth traffic fetch (1 to 6, Off = never). Every fetch counts toward the daily and monthly limit. Stored in options.conf; telemetry restarts itself afterwards. Default: 3."
 },
 {
-"id": "network.popup_internet",
-"parent": "popups",
-"kind": "list",
-"since": 11,
-"de": "Internetzugriff-Abfrage",
-"en": "Internet access prompt",
-"values": "Fragen, Immer erlauben, Immer ablehnen",
-"desc_de": "Was mit der Werks-Abfrage „Internetzugriff erlauben?“ geschieht: Fragen (Werksverhalten), immer erlauben oder immer ablehnen. Erlauben und Ablehnen antworten wie die Tasten Ja und Nein des Popups, auch nach einem Neustart. Beachte das LTE-Datenvolumen. Standard: Fragen.",
-"desc_en": "What happens to the factory question „Allow internet access?“: ask (factory behaviour), always allow or always deny. Allow and deny answer like the yes and no buttons of the popup, also after a restart. Mind the LTE data budget. Default: ask."
-},
-{
-"id": "network.popup_sim_inserted",
-"parent": "popups",
-"kind": "list",
-"since": 11,
-"de": "Popup: neue SIM (Daten/Telefonie)",
-"en": "Popup: new SIM (data/phone)",
-"values": "Anzeigen, Ausblenden",
-"desc_de": "Werks-Abfrage nach dem Einlegen einer neuen SIM-Karte (nur Daten oder auch Telefonie). Ausblenden: das Popup erscheint nicht, es bleibt bei der Werkseinstellung der Unit. Standard: Anzeigen.",
-"desc_en": "Factory question after a new SIM card was inserted (data only or phone too). Hide: the popup does not appear, the unit keeps its factory setting. Default: show."
-},
-{
-"id": "network.popup_sim_dataonly",
-"parent": "popups",
-"kind": "list",
-"since": 11,
-"de": "Hinweis: SIM nur für Daten",
-"en": "Notice: SIM data only",
-"values": "Anzeigen, Ausblenden",
-"desc_de": "Werks-Hinweis, dass die SIM nur für Daten genutzt wird, solange CarPlay oder Android Auto verbunden ist. Ausblenden unterdrückt nur die Anzeige, nicht die Umschaltung. Standard: Anzeigen.",
-"desc_en": "Factory notice that the SIM is used for data only while CarPlay or Android Auto is connected. Hide suppresses only the display, not the switch itself. Default: show."
-},
-{
-"id": "network.popup_sim_sap",
-"parent": "popups",
-"kind": "list",
-"since": 11,
-"de": "Hinweis: SAP-Herabstufung",
-"en": "Notice: SAP downgrade",
-"values": "Anzeigen, Ausblenden",
-"desc_de": "Werks-Hinweis zur SAP-Herabstufung bei Android Auto mit rSAP. Ausblenden unterdrückt nur die Anzeige. Standard: Anzeigen.",
-"desc_en": "Factory notice about the SAP downgrade with Android Auto and rSAP. Hide suppresses only the display. Default: show."
-},
-{
 "id": "network.popup_carplay_media",
 "parent": "popups",
 "kind": "list",
@@ -1556,17 +1502,6 @@
 "values": "Anzeigen, Ausblenden",
 "desc_de": "Werks-Hinweis zur besten Wiedergabequalität bei Bluetooth-Audio (hohe Lautstärke am Telefon, neutrale Klangeinstellungen). Ausblenden unterdrückt das Ereignis A2DP aktiviert. Ereignis noch nicht auf der Unit bestätigt. Standard: Anzeigen.",
 "desc_en": "Factory hint about the best playback quality with Bluetooth audio (high volume on the phone, neutral sound settings). Hide drops the A2DP-enabled event. Event not yet confirmed on the unit. Default: show."
-},
-{
-"id": "network.sim_mode_on_carplay",
-"parent": "popups",
-"kind": "list",
-"since": 11,
-"de": "SIM bei CarPlay",
-"en": "SIM on CarPlay",
-"values": "wie Werk, Telefonie behalten",
-"desc_de": "NUR LIVE-TEST. Werksverhalten: beim CarPlay-Aufbau merkt sich die Unit die SIM als nur für Daten und zeigt den Hinweis. Behalten: dieser Schritt entfällt, Telefonie und Daten der SIM bleiben wie eingestellt. Ob Anrufe auf der SIM neben CarPlay stabil laufen, ist nicht belegt. Das ist die einzige SIM-Einstellung für CarPlay (auch für den Cockpit-Telefon-Modus): bei Behalten stoppt der Patch den Wechsel an der Quelle, der Cockpit-Telefon-Dienst stellt die Telefonie nur nachträglich wieder her. Zurück: wie Werk und Unit neu starten. Standard: wie Werk.",
-"desc_en": "LIVE TEST ONLY. Factory behaviour: when CarPlay connects the unit remembers the SIM as data only and shows the notice. Keep: this step is skipped, phone and data of the SIM stay as set. Whether calls on the SIM run stably next to CarPlay is not proven. This is the only SIM setting for CarPlay (also for the cockpit phone mode): with Keep the patch stops the switch at the source and the cockpit phone service only restores voice afterwards. Back: factory and restart the unit. Default: factory."
 },
 {
 "id": "vehicle.values",
@@ -1622,6 +1557,16 @@
 "en": "Plan aux heater from HA",
 "desc_de": "Schreibt die Abfahrtszeit aus Home Assistant in Timer 1 der Werks-Standheizung und aktiviert ihn. Nur aktiv, wenn die Telemetrie läuft. Die Heizung selbst wird nie direkt ein- oder ausgeschaltet.",
 "desc_en": "Writes the departure time from Home Assistant into timer 1 of the factory aux heater and activates it. Only active while telemetry is running. The heater itself is never switched on or off directly."
+},
+{
+"id": "vehicle.arrow_jump",
+"parent": "vehicle_page",
+"kind": "toggle",
+"since": 11,
+"de": "Pfeil-Sprung Sport",
+"en": "Sport arrow jump",
+"desc_de": "Auf der Sport-Seite des Fahrzeugmenüs (Rundinstrumente, Stoppuhr) öffnet der rechte Pfeil auf der Stoppuhr die Seite Fahrzeugwerte. Dort führen der linke Pfeil und Zurück zur Stoppuhr, der rechte Pfeil zu den Rundinstrumenten. Aus: Werksverhalten. Standard: an.",
+"desc_en": "On the sport page of the vehicle menu (gauges, stopwatch) the right arrow on the stopwatch opens the Vehicle values page. There the left arrow and Back return to the stopwatch, the right arrow goes to the gauges. Off: factory behaviour. Default: on."
 },
 {
 "id": "version",

@@ -1,0 +1,5 @@
+{
+  "de/vw/mib/asl/internal/mostkombi/streamsink/usecases/ChangeDataRateSequence": {
+    "_stepChangeDataRate()V": {"added": [20], "removed": [10], "reason": "Most20FPS: the only change, data rate 10 -> 20"}
+  }
+}

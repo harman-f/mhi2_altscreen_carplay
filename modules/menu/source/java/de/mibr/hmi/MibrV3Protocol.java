@@ -106,7 +106,17 @@ public final class MibrV3Protocol {
            !op.equals("MENU_LANGUAGE_GET")&&!op.equals("MENU_LANGUAGE_SET")&&
            !op.equals("CARPLAY_NAV_GET")&&!op.equals("CARPLAY_NAV_SET")&&
            !op.equals("SD_LOG_GET")&&!op.equals("SD_LOG_SET")&&
-           !op.startsWith("NAV_")&&!op.startsWith("SAFE_")&&
+           !op.startsWith("WIRELESS_")&&
+           !op.equals("TELEMETRY_GET")&&!op.equals("TELEMETRY_SET")&&!op.equals("TELEMETRY_APPLY")&&
+           !op.equals("TELEMETRY_SSH_GET")&&!op.equals("TELEMETRY_SSH_SET")&&!op.equals("TELEMETRY_UPLINK_GET")&&!op.equals("TELEMETRY_UPLINK_SET")&&
+           !op.equals("VEHICLE_DATA_GET")&&!op.equals("VEHICLE_DATA_SET")&&
+           !op.equals("GOOGLE_EARTH_GET")&&!op.equals("GOOGLE_EARTH_SET")&&
+           !op.equals("AUXHEATER_PLAN_GET")&&!op.equals("AUXHEATER_PLAN_SET")&&
+           !op.startsWith("COCKPIT_PHONE_")&&!op.startsWith("POPUP_")&&!op.startsWith("SIM_MODE_")&&!op.startsWith("VEHICLE_ARROW_JUMP_")&&
+           !op.startsWith("TELEMETRY_TRAFFIC_")&&
+           !op.startsWith("TELEMETRY_TRAFFIC_TFP_")&&
+           !op.startsWith("GOOGLE_STREETVIEW_")&&
+           !op.startsWith("NAV_")&&!op.startsWith("SAFE_")&&!op.startsWith("AUDIO_UPMIX_")&&
            !op.equals("EXPERT_MODE_GET")&&!op.equals("EXPERT_MODE_SET")&&!op.equals("MENU_LOAD")&&!op.equals("BOOTGUARD_RESET"))
             throw new IllegalArgumentException("BAD_VERB_OR_ID");
         if(names==null||values==null||names.length!=values.length||names.length>64||

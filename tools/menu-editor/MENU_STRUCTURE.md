@@ -1,5 +1,7 @@
 # Menu structure, catalog 11 (beta10.1)
 
+Owner decision 2026-12-10: the rows `network.wlansim`, `network.popup_internet`, `network.popup_sim_inserted`, `network.popup_sim_dataonly`, `network.popup_sim_sap` and `network.sim_mode_on_carplay` are removed from the menu and the configurator (their OEM class overrides were dropped); the registry switches stay marked deprecated.
+
 Note for this branch: `editor-catalog.json` and `editor-standard-menu.txt` are the catalog-11 copies used by the configurator (embedded in the HTML). `function-catalog.json` and `standard-menu.txt` stay the files the Java menu of this branch is generated from and tested against.
 
 Owner rule: nothing is deleted; every row is sorted by topic. Six main entries: CarPlay, Navigation, Connect, Netzwerk, Fahrzeug, System (the German pages are named CarPlay, Navigation, Connect, Netzwerk, Fahrzeug, System).
@@ -108,7 +110,6 @@ New pages (since 11): Navigation (`nav_main`), Cockpit (`cp_cockpit`), Telefon/A
 | `streetview.radius` | Street View: Suchradius | Street View: Suchradius | Erweitert > Netzwerk | Navigation |
 | `navi.quick` | Navi-Schnelltasten (experimentell) | Navi-Schnelltasten (experimentell) | Connect | Navigation |
 | `network.lteopen` | Internet über LTE für Navi/Earth | Internet über LTE für Navi/Earth | Erweitert > Netzwerk | Netzwerk |
-| `network.wlansim` | WLAN parallel zur SIM | WLAN parallel zur SIM | Erweitert > Netzwerk | Netzwerk |
 | `popups` | Pop-ups | (new) | (new) | Netzwerk |
 | `wireless_net` | Netzwerk | Netzwerk | Wireless CarPlay (Beta) | Netzwerk |
 | `telemetry` | Telemetrie (MQTT) | Telemetrie (MQTT) | Erweitert > Netzwerk | Netzwerk |
@@ -122,17 +123,13 @@ New pages (since 11): Navigation (`nav_main`), Cockpit (`cp_cockpit`), Telefon/A
 | `traffic.mb` | Verkehr: Datenlimit pro Tag | Verkehr: Datenlimit pro Tag | Erweitert > Netzwerk | Netzwerk |
 | `traffic.profile` | Verkehr: Flussprofil | Verkehr: Flussprofil | Erweitert > Netzwerk | Netzwerk |
 | `traffic.incidents` | Verkehr: Ereignisse (Unfall, Baustelle) | Verkehr: Ereignisse (Unfall, Baustelle) | Erweitert > Netzwerk | Netzwerk |
-| `network.popup_internet` | Internetzugriff-Abfrage | Internetzugriff-Abfrage | Erweitert > Netzwerk | Netzwerk > Pop-ups |
-| `network.popup_sim_inserted` | Popup: neue SIM (Daten/Telefonie) | Popup: neue SIM (Daten/Telefonie) | Erweitert > Netzwerk | Netzwerk > Pop-ups |
-| `network.popup_sim_dataonly` | Hinweis: SIM nur für Daten | Hinweis: SIM nur für Daten | Erweitert > Netzwerk | Netzwerk > Pop-ups |
-| `network.popup_sim_sap` | Hinweis: SAP-Herabstufung | Hinweis: SAP-Herabstufung | Erweitert > Netzwerk | Netzwerk > Pop-ups |
 | `network.popup_carplay_media` | Hinweis: Verbindung über CarPlay | (new) | (new) | Netzwerk > Pop-ups |
 | `network.popup_bt_audio_quality` | Hinweis: Bluetooth-Audioqualität | (new) | (new) | Netzwerk > Pop-ups |
-| `network.sim_mode_on_carplay` | SIM-Modus bei CarPlay | (new) | (new) | Netzwerk > Pop-ups |
 | `vehicle.values` | Fahrzeugwerte | Fahrzeugwerte | (Hauptebene) | Fahrzeug |
 | `vehicle_data` | Fahrzeugdaten ans iPhone | Fahrzeugdaten ans iPhone | (Hauptebene) | Fahrzeug |
 | `engine.type` | Motorart | Motorart | Erweitert | Fahrzeug |
 | `auxheater.plan` | Standheizung aus HA planen | Standheizung aus HA planen | Erweitert > Netzwerk | Fahrzeug |
+| `vehicle.arrow_jump` | Pfeil-Sprung Sport | (new) | (new) | Fahrzeug |
 | `version` | Version | Version | (Hauptebene) | System |
 | `menu.language` | Menüsprache | Menüsprache | Erweitert | System |
 | `sd_log` | Logs auf SD-Karte | Logs auf SD-Karte | Erweitert | System |

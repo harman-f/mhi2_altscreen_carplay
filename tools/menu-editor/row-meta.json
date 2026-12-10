@@ -1103,8 +1103,8 @@
    "id": "scaling.hint",
    "tab": "main",
    "kind": "hint",
-   "de": "Mehr % = kleinere Darstellung. Wirkt nach Neuverbinden",
-   "en": "More % = smaller display. Applies after reconnect",
+   "de": "Mehr % = kleinere Darstellung. % wirkt sofort, Auto beim nächsten Verbinden",
+   "en": "More % = smaller display. % applies immediately, Auto on the next connect",
    "parent": "scaling"
   },
   {
@@ -2366,34 +2366,6 @@
    "default": "on"
   },
   {
-   "id": "network.wlansim",
-   "tab": "native",
-   "kind": "toggle",
-   "de": "WLAN parallel zur SIM",
-   "en": "WLAN alongside SIM",
-   "parent": "network",
-   "host": "network",
-   "store": {
-    "type": "switch",
-    "switch": "wireless_wlansim",
-    "file": "features/wireless-wlansim.conf",
-    "magic": "MIBR_WIRELESS_WLANSIM/1"
-   },
-   "opts": [
-    {
-     "v": "on",
-     "de": "Ein",
-     "en": "On"
-    },
-    {
-     "v": "off",
-     "de": "Aus",
-     "en": "Off"
-    }
-   ],
-   "default": "off"
-  },
-  {
    "id": "popups",
    "tab": "native",
    "kind": "page",
@@ -2923,143 +2895,6 @@
    "default": "3"
   },
   {
-   "id": "network.popup_internet",
-   "tab": "native",
-   "kind": "list",
-   "de": "Internetzugriff-Abfrage",
-   "en": "Internet access prompt",
-   "parent": "popups",
-   "values": "Fragen, Immer erlauben, Immer ablehnen",
-   "store": {
-    "type": "switch",
-    "switch": "popup_internet",
-    "file": "features/popup-internet.conf",
-    "magic": "MIBR_POPUP_INTERNET/1"
-   },
-   "ctl": {
-    "path": "switches.popupInternet",
-    "type": "enum",
-    "durable": true
-   },
-   "opts": [
-    {
-     "v": "ask",
-     "de": "Fragen",
-     "en": "Ask"
-    },
-    {
-     "v": "allow",
-     "de": "Immer erlauben",
-     "en": "Always allow"
-    },
-    {
-     "v": "deny",
-     "de": "Immer ablehnen",
-     "en": "Always deny"
-    }
-   ],
-   "default": "ask"
-  },
-  {
-   "id": "network.popup_sim_inserted",
-   "tab": "native",
-   "kind": "list",
-   "de": "Popup: neue SIM (Daten/Telefonie)",
-   "en": "Popup: new SIM (data/phone)",
-   "parent": "popups",
-   "values": "Anzeigen, Ausblenden",
-   "store": {
-    "type": "switch",
-    "switch": "popup_sim_inserted",
-    "file": "features/popup-sim-inserted.conf",
-    "magic": "MIBR_POPUP_SIM_INSERTED/1"
-   },
-   "ctl": {
-    "path": "switches.popupSimInserted",
-    "type": "enum",
-    "durable": true
-   },
-   "opts": [
-    {
-     "v": "show",
-     "de": "Anzeigen",
-     "en": "Show"
-    },
-    {
-     "v": "hide",
-     "de": "Ausblenden",
-     "en": "Hide"
-    }
-   ],
-   "default": "show"
-  },
-  {
-   "id": "network.popup_sim_dataonly",
-   "tab": "native",
-   "kind": "list",
-   "de": "Hinweis: SIM nur für Daten",
-   "en": "Notice: SIM data only",
-   "parent": "popups",
-   "values": "Anzeigen, Ausblenden",
-   "store": {
-    "type": "switch",
-    "switch": "popup_sim_dataonly",
-    "file": "features/popup-sim-dataonly.conf",
-    "magic": "MIBR_POPUP_SIM_DATAONLY/1"
-   },
-   "ctl": {
-    "path": "switches.popupSimDataonly",
-    "type": "enum",
-    "durable": true
-   },
-   "opts": [
-    {
-     "v": "show",
-     "de": "Anzeigen",
-     "en": "Show"
-    },
-    {
-     "v": "hide",
-     "de": "Ausblenden",
-     "en": "Hide"
-    }
-   ],
-   "default": "show"
-  },
-  {
-   "id": "network.popup_sim_sap",
-   "tab": "native",
-   "kind": "list",
-   "de": "Hinweis: SAP-Herabstufung",
-   "en": "Notice: SAP downgrade",
-   "parent": "popups",
-   "values": "Anzeigen, Ausblenden",
-   "store": {
-    "type": "switch",
-    "switch": "popup_sim_sap",
-    "file": "features/popup-sim-sap.conf",
-    "magic": "MIBR_POPUP_SIM_SAP/1"
-   },
-   "ctl": {
-    "path": "switches.popupSimSap",
-    "type": "enum",
-    "durable": true
-   },
-   "opts": [
-    {
-     "v": "show",
-     "de": "Anzeigen",
-     "en": "Show"
-    },
-    {
-     "v": "hide",
-     "de": "Ausblenden",
-     "en": "Hide"
-    }
-   ],
-   "default": "show"
-  },
-  {
    "id": "network.popup_carplay_media",
    "tab": "native",
    "kind": "list",
@@ -3124,39 +2959,6 @@
     }
    ],
    "default": "show"
-  },
-  {
-   "id": "network.sim_mode_on_carplay",
-   "tab": "native",
-   "kind": "list",
-   "de": "SIM bei CarPlay",
-   "en": "SIM on CarPlay",
-   "parent": "popups",
-   "values": "wie Werk, Telefonie behalten",
-   "store": {
-    "type": "switch",
-    "switch": "sim_mode_on_carplay",
-    "file": "features/sim-mode-on-carplay.conf",
-    "magic": "MIBR_SIM_MODE_ON_CARPLAY/1"
-   },
-   "ctl": {
-    "path": "switches.simModeOnCarplay",
-    "type": "enum",
-    "durable": true
-   },
-   "opts": [
-    {
-     "v": "stock",
-     "de": "wie Werk",
-     "en": "Factory"
-    },
-    {
-     "v": "keep",
-     "de": "Telefonie behalten",
-     "en": "Keep phone"
-    }
-   ],
-   "default": "stock"
   },
   {
    "id": "vehicle.values",
@@ -3230,6 +3032,33 @@
     }
    ],
    "default": "off"
+  },
+  {
+   "id": "vehicle.arrow_jump",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Pfeil-Sprung Sport",
+   "en": "Sport arrow jump",
+   "parent": "vehicle_page",
+   "store": {
+    "type": "switch",
+    "switch": "vehicle_arrow_jump",
+    "file": "features/vehicle-arrow-jump.conf",
+    "magic": "MIBR_VEHICLE_ARROW_JUMP/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
   },
   {
    "id": "version",

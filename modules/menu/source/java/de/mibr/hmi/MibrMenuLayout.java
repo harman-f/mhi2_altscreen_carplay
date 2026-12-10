@@ -19,19 +19,23 @@ final class MibrMenuLayout {
     static final int PAGE=0,KEY=1,DIAGNOSTICS=2,VERSION=3,NOTE=4,LOAD=5;
     /** r15: OEM slider row under a safe-area edge row; never in a menu file, added by the model at render time. */
     static final int SLIDER=6;
+    /** Action row with its own function (wireless page); "menu.load" stays LOAD. Taps are handled by id. */
+    static final int ACTION=7;
+    /** r18: fixed page "Fahrzeugwerte" (live DSI values as text rows, see MibrVehicleValues). */
+    static final int VEHICLE=8;
 
     static final class Node {
         final String id;
         final int kind,key,number;
         final boolean expert;
-        final Node parent;
+        Node parent;   // not final: a page the catalog moved keeps its children and is hung under its new page
         final Vector children=new Vector();
         private String de,en;
         Node(String id,int kind,int key,int number,boolean expert,Node parent,String de,String en){
             this.id=id;this.kind=kind;this.key=key;this.number=number;this.expert=expert;this.parent=parent;this.de=de;this.en=en;
         }
         String title(){return MibrI18n.pick(de,en);}
-        boolean opens(){return kind==PAGE||kind==DIAGNOSTICS||kind==VERSION;}
+        boolean opens(){return kind==PAGE||kind==DIAGNOSTICS||kind==VERSION||kind==VEHICLE;}
     }
 
     final Node root;
@@ -108,19 +112,25 @@ final class MibrMenuLayout {
     }
     private static int kindOf(String catalogKind,String id){
         if("page".equals(catalogKind))return PAGE;
-        if("fixedpage".equals(catalogKind))return "version".equals(id)?VERSION:DIAGNOSTICS;
-        if("hint".equals(catalogKind))return NOTE;
-        if("action".equals(catalogKind))return LOAD;
+        if("fixedpage".equals(catalogKind))return "version".equals(id)?VERSION:"vehicle.values".equals(id)?VEHICLE:DIAGNOSTICS;
+        if("hint".equals(catalogKind)||"status".equals(catalogKind))return NOTE;
+        if("action".equals(catalogKind))return "menu.load".equals(id)?LOAD:ACTION;
         return KEY;
     }
     private Node node(String id,int kind,int key,boolean expert,Node parent,String de,String en){
-        Node n=new Node(id,kind,key,kind==PAGE||kind==DIAGNOSTICS||kind==VERSION?pages.size():-1,expert,parent,de,en);
+        Node n=new Node(id,kind,key,kind==PAGE||kind==DIAGNOSTICS||kind==VERSION||kind==VEHICLE?pages.size():-1,expert,parent,de,en);
         if(n.number>=0)pages.addElement(n);
         if(expert)anyExpert=true;
         parent.children.addElement(n);
         return n;
     }
     private static int depth(Node n){int d=0;while(n.parent!=null){d++;n=n.parent;}return d;}
+    /** Levels of pages below the node (0 for a row). */
+    private static int height(Node n){int h=0;for(int i=0;i<n.children.size();i++){Node c=(Node)n.children.elementAt(i);if(c.kind==PAGE)h=Math.max(h,1+height(c));}return h;}
+
+    /* catalog rows that moved to another page (generated, empty without registry `moves`); not final so the host test can set a table */
+    static String[] movedId=MibrMenuCatalog.MOVED_ID,movedFrom=MibrMenuCatalog.MOVED_FROM,movedTo=MibrMenuCatalog.MOVED_TO;
+    static int[] movedSince=MibrMenuCatalog.MOVED_SINCE;
 
     private int build(String text) throws Invalid {
         Hashtable byId=new Hashtable();
@@ -178,9 +188,33 @@ final class MibrMenuLayout {
         ensure(byId,"menu.load",fallback);
         ensure(byId,"version",root);
         /* functions newer than the file */
-        for(int c=0;c<MibrMenuCatalog.IDS.length;c++){
+        for(int pass=0;pass<2;pass++)for(int c=0;c<MibrMenuCatalog.IDS.length;c++){
+            /* pages first (a new page of the catalog must exist before the rows that belong below it, whatever the catalog order) */
+            if(("page".equals(MibrMenuCatalog.KINDS[c]))!=(pass==0))continue;
             if(MibrMenuCatalog.SINCE[c]<=fileCatalog||byId.get(MibrMenuCatalog.IDS[c])!=null)continue;
-            byId.put(MibrMenuCatalog.IDS[c],catalogNode(c,false,fallback,"",""));
+            /* below its own catalog parent when the file has that page (a page of a later catalog brings its rows along) */
+            Node home=(Node)byId.get(MibrMenuCatalog.PARENT[c]);
+            /* a page of the catalog whose own parent is the main level goes there (catalog 11: Navigation, Fahrzeug); everything else without its page lands on the fallback */
+            boolean toRoot=home==root&&"page".equals(MibrMenuCatalog.KINDS[c]);
+            byId.put(MibrMenuCatalog.IDS[c],catalogNode(c,false,home!=null&&home.kind==PAGE&&(home!=root||toRoot)?home:fallback,"",""));
+        }
+        /* rows the catalog moved to another page after the file was saved: moved, never duplicated. Only a row still on its old page
+           moves (a row the user placed elsewhere stays), and only when the new page is in the file; a row the user left out stays out. */
+        for(int i=0;i<movedId.length;i++){
+            if(movedSince[i]<=fileCatalog)continue;
+            Node old=(Node)byId.get(movedId[i]);
+            Node to=(Node)byId.get(movedTo[i]);
+            if(old==null||to==null||to.kind!=PAGE||old.parent==null||!movedFrom[i].equals(old.parent.id)||old.parent==to)continue;
+            int c=catalogIndex(movedId[i]);
+            if(c<0||depth(to)+height(old)>=MAX_DEPTH)continue;
+            old.parent.children.removeElement(old);
+            if(old.kind==PAGE){
+                /* a page moves with everything below it (catalog 11) */
+                old.parent=to;
+                to.children.addElement(old);
+                continue;
+            }
+            byId.put(movedId[i],catalogNode(c,old.expert,to,old.de,old.en));
         }
         /* expert entries need their switch */
         if(anyExpert)ensure(byId,"expert.mode",fallback);
@@ -206,6 +240,11 @@ final class MibrMenuLayout {
         for(;n!=null;n=n.parent)if(n.expert)throw new Invalid("EXPERT_LOCKED");
     }
     /** Page by its number, or null: root is -1. */
+    /** Page node by its menu id (e.g. "connect"), or null. */
+    Node pageById(String id){
+        for(int i=0;i<pages.size();i++)if(((Node)pages.elementAt(i)).id.equals(id))return (Node)pages.elementAt(i);
+        return null;
+    }
     Node page(int number){
         if(number==-1)return root;
         return number>=0&&number<pages.size()?(Node)pages.elementAt(number):null;

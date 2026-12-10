@@ -14,9 +14,9 @@ CORE=(modules/carplay/source/alt111-settings/settings_core.c modules/carplay/sou
 PURE=("$G/src/alt111_profile.c" "$G/src/alt111_control.c" "$G/src/alt111_resync.c"
       "$G/src/alt111_video.c" "$G/src/alt111_zoom.c" "$G/src/alt111_zoom_debugspi.c"
       "$G/src/alt111_viewscale.c")
-for name in settings_core gen2_settings_session policy video_queue_recovery resync_bridge tcp_nodelay; do
+for name in settings_core gen2_settings_session wireless_paired_source policy video_queue_recovery resync_bridge tcp_nodelay; do
   EXTRA=()
-  if [[ "$name" == gen2_settings_session ]]; then
+  if [[ "$name" == gen2_settings_session || "$name" == wireless_paired_source ]]; then
     # The included target adapter has optional diagnostic writes and bounded
     # snprintf copies reported by modern fortified host libc. Keep these
     # existing warnings visible; the constructor is unused in the host harness.

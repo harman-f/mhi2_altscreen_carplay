@@ -82,7 +82,10 @@ check_tool_hash "$MIBR_PRIVATE_INPUT_ROOT/SHA256SUMS" "$MIBR_PRIVATE_INPUT_MANIF
   exit 22
 }
 for profile in "${PROFILES[@]}"; do
-  for filename in lsd.jar Activator.java WidgetFactoryImpl.java; do
+  files="lsd.jar Activator.java WidgetFactoryImpl.java"
+  # the fuel-popup gate call site exists only for the Skoda profile (oem-anchors.json fuel_warning)
+  [[ "$profile" == skoda-mu1440-p4526 ]] && files="$files PoiTargetFuelWarning.java"
+  for filename in $files; do
     grep -Eq "^[0-9a-f]{64}  $profile/$filename$" "$MIBR_PRIVATE_INPUT_ROOT/SHA256SUMS" || {
       echo 'PRIVATE_INPUT_MANIFEST_INCOMPLETE' >&2
       exit 22
@@ -149,6 +152,8 @@ for profile in "${PROFILES[@]}"; do
   lsd="$private_profile/lsd.jar"
   activator="$private_profile/Activator.java"
   widget_factory="$private_profile/WidgetFactoryImpl.java"
+  fuel_warning=
+  [[ "$profile" == skoda-mu1440-p4526 ]] && fuel_warning="$private_profile/PoiTargetFuelWarning.java"
 
   profile_out="$WORK/$profile"
   mkdir -p "$profile_out"
@@ -159,6 +164,7 @@ for profile in "${PROFILES[@]}"; do
       LSD_JAR="$lsd" \
       OEM_ACTIVATOR_SOURCE="$activator" \
       OEM_WIDGET_FACTORY_SOURCE="$widget_factory" \
+      OEM_FUEL_WARNING_SOURCE="$fuel_warning" \
       PROFILE="$profile" \
       OUT="$profile_out" \
       bash "$BUILD_SCRIPT"

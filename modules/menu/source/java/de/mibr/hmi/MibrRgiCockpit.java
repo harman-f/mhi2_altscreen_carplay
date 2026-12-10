@@ -391,6 +391,9 @@ public final class MibrRgiCockpit {
             }catch(Throwable t){log("ASL thread not available: "+t);}
         }
 
+        /** For MibrCockpitCalls (on the ASL thread): the delegate must sit in the slot so accept / hang up can be redirected. */
+        static void installOnAsl() throws Exception { install(); }
+
         /** Once, on the ASL thread: the delegate takes the factory slot and stays (it forwards). */
         private static void install() throws Exception {
             if(tried)return;
@@ -414,8 +417,8 @@ public final class MibrRgiCockpit {
         public boolean isCarPlayActive(){return stock.isCarPlayActive();}
         public CarPlayDeviceState getCarPlayDeviceState(){return stock.getCarPlayDeviceState();}
         public Iterator getCarPlayCalls(){return stock.getCarPlayCalls();}
-        public void hangUpCall(CarPlayCall call){stock.hangUpCall(call);}
-        public void acceptCall(int i){stock.acceptCall(i);}
+        public void hangUpCall(CarPlayCall call){if(!MibrCockpitCalls.end(call.getUniqueCarPlayCallID()))stock.hangUpCall(call);}
+        public void acceptCall(int i){if(!MibrCockpitCalls.accept())stock.acceptCall(i);}
     }
 
     static void log(String msg){
