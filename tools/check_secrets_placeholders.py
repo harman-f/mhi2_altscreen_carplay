@@ -20,11 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST = Path(__file__).with_name("secrets-allowlist.txt")
 
 IPV4 = re.compile(r"(?<![\w.])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?![\w])(?!\.\d)")
-TS_V6 = re.compile(r"fd7a:115c:a1e0:[0-9a-f:]*", re.I)
+TS_V6 = re.compile(r"fd7a:115c:a1e0:[0-9a-f:]*(?:/\d{1,3})?", re.I)
 TS_NAME = re.compile(r"[A-Za-z0-9-]+\.ts\.net\b")
 TSKEY = re.compile(r"tskey-[A-Za-z0-9_-]{6,}")
 GOOGLE = re.compile(r"AIza[0-9A-Za-z_-]{35}")
-HERE = re.compile(r"""(?i)\bapi_?key\b["']?\s*[:=]\s*["']?([A-Za-z0-9_-]{30,})""")
+HERE = re.compile(r"""(?i)(?<![A-Za-z0-9])api_?key\b["']?\s*[:=]\s*["']?([A-Za-z0-9_-]{30,})""")
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
 UUID_CTX = re.compile(r"(?i)tankerkoenig|api_?key")
 ASSIGN = re.compile(
@@ -71,33 +71,31 @@ def classify_ip(text):
 
 
 def scan_line(line):
+    """Findings of one line as (rule, offending text) pairs; the allowlist is matched against the offending text only."""
     hits = []
     for m in IPV4.finditer(line):
         rule = classify_ip(m.group(1))
         if rule:
-            hits.append(rule)
-    if TS_V6.search(line):
-        hits.append("tailscale-ipv6")
-    if TS_NAME.search(line):
-        hits.append("tailscale-name")
-    if TSKEY.search(line):
-        hits.append("tailscale-authkey")
-    if GOOGLE.search(line):
-        hits.append("google-api-key")
+            cidr = re.match(r"/\d{1,2}\b", line[m.end(1):])
+            hits.append((rule, m.group(1) + (cidr.group(0) if cidr else "")))
+    for rx, rule in ((TS_V6, "tailscale-ipv6"), (TS_NAME, "tailscale-name"), (TSKEY, "tailscale-authkey"), (GOOGLE, "google-api-key")):
+        for m in rx.finditer(line):
+            hits.append((rule, m.group(0)))
     for m in HERE.finditer(line):
         if not PLACEHOLDER.match(m.group(1)):
-            hits.append("api-key-value")
-    if UUID_CTX.search(line) and UUID.search(line):
-        hits.append("uuid-near-apikey")
+            hits.append(("api-key-value", m.group(0)))
+    if UUID_CTX.search(line):
+        for m in UUID.finditer(line):
+            hits.append(("uuid-near-apikey", m.group(0)))
     for m in ASSIGN.finditer(line):
         val = m.group(3)
         if PLACEHOLDER.match(val) or val.startswith(("$", "<", "%", "{", "[", "(", "`")) or val in ("null", "true", "false", "None"):
             continue
         if not m.group(2) and not re.search(r"\d|[A-Z].*[a-z]|[a-z].*[A-Z]", val):
             continue  # bare lowercase word, e.g. prose "password=required"
-        hits.append("secret-assignment")
-    if PRIVKEY.search(line):
-        hits.append("private-key")
+        hits.append(("secret-assignment", m.group(0)))
+    for m in PRIVKEY.finditer(line):
+        hits.append(("private-key", m.group(0)))
     return hits
 
 
@@ -117,8 +115,8 @@ def scan(root=ROOT, files=None, rules=None):
         if b"\0" in data[:8192]:
             continue
         for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
-            for rule in scan_line(line):
-                if any(fnmatch.fnmatch(rel, g) and rx.search(line) for g, rx, _ in rules):
+            for rule, text in scan_line(line):
+                if any(fnmatch.fnmatch(rel, g) and rx.search(text) for g, rx, _ in rules):
                     continue
                 findings.append((rel, n, rule))
     return findings
@@ -136,8 +134,16 @@ def self_test():
         "AIza" + "A" * 35: ["google-api-key"], "tankerkoenig 12345678-1234-1234-1234-123456789abc": ["uuid-near-apikey"],
         "apiKey=" + "a" * 40: ["api-key-value"], "apiKey=<HERE_API_KEY>": [],
         "version 1.2.3.4.5": [],
+        "here_api_key=" + "b" * 40: ["api-key-value"], "google_maps_api_key=<GOOGLE_MAPS_API_KEY>": [],
     }
-    bad = [(k, scan_line(k), v) for k, v in cases.items() if scan_line(k) != v]
+    rules_of = lambda line: [r for r, _ in scan_line(line)]
+    bad = [(k, rules_of(k), v) for k, v in cases.items() if rules_of(k) != v]
+    # an allowlisted address on a line must not exempt another finding on the same line
+    allow = [("docs/x.md", re.compile(r"100\.64\.0\.0/10"), "test")]
+    line = 'range 100.64.0.0/10 and password="SyntheticSecret123"'
+    left = [r for r, t in scan_line(line) if not any(rx.search(t) for _, rx, _ in allow)]
+    if left != ["secret-assignment"]:
+        bad.append((line, left, ["secret-assignment"]))
     for b in bad:
         print("SELFTEST FAIL: %r got %r want %r" % b, file=sys.stderr)
     if bad:
