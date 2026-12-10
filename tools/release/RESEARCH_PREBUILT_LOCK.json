@@ -5,19 +5,19 @@
   "research_commit": "619fa9f9b3fa03500356cf681647cf925e3f413b",
   "research_archive_path": "MIBR-CarPlay-beta-3profile-r15k.zip",
   "research_blob": "7a45d5b04385d4d4fe8fd247310ace213c6b04e0",
-  "reviewed_public_source_commit": "b9b569ced41f512e83278d49869e051273814c85",
+  "reviewed_public_source_commit": "d7baee9ad2f597447d596ecbca977ccb8ef21841",
   "profiles": [
     "skoda-mu1440-p4526",
     "seat-mu1409-p4708",
     "seat-mu1447-p4709"
   ],
   "git_objects": {
-    "modules/carplay/source": "188f704967b035f3bb05542ee6c404bc14850706",
-    "modules/broker/source": "421d76c86369af16e9135f30e9407c870b098351",
-    "modules/navigation/source/src": "83c15c21fd9b6f293d88dae58fe3b6063432e98a",
-    "modules/navigation/source/third_party": "67dec5a1dd6b1437daea3719737fbf65d51c8de4",
+    "modules/carplay/source": "42f52dd92a4ce162b9f32e32988b1e904a6b1b1a",
+    "modules/broker/source": "37251e25aa50707a10f0993aa3d66c77a7f66ac2",
+    "modules/navigation/source/src": "7ccebaf34b8cfcc3caf38dc1d19770fff3d47b4f",
+    "modules/navigation/source/third_party": "7215edc88ea26ae42aa45779d62e4f3b9f3c2848",
     "modules/navigation/source/tools": "e249e90412f193b8726e468ab72a0dfd11c1a777",
-    "modules/navigation/source/build.sh": "71f86d4885b58087a791226186f2412fed819f09",
+    "modules/navigation/source/build.sh": "a9f7e8b706d9917c63ac39826eea190e9f0db804",
     "tools/build_mu1440_source.sh": "981436db69766db4383a23d8fd162558b78c5987",
     "tools/build_alt111_settings.sh": "d11a2d3f0d1d96ab6325a887d26f0cc036837080",
     "tools/build_altscreen111_gen2.sh": "1d2331c986c11324e1bb2d448d5e43788a002567",
@@ -29,7 +29,7 @@
     "tools/build_support_tools.sh": "5d5bbc3992447d333d1e3e9e0c4fd55d3765749b",
     "tools/ci_qnx65_image.sh": "11ac40ee99d2c3cb7f84152f4667938430c37340",
     "tools/qnx65-image.lock": "6304e13a38bbe5ca2f306ba820dcebc8a8cacc64",
-    "modules/module-index.json": "148851b833d23654bc4419cde9f9c926a6b132e8",
-    "settings/registry.json": "e1c43c241cf4c65bf0cdf9c249feb4178f51ed8d"
+    "modules/module-index.json": "505c7a49c8647f17560a6a9d88290034ecf14104",
+    "settings/registry.json": "a327a6a52c9eb6ddd8679cca875a43cb55a4c6e6"
   }
 }
