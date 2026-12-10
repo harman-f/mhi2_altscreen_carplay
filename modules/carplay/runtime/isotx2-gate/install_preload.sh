@@ -11,7 +11,8 @@ TARGET=/mnt/system/etc/boot/startup.sh
 RUNTIME=/etc/boot/startup.sh
 DST_LIB=/mnt/app/eso/lib/libmibr_isotx2_gate.so
 BACKDIR=/mnt/app/root/mibr-isotx2-gate-backup
-BACKUP="$BACKDIR/startup.sh.stock"
+BACKUP_NAME=startup.sh.stock
+BACKUP="$BACKDIR/$BACKUP_NAME"
 DISABLE_MARKER=/mnt/app/root/mibr-isotx2-gate-disable
 TMP=/tmp/startup.sh.mibr-isotx2.$$
 CHECKTMP=/tmp/startup.sh.mibr-isotx2-check.$$
@@ -35,9 +36,62 @@ LEGACY_SD_IF='    if [ -f /fs/sda0/mibr-enable-isotx2-gate ] && [ -r /mnt/app/es
 BEGIN_LINE='    # MIBR ISOTX2 GATE BEGIN'
 END_LINE='    # MIBR ISOTX2 GATE END'
 
+# The stock startup.sh backup is never written to unit flash. New backups go to the backup SD with the location rules
+# of the installer (<SD>/MIBR-Backup/<unit-key>/isotx2-gate/, key from the flash pointer state/backup-root). The flash
+# copy of an earlier version is only READ: it stays valid and is preferred when present.
+SD_BK_ROOT=${MIBR_SD_ROOT:-/fs/sda0}
+SD_BK_POINTER=${MIBR_BACKUP_POINTER:-/mnt/app/root/mibr/state/backup-root}
+SD_BK_MOUNT=0
+
+sd_backup_resolve()
+{
+    SD_BK_KEY=
+    [ -r "$SD_BK_POINTER" ] || return 1
+    while IFS= read -r SD_BK_LINE || [ -n "$SD_BK_LINE" ]; do
+        case "$SD_BK_LINE" in key=*) SD_BK_KEY=${SD_BK_LINE#key=}; break ;; esac
+    done < "$SD_BK_POINTER"
+    case "$SD_BK_KEY" in ''|*[!A-Za-z0-9._-]*|.*) SD_BK_KEY=; return 1 ;; esac
+    SD_BK_DIR=$SD_BK_ROOT/MIBR-Backup/$SD_BK_KEY/isotx2-gate
+    return 0
+}
+
+sd_backup_writable()
+{
+    SD_BK_PROBE=$SD_BK_ROOT/.mibr-bkprobe.$$
+    if ( echo probe > "$SD_BK_PROBE" ) 2>/dev/null; then rm -f "$SD_BK_PROBE"; return 0; fi
+    rm -f "$SD_BK_PROBE" 2>/dev/null
+    mount -uw "$SD_BK_ROOT" >/dev/null 2>&1 || return 1
+    SD_BK_MOUNT=1
+    ( echo probe > "$SD_BK_PROBE" ) 2>/dev/null || return 1
+    rm -f "$SD_BK_PROBE"
+    return 0
+}
+
+sd_backup_release()
+{
+    [ "$SD_BK_MOUNT" = 1 ] || return 0
+    sync
+    mount -ur "$SD_BK_ROOT" >/dev/null 2>&1
+    SD_BK_MOUNT=0
+    return 0
+}
+
+# BACKUP = the existing stock backup (flash copy of an earlier version first, then the SD copy), else the flash path
+# that does not exist (nothing found).
+locate_backup()
+{
+    BACKUP="$BACKDIR/$BACKUP_NAME"
+    [ -r "$BACKUP" ] && return 0
+    sd_backup_resolve || return 1
+    [ -r "$SD_BK_DIR/$BACKUP_NAME" ] || return 1
+    BACKUP="$SD_BK_DIR/$BACKUP_NAME"
+    return 0
+}
+
 cleanup()
 {
     rm -f "$TMP" "$CHECKTMP" "$LEGACYTMP" "$BLOCK" "$SHLOG" "$KSHLOG" 2>/dev/null || true
+    sd_backup_release
 }
 trap 'cleanup; exit 129' 1
 trap 'cleanup; exit 130' 2
@@ -264,6 +318,7 @@ classify_current()
 
 preflight()
 {
+    locate_backup || true
     [ -x "$HASH" ] || { echo "FAIL missing executable hash helper: $HASH"; return 20; }
     [ -s "$SRC_LIB" ] || { echo "FAIL missing gate library: $SRC_LIB"; return 21; }
     [ "$EXPECTED_LIB" != "BUILD_PENDING" ] || { echo "FAIL installer was not finalized by CI"; return 22; }
@@ -423,19 +478,33 @@ PH=$(hashf "$TMP")
 echo "candidate_patched_sha256=$PH"
 
 echo
-echo "[2/7] Create/verify durable exact-stock backup"
-mount -uw /mnt/app 2>/dev/null || { echo "FAIL cannot remount /mnt/app rw"; exit 41; }
-mkdir -p "$BACKDIR" || { mount -ur /mnt/app 2>/dev/null; exit 42; }
-
+echo "[2/7] Create/verify exact-stock backup (backup SD, never unit flash)"
+locate_backup || true
 if [ ! -e "$BACKUP" ]; then
     [ "$STATE" = "STOCK" ] || {
         echo "FAIL non-stock migration requires pre-existing exact stock backup"
-        mount -ur /mnt/app 2>/dev/null || true
         exit 43
     }
-    cp -p "$TARGET" "$BACKUP" || { mount -ur /mnt/app 2>/dev/null; exit 44; }
-    chmod 755 "$BACKUP" 2>/dev/null || true
+    sd_backup_resolve || {
+        echo "FAIL no backup SD location ($SD_BK_POINTER missing or malformed): refusing to keep the stock backup on unit flash"
+        exit 42
+    }
+    sd_backup_writable || {
+        sd_backup_release
+        echo "FAIL backup SD $SD_BK_ROOT is not writable: refusing to patch without a stock backup"
+        exit 42
+    }
+    mkdir -p "$SD_BK_DIR" || { sd_backup_release; echo "FAIL cannot create $SD_BK_DIR"; exit 42; }
+    cp "$TARGET" "$SD_BK_DIR/$BACKUP_NAME.new.$$" && mv "$SD_BK_DIR/$BACKUP_NAME.new.$$" "$SD_BK_DIR/$BACKUP_NAME" || {
+        rm -f "$SD_BK_DIR/$BACKUP_NAME.new.$$" 2>/dev/null || true
+        sd_backup_release
+        exit 44
+    }
+    sync
+    sd_backup_release
+    BACKUP="$SD_BK_DIR/$BACKUP_NAME"
 fi
+mount -uw /mnt/app 2>/dev/null || { echo "FAIL cannot remount /mnt/app rw"; exit 41; }
 
 BH=$(hashf "$BACKUP")
 [ "$BH" = "$EXPECTED_STOCK" ] || {

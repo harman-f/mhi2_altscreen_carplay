@@ -84,7 +84,7 @@ def build(root=ROOT):
     marker_report = markers.build(marker_src)
     require(not any(x.get("migration_authorized") for x in (base, rev, tri, checked, marker_report)),
             "a partial source tool claims migration is authorized")
-    require(len(checked["broker_c_java_consistency"]) == 13,
+    require(len(checked["broker_c_java_consistency"]) == 50,
             "missing validated broker C/Java source pairs")
     require(marker_report["case_count"] == 6, "marker provenance drift")
 
@@ -111,15 +111,24 @@ def build(root=ROOT):
         if is_broker:
             pair = next((x for x in checked["broker_c_java_consistency"]
                          if x["unit_path"] == path), None)
-            require(pair is not None, "C/Java pair missing for " + path)
-            require(pair["magic"] == record["magic_and_format_owner"],
-                    "C/Java broker format mismatch")
-            entry["observed_format_identity"] = pair["magic"]
-            entry["observed_writer_api"] = pair["observed_broker_writer_api"]
-            entry["observed_reader_api"] = pair["observed_java_reader"]
-            entry["evidence"].append({
-                "source": consumers.J, "role": "verified-selected-Java-reader-contract"
-            })
+            if pair is None and (path.endswith("/mibr-wireless-hookmode.conf") or "/mibr-popup-" in path):
+                # beta10 c_only switch: written by the broker, read by the wireless shell script (no Java reader)
+                entry["observed_format_identity"] = record["magic_and_format_owner"]
+                entry["observed_writer_api"] = "mibr_switch_set()"
+                entry["observed_reader_api"] = "wireless-dio-start.sh (shell, no Java reader)"
+                entry["evidence"].append({
+                    "source": consumers.C, "role": "verified-selected-broker-CAS-contract"
+                })
+            else:
+                require(pair is not None, "C/Java pair missing for " + path)
+                require(pair["magic"] == record["magic_and_format_owner"],
+                        "C/Java broker format mismatch")
+                entry["observed_format_identity"] = pair["magic"]
+                entry["observed_writer_api"] = pair["observed_broker_writer_api"]
+                entry["observed_reader_api"] = pair["observed_java_reader"]
+                entry["evidence"].append({
+                    "source": consumers.J, "role": "verified-selected-Java-reader-contract"
+                })
             entry["evidence"].append({
                 "source": consumers.C, "role": "verified-selected-broker-CAS-contract"
             })
@@ -197,7 +206,7 @@ def build(root=ROOT):
             else:
                 rows[path]["evidence"].append(lead)
 
-    require(len(rev["records"]) == 26, "known 26-record registry drift")
+    require(len(rev["records"]) == 64, "known 64-record registry drift")
     require(len(dynamic) >= 7, "incomplete legacy navigation root scan")
 
     # Named high-risk marker contracts anchor interpretations but cannot
@@ -223,9 +232,9 @@ def build(root=ROOT):
         "kind": "source-linked-storage-access-review-graph",
         "status": "PARTIAL_REQUIRES_COMPLETE_READER_WRITER_AND_RESTORE_AUDIT",
         "counts": {
-            "canonical_carplay_groups": 13, "canonical_broker_switches": 13,
+            "canonical_carplay_groups": 13, "canonical_broker_switches": 51,
             "persistent_path_rows": len(rows),
-            "additional_candidate_rows": len(rows) - 26,
+            "additional_candidate_rows": len(rows) - 64,
             "nav_composed_path_leads": len(dynamic),
             "external_boot_hook_paths": len(OUTSIDE_MOUNT),
             "high_risk_marker_contracts": len(marker_index),
@@ -266,7 +275,7 @@ def self_test():
     report = build()
     counts = report["counts"]
     assert counts["canonical_carplay_groups"] == 13
-    assert counts["canonical_broker_switches"] == 13
+    assert counts["canonical_broker_switches"] == 51
     assert counts["high_risk_marker_contracts"] == 6
     assert counts["nav_composed_path_leads"] >= 7
     assert not report["migration_authorized"]

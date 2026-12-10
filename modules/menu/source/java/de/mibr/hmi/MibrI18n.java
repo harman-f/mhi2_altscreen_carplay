@@ -185,25 +185,58 @@ final class MibrI18n {
     }
     static String menuOverride() { return menuOverride; }
 
+    /** True on a Skoda MU1440 build: an unreadable system language then means German (owner decision 2026-12-09). */
+    static volatile boolean skodaFallback;
+    /** Called once at start with the profile id of this build (MibrOemProfiles.current().id()). */
+    static void profile(String id) { skodaFallback = id != null && id.startsWith("skoda-mu1440"); }
+    private static String lastLangLog;
+
+    /**
+     * Language of the menu. Detection path: broker override (de/en), else the ConfigurationManager of the HMI.
+     * The path and its result are written to the diagnostic log whenever they change (not on every call).
+     * When the system language cannot be read (service absent, reflection failed, empty tag) the result is the
+     * profile fallback: German on Skoda MU1440, else English.
+     */
     static boolean german() {
         String mode = menuOverride;
-        if ("de".equals(mode)) return true;
-        if ("en".equals(mode)) return false;
-        String tag = forced;
+        if ("de".equals(mode)) return lang("override", "de", true, false);
+        if ("en".equals(mode)) return lang("override", "en", false, false);
+        String tag = forced, path = "forced";
         if (tag == null) {
-            Object manager;
+            path = "configuration-manager";
+            Object manager = null;
             try {
                 Class sm = Class.forName("de.vw.mib.desktop.internal.common.ServiceManager");
                 Field f = sm.getField("configurationManager");
                 manager = f.get(null);
-            } catch (Throwable absent) { return false; }
+            } catch (Throwable absent) { return lang("service-absent", null, skodaFallback, true); }
             try {
                 Class api = Class.forName("de.vw.mib.configuration.ConfigurationManager");
                 Method m = api.getMethod("getCurrentGuiLanguage", new Class[0]);
                 tag = (String) m.invoke(manager, new Object[0]);
-            } catch (Throwable unreadable) { tag = null; }
+            } catch (Throwable unreadable) { return lang("reflection-failed", null, skodaFallback, true); }
         }
-        return tag != null && tag.toLowerCase().startsWith("de");
+        if (tag == null || tag.length() == 0) return lang(path + "-empty", tag, skodaFallback, true);
+        return lang(path, tag, tag.toLowerCase().startsWith("de"), false);
+    }
+
+    private static boolean lang(String path, String tag, boolean german, boolean fallback) {
+        String line = "MIBR_LANG path=" + path + " tag=" + (tag == null ? "-" : tag) + " result=" + (german ? "de" : "en")
+            + (fallback ? " fallback=" + (skodaFallback ? "skoda-de" : "en") : "");
+        if (!line.equals(lastLangLog)) {
+            lastLangLog = line;
+            MibrSafeArea.diag(line);
+        }
+        return german;
+    }
+
+    /** Text of the generated table (MibrI18nTable) in the menu language; a missing key is logged and shown empty. */
+    static String t(String key) {
+        String[] keys = MibrI18nTable.KEYS;
+        for (int i = 0; i < keys.length; i++)
+            if (keys[i].equals(key)) return german() ? MibrI18nTable.DE[i] : MibrI18nTable.EN[i];
+        MibrSafeArea.diag("MIBR_I18N_MISSING key=" + key);
+        return "";
     }
 
     static String pick(String de, String en) { return german() ? de : en; }

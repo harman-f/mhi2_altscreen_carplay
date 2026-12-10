@@ -149,8 +149,14 @@ NATIVE = [
 ]
 
 # boot.ksh / boot-guard.ksh are called by the lsd.sh block (installer/config/lsd-block.txt).
+MIBMQTT_SHA = "5a7dffb15798f106e3f0de9bf3a2b95356062498e28a6ff81607aaa7d5ded46b"   # modules/broker/payload/mibmqtt.pin
 BROKER_SCRIPTS = ("boot.ksh", "boot-guard.ksh", "mibr-engine.ksh", "mibr-menu.ksh", "mibr-v3-boot.ksh",
-                  "mibr-view.ksh", "mibr-watch.ksh")
+                  "mibr-telemetry.ksh", "mibr-mqtt-rollback.ksh", "mibr-options.lib.sh", "mibr-options.tab.sh", "mibr-view.ksh", "mibr-watch.ksh")
+CONNECT_V2F3 = ("service.dsi.poi_1.0.1.mibr3.jar", "v2f3-gate.ksh", "INSTALL.md", "SHA256SUMS")
+CONNECT_STREETVIEW = ("streetview.patched", "sv-binpatch.ksh", "mibr-streetview.ksh", "INSTALL.md", "STREETVIEW_TEST.md", "SHA256SUMS")
+CONNECT_NAVZIELE = ("MIBR-NavZiele.jar", "SHA256SUMS")
+CONNECT_SCRIPTS = ("connect-apply.ksh", "connect-module.ksh")
+CONNECT_V2F1 = ("MIBR-GoogleEarthGate.v2d4.jar", "service.dsi.poi_1.0.1.mibr2.jar", "service.onlinetraffic_1.0.1.mibr2.jar", "v2f1-gate.ksh", "SHA256SUMS")
 # cpvc holds cpvc_config.sh, called by boot.ksh.
 CARPLAY_RUNTIME = ("auto-direct", "parity", "isotx2-gate", "cpvc")
 # The boot classpath of the lsd.sh block loads these from $BASE_DIR/lsd/jars.
@@ -382,7 +388,7 @@ def select_profiles(repo, wanted):
 
 def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, scope=None,
              allow_dirty=False, menu_jar=None, allow_stale=False, version=None,
-             use_research_prebuilts=False):
+             use_research_prebuilts=False, mibmqtt=None):
     """Return (zip entries {name: (bytes, mode)}, package metadata)."""
     native, repo = Path(native), Path(repo)
     installer = Path(installer) if installer is not None else repo / "installer"
@@ -462,6 +468,32 @@ def assemble(native, repo=ROOT, installer=None, hmi_dir=None, profiles=None, sco
         pkg = "common/broker/scripts/" + name
         read_repo_file(repo, "modules/broker/runtime/mibr-control/" + name, files, prov, pkg)
         manifest.append((sha(files[pkg][0]), "755", APP + "/scripts/" + name, pkg))
+    for name in CONNECT_SCRIPTS:
+        # Connect module (beta9): the options hook (called by mibr-telemetry.ksh apply_options) and the module installer; the page stays
+        # hidden until `connect-module.ksh install` wrote the marker modules/connect.installed (the Earth/v2f1 parts are a separate SD package).
+        pkg = "common/connect/bin/" + name
+        read_repo_file(repo, "modules/connect/runtime/" + name, files, prov, pkg)
+        manifest.append((sha(files[pkg][0]), "755", APP + "/modules/connect/bin/" + name, pkg))
+    for name in CONNECT_V2F1:
+        # v2f.1 navi parts (POI/online-traffic bundles mibr2 + Gate JAR v2d4 + the upgrade script): staged in the flash below the module dir; the
+        # OEM replacement itself is the separate, state-checked step `connect-module.ksh install` (v2f1-gate.ksh, SD backup, rollback)
+        pkg = "common/connect/v2f1/" + name
+        read_repo_file(repo, "modules/connect/payload/v2f1/" + name, files, prov, pkg)
+        manifest.append((sha(files[pkg][0]), "755" if name.endswith(".ksh") else "644", APP + "/modules/connect/v2f1/" + name, pkg))
+    for sub, names, dest in (("v2f3", CONNECT_V2F3, "v2f3"), ("streetview", CONNECT_STREETVIEW, "streetview"), ("navziele", CONNECT_NAVZIELE, "navziele")):
+        # beta10.2: fuel prices (v2f.3, poi bundle mibr3) and Street View (binary patch of the OEM streetview), staged like v2f.1; installed only by the
+        # state-checked `connect-module.ksh install` (copies them to their SD folders, SD backups and rollback). No Google key in the package.
+        for name in names:
+            pkg = "common/connect/%s/%s" % (dest, name)
+            read_repo_file(repo, "modules/connect/payload/%s/%s" % (sub, name), files, prov, pkg)
+            manifest.append((sha(files[pkg][0]), "755" if name.endswith(".ksh") else "644", APP + "/modules/connect/%s/%s" % (dest, name), pkg))
+    if mibmqtt is not None:
+        # beta9 named change to a protected path: mibmqtt in the flash (SHA-pinned, see modules/broker/payload/mibmqtt.pin)
+        data = Path(mibmqtt).read_bytes()
+        if sha(data) != MIBMQTT_SHA:
+            raise AssembleError("mibmqtt SHA-256 %s differs from the pin %s" % (sha(data), MIBMQTT_SHA))
+        add(files, prov, "common/telemetry/bin/mibmqtt", data, {"origin": "pinned-input", "sha256": MIBMQTT_SHA})
+        manifest.append((MIBMQTT_SHA, "755", APP + "/telemetry/bin/mibmqtt", "common/telemetry/bin/mibmqtt"))
     read_repo_file(repo, "tools/menu-editor/standard-menu.txt", files, prov,
                    "common/menu/config/mibr-menu.conf")
     manifest.append((sha(files["common/menu/config/mibr-menu.conf"][0]), "644",
@@ -813,6 +845,7 @@ def main(argv=None, default_profiles=None, default_scope=None):
     ap.add_argument("--allow-incomplete", action="store_true", help="accepted for compatibility")
     ap.add_argument("--version", help="product version written to package.json (default: release/VERSION), [A-Za-z0-9._+-]+")
     ap.add_argument("--allow-dirty", action="store_true")
+    ap.add_argument("--mibmqtt", type=Path, help="mibmqtt binary for the flash (must match the SHA-256 pin)")
     ap.add_argument("--allow-stale", action="store_true",
                     help="tests only: accept prebuilt artifacts whose inputs changed since their build")
     ap.add_argument("--use-research-prebuilts", action="store_true",
@@ -834,7 +867,7 @@ def main(argv=None, default_profiles=None, default_scope=None):
     try:
         files, meta = assemble(args.native_dir, args.repo, args.installer_dir, args.hmi_dir,
                                args.profiles, args.scope, args.allow_dirty, args.menu_jar, args.allow_stale,
-                                args.version, args.use_research_prebuilts)
+                                args.version, args.use_research_prebuilts, args.mibmqtt)
     except MissingInput as exc:
         for item in exc.items:
             print("MISSING_INPUT: " + item, file=sys.stderr)

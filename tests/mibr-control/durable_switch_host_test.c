@@ -82,7 +82,16 @@ static void one(const struct mibr_switch_def *def){
     struct mibr_switch_guard guard={granted,restored,NULL};
     FILE *f;char raw[96];size_t n;
     assert(mkdtemp(dir)!=NULL);
-    assert(snprintf(path,sizeof(path),"%s/switch.conf",dir)>0);
+    /* mirrored switches write a side file relative to the config tree (<root>/config/features/x.conf -> <root>/state or <root>/vehicle):
+     * give them a private tree instead of letting the mirror escape into /tmp or / */
+    int nested=!strcmp(def->capability,"google_earth_enabled")||!strcmp(def->capability,"vehicle_data");
+    if(nested){
+        char sub[560];
+        assert(snprintf(sub,sizeof(sub),"%s/root",dir)>0&&!mkdir(sub,0755));
+        assert(snprintf(sub,sizeof(sub),"%s/root/config",dir)>0&&!mkdir(sub,0755));
+        assert(snprintf(sub,sizeof(sub),"%s/root/config/features",dir)>0&&!mkdir(sub,0755));
+        assert(snprintf(path,sizeof(path),"%s/root/config/features/switch.conf",dir)>0);
+    }else assert(snprintf(path,sizeof(path),"%s/switch.conf",dir)>0);
     /* a = a value other than the default, b = the default */
     char a[20]="10,58,100,100";const char *b=def->default_value;
     if(def->values){
@@ -113,12 +122,61 @@ static void one(const struct mibr_switch_def *def){
     /* a foreign or damaged file is not taken as a value */
     f=fopen(path,"w");assert(f);snprintf(damaged,sizeof(damaged),"%s\nrevision=2\nvalue=onnnnnnnnn\n",def->magic);fputs(damaged,f);fclose(f);
     assert(mibr_switch_load(def,path,&state,error,sizeof(error))!=0);
-    assert(!unlink(path));assert(!rmdir(dir));
+    assert(!unlink(path));
+    if(nested){char rm[600];snprintf(rm,sizeof(rm),"rm -rf '%s'",dir);assert(!system(rm));}
+    else assert(!rmdir(dir));
+}
+/* vehicle data: an unchanged SET still brings both mode files in line (upgrade with mode files "off" and no switch file) */
+static void vehicle_mirror(void){
+    char dir[]="/tmp/mibr-vdata-host-XXXXXX",feat[300],veh[300],path[320],vd[340],vs[340],raw[64],error[80];
+    const struct mibr_switch_def *def=mibr_switch_for_op("VEHICLE_DATA_SET",NULL);
+    struct mibr_switch state,after;struct mibr_switch_guard guard={granted,restored,NULL};FILE *f;
+    assert(def&&mkdtemp(dir)!=NULL);
+    snprintf(feat,sizeof(feat),"%s/features",dir);snprintf(veh,sizeof(veh),"%s/vehicle",dir);
+    snprintf(path,sizeof(path),"%s/vehicle-data.conf",feat);
+    snprintf(vd,sizeof(vd),"%s/vdata.mode",veh);snprintf(vs,sizeof(vs),"%s/vstatus.mode",veh);
+    assert(!mkdir(feat,0755)&&!mkdir(veh,0755));
+    f=fopen(vd,"w");assert(f);fputs("off\n",f);fclose(f);
+    f=fopen(vs,"w");assert(f);fputs("off\n",f);fclose(f);
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&!state.stored&&!strcmp(state.value,"on"));
+    /* SET on = the default: reported unchanged (1), files reconciled, no switch file created */
+    assert(mibr_switch_set(def,path,&state,"on",state.revision,&guard,error,sizeof(error))==1);
+    read_all(vd,raw,sizeof(raw));assert(!strcmp(raw,"send\n"));
+    read_all(vs,raw,sizeof(raw));assert(!strcmp(raw,"send\n"));
+    assert(access(path,F_OK)!=0);
+    /* stored off + one file out of step: SET off (unchanged) writes both off again */
+    assert(!mibr_switch_set(def,path,&state,"off",0,&guard,error,sizeof(error)));
+    assert(!mibr_switch_load(def,path,&after,error,sizeof(error))&&after.stored&&!strcmp(after.value,"off"));
+    f=fopen(vs,"w");assert(f);fputs("send\n",f);fclose(f);
+    assert(mibr_switch_set(def,path,&after,"off",after.revision,&guard,error,sizeof(error))==1);
+    read_all(vd,raw,sizeof(raw));assert(!strcmp(raw,"off\n"));
+    read_all(vs,raw,sizeof(raw));assert(!strcmp(raw,"off\n"));
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&state.revision==after.revision);
+    assert(!unlink(path)&&!unlink(vd)&&!unlink(vs)&&!rmdir(feat)&&!rmdir(veh)&&!rmdir(dir));
+}
+/* google earth: on = state/google_earth_enabled exists, off = absent */
+static void google_earth_mirror(void){
+    char dir[]="/tmp/mibr-ge-host-XXXXXX",cfg[300],feat[340],st[300],path[400],flag[340],error[80];
+    const struct mibr_switch_def *def=mibr_switch_for_op("GOOGLE_EARTH_SET",NULL);
+    struct mibr_switch state;struct mibr_switch_guard guard={granted,restored,NULL};
+    assert(def&&mkdtemp(dir)!=NULL);
+    snprintf(cfg,sizeof(cfg),"%s/config",dir);snprintf(feat,sizeof(feat),"%s/features",cfg);snprintf(st,sizeof(st),"%s/state",dir);
+    snprintf(path,sizeof(path),"%s/google-earth.conf",feat);snprintf(flag,sizeof(flag),"%s/google_earth_enabled",st);
+    assert(!mkdir(cfg,0755)&&!mkdir(feat,0755));
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error))&&!strcmp(state.value,"off"));
+    assert(!mibr_switch_set(def,path,&state,"on",state.revision,&guard,error,sizeof(error)));
+    assert(access(flag,F_OK)==0);
+    assert(!mibr_switch_load(def,path,&state,error,sizeof(error)));
+    assert(!mibr_switch_set(def,path,&state,"off",state.revision,&guard,error,sizeof(error)));
+    assert(access(flag,F_OK)!=0);
+    unlink(path);rmdir(feat);rmdir(cfg);rmdir(st);rmdir(dir);
 }
 int main(void){
     unsigned i;
     int set=-1;
     mibr_switch_platform_path=NULL;
+    vehicle_mirror();
+    google_earth_mirror();
     for(i=0;i<MIBR_SWITCH_COUNT;i++)one(&mibr_switch_defs[i]);
     /* the file names and verbs the supervisor, the menu and earlier installs rely on */
     assert(!strcmp(mibr_switch_defs[0].magic,"MIBR_CARPLAY_NAV/1"));
@@ -128,6 +186,72 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
+    assert(MIBR_SWITCH_COUNT==51u);
+    assert(!strcmp(mibr_switch_defs[32].capability,"auxheater_plan")&&!strcmp(mibr_switch_defs[32].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/auxheater-plan.conf"));
+    assert(mibr_switch_for_op("AUXHEATER_PLAN_SET",&set)==&mibr_switch_defs[32]&&set==1);
+    assert(mibr_switch_for_op("AUXHEATER_PLAN_GET",&set)==&mibr_switch_defs[32]&&set==0);
+    assert(!strcmp(mibr_switch_defs[33].capability,"wireless_lteopen")&&!strcmp(mibr_switch_defs[33].default_value,"on"));
+    assert(!strcmp(mibr_switch_defs[33].path,"/mnt/app/root/mibr/config/features/wireless-lteopen.conf"));
+    assert(mibr_switch_for_op("WIRELESS_LTEOPEN_SET",&set)==&mibr_switch_defs[33]&&set==1);
+    assert(mibr_switch_for_op("WIRELESS_LTEOPEN_GET",&set)==&mibr_switch_defs[33]&&set==0);
+    assert(!strcmp(mibr_switch_defs[34].capability,"audio_upmix")&&!strcmp(mibr_switch_defs[34].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[34].path,"/mnt/app/root/mibr/config/features/audio-upmix.conf"));
+    assert(mibr_switch_for_op("AUDIO_UPMIX_SET",&set)==&mibr_switch_defs[34]&&set==1);
+    assert(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)==&mibr_switch_defs[34]&&set==0);
+    assert(!strcmp(mibr_switch_defs[35].capability,"cockpit_phone_mode")&&!strcmp(mibr_switch_defs[35].default_value,"vehicle"));
+    assert(!strcmp(mibr_switch_defs[35].path,"/mnt/app/root/mibr/config/features/cockpit-phone.conf"));
+    assert(mibr_switch_for_op("COCKPIT_PHONE_SET",&set)==&mibr_switch_defs[35]&&set==1);
+    assert(mibr_switch_for_op("COCKPIT_PHONE_GET",&set)==&mibr_switch_defs[35]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[35],"carplay")&&!mibr_switch_valid(&mibr_switch_defs[35],"bogus"));
+    assert(!strcmp(mibr_switch_defs[36].capability,"telemetry_traffic")&&!strcmp(mibr_switch_defs[36].default_value,"on"));
+    assert(!strcmp(mibr_switch_defs[36].path,"/mnt/app/root/mibr/config/features/telemetry-traffic.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_TRAFFIC_SET",&set)==&mibr_switch_defs[36]&&set==1);
+    assert(mibr_switch_for_op("TELEMETRY_TRAFFIC_GET",&set)==&mibr_switch_defs[36]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[36],"off")&&!mibr_switch_valid(&mibr_switch_defs[36],"bogus"));
+    assert(!strcmp(mibr_switch_defs[37].capability,"telemetry_traffic_tfp")&&!strcmp(mibr_switch_defs[37].default_value,"on"));
+    assert(!strcmp(mibr_switch_defs[37].path,"/mnt/app/root/mibr/config/features/telemetry-traffic-tfp.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_TRAFFIC_TFP_SET",&set)==&mibr_switch_defs[37]&&set==1);
+    assert(mibr_switch_for_op("TELEMETRY_TRAFFIC_TFP_GET",&set)==&mibr_switch_defs[37]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[37],"off")&&!mibr_switch_valid(&mibr_switch_defs[37],"bogus"));
+    assert(!strcmp(mibr_switch_defs[38].capability,"nav_fuelprices")&&!strcmp(mibr_switch_defs[38].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[38].path,"/mnt/app/root/mibr/config/features/nav-fuelprices.conf"));
+    assert(mibr_switch_for_op("NAV_FUELPRICES_SET",&set)==&mibr_switch_defs[38]&&set==1);
+    assert(mibr_switch_for_op("NAV_FUELPRICES_GET",&set)==&mibr_switch_defs[38]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[38],"off")&&!mibr_switch_valid(&mibr_switch_defs[38],"bogus"));
+    assert(!strcmp(mibr_switch_defs[39].capability,"google_streetview")&&!strcmp(mibr_switch_defs[39].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[39].path,"/mnt/app/root/mibr/config/features/google-streetview.conf"));
+    assert(mibr_switch_for_op("GOOGLE_STREETVIEW_SET",&set)==&mibr_switch_defs[39]&&set==1);
+    assert(mibr_switch_for_op("GOOGLE_STREETVIEW_GET",&set)==&mibr_switch_defs[39]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[39],"off")&&!mibr_switch_valid(&mibr_switch_defs[39],"bogus"));
+    assert(!strcmp(mibr_switch_defs[40].capability,"wireless_wlansim")&&!strcmp(mibr_switch_defs[40].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[40].path,"/mnt/app/root/mibr/config/features/wireless-wlansim.conf"));
+    assert(mibr_switch_for_op("WIRELESS_WLANSIM_SET",&set)==&mibr_switch_defs[40]&&set==1);
+    assert(mibr_switch_for_op("WIRELESS_WLANSIM_GET",&set)==&mibr_switch_defs[40]&&set==0);
+    assert(!strcmp(mibr_switch_defs[31].capability,"google_earth_enabled")&&!strcmp(mibr_switch_defs[31].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[31].path,"/mnt/app/root/mibr/config/features/google-earth.conf"));
+    assert(mibr_switch_for_op("GOOGLE_EARTH_SET",&set)==&mibr_switch_defs[31]&&set==1);
+    assert(mibr_switch_for_op("GOOGLE_EARTH_GET",&set)==&mibr_switch_defs[31]&&set==0);
+    assert(!strcmp(mibr_switch_defs[32].capability,"auxheater_plan")&&!strcmp(mibr_switch_defs[32].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/auxheater-plan.conf"));
+    assert(mibr_switch_for_op("AUXHEATER_PLAN_SET",&set)==&mibr_switch_defs[32]&&set==1);
+    assert(mibr_switch_valid(&mibr_switch_defs[32],"on")&&!mibr_switch_valid(&mibr_switch_defs[32],"lte_first"));
+    assert(!strcmp(mibr_switch_defs[28].capability,"telemetry_ssh")&&!strcmp(mibr_switch_defs[28].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[28].path,"/mnt/app/root/mibr/config/features/telemetry-ssh.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_SSH_SET",&set)==&mibr_switch_defs[28]&&set==1);
+    assert(!strcmp(mibr_switch_defs[29].capability,"telemetry_uplink")&&!strcmp(mibr_switch_defs[29].default_value,"lte_first"));
+    assert(!strcmp(mibr_switch_defs[29].path,"/mnt/app/root/mibr/config/features/telemetry-uplink.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_UPLINK_GET",&set)==&mibr_switch_defs[29]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[29],"wlan_first")&&mibr_switch_valid(&mibr_switch_defs[29],"system"));
+    assert(!mibr_switch_valid(&mibr_switch_defs[29],"lte")&&!mibr_switch_valid(&mibr_switch_defs[29],"on"));
+    assert(!strcmp(mibr_switch_defs[27].magic,"MIBR_TELEMETRY/1")&&!strcmp(mibr_switch_defs[27].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[27].path,"/mnt/app/root/mibr/config/features/telemetry.conf"));
+    assert(!strcmp(mibr_switch_defs[27].capability,"telemetry_enabled"));
+    assert(mibr_switch_for_op("TELEMETRY_SET",&set)==&mibr_switch_defs[27]&&set==1);
+    assert(mibr_switch_for_op("TELEMETRY_GET",&set)==&mibr_switch_defs[27]&&set==0);
+    assert(mibr_switch_for_op("AUDIO_UPMIX_SET",&set)&&set==1&&!strcmp(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)->default_value,"off"));
+    assert(!strcmp(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)->path,"/mnt/app/root/mibr/config/features/audio-upmix.conf"));
+    assert(mibr_switch_valid(mibr_switch_for_op("AUDIO_UPMIX_GET",&set),"intense")&&!mibr_switch_valid(mibr_switch_for_op("AUDIO_UPMIX_GET",&set),"loud"));
     assert(!strcmp(mibr_switch_defs[2].default_value,"dist"));
     assert(mibr_switch_valid(&mibr_switch_defs[2],"street")&&!mibr_switch_valid(&mibr_switch_defs[2],"both"));
     assert(!mibr_switch_valid(&mibr_switch_defs[0],"street"));
@@ -162,6 +286,40 @@ int main(void){
         assert(!strcmp(value,"off"));
         assert(!unlink(path));assert(!rmdir(dir));
         mibr_switch_platform_path=NULL;
+    }
+    /* beta10.3: nav_fuelprices keeps its fuel= and sort= lines (the real unit file), nothing else may follow the value */
+    {
+        const struct mibr_switch_def *fp=mibr_switch_for_op("NAV_FUELPRICES_GET",&set),*other=mibr_switch_for_op("SD_LOG_GET",&set);
+        char dir[]="/tmp/mibr-fp-XXXXXX",path[200],raw[300],error[80];
+        struct mibr_switch st,after;struct mibr_switch_guard guard={granted,restored,NULL};FILE *f;
+        const char *bad[]={"MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e95\n","MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nsort=far\n",
+            "MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nsort=price\nfuel=e10\n","MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nbogus=1\n",
+            "MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e10\nsort=price\nbogus=1\n","MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e10",NULL};
+        int i;
+        assert(fp&&other&&mkdtemp(dir));
+        snprintf(path,sizeof(path),"%s/nav-fuelprices.conf",dir);
+        f=fopen(path,"w");assert(f);fputs("MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e10\nsort=price\n",f);fclose(f);
+        assert(!chmod(path,0644));
+        assert(!mibr_switch_load(fp,path,&st,error,sizeof(error)));
+        assert(st.stored&&st.revision==3&&!strcmp(st.value,"on")&&!strcmp(st.extra,"fuel=e10\nsort=price\n"));
+        assert(!mibr_switch_set(fp,path,&st,"off",3,&guard,error,sizeof(error)));
+        read_all(path,raw,sizeof(raw));
+        assert(!strcmp(raw,"MIBR_NAV_FUELPRICES/1\nrevision=4\nvalue=off\nfuel=e10\nsort=price\n"));
+        assert(!mibr_switch_load(fp,path,&after,error,sizeof(error))&&after.revision==4&&!strcmp(after.value,"off"));
+        for(i=0;bad[i];i++){
+            f=fopen(path,"w");assert(f);fputs(bad[i],f);fclose(f);
+            assert(mibr_switch_load(fp,path,&st,error,sizeof(error))&&!strcmp(error,"INVALID_SWITCH_FILE"));
+        }
+        /* only nav_fuelprices may carry them */
+        snprintf(raw,sizeof(raw),"%s\nrevision=1\nvalue=on\nfuel=e10\n",other->magic);
+        f=fopen(path,"w");assert(f);fputs(raw,f);fclose(f);
+        assert(mibr_switch_load(other,path,&st,error,sizeof(error))&&!strcmp(error,"INVALID_SWITCH_FILE"));
+        /* a file without them is unchanged: no extra lines are invented */
+        f=fopen(path,"w");assert(f);fputs("MIBR_NAV_FUELPRICES/1\nrevision=1\nvalue=on\n",f);fclose(f);
+        assert(!mibr_switch_load(fp,path,&st,error,sizeof(error))&&!st.extra[0]);
+        assert(!mibr_switch_set(fp,path,&st,"off",1,&guard,error,sizeof(error)));
+        read_all(path,raw,sizeof(raw));assert(!strcmp(raw,"MIBR_NAV_FUELPRICES/1\nrevision=2\nvalue=off\n"));
+        assert(!unlink(path));assert(!rmdir(dir));
     }
     puts("MIBR_DURABLE_SWITCH_HOST_PASS");
     return 0;

@@ -1,0 +1,55 @@
+{
+  "de/vw/mib/asl/internal/androidauto/target/NavigationListener": {
+    "stopGuidance()V": {
+      "removed": [
+        6
+      ],
+      "reason": "vehicle-tested NavIgnore patch delta (code removed or changed vs the OEM class); semantics unchanged by the integer-id repair, constants of all other methods are the OEM ones"
+    },
+    "updateGuidanceActive(Z)V": {
+      "removed": [
+        2910005
+      ],
+      "reason": "vehicle-tested NavIgnore patch delta (code removed or changed vs the OEM class); semantics unchanged by the integer-id repair, constants of all other methods are the OEM ones"
+    }
+  },
+  "de/vw/mib/asl/internal/androidauto/target/RequestHandler": {
+    "performNavFocusRequestNotification(I)V": {
+      "removed": [
+        2910005,
+        2910005
+      ],
+      "reason": "vehicle-tested NavIgnore patch delta (code removed or changed vs the OEM class); semantics unchanged by the integer-id repair, constants of all other methods are the OEM ones"
+    }
+  },
+  "de/vw/mib/asl/internal/carplay/common/CarPlayModeHandling": {
+    "handleModeChanges([Lorg/dsi/ifc/carplay/Resource;[Lorg/dsi/ifc/carplay/AppState;)V": {
+      "removed": [
+        6,
+        5000,
+        2910009
+      ],
+      "reason": "vehicle-tested NavIgnore patch delta (code removed or changed vs the OEM class); semantics unchanged by the integer-id repair, constants of all other methods are the OEM ones"
+    },
+    "takeScreen(Ljava/lang/String;)V": {
+      "removed": [
+        300
+      ],
+      "reason": "vehicle-tested NavIgnore patch delta (code removed or changed vs the OEM class); semantics unchanged by the integer-id repair, constants of all other methods are the OEM ones"
+    }
+  },
+  "de/vw/mib/asl/internal/navigation/api/impl/ASLNavigationServices": {
+    "calculateEtaForFinalDest(Lorg/dsi/ifc/navigation/Route;Lorg/dsi/ifc/navigation/RgInfoForNextDestination;[Lorg/dsi/ifc/navigation/NavRouteListData;)[I": {
+      "removed": [
+        1000
+      ],
+      "reason": "vehicle-tested NavIgnore patch delta (code removed or changed vs the OEM class); semantics unchanged by the integer-id repair, constants of all other methods are the OEM ones"
+    },
+    "stopGuidance(I)I": {
+      "added": [
+        6
+      ],
+      "reason": "vehicle-tested NavIgnore patch delta (code removed or changed vs the OEM class); semantics unchanged by the integer-id repair, constants of all other methods are the OEM ones"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "de/mibr/hmi/MibrCockpitNowPlaying": {
+    "1083512320": "PICTURE_SERVER_IDS deliberately lists both byte orders {1083512320, 1100289536} and {1480000, 1480001}",
+    "1100289536": "same table, second id"
+  }
+}

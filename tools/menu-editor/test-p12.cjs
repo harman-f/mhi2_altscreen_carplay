@@ -32,10 +32,10 @@ const rowMeta=JSON.parse(read("row-meta.json"));
   assert.ok(m,"embedded row meta");assert.deepEqual(JSON.parse(m[1]),rowMeta,"embedded row meta equals row-meta.json");
   assert.deepEqual(rowMeta.rows.map(r=>r.id),catalog.functions.map(f=>f.id),"row meta lists every catalog row in catalog order");
   const tabs={main:0,connect:0,native:0};rowMeta.rows.forEach(r=>{tabs[r.tab]++});
-  assert.deepEqual(tabs,{main:118,connect:22,native:16},"rows per tab");
+  assert.deepEqual(tabs,{main:119,connect:22,native:10},"rows per tab");
   const tabOf=Object.fromEntries(rowMeta.rows.map(r=>[r.id,r.tab]));
   for(const id of ["connect","connect.pin","connect.section.server","connect.section.kontingente","connect.section.diagnose","traffic.today","diag.here","connect.status.error"])assert.equal(tabOf[id],"connect",id+" in the Connect tab");
-  for(const id of ["popups","network.popup_internet","network.popup_sim_inserted","network.popup_sim_dataonly","network.popup_sim_sap","network.popup_carplay_media","network.popup_bt_audio_quality","network.sim_mode_on_carplay","network.wlansim","network.lteopen","nav.fuelprices","fuel.type","google.earth","google.streetview","streetview.radius","nav.destinations_ha"])assert.equal(tabOf[id],"native",id+" in the native-menu tab");
+  for(const id of ["popups","network.popup_carplay_media","network.popup_bt_audio_quality","network.lteopen","nav.fuelprices","fuel.type","google.earth","google.streetview","streetview.radius","nav.destinations_ha"])assert.equal(tabOf[id],"native",id+" in the native-menu tab");
   for(const id of ["carplay_cp","cp.zoom","cp.fps","maxFPS","cp.phone","telemetry","vehicle.values","version","navi.quick"])assert.equal(tabOf[id],"main",id+" in the main-menu tab");
 }
 const errors=[];
@@ -94,7 +94,7 @@ async function tabs(){
   assert.deepEqual(Object.keys(seen).sort(),catalog.functions.map(f=>f.id).sort(),"every catalog row is in one tab");
   // tab 1: six entries; Connect is an entry only (its rows are in tab 2); native rows are not listed
   click("#menuSel [data-mt=main]");
-  assert.equal(tableIds().length,118);
+  assert.equal(tableIds().length,119);
   let ids=treeIds();
   for(const e of ["carplay_cp","nav_main","connect","network","vehicle_page","advanced"])assert.ok(ids.includes(e),"main tab shows "+e);
   assert.ok(!ids.includes("connect.pin")&&!ids.includes("popups")&&!ids.includes("network.wlansim")&&!ids.includes("nav.fuelprices"),"rows of the other tabs are not in the main tree");
@@ -123,25 +123,24 @@ async function tabs(){
   fire(ctl("connect.pin"),"1234");
   // tab 3: extensions of native menus, with the hosting pages dimmed
   click("#menuSel [data-mt=native]");
-  assert.equal(tableIds().length,16);
+  assert.equal(tableIds().length,10);
   assert.match($("#menuSelInfo").textContent,/Netzwerk-Menü die Gruppe Pop-ups/);
   ids=treeIds();
-  for(const id of ["nav_main","network","popups","network.popup_internet","network.popup_sim_inserted","network.popup_sim_dataonly","network.popup_sim_sap","network.popup_carplay_media","network.popup_bt_audio_quality","network.sim_mode_on_carplay","network.wlansim","nav.fuelprices","fuel.type","google.earth","google.streetview","streetview.radius","nav.destinations_ha"])assert.ok(ids.includes(id),"native tab shows "+id);
+  for(const id of ["nav_main","network","popups","network.popup_carplay_media","network.popup_bt_audio_quality","nav.fuelprices","fuel.type","google.earth","google.streetview","streetview.radius","nav.destinations_ha"])assert.ok(ids.includes(id),"native tab shows "+id);
   assert.ok($("#tree .row[data-id=network]").classList.contains("ctx")&&$("#tree .row[data-id=nav_main]").classList.contains("ctx"),"hosts are context rows");
   assert.ok(!ids.includes("telemetry")&&!ids.includes("navigation.surface")&&!ids.includes("connect.pin"));
-  const defs={"network.popup_internet":"Fragen (ask)","network.popup_sim_inserted":"Anzeigen (show)","network.popup_sim_dataonly":"Anzeigen (show)","network.popup_sim_sap":"Anzeigen (show)","network.popup_carplay_media":"Anzeigen (show)","network.popup_bt_audio_quality":"Anzeigen (show)","network.sim_mode_on_carplay":"wie Werk (stock)","nav.destinations_ha":"Aus (off)","google.streetview":"Aus (off)","nav.fuelprices":"Aus (off)","google.earth":"Aus (off)","fuel.type":"E10 (e10)","streetview.radius":"150 m (150)"};
+  const defs={"network.popup_carplay_media":"Anzeigen (show)","network.popup_bt_audio_quality":"Anzeigen (show)","nav.destinations_ha":"Aus (off)","google.streetview":"Aus (off)","nav.fuelprices":"Aus (off)","google.earth":"Aus (off)","fuel.type":"E10 (e10)","streetview.radius":"150 m (150)"};
   for(const [id,def] of Object.entries(defs))assert.equal(cell(id,3),def,"default of "+id);
-  assert.match(cell("network.popup_internet",4),/features\/popup-internet\.conf \(popup_internet\)/);
+  assert.match(cell("network.popup_carplay_media",4),/features\/popup-carplay-media\.conf \(popup_carplay_media\)/);
+  assert.ok(!catalog.functions.map(f=>f.id).some(i=>/popup_internet|popup_sim_|sim_mode_on_carplay|wlansim/.test(i)),"dropped OEM-override rows are not in the configurator catalog");
   assert.match(cell("nav.destinations_ha",4),/options\.conf: nav_destinations_ha/);
-  assert.match(cell("network.sim_mode_on_carplay",2),/wie Werk \(stock\) \/ Telefonie behalten \(keep\)/);
-  assert.match(cell("network.popup_sim_sap",6),/Netzwerk > Pop-ups/,"place in the menu");
-  fire(ctl("network.popup_internet"),"deny");assert.equal(w.MIBR_system.get().switches.popupInternet,"deny");
-  fire(ctl("network.sim_mode_on_carplay"),"keep");assert.equal(w.MIBR_system.get().switches.simModeOnCarplay,"keep");
-  assert.equal($("#sys-switches-popupInternet").value,"deny","the System (Einheit) form follows");
+  assert.match(cell("network.popup_carplay_media",6),/Netzwerk > Pop-ups/,"place in the menu");
+  fire(ctl("network.popup_carplay_media"),"hide");assert.equal(w.MIBR_system.get().switches.popupCarplayMedia,"hide");
+  assert.equal($("#sys-switches-popupCarplayMedia").value,"hide","the System (Einheit) form follows");
   fire(ctl("nav.destinations_ha"),true);assert.equal(w.MIBR_system.get().options.navDestinationsHa,true);
-  assert.equal(w.MIBR_project.sdFiles("20260101T000000Z-00000000").find(f=>f.path.endsWith("popup-internet.conf")).text,"MIBR_POPUP_INTERNET/1\nrevision=1\nvalue=deny\n");
+  assert.equal(w.MIBR_project.sdFiles("20260101T000000Z-00000000").find(f=>f.path.endsWith("popup-carplay-media.conf")).text,"MIBR_POPUP_CARPLAY_MEDIA/1\nrevision=1\nvalue=hide\n");
   w.MIBR_system.set({options:{},keys:{},switches:{}});
-  assert.equal(w.MIBR_system.get().switches.popupInternet,"ask","reset to defaults");
+  assert.equal(w.MIBR_system.get().switches.popupCarplayMedia,"show","reset to defaults");
   click("#menuSel [data-mt=main]");
   // build id
   assert.match(w.MIBR_BUILD_ID,/^1\.5\.0-beta\.27\+wireless10\.2 \/ catalog 11$/);

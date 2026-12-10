@@ -28,7 +28,71 @@ public final class MibrPopupEditorModel {
         /** Expertenmodus: off, session (RAM), on (broker EXPERT_MODE). */
         EXPERT_MODE = SAFE_END,
         /** Kalibrierbild: RAM checkbox like the demo route. */
-        CALIB_IMAGE = SAFE_END + 1, VIRTUAL_END = SAFE_END + 2;
+        CALIB_IMAGE = SAFE_END + 1,
+        /** Wireless CarPlay (optional module): checkbox, broker WIRELESS_*, values on/off; applies after a restart. */
+        WIRELESS = SAFE_END + 2,
+        /** Wireless page options (broker switches; applied when the module starts): checkboxes USB/auto/keys/internet, dropdowns pad mode/speed/debug. */
+        WL_USB = SAFE_END + 3, WL_AUTO = SAFE_END + 4, WL_KEYS = SAFE_END + 5, WL_PADMODE = SAFE_END + 6,
+        WL_SPEED = SAFE_END + 7, WL_INTERNET = SAFE_END + 8, WL_DEBUG = SAFE_END + 9,
+        /** CarPlay page: wireless options (follow, fps, AltScreen, zoom) and the cockpit adapters (calls, title/cover). */
+        WL_FOLLOW = SAFE_END + 10, WL_FPS = SAFE_END + 11, WL_ALTSCREEN = SAFE_END + 12, WL_ZOOM = SAFE_END + 13,
+        CP_CALLS = SAFE_END + 14, CP_COVER = SAFE_END + 15,
+        /** r17: Erweitert checkbox "Telemetrie (MQTT)" (broker TELEMETRY_*, values on/off). */
+        TELEMETRY = SAFE_END + 16,
+        /** r17 Netzwerk page: SSH over the tailnet (checkbox) and the telemetry uplink (dropdown). */
+        TELEMETRY_SSH = SAFE_END + 17, TELEMETRY_UPLINK = SAFE_END + 18,
+        
+        /** Vehicle data to the iPhone (broker VEHICLE_DATA_*, values on/off; also writes vdata.mode and vstatus.mode). */
+        VEHICLE_DATA = SAFE_END + 19,
+        /** beta4: Google Earth (satellite map) checkbox under Erweitert; broker GOOGLE_EARTH_*, takes effect after a full restart. */
+        GOOGLE_EARTH = SAFE_END + 20,
+        /** beta5 Netzwerk page: plan the aux heater from Home Assistant (checkbox, broker AUXHEATER_PLAN_*). */
+        AUXHEATER_PLAN = SAFE_END + 21,
+        /** Netzwerk page: Internet via LTE for nav/Earth (broker WIRELESS_LTEOPEN_*, values on/off, default on). */
+        NET_LTEOPEN = SAFE_END + 22,
+        /** CarPlay UpMix: off, normal, intense (broker AUDIO_UPMIX). */
+        AUDIO_UPMIX = SAFE_END + 23, 
+        /** CarPlay page: cockpit phone while CarPlay is connected, vehicle or carplay (broker COCKPIT_PHONE_*, default vehicle). */
+        CP_PHONE = SAFE_END + 24, 
+        /** Netzwerk page: HERE live traffic (broker TELEMETRY_TRAFFIC_*, values on/off, default on). */
+        NET_TRAFFIC = SAFE_END + 25, 
+        /** Netzwerk page: traffic flow TFP (broker TELEMETRY_TRAFFIC_TFP_*, values on/off, default on). */
+        NET_TRAFFIC_TFP = SAFE_END + 26, 
+        /** Erweitert: fuel prices in the navigation (broker NAV_FUELPRICES_*, values on/off, default off; row only with the gate JAR). */
+        NAV_FUELPRICES = SAFE_END + 27, 
+        /** Erweitert: Street View (broker GOOGLE_STREETVIEW_*, values on/off, default off; row only with the gate JAR). */
+        GOOGLE_STREETVIEW = SAFE_END + 28,
+        /** Netzwerk page: live traffic limits in options.conf (MibrTrafficOptions, no broker): interval, daily, monthly, MB, TFP profile. */
+        NET_TR_INTERVAL = SAFE_END + 29, NET_TR_DAILY = SAFE_END + 30, NET_TR_MONTHLY = SAFE_END + 31, NET_TR_MB = SAFE_END + 32,
+        NET_TR_PROFILE = SAFE_END + 33,
+        /** Netzwerk/Erweitert: options.conf rows of the same mechanism: fuel type (e10|e5|diesel), Street View radius (m), traffic incidents every Nth fetch (0..6). */
+        NET_TR_FUEL = SAFE_END + 34, NET_TR_SVRADIUS = SAFE_END + 35, NET_TR_INCIDENTS = SAFE_END + 36,
+        /** Netzwerk page: WLAN alongside SIM (broker WIRELESS_WLANSIM_*, values on/off, default off). */
+        /** Connect page (beta9): options.conf on/off rows in the slots after NET_TR_INCIDENTS (MibrTrafficOptions keeps them contiguous). */
+        CONNECT_SERVER = SAFE_END + 37, CONNECT_HOSTS = SAFE_END + 38, CONNECT_NOSSL = SAFE_END + 39, CONNECT_WIZARD = SAFE_END + 40,
+        NET_WLANSIM = SAFE_END + 41,
+        /** Connect page: navigation quick buttons (broker NAVI_QUICK_*, off|traffic|streetview|both, default off). */
+        NAVI_QUICK = SAFE_END + 42,
+        /** Netzwerk page (beta10 popup filter, MibrPopupGate): factory popups. Internet ask|allow|deny, the others show|hide (broker POPUP_*), default = stock. */
+        NET_POPUP_INTERNET = SAFE_END + 43, NET_POPUP_SIM_INSERTED = SAFE_END + 44, NET_POPUP_SIM_DATAONLY = SAFE_END + 45,
+        NET_POPUP_SIM_SAP = SAFE_END + 46, NET_POPUP_CARPLAY_MEDIA = SAFE_END + 47, NET_POPUP_BT_AUDIO = SAFE_END + 48,
+        /** Netzwerk page (beta10.2, live test only): keep the SIM mode when CarPlay connects, stock | keep. */
+        NET_SIM_MODE = SAFE_END + 49,
+        /** Connect page: owner PIN of the registration wizard (options.conf connect_pin, 4-8 digits, default 1234; slot 12 of MibrTrafficOptions). */
+        CONNECT_PIN = SAFE_END + 50,
+        /** Navigation page: destinations from Home Assistant (options.conf nav_destinations_ha on|off, slot 13 of MibrTrafficOptions, mirrored to the features file by the apply hook). */
+        NAV_DEST_HA = SAFE_END + 51,
+        /** Fahrzeug page (beta10.3): arrow jump from the factory sport stopwatch to the Fahrzeugwerte page (MibrCarArrowGate), on|off. */
+        VEHICLE_ARROW = SAFE_END + 52,
+        VIRTUAL_END = SAFE_END + 53;
+    /** The popup filter rows (all dropdowns). */
+    static boolean isPopupFilter(int index){return index>=NET_POPUP_INTERNET&&index<=NET_SIM_MODE;}
+    /** Menu row id of a popup filter row; the value labels are the i18n keys "<id>.v.<value>". */
+    static String popupRowId(int index){
+        return index==NET_POPUP_INTERNET?"network.popup_internet":index==NET_POPUP_SIM_INSERTED?"network.popup_sim_inserted":
+            index==NET_POPUP_SIM_DATAONLY?"network.popup_sim_dataonly":index==NET_POPUP_SIM_SAP?"network.popup_sim_sap":
+            index==NET_POPUP_CARPLAY_MEDIA?"network.popup_carplay_media":index==NET_POPUP_BT_AUDIO?"network.popup_bt_audio_quality":"network.sim_mode_on_carplay";
+    }
     static boolean isSafe(int index){return index>=SAFE_FIRST&&index<SAFE_END;}
     static int safeField(int index){return (index-SAFE_FIRST)%5;}
     /** The first of the rows of a safe area, the key its broker readback is reported on. */
@@ -45,6 +109,43 @@ public final class MibrPopupEditorModel {
         if(index==NAV_LANES)return MibrDurableSwitch.NAV_LANES;
         if(index==NAV_NIGHT)return MibrDurableSwitch.NAV_NIGHT;
         if(index==EXPERT_MODE)return MibrDurableSwitch.EXPERT_MODE;
+        if(index==WIRELESS)return MibrDurableSwitch.WIRELESS;
+        if(index==WL_USB)return MibrDurableSwitch.WIRELESS_USB;
+        if(index==WL_AUTO)return MibrDurableSwitch.WIRELESS_AUTO;
+        if(index==WL_KEYS)return MibrDurableSwitch.WIRELESS_KEYS;
+        if(index==WL_PADMODE)return MibrDurableSwitch.WIRELESS_PADMODE;
+        if(index==WL_SPEED)return MibrDurableSwitch.WIRELESS_SPEED;
+        if(index==WL_INTERNET)return MibrDurableSwitch.WIRELESS_INTERNET;
+        if(index==WL_DEBUG)return MibrDurableSwitch.WIRELESS_DEBUG;
+        if(index==WL_FOLLOW)return MibrDurableSwitch.WIRELESS_FOLLOW;
+        if(index==WL_FPS)return MibrDurableSwitch.WIRELESS_FPS;
+        if(index==WL_ALTSCREEN)return MibrDurableSwitch.WIRELESS_ALTSCREEN;
+        if(index==WL_ZOOM)return MibrDurableSwitch.WIRELESS_ZOOM;
+        if(index==CP_CALLS)return MibrDurableSwitch.CARPLAY_CALLS;
+        if(index==CP_COVER)return MibrDurableSwitch.CARPLAY_COVER_COCKPIT;
+        if(index==TELEMETRY)return MibrDurableSwitch.TELEMETRY;
+        if(index==TELEMETRY_SSH)return MibrDurableSwitch.TELEMETRY_SSH;
+        if(index==TELEMETRY_UPLINK)return MibrDurableSwitch.TELEMETRY_UPLINK;
+        if(index==VEHICLE_DATA)return MibrDurableSwitch.VEHICLE_DATA;
+        if(index==GOOGLE_EARTH)return MibrDurableSwitch.GOOGLE_EARTH;
+        if(index==AUXHEATER_PLAN)return MibrDurableSwitch.AUXHEATER_PLAN;
+        if(index==NET_LTEOPEN)return MibrDurableSwitch.WIRELESS_LTEOPEN;
+        if(index==NET_WLANSIM)return MibrDurableSwitch.WIRELESS_WLANSIM;
+        if(index==AUDIO_UPMIX)return MibrDurableSwitch.AUDIO_UPMIX;
+        if(index==CP_PHONE)return MibrDurableSwitch.COCKPIT_PHONE_MODE;
+        if(index==NET_TRAFFIC)return MibrDurableSwitch.TELEMETRY_TRAFFIC;
+        if(index==NET_TRAFFIC_TFP)return MibrDurableSwitch.TELEMETRY_TRAFFIC_TFP;
+        if(index==NAV_FUELPRICES)return MibrDurableSwitch.NAV_FUELPRICES;
+        if(index==GOOGLE_STREETVIEW)return MibrDurableSwitch.GOOGLE_STREETVIEW;
+        if(index==NAVI_QUICK)return MibrDurableSwitch.NAVI_QUICK;
+        if(index==NET_POPUP_INTERNET)return MibrDurableSwitch.POPUP_INTERNET;
+        if(index==NET_POPUP_SIM_INSERTED)return MibrDurableSwitch.POPUP_SIM_INSERTED;
+        if(index==NET_POPUP_SIM_DATAONLY)return MibrDurableSwitch.POPUP_SIM_DATAONLY;
+        if(index==NET_POPUP_SIM_SAP)return MibrDurableSwitch.POPUP_SIM_SAP;
+        if(index==NET_POPUP_CARPLAY_MEDIA)return MibrDurableSwitch.POPUP_CARPLAY_MEDIA;
+        if(index==NET_POPUP_BT_AUDIO)return MibrDurableSwitch.POPUP_BT_AUDIO_QUALITY;
+        if(index==NET_SIM_MODE)return MibrDurableSwitch.SIM_MODE_ON_CARPLAY;
+        if(index==VEHICLE_ARROW)return MibrDurableSwitch.VEHICLE_ARROW_JUMP;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;
@@ -57,7 +158,9 @@ public final class MibrPopupEditorModel {
     }
     /** Durable rows that are checkboxes; the other durable rows are dropdowns. */
     static boolean durableCheck(int index) {
-        return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES;
+        return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS||
+            index==WL_USB||index==WL_AUTO||index==WL_KEYS||index==WL_INTERNET||index==WL_FOLLOW||index==WL_ALTSCREEN||
+            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH||index==AUXHEATER_PLAN||index==NET_LTEOPEN||index==NET_TRAFFIC||index==NET_TRAFFIC_TFP||index==NAV_FUELPRICES||index==GOOGLE_STREETVIEW||index==NET_WLANSIM||index==VEHICLE_ARROW;
     }
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }
@@ -121,6 +224,7 @@ public final class MibrPopupEditorModel {
         if(isScaling(index))return !MibrScalingState.writable(index);
         // No writable UI without a separately verified MIBR/3 language store
         if(index==MENU_LANGUAGE)return !MibrI18n.menuWritable();
+        if(MibrTrafficOptions.slot(index)>=0)return !MibrTrafficOptions.available();
         if(durable(index)!=null)return !durable(index).writable();
         if(!visible(index) || isVirtual(index))return false;
         String key=MibrSettingsCatalog.KEYS[index];
