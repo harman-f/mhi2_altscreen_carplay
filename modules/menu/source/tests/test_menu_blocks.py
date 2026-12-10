@@ -22,7 +22,9 @@ NEW_SINCE_BETA8 = {"connect", "connect.nossl", "connect.restart_hint", "connect.
                    "connect.section.server", "connect.section.kontingente", "connect.section.diagnose", "quota.fuel.today", "quota.google.month",
                    "diag.here", "diag.fuel", "diag.google", "diag.restart_needed",
                    # catalog 11 (structure) and beta10.2: new pages and rows
-                   "vehicle_page", "cp_media", "cp_cockpit", "popups", "nav_main", "connect.pin", "nav.destinations_ha"}
+                   "vehicle_page", "cp_media", "cp_cockpit", "popups", "nav_main", "connect.pin", "nav.destinations_ha",
+                   # configurator-only developer tools (VNC screen mirroring)
+                   "dev_tools", "dev.vnc_enabled", "dev.vnc_fps", "dev.vnc_autooff_min", "dev.vnc_kombi", "dev.vnc_allow_lte", "dev.vnc_status"}
 # rows of the six OEM class overrides dropped by the owner decision of 2026-12-10 (beta8 had network.wlansim)
 RETIRED_SINCE_BETA8 = {"network.wlansim"}
 # configurator_only in beta8 (id, no HMI function), now rows of the Connect module registry on the page "connect": same id, new place

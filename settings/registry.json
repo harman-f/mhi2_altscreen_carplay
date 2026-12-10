@@ -3175,6 +3175,7 @@
     "/tmp/mibr-wireless-zoom-readonly.conf",
     "/tmp/mibr-wireless.env",
     "/tmp/mibr-wireless.status",
+    "/tmp/mibr-vnc.state",
     "/tmp/mibr-telemetry-readonly.conf",
     "/tmp/mibr-telemetry-ssh-readonly.conf",
     "/tmp/mibr-telemetry-uplink-readonly.conf",
@@ -3333,7 +3334,14 @@
     },
     "configurator_only": [
       "navi.quick",
-      "wireless.hookmode"
+      "wireless.hookmode",
+      "dev_tools",
+      "dev.vnc_enabled",
+      "dev.vnc_fps",
+      "dev.vnc_autooff_min",
+      "dev.vnc_kombi",
+      "dev.vnc_allow_lte",
+      "dev.vnc_status"
     ],
     "status_labels": {
       "STALE": {

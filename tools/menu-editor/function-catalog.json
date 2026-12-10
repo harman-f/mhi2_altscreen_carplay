@@ -1569,6 +1569,74 @@
 "desc_en": "On the sport page of the vehicle menu (gauges, stopwatch) the right arrow on the stopwatch opens the Vehicle values page. There the left arrow and Back return to the stopwatch, the right arrow goes to the gauges. Off: factory behaviour. Default: on."
 },
 {
+"id": "dev.vnc_enabled",
+"parent": "dev_tools",
+"kind": "toggle",
+"since": 11,
+"de": "Bildschirm-Fernansicht (VNC)",
+"en": "Screen mirroring (VNC)",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug: zeigt das Hauptdisplay per VNC am PC, Zugang nur über SSH-Tunnel. Standard aus.",
+"desc_en": "Developer tool: shows the main display on a PC over VNC, access only through an SSH tunnel. Default off."
+},
+{
+"id": "dev.vnc_fps",
+"parent": "dev_tools",
+"kind": "list",
+"since": 11,
+"de": "VNC Bildrate",
+"en": "VNC frame rate",
+"values": "1 Bild/s, 2 Bilder/s, 5 Bilder/s",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: Bilder pro Sekunde der Fernansicht. Mehr Bilder belasten die Einheit stärker. Standard: 2 Bilder/s.",
+"desc_en": "Developer tool VNC: frames per second of the screen mirroring. More frames put more load on the unit. Default: 2 frames/s."
+},
+{
+"id": "dev.vnc_autooff_min",
+"parent": "dev_tools",
+"kind": "list",
+"since": 11,
+"de": "VNC Auto-Aus",
+"en": "VNC auto-off",
+"values": "10 min, 30 min, 60 min",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: schaltet die Fernansicht nach dieser Zeit automatisch wieder aus. Standard: 30 min.",
+"desc_en": "Developer tool VNC: switches the screen mirroring off again automatically after this time. Default: 30 min."
+},
+{
+"id": "dev.vnc_kombi",
+"parent": "dev_tools",
+"kind": "toggle",
+"since": 11,
+"de": "VNC Cockpit-Karte",
+"en": "VNC cockpit map",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: stellt einen zweiten VNC-Bildschirm mit der Kombi-Karte (Cockpit) bereit. Standard aus.",
+"desc_en": "Developer tool VNC: provides a second VNC screen with the instrument cluster map (cockpit). Default off."
+},
+{
+"id": "dev.vnc_allow_lte",
+"parent": "dev_tools",
+"kind": "toggle",
+"since": 11,
+"de": "VNC auch über LTE",
+"en": "VNC also over LTE",
+"configurator_only": true,
+"desc_de": "Entwicklerwerkzeug VNC: erlaubt die Fernansicht auch, wenn die Einheit nur über LTE online ist. Das verbraucht Datenvolumen der SIM-Karte. Standard aus.",
+"desc_en": "Developer tool VNC: allows the screen mirroring even when the unit is online over LTE only. This uses data volume of the SIM card. Default off."
+},
+{
+"id": "dev.vnc_status",
+"parent": "dev_tools",
+"kind": "status",
+"since": 11,
+"de": "VNC",
+"en": "VNC",
+"configurator_only": true,
+"desc_de": "Zustand der Bildschirm-Fernansicht (VNC), nur Anzeige. Beispielwert: aus.",
+"desc_en": "State of the screen mirroring (VNC), display only. Example value: off."
+},
+{
 "id": "version",
 "parent": "advanced",
 "kind": "fixedpage",
@@ -1623,6 +1691,17 @@
 "en": "Diagnostics",
 "desc_de": "Live-Werte, Dienstzustand und Notschalter-Status. Einzige Aktion: „Notschalter zurücksetzen“.",
 "desc_en": "Live values, service state and kill switch status. Only action: “Reset kill switch”."
+},
+{
+"id": "dev_tools",
+"parent": "advanced",
+"kind": "page",
+"since": 11,
+"de": "Entwickler",
+"en": "Developer",
+"configurator_only": true,
+"desc_de": "Werkzeuge für Entwickler. Alles ist standardmäßig aus.",
+"desc_en": "Tools for developers. Everything is off by default."
 },
 {
 "id": "calib.image",

@@ -213,6 +213,53 @@
    "default": "vehicle"
   },
   {
+   "key": "dev_vnc_enabled",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "dev_vnc_fps",
+   "kind": "enum",
+   "allowed": [
+    "1",
+    "2",
+    "5"
+   ],
+   "default": "2"
+  },
+  {
+   "key": "dev_vnc_autooff_min",
+   "kind": "enum",
+   "allowed": [
+    "10",
+    "30",
+    "60"
+   ],
+   "default": "30"
+  },
+  {
+   "key": "dev_vnc_kombi",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
+   "key": "dev_vnc_allow_lte",
+   "kind": "enum",
+   "allowed": [
+    "on",
+    "off"
+   ],
+   "default": "off"
+  },
+  {
    "key": "scaling.main.zoomFactor",
    "kind": "enum",
    "allowed": [

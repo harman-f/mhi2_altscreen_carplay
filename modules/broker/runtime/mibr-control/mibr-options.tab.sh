@@ -30,6 +30,11 @@ mibr_opt_check(){
         telemetry_fuel_daily) mibr_opt_range "$2" 1 5000; return $? ;;
         connect_pin) mibr_opt_digits "$2" 4 8; return $? ;;
         cockpit_phone_mode) case "$2" in vehicle|carplay) return 0 ;; esac; return 1 ;;
+        dev_vnc_enabled) case "$2" in on|off) return 0 ;; esac; return 1 ;;
+        dev_vnc_fps) case "$2" in 1|2|5) return 0 ;; esac; return 1 ;;
+        dev_vnc_autooff_min) case "$2" in 10|30|60) return 0 ;; esac; return 1 ;;
+        dev_vnc_kombi) case "$2" in on|off) return 0 ;; esac; return 1 ;;
+        dev_vnc_allow_lte) case "$2" in on|off) return 0 ;; esac; return 1 ;;
         scaling.main.zoomFactor) case "$2" in AUTO|70|85|100|125|150) return 0 ;; esac; return 1 ;;
         scaling.cluster.zoomFactor) case "$2" in AUTO|70|85|100|125|150) return 0 ;; esac; return 1 ;;
         scaling.main.physicalSize) case "$2" in BASE|P20|P30|P50) return 0 ;; esac; return 1 ;;
@@ -42,4 +47,4 @@ mibr_opt_check(){
         *) return 2 ;;
     esac
 }
-MIBR_OPT_KEYS="version export.id view_config_mode carplay_nav menu.language expert_mode sd_log telemetry_enabled google_earth_enabled audio_upmix nav_fuelprices google_streetview telemetry_traffic telemetry_traffic_tfp telemetry_traffic_interval_min telemetry_traffic_daily telemetry_traffic_monthly telemetry_traffic_mb telemetry_traffic_tfp_profile telemetry_traffic_incidents_every telemetry_fuel_type telemetry_streetview_radius_m telemetry_fuel_daily connect_pin cockpit_phone_mode scaling.main.zoomFactor scaling.cluster.zoomFactor scaling.main.physicalSize scaling.cluster.physicalSize telemetry_connect_server connect_hosts connect_nossl connect_wizard_filter nav_destinations_ha"
+MIBR_OPT_KEYS="version export.id view_config_mode carplay_nav menu.language expert_mode sd_log telemetry_enabled google_earth_enabled audio_upmix nav_fuelprices google_streetview telemetry_traffic telemetry_traffic_tfp telemetry_traffic_interval_min telemetry_traffic_daily telemetry_traffic_monthly telemetry_traffic_mb telemetry_traffic_tfp_profile telemetry_traffic_incidents_every telemetry_fuel_type telemetry_streetview_radius_m telemetry_fuel_daily connect_pin cockpit_phone_mode dev_vnc_enabled dev_vnc_fps dev_vnc_autooff_min dev_vnc_kombi dev_vnc_allow_lte scaling.main.zoomFactor scaling.cluster.zoomFactor scaling.main.physicalSize scaling.cluster.physicalSize telemetry_connect_server connect_hosts connect_nossl connect_wizard_filter nav_destinations_ha"
