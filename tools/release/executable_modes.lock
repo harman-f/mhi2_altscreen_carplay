@@ -33,6 +33,7 @@ modules/navigation/runtime/gen2_nav_config.sh
 modules/navigation/runtime/gen2_safearea.sh
 modules/navigation/runtime/mm-ipod-rgi.sh
 modules/navigation/source/tests/run_mibr_media_test.sh
+modules/navigation/source/tests/run_vs_log_test.sh
 modules/wireless/runtime/mibr-wireless-btstack.ksh
 modules/wireless/runtime/mibr-wireless-si.ksh
 modules/wireless/runtime/mibr-wireless.ksh
