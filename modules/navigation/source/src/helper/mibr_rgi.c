@@ -367,7 +367,12 @@ static void prune_covers(const char *keep1, const char *keep2)
         if ((keep1 && strcmp(e->d_name, keep1) == 0) || (keep2 && strcmp(e->d_name, keep2) == 0)) {
             continue;
         }
-        snprintf(path, sizeof(path), "%s/%s", COVER_DIR, e->d_name);
+        {
+            int plen = snprintf(path, sizeof(path), "%s/%s", COVER_DIR, e->d_name);
+            if (plen < 0 || (size_t)plen >= sizeof(path)) {
+                continue;
+            }
+        }
         (void)unlink(path);
     }
     closedir(d);
