@@ -1,5 +1,10 @@
 # popup filter (Skoda MU1440, beta10)
 
+> **DEPRECATED, NO EFFECT (owner decision 2026-12-10).** The OEM HMI class overrides this section describes (`TargetASLNetworking`, `SystemEventDispatcherImpl`, `TargetASLPhoneSetter`) were dropped
+> permanently: they lost the SIM/LTE state in the car. The jar is built without them, the switches below have no effect and no menu or
+> configurator row any more. The registry entries stay (marked `deprecated`) only so that stored values and the migration list stay valid.
+> The text below is kept as history.
+
 Stock popups of the MU1440 HMI that the user can switch off or answer automatically. Everything defaults to the stock
 behaviour; a missing, unreadable or damaged switch file, an unknown value and any exception also mean "stock".
 

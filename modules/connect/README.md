@@ -66,3 +66,15 @@ Mit (1) entfaellt die Abhaengigkeit von `certs-in`; das Modul braucht dann nicht
 6. **Mount-Rueckfall:** `mount -ur` wie in der Vorlage/v2f1-gate (nicht "vorheriger Zustand" gemerkt); /mnt/system und /mnt/app sind im Normalbetrieb ro.
 7. Der Registry-Eintrag `streetview.enabled` verlangt `switch:earth.enabled=on`; wie der Builder diese Querbedingung aus der Marker-Datei `state/google_earth_enabled` liest, ist offen.
 8. Nicht auf der Unit geprueft: Pfade `/mnt/system/etc/hosts`, `/eso/hmi/no-ssl-cert-check` (aus Vorlage/KONZEPT uebernommen), `/fs/sda0/mibr-config/options.conf`.
+
+## Keine Schluessel, Zertifikate oder Zugangsdaten im Repository
+
+Dieses Repository liefert fuer das Connect-Modul **kein** Zertifikat, keinen privaten Schluessel, kein Token, keine Broker-Zugangsdaten und keine Netzadresse eines Tailnets. Alles davon entsteht oder liegt erst auf der Unit bzw. der SD-Karte und ist zur Laufzeit konfigurierbar:
+
+| Platzhalter / Laufzeitwert | Wo gesetzt | Standard / Hinweis |
+|---|---|---|
+| `server.crt`, `server.key`, `ca.crt` | `<State-Dir>/connect/` auf der SD (`/fs/sda0/mib-telemetry/state/connect/`), vom Telemetrie-Dienst erzeugt oder ueber `certs-in/` bereitgestellt | nie im Repo, nie im Log oder Status (Tests pruefen das) |
+| `<TAILNET_HOST>` (Hostname der Unit im eigenen Tailnet) | Konfiguration des Telemetrie-Dienstes auf der SD (nicht Teil dieses Repos) | leer = kein Tailnet |
+| `<BROKER_HOST>`, `<BROKER_USER>`, `<BROKER_PASSWORD>` (MQTT) | Konfiguration des Telemetrie-Dienstes auf der SD | leer = kein Upload |
+| Connect-PIN (4 bis 8 Ziffern) | `options.conf`: `connect_pin` | Standard 1234, wird nie geloggt |
+| Google-Maps-API-Schluessel | Datei `/fs/sda0/mibr/google_maps_api_key` auf der SD | nur Existenzpruefung, Inhalt wird nie gelesen oder ausgegeben |

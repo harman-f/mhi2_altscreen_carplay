@@ -17,14 +17,14 @@ import menu_blocks as mb
 # Rows that beta9 adds or retires relative to beta8 (the Connect module, see modules/connect).
 NEW_SINCE_BETA8 = {"connect", "connect.nossl", "connect.restart_hint", "connect.status.error", "connect.status.registration",
                    "connect.status.server", "navi.quick", "wireless.hookmode",
-                   "network.popup_internet", "network.popup_sim_inserted", "network.popup_sim_dataonly", "network.popup_sim_sap",
-                   "network.popup_carplay_media", "network.popup_bt_audio_quality", "network.sim_mode_on_carplay", "vehicle.arrow_jump",
+                   "network.popup_carplay_media", "network.popup_bt_audio_quality", "vehicle.arrow_jump",
                    # registry 4d1f929e6: section headers and the Kontingente/Diagnose status rows of the Connect page
                    "connect.section.server", "connect.section.kontingente", "connect.section.diagnose", "quota.fuel.today", "quota.google.month",
                    "diag.here", "diag.fuel", "diag.google", "diag.restart_needed",
                    # catalog 11 (structure) and beta10.2: new pages and rows
                    "vehicle_page", "cp_media", "cp_cockpit", "popups", "nav_main", "connect.pin", "nav.destinations_ha"}
-RETIRED_SINCE_BETA8 = set()
+# rows of the six OEM class overrides dropped by the owner decision of 2026-12-10 (beta8 had network.wlansim)
+RETIRED_SINCE_BETA8 = {"network.wlansim"}
 # configurator_only in beta8 (id, no HMI function), now rows of the Connect module registry on the page "connect": same id, new place
 MOVED_SINCE_BETA8 = {"connect.wizard_filter", "connect.local_server", "connect.hosts_redirect",
                      # moved from the Netzwerk page to "Kontingente" on the Connect page (registry `ref:` rows)

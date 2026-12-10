@@ -41,7 +41,10 @@ class PopupGateRegistry(unittest.TestCase):
             self.assertEqual(r["default"], by_id[r["switch"]]["default"])
             self.assertEqual([v["v"] for v in r["values"]], by_id[r["switch"]]["allowed"])
             self.assertEqual(r["profiles"], ["skoda-mu1440"], "event ids are verified for the Skoda P4526 build only")
-        self.assertEqual({r["switch"] for r in REG["rows"]}, set(by_id))
+        # owner decision 2026-12-10: the switches of the dropped OEM class overrides have no menu row any more and are marked deprecated
+        dropped = {s["id"] for s in REG["switches"] if s.get("deprecated")}
+        self.assertEqual(dropped, {"popup_internet", "popup_sim_inserted", "popup_sim_dataonly", "popup_sim_sap", "sim_mode_on_carplay"})
+        self.assertEqual({r["switch"] for r in REG["rows"]}, set(by_id) - dropped)
 
     def test_event_ids_are_the_pinned_ones(self):
         self.assertIn("EV_SIM_INSERTED = 576;", GATE)

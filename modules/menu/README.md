@@ -39,4 +39,4 @@ The fixed menu page "Fahrzeugwerte" / "Vehicle values" (`vehicle.values`, last e
 
 ## beta8 additions (catalog 9)
 
-- `wireless_wlansim` (on|off, default off; `features/wireless-wlansim.conf`): Netzwerk page row "WLAN parallel zur SIM" (`network.wlansim`, since 9) and configurator entry; `mibr-wireless.ksh` option `wlansim`, see `modules/wireless/runtime/README.md`. Catalog raised 8 -> 9 so that saved menu files of catalog 8 get the new row appended.
+- DEPRECATED (owner decision 2026-12-10, the OEM class override `StateWLANMain` is dropped; no menu or configurator row any more, registry entry kept only for stored values, no effect from the HMI): `wireless_wlansim` (on|off, default off; `features/wireless-wlansim.conf`): Netzwerk page row "WLAN parallel zur SIM" (`network.wlansim`, since 9) and configurator entry; `mibr-wireless.ksh` option `wlansim`, see `modules/wireless/runtime/README.md`. Catalog raised 8 -> 9 so that saved menu files of catalog 8 get the new row appended.

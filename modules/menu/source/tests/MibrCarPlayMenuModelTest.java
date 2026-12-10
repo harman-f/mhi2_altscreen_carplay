@@ -207,40 +207,32 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
 
         // ---- Netzwerk ----
         into(menu, view, "Netzwerk", "Netzwerk");
-        check(view.rows.length == 8 && "Internet über LTE für Navi/Earth".equals(view.rows[0]) && "WLAN parallel zur SIM".equals(view.rows[1]) && "Pop-ups".equals(view.rows[2])
-              && "Telemetrie (MQTT)".equals(view.rows[3]) && "SSH über Tailnet".equals(view.rows[4]) && "Telemetrie-Verbindung".equals(view.rows[5])
-              && "Live-Verkehr (HERE)".equals(view.rows[6]) && "Verkehrsfluss (TFP)".equals(view.rows[7]), "Netzwerk rows (LTE, WLAN with SIM, Pop-ups, telemetry, traffic)");
+        // owner decision 2026-12-10: the rows of the six dropped OEM class overrides (WLAN with SIM, internet/SIM popups, SIM on CarPlay) are gone
+        check(view.rows.length == 7 && "Internet über LTE für Navi/Earth".equals(view.rows[0]) && "Pop-ups".equals(view.rows[1])
+              && "Telemetrie (MQTT)".equals(view.rows[2]) && "SSH über Tailnet".equals(view.rows[3]) && "Telemetrie-Verbindung".equals(view.rows[4])
+              && "Live-Verkehr (HERE)".equals(view.rows[5]) && "Verkehrsfluss (TFP)".equals(view.rows[6]), "Netzwerk rows (LTE, Pop-ups, telemetry, traffic)");
         check(menu.keyForRow(0) == MibrPopupEditorModel.NET_LTEOPEN && editor.directToggle(MibrPopupEditorModel.NET_LTEOPEN) &&
               MibrPopupEditorModel.durable(MibrPopupEditorModel.NET_LTEOPEN) == MibrDurableSwitch.WIRELESS_LTEOPEN &&
               "on".equals(MibrDurableSwitch.WIRELESS_LTEOPEN.defaultValue()) && "wireless_lteopen".equals(MibrDurableSwitch.WIRELESS_LTEOPEN.capability),
               "Internet via LTE for nav/Earth is a durable direct toggle, default on");
-        check(menu.keyForRow(1) == MibrPopupEditorModel.NET_WLANSIM && editor.directToggle(MibrPopupEditorModel.NET_WLANSIM) &&
-              MibrPopupEditorModel.durable(MibrPopupEditorModel.NET_WLANSIM) == MibrDurableSwitch.WIRELESS_WLANSIM &&
-              "off".equals(MibrDurableSwitch.WIRELESS_WLANSIM.defaultValue()), "WLAN alongside SIM is a durable direct toggle, default off");
-        check(menu.keyForRow(3) == MibrPopupEditorModel.TELEMETRY && menu.groupForRow(3) == -1 &&
+        check(menu.keyForRow(2) == MibrPopupEditorModel.TELEMETRY && menu.groupForRow(2) == -1 &&
               editor.directToggle(MibrPopupEditorModel.TELEMETRY) && editor.liveViewGated(MibrPopupEditorModel.TELEMETRY) &&
               MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY) == MibrDurableSwitch.TELEMETRY &&
               "off".equals(MibrDurableSwitch.TELEMETRY.defaultValue()) && "on".equals(editor.options(MibrPopupEditorModel.TELEMETRY)[1]),
               "Telemetrie (MQTT) is a durable direct toggle, default off, gated until the broker answers");
-        check(menu.keyForRow(4) == MibrPopupEditorModel.TELEMETRY_SSH && editor.directToggle(MibrPopupEditorModel.TELEMETRY_SSH) &&
+        check(menu.keyForRow(3) == MibrPopupEditorModel.TELEMETRY_SSH && editor.directToggle(MibrPopupEditorModel.TELEMETRY_SSH) &&
               MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY_SSH) == MibrDurableSwitch.TELEMETRY_SSH &&
               "off".equals(MibrDurableSwitch.TELEMETRY_SSH.defaultValue()), "SSH über Tailnet is a durable direct toggle, default off");
-        check(menu.keyForRow(5) == MibrPopupEditorModel.TELEMETRY_UPLINK && !editor.directToggle(MibrPopupEditorModel.TELEMETRY_UPLINK) &&
+        check(menu.keyForRow(4) == MibrPopupEditorModel.TELEMETRY_UPLINK && !editor.directToggle(MibrPopupEditorModel.TELEMETRY_UPLINK) &&
               MibrPopupEditorModel.durable(MibrPopupEditorModel.TELEMETRY_UPLINK) == MibrDurableSwitch.TELEMETRY_UPLINK &&
               "lte_first".equals(MibrDurableSwitch.TELEMETRY_UPLINK.defaultValue()) && editor.options(MibrPopupEditorModel.TELEMETRY_UPLINK).length == 5,
               "Telemetrie-Verbindung is a durable dropdown with five modes, default LTE first");
-        // beta10.1: the four popup switches are native rows on Netzwerk > Pop-ups
-        check(menu.keyForRow(2) == -1 && menu.groupForRow(2) >= 0, "Pop-ups is a page");
+        // the two remaining popup switches are native rows on Netzwerk > Pop-ups
+        check(menu.keyForRow(1) == -1 && menu.groupForRow(1) >= 0, "Pop-ups is a page");
         into(menu, view, "Pop-ups", "Pop-ups");
-        check(view.rows.length == 7 && "Internetzugriff-Abfrage".equals(view.rows[0]) && "Popup: neue SIM (Daten/Telefonie)".equals(view.rows[1])
-              && "Hinweis: SIM nur für Daten".equals(view.rows[2]) && "Hinweis: SAP-Herabstufung".equals(view.rows[3])
-              && view.rows[4].startsWith("Hinweis: Verbindung") && view.rows[5].startsWith("Hinweis: Bluetooth") && view.rows[6].startsWith("SIM bei C"), "Pop-ups rows");
-        check(menu.keyForRow(0) == MibrPopupEditorModel.NET_POPUP_INTERNET && menu.keyForRow(1) == MibrPopupEditorModel.NET_POPUP_SIM_INSERTED
-              && menu.keyForRow(2) == MibrPopupEditorModel.NET_POPUP_SIM_DATAONLY && menu.keyForRow(3) == MibrPopupEditorModel.NET_POPUP_SIM_SAP, "popup rows map to their virtual keys");
-        check(MibrPopupEditorModel.durable(MibrPopupEditorModel.NET_POPUP_INTERNET) == MibrDurableSwitch.POPUP_INTERNET && "ask".equals(MibrDurableSwitch.POPUP_INTERNET.defaultValue())
-              && editor.options(MibrPopupEditorModel.NET_POPUP_INTERNET).length == 3 && !editor.directToggle(MibrPopupEditorModel.NET_POPUP_INTERNET), "internet popup: dropdown ask/allow/deny, default ask");
-        check(!editor.directToggle(MibrPopupEditorModel.NET_POPUP_SIM_SAP) && "show".equals(MibrDurableSwitch.POPUP_SIM_SAP.defaultValue())
-              && editor.options(MibrPopupEditorModel.NET_POPUP_SIM_SAP).length == 2, "SIM notices: show/hide dropdowns (not on/off checkboxes), default show");
+        check(view.rows.length == 2 && view.rows[0].startsWith("Hinweis: Verbindung") && view.rows[1].startsWith("Hinweis: Bluetooth"), "Pop-ups rows");
+        check(!editor.directToggle(MibrPopupEditorModel.NET_POPUP_CARPLAY_MEDIA) && "show".equals(MibrDurableSwitch.POPUP_CARPLAY_MEDIA.defaultValue())
+              && editor.options(MibrPopupEditorModel.NET_POPUP_CARPLAY_MEDIA).length == 2, "CarPlay media notice: show/hide dropdown, default show");
         menu.back();
         check("Netzwerk".equals(view.title), "Pop-ups back to Netzwerk");
         menu.back();

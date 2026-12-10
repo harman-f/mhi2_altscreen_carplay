@@ -28,7 +28,7 @@ The adapter targets the MU1440 OEM Java API and is not a portable MHI2 widget im
 - The exact MU1440 `lsd.jar`, held locally and supplied as `LSD_JAR`.
 - Local source views extracted or decompiled from that same target's CIO `Activator` and `WidgetFactoryImpl`, supplied as `OEM_ACTIVATOR_SOURCE` and `OEM_WIDGET_FACTORY_SOURCE`.
 - Optional, Skoda profile only: a local decompiled `PoiTargetFuelWarning.java` (`de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/`), supplied as `OEM_FUEL_WARNING_SOURCE`. It wires the fuel-popup gate (`MibrFuelPopupGate`, which hides the stock gas-station offer while CarPlay navigates and the CarPlay-Navigation receiver is on). If unset, the build prints `FUEL_POPUP_GATE=NOT_WIRED` and the stock popup always shows. SEAT profiles have no such section.
-- Optional, Skoda profile only, both together: local decompiled `TelephoneBindingFactoryCarPlay.java` and `MobileServiceSupportCarPlay.java` (`de/vw/mib/bap/mqbab2/telephone/functions/carplay/`), supplied as `OEM_PHONE_BATTERY_BINDING_SOURCE` and `OEM_PHONE_BATTERY_SUPPORT_SOURCE`. They wire the iPhone battery level into the instrument cluster (see below). If unset, the build prints `PHONE_BATTERY=NOT_WIRED`; setting only one of them fails the build.
+- Dropped (owner decision 2026-12-10): the six OEM class overrides `StateWLANMain`, `TargetASLNetworking`, `SystemEventDispatcherImpl`, `TargetASLPhoneSetter`, `TelephoneBindingFactoryCarPlay` and `MobileServiceSupportCarPlay` are no longer built; their former inputs (`OEM_WLAN_MAIN_SOURCE`, `OEM_NETWORKING_SOURCE`, `OEM_EVENT_DISPATCHER_SOURCE`, `OEM_PHONE_SETTER_SOURCE`, `OEM_PHONE_BATTERY_BINDING_SOURCE`, `OEM_PHONE_BATTERY_SUPPORT_SOURCE`, `OEM_ASM_CLASSES_DIR`) now abort the build. Optional gate input: `OEM_LUKA_JAR` (the exact OEM class jar, pinned per profile) runs `oem-asm/oem_const_gate.py` and `oem-asm/oem_id_gate.py` on the built jar.
 - Python 3 and Bash on the host.
 
 The J9 SDK and OEM classpath/source inputs are external prerequisites and are not redistributed here. The resulting JAR contains target-derived classes and should remain in the local build area.
@@ -83,6 +83,8 @@ Each profile carries its OEM patch anchors as data in `modules/profiles/<id>/hmi
 Status: the SEAT profiles are source only. No J9 build of any SEAT JAR and no device test has been run; the exact per-firmware `lsd.jar` and OEM source inputs are local-only. Host checks: `python3 modules/menu/source/check_java12_syntax.py` (Java 1.2 syntax lint, no compiler needed) and the unit tests above.
 
 ## iPhone battery in the instrument cluster (Skoda profile)
+
+> **DEPRECATED, NO EFFECT (owner decision 2026-12-10).** The two OEM telephone classes that wire this stage were dropped, so the cluster shows no iPhone battery from this jar. The section is kept as history.
 
 The stock CarPlay BAP telephone binding has no battery function, so the cluster shows no phone battery. With the two optional inputs above, the patched binding creates `MibrCarPlayBatteryLevelStage` (BAP telephone function 43, same status layout as the stock `MobileBatteryLevel`) and `MobileServiceSupportCarPlay` announces it. Both decisions use `MibrPhoneBattery.enabled()`, which is the existing "vehicle data to the iPhone" switch (`VEHICLE_DATA`, no extra menu row); it is evaluated when the binding is created, i.e. at the start of a CarPlay session.
 

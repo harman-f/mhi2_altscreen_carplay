@@ -79,13 +79,14 @@ public final class MibrMenuMoveTest {
         MibrMenuLayout now=MibrMenuLayout.parse(MibrMenuLayout.read(System.getProperty("mibr.menu.standard")));
         java.util.Hashtable po=new java.util.Hashtable(),pn=new java.util.Hashtable();
         parents(old.root,po);parents(now.root,pn);
-        check(old.skipped==0&&po.size()==pn.size()&&po.size()>140,"same number of rows after the migration: "+po.size()+" vs "+pn.size());
+        /* catalog10 still lists network.wlansim, whose row was dropped (owner decision 2026-12-10): it is skipped, nothing else */
+        check(old.skipped<=1&&po.size()==pn.size()&&po.size()>140,"same number of rows after the migration: "+po.size()+" vs "+pn.size());
         for(java.util.Enumeration e=pn.keys();e.hasMoreElements();){
             String id=(String)e.nextElement();
             check(id.equals("root")||pn.get(id).equals(po.get(id)),"row "+id+" is on "+pn.get(id)+" after the migration (was "+po.get(id)+")");
         }
         check("root".equals(po.get("nav_main"))&&"nav_main".equals(po.get("navigation.surface"))&&"carplay_cp".equals(po.get("wireless_cp"))&&"cp_cockpit".equals(po.get("scaling"))
-              &&"popups".equals(po.get("network.popup_sim_sap"))&&"advanced".equals(po.get("calib.image"))&&"vehicle_page".equals(po.get("vehicle.values")),"spot checks of the old to new mapping");
+              &&"popups".equals(po.get("network.popup_carplay_media"))&&"advanced".equals(po.get("calib.image"))&&"vehicle_page".equals(po.get("vehicle.values")),"spot checks of the old to new mapping");
         /* a customised catalog-10 menu: the user's own place and his deletions survive */
         String custom="carplay_cp\troot\t-\t\t\ncp.zoom\tcarplay_cp\tx\tMein Zoom\t\nadvanced\troot\t-\t\t\nnav_lanes\tadvanced\t-\t\t\n";
         MibrMenuLayout cm=MibrMenuLayout.parse(file(custom,10));
