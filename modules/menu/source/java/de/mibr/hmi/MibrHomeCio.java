@@ -99,6 +99,8 @@ public final class MibrHomeCio {
         try { MibrNativePhone.start(); } catch (Throwable ignored) { }
         // beta10: settings socket (127.0.0.1:19811) and Bluetooth wake file for the native wireless daemon; only with the wireless module on.
         try { if (MibrDaemonSettings.wirelessEnabled()) { MibrDaemonSettings.start(); MibrBtWakeSource.start(); } } catch (Throwable ignored) { }
+        // Developer tool: loopback input injector for the screen mirroring; starts a daemon thread, inert without its enable file.
+        try { MibrInputInjector.start(); } catch (Throwable ignored) { }
         MibrServiceHealth.markHmiUp();
     }
 
