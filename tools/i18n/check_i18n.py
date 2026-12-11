@@ -8,14 +8,20 @@ Checks (exit status 1 if any error is found, warnings never fail the run):
   * tools/menu-editor/function-catalog.json and editor-catalog.json: de+en for every function and kind, desc_de+desc_en,
     values_en with as many items as values.
   * Both HTML editors: the S18 key sets of `de` and `en` are identical and the {0}-style placeholders match.
-  * i18n/*.json (schema "mibr-i18n/1"): every key has en and de, the {name} placeholders are identical in all
-    languages, plural suffixes come in .one/.other pairs.
+  * i18n/*.json (schema "mibr-i18n/1"): every key has en and de, the placeholders ({name} and {0}) are identical in
+    all languages, plural suffixes come in .one/.other pairs. Further languages are optional: a key without a
+    translation only warns, a listed language must not be empty, `*.values` lists keep their number of items.
+  * i18n/configurator.json: the embedded copies in both editors equal the file and en/de equal the editors
+    (tools/i18n/build_configurator_i18n.py --check).
 """
 import glob
 import json
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_configurator_i18n  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EDITOR_DIR = os.path.join("tools", "menu-editor")
@@ -24,6 +30,8 @@ SCHEMA = "mibr-i18n/1"
 SOFT_KEYS = ("reason", "default_note", "layout_note")
 PH_INDEX = re.compile(r"\{\d+\}")
 PH_NAME = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}")
+PH_ANY = re.compile(r"\{[A-Za-z0-9_]+\}")
+BASE_LANGS = ("en", "de")
 
 
 class Report:
@@ -193,20 +201,35 @@ def check_i18n_file(path, rel, rep):
     if not isinstance(strings, dict) or not strings:
         rep.error(rel, "strings must be a non-empty object")
         return
+    missing = {l: 0 for l in langs if l not in BASE_LANGS}
     for key, entry in sorted(strings.items()):
         w = "%s %s" % (rel, key)
         if not isinstance(entry, dict):
             rep.error(w, "entry must be an object")
             continue
         for lang in langs:
-            if not (isinstance(entry.get(lang), str) and entry[lang].strip()):
+            val = entry.get(lang)
+            if isinstance(val, str) and val.strip():
+                continue
+            if lang in BASE_LANGS:
                 rep.error(w, "missing or empty %s" % lang)
+            elif lang in entry:
+                rep.error(w, "empty %s text (leave the language out instead)" % lang)
+            else:
+                missing[lang] += 1
         for lang in entry:
             if lang not in langs:
                 rep.error(w, "language %s is not listed in languages" % lang)
-        sets = {l: sorted(PH_NAME.findall(entry[l])) for l in langs if isinstance(entry.get(l), str)}
+        sets = {l: sorted(PH_ANY.findall(entry[l])) for l in langs if isinstance(entry.get(l), str)}
         if len({tuple(v) for v in sets.values()}) > 1:
             rep.error(w, "placeholders differ between languages: %s" % sets)
+        if key.endswith(".values"):
+            counts = {l: len(items(entry[l])) for l in langs if isinstance(entry.get(l), str)}
+            if len(set(counts.values())) > 1:
+                rep.error(w, "number of list items differs between languages: %s" % counts)
+    for lang, n in sorted(missing.items()):
+        if n:
+            rep.warn(rel, "%d of %d keys have no %s translation (English is used)" % (n, len(strings), lang))
     for key in strings:
         if key.endswith(".one") and key[:-4] + ".other" not in strings:
             rep.error("%s %s" % (rel, key), "plural .one without .other")
@@ -231,6 +254,11 @@ def run(root):
         check_editor(root, name, rep)
     for path in sorted(glob.glob(os.path.join(root, "i18n", "*.json"))):
         check_i18n_file(path, os.path.relpath(path, root), rep)
+    errors, warnings = build_configurator_i18n.check(root)
+    for e in errors:
+        rep.error("configurator i18n", e)
+    for w in warnings:
+        rep.warn("configurator i18n", w)
     return rep
 
 
