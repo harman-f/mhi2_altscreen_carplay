@@ -10,7 +10,7 @@ const html=fs.readFileSync(path.join(__dirname,"mibr-menu-editor-nav-views-mocku
 const errors=[];
 const vc=new VirtualConsole();vc.on("jsdomError",e=>errors.push(String(e)));
 const dom=new JSDOM(html,{url:"https://localhost.local/index.html",runScripts:"dangerously",virtualConsole:vc,
-  beforeParse(w){w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
+  beforeParse(w){Object.defineProperty(w.navigator,"languages",{value:["de-DE"],configurable:true});w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
     w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});w.scrollTo=()=>{};w.confirm=()=>true;}});
 const w=dom.window,d=w.document;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));

@@ -14,7 +14,7 @@ const dom = new JSDOM(html, {
   url:"https://localhost.local/mibr-menu-editor.html",
   runScripts:"dangerously",
   virtualConsole:vc,
-  beforeParse(window){
+  beforeParse(window){Object.defineProperty(window.navigator,"languages",{value:["de-DE"],configurable:true});
     window.TextEncoder=TextEncoder;
     window.TextDecoder=TextDecoder;
     window.matchMedia = () => ({matches:false, addEventListener(){},removeEventListener(){}});
@@ -99,7 +99,7 @@ async function main(){
   const restored=async(file,openFile)=>{
     const errs=[];const vc2=new VirtualConsole();vc2.on("jsdomError",x=>errs.push(String(x)));
     const dm=new JSDOM(fs.readFileSync(path.join(__dirname,file),"utf8"),{url:"https://localhost.local/"+file,runScripts:"dangerously",virtualConsole:vc2,
-      beforeParse(win){win.TextEncoder=TextEncoder;win.TextDecoder=TextDecoder;win.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});win.scrollTo=()=>{};win.confirm=()=>true;win.localStorage.setItem("mibr-menu-editor/2",saved)}});
+      beforeParse(win){Object.defineProperty(win.navigator,"languages",{value:["de-DE"],configurable:true});win.TextEncoder=TextEncoder;win.TextDecoder=TextDecoder;win.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});win.scrollTo=()=>{};win.confirm=()=>true;win.localStorage.setItem("mibr-menu-editor/2",saved)}});
     await new Promise(resolve=>setTimeout(resolve,20));
     const doc=dm.window.document;doc.querySelector(openFile).click();
     const txt=doc.querySelector("#filetext").textContent;

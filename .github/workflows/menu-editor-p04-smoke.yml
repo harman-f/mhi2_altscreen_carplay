@@ -8,6 +8,7 @@ on:
       - 'tools/menu-editor/test-p10.cjs'
       - 'tools/menu-editor/test-p11.cjs'
       - 'tools/menu-editor/test-p12.cjs'
+      - 'tools/menu-editor/test-p13-lang.cjs'
       - 'tools/menu-editor/function-catalog.json'
       - 'tools/menu-editor/standard-menu.txt'
       - 'tools/menu-editor/mibr-project-controller.js'
@@ -28,4 +29,4 @@ jobs:
       - name: Install test-only DOM runtime
         run: npm install --no-save --no-package-lock --ignore-scripts jsdom@24 jszip@3
       - name: Run standalone editor smoke
-        run: node tools/menu-editor/test-p04.cjs && node tools/menu-editor/test-p05.cjs && node tools/menu-editor/test-p10.cjs && node tools/menu-editor/test-p11.cjs && node tools/menu-editor/test-p12.cjs
+        run: node tools/menu-editor/test-p04.cjs && node tools/menu-editor/test-p05.cjs && node tools/menu-editor/test-p10.cjs && node tools/menu-editor/test-p11.cjs && node tools/menu-editor/test-p12.cjs && node tools/menu-editor/test-p13-lang.cjs

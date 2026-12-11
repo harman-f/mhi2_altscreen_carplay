@@ -12,7 +12,7 @@ const errors=[],downloads=[];
 const virtualConsole=new VirtualConsole();
 virtualConsole.on("jsdomError",e=>errors.push(String(e)));
 const dom=new JSDOM(html,{url:"https://localhost.local/index.html",runScripts:"dangerously",virtualConsole,
-  beforeParse(w){
+  beforeParse(w){Object.defineProperty(w.navigator,"languages",{value:["de-DE"],configurable:true});
     w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
     w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
     w.scrollTo=()=>{};w.confirm=()=>true;
