@@ -8,7 +8,7 @@
     "modules/profiles/seat-mu1447-p4709/hmi"
   ],
   "git_objects": {
-    "modules/menu/source": "6bc18f5dd97d0426dee0f6f9f163e8c47b51f70e",
+    "modules/menu/source": "b3ed55dd7044af1e75901b68b9b470cbd7980b79",
     "modules/profiles/seat-mu1409-p4708/hmi/README.md": "60b7b875247490aedd88473c65918b83622c253b",
     "modules/profiles/seat-mu1409-p4708/hmi/java/de/mibr/hmi/MibrSeatGearOverlayImage.java": "fef4ea11b8c58db3993a8e704f263c37a1c38abe",
     "modules/profiles/seat-mu1409-p4708/hmi/java/de/mibr/hmi/MibrSeatMu1409Profile.java": "e8ffd0a7e5fa794e4a49229c7e8e1357cdba4374",
@@ -21,6 +21,6 @@
     "modules/profiles/skoda-mu1440-p4526/hmi/README.md": "6011fb3833798946a374e48d26ff645151267a79",
     "modules/profiles/skoda-mu1440-p4526/hmi/oem-anchors.json": "8e322e7ca5735c7c7d75384b28ee27efb0bf231f",
     "modules/profiles/skoda-mu1440-p4526/profile.json": "d4b2a34929606920ca13e82021c02b52c7252a3e",
-    "settings/registry.json": "a327a6a52c9eb6ddd8679cca875a43cb55a4c6e6"
+    "settings/registry.json": "8a4f28f59a76f7ab3f0afffb213cea66f9643e18"
   }
 }
