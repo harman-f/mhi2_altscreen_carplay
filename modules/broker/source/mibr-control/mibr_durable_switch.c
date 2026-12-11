@@ -147,6 +147,9 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* beta10.3 arrow jump: on = the right arrow on the factory sport stopwatch page opens the Fahrzeugwerte page (MibrCarArrowGate); off = factory behaviour */
     {"MIBR_VEHICLE_ARROW_JUMP/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-arrow-jump.conf","VEHICLE_ARROW_JUMP_GET","VEHICLE_ARROW_JUMP_SET","vehicle_arrow_jump",
      "MIBR_V3_HOST_VEHICLE_ARROW_JUMP_PATH","/tmp/mibr-vehicle-arrow-jump-readonly.conf"},
+    /* beta10.4 compact vehicle values: on = the Fahrzeugwerte page shows round gauges and tiles on one page (MibrGaugeBoard); off = the text list */
+    {"MIBR_VEHICLE_VALUES_COMPACT/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-values-compact.conf","VEHICLE_VALUES_COMPACT_GET","VEHICLE_VALUES_COMPACT_SET","vehicle_values_compact",
+     "MIBR_V3_HOST_VEHICLE_VALUES_COMPACT_PATH","/tmp/mibr-vehicle-values-compact-readonly.conf"},
 };
 /* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,

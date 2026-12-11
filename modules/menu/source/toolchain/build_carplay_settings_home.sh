@@ -59,6 +59,9 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrOwnedStaticImage.java" \
  "$SRC/java/de/mibr/hmi/MibrScrollBarUI.java" \
  "$SRC/java/de/mibr/hmi/MibrScrollIndicator.java" \
+ "$SRC/java/de/mibr/hmi/MibrGaugeBoardModel.java" \
+ "$SRC/java/de/mibr/hmi/MibrGaugeBoardUI.java" \
+ "$SRC/java/de/mibr/hmi/MibrGaugeBoard.java" \
  "$SRC/java/de/mibr/hmi/MibrOwnedWidgets.java" \
  "$SRC/java/de/mibr/hmi/MibrOemSsmTemplate.java" \
  "$SRC/java/de/mibr/hmi/MibrOemPageEntry.java" \

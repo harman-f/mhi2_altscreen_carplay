@@ -3061,6 +3061,33 @@
    "default": "on"
   },
   {
+   "id": "vehicle.values_compact",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Fahrzeugwerte kompakt",
+   "en": "Compact vehicle values",
+   "parent": "vehicle_page",
+   "store": {
+    "type": "switch",
+    "switch": "vehicle_values_compact",
+    "file": "features/vehicle-values-compact.conf",
+    "magic": "MIBR_VEHICLE_VALUES_COMPACT/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
    "id": "version",
    "tab": "main",
    "kind": "fixedpage",

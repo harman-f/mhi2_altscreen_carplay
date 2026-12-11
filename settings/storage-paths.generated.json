@@ -620,6 +620,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.vehicle_values_compact": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-vehicle-values-compact.conf",
+      "target": "/mnt/app/root/mibr/config/features/vehicle-values-compact.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "broker.google_streetview": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-google-streetview.conf",
       "target": "/mnt/app/root/mibr/config/features/google-streetview.conf",

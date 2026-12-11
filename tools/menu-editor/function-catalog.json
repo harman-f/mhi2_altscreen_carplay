@@ -1569,6 +1569,16 @@
 "desc_en": "On the sport page of the vehicle menu (gauges, stopwatch) the right arrow on the stopwatch opens the Vehicle values page. There the left arrow and Back return to the stopwatch, the right arrow goes to the gauges. Off: factory behaviour. Default: on."
 },
 {
+"id": "vehicle.values_compact",
+"parent": "vehicle_page",
+"kind": "toggle",
+"since": 11,
+"de": "Fahrzeugwerte kompakt",
+"en": "Compact vehicle values",
+"desc_de": "Die Seite Fahrzeugwerte zeigt Ladedruck, Drehzahl, Leistung und G-Kräfte als Rundinstrumente und die übrigen Werte als Kacheln auf einer Seite. Aus: die bisherige Textliste mit Min/Max zurücksetzen. Standard: an.",
+"desc_en": "The Vehicle values page shows boost, engine speed, power and G-forces as round gauges and the other values as tiles on one page. Off: the former text list with reset min/max. Default: on."
+},
+{
 "id": "version",
 "parent": "advanced",
 "kind": "fixedpage",

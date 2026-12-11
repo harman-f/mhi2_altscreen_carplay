@@ -35,6 +35,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrDraftChoiceModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrPopupEditorModel.java" \
   "$MODULE/java/de/mibr/hmi/MibrVdataDiag.java" \
+  "$MODULE/java/de/mibr/hmi/MibrGaugeBoardModel.java" "$MODULE/tests/MibrGaugeBoardModelTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrVehicleValues.java" "$MODULE/tests/MibrVehicleValuesTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrRgiManeuvers.java" "$MODULE/java/de/mibr/hmi/MibrRgiGuidance.java" \
   "$MODULE/java/de/mibr/hmi/MibrRgiSnapshot.java" \
@@ -70,6 +71,7 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrViewStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrComfortStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrVehicleValuesTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrGaugeBoardModelTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAuxHeaterStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrDsiTapTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAuxHeaterPlanLogicTest

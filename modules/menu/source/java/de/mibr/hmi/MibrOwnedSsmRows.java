@@ -114,24 +114,47 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
     private static final long IDLE_MS=2000L;
     private final Object tick=new Object();
     private boolean vehicleOn;
+    /** Compact Fahrzeugwerte board (MibrGaugeBoard); created on the first compact entry, hidden on every other page. */
+    private MibrGaugeBoard board;
+    private boolean vehicleWoken;
+    private final Runnable hideBoard=new Runnable(){public void run(){
+        MibrGaugeBoard b=board;
+        if(b!=null&&b.visible())b.show(false);
+    }};
+    private final Runnable boardRepaint=new Runnable(){public void run(){
+        MibrGaugeBoard b=board;
+        if(attached&&b!=null)b.repaint();
+    }};
+    /** Wait of the refresh thread: 200 ms on the compact board, 500 ms on the text list, 2 s elsewhere. */
+    private long tickMs(){
+        if(menu.onVehicle()&&menu.compactPage())return MibrGaugeBoardModel.REFRESH_MS;
+        return menu.onVehicle()||vehicleOn?MibrVehicleValues.REFRESH_MS:IDLE_MS;
+    }
     private void startDiagRefresh(){
         Thread t=new Thread(new Runnable(){public void run(){
             try{
                 while(attached){
-                    try{synchronized(tick){tick.wait(menu.onVehicle()||vehicleOn?MibrVehicleValues.REFRESH_MS:IDLE_MS);}}
+                    try{synchronized(tick){tick.wait(tickMs());}}
                     catch(InterruptedException e){return;}
                     if(!attached)break;
                     boolean vehicle=menu.onVehicle();
                     if(vehicle||vehicleOn){
                         try{
                             // a re-entry within one tick leaves vehicle==true throughout: the counter starts the new session
-                            if(vehicle)MibrVehicleValues.shared().takeEntry();
+                            if(vehicle&&MibrVehicleValues.shared().takeEntry())MibrGaugeBoardModel.shared().reset();
                             if(vehicle)vehicleOn=true;
                             MibrVehicleValues.source(vehicle);
                             if(!vehicle)vehicleOn=false;
                         }catch(Throwable ignored){}
                     }
-                    if(attached&&(vehicle||menu.onDiagnostics()))changed();
+                    if(attached&&vehicle&&menu.compactPage()&&MibrGaugeBoardModel.broken()){
+                        // board failed: hide it and rebuild the page as the text list
+                        later(hideBoard);changed();
+                    }else if(attached&&vehicle&&menu.compactPage()){
+                        // compact board: new numbers for the painter, one repaint on the event thread, no row rebuild
+                        MibrGaugeBoardModel.shared().update(MibrVehicleValues.shared(),System.currentTimeMillis());
+                        later(boardRepaint);
+                    }else if(attached&&(vehicle||menu.onDiagnostics()))changed();
                 }
             }finally{
                 // menu closed: the DSI subscription never outlives the page
@@ -280,9 +303,10 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
         if(onVehiclePage){
             // The page builds its own rows (values, status line, action); the action is the last non-null row.
             int shown=0;for(int i=0;i<rows.length;i++)if(rows[i]!=null)shown++;
-            if(vehicleResetRank<0)wakeRefresh();
-            vehicleResetRank=shown-1;
-        }else vehicleResetRank=-1;
+            if(!vehicleWoken){vehicleWoken=true;wakeRefresh();}
+            vehicleResetRank=menu.compactPage()?-1:shown-1;
+        }else{vehicleResetRank=-1;vehicleWoken=false;}
+        showBoard(onVehiclePage&&menu.compactPage());
         // r15c: resolve before the first layout of an edge page, then render once more through the model so the
         // very first layout of the page already has the slider rows (no deferred second layout that can be lost).
         boolean edgePage=screen==MibrCarPlayMenuModel.ITEMS&&menu.safeEdgePage();
@@ -381,6 +405,15 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
                 sliderLost?"CLONE_FAILED":sliders.state()==MibrSafeSliderSource.FAILED?"SOURCE_FAILED":"NOT_READY"));
         }
         if(sliderLost)changed();
+    }
+    /** The compact board is visible exactly while the compact Fahrzeugwerte page is shown; any failure keeps the text list. */
+    private void showBoard(boolean on){
+        if(on){
+            if(board==null)board=MibrGaugeBoard.attach(stock.mainList,stock.view,stock.title);
+            if(board==null){changed();return;}
+            MibrGaugeBoardModel.shared().update(MibrVehicleValues.shared(),System.currentTimeMillis());
+            board.show(true);
+        }else if(board!=null&&board.visible())board.show(false);
     }
     private boolean hasSliderRows(){return menu.builtWithSliders();}
     private static boolean sameRows(String[] a,String[] b){
@@ -749,6 +782,7 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
         MibrCalibration.set(false);
         Throwable failure=null;
         boolean cleanupFailed=false;
+        if(board!=null){board.detach();board=null;}
         try{editor.detach();}catch(Throwable t){failure=t;}
         try{clearMasters();}catch(Throwable t){cleanupFailed=true;if(failure==null)failure=t;}
         try{stock.mainList.setListItemTransfer(originalTransfer);}catch(Throwable t){cleanupFailed=true;if(failure==null)failure=t;}

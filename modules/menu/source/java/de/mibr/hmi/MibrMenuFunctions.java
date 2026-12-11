@@ -37,6 +37,7 @@ final class MibrMenuFunctions {
         {"cp.cover",new Integer(MibrPopupEditorModel.CP_COVER)},
         {"vehicle_data",new Integer(MibrPopupEditorModel.VEHICLE_DATA)},
         {"vehicle.arrow_jump",new Integer(MibrPopupEditorModel.VEHICLE_ARROW)},
+        {"vehicle.values_compact",new Integer(MibrPopupEditorModel.VEHICLE_COMPACT)},
         {"google.earth",new Integer(MibrPopupEditorModel.GOOGLE_EARTH)},
         {"nav_source",new Integer(MibrPopupEditorModel.NAV_SOURCE)},
         {"nav_display",new Integer(MibrPopupEditorModel.NAV_DISPLAY)},

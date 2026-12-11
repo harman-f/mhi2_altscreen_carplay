@@ -81,6 +81,9 @@ public final class MibrCarPlayMenuModel {
     public boolean onDiagnostics(){return screen==ITEMS&&page.kind==MibrMenuLayout.DIAGNOSTICS;}
     /** The fixed page "Fahrzeugwerte": rows are live DSI values; the last row is the Min/Max reset action. */
     public boolean onVehicle(){return screen==ITEMS&&page.kind==MibrMenuLayout.VEHICLE;}
+    private volatile boolean compactPage;
+    /** The Fahrzeugwerte page is drawn as the compact gauge board (set by render(), read by the refresh thread and the view). */
+    public boolean compactPage(){return compactPage&&onVehicle();}
     public boolean onVersion(){return screen==ITEMS&&page.kind==MibrMenuLayout.VERSION;}
     /** True when this page has the row of that key. */
     public boolean pageHas(int key){
@@ -281,6 +284,7 @@ public final class MibrCarPlayMenuModel {
         String[] rows = new String[0];
         String title = layout.root.title();
         String detail = "";
+        compactPage = false;
         if (screen == CATEGORIES || screen == ITEMS) {
             if (screen == ITEMS) title = page.title();
             visibleNodes();
@@ -289,6 +293,9 @@ public final class MibrCarPlayMenuModel {
                 String[] live = MibrVdataDiag.read();
                 for (int j = 0; j < rows.length && j < live.length; j++) rows[j] = live[j];
                 detail = MibrI18n.pick("Fahrzeugdaten zum iPhone: nur Anzeige, nichts wird hier geändert.", "Vehicle data to iPhone: display only, nothing is changed here.");
+            } else if (page.kind == MibrMenuLayout.VEHICLE && MibrGaugeBoardModel.compactEnabled()) {
+                /* compact board: no list rows, the board widget draws the values (MibrGaugeBoard) */
+                compactPage = true;
             } else if (page.kind == MibrMenuLayout.VEHICLE) {
                 String[] values = MibrVehicleValues.shared().rows(System.currentTimeMillis());
                 rows = new String[values.length + 1];

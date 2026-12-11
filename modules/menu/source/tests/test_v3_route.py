@@ -12,7 +12,7 @@ ROOT = P.parents[2]
 GENERATED = Path(tempfile.mkdtemp(prefix="mibr-v3-generated-"))
 MAIN = ("MibrV3Protocol", "MibrV3Client", "MibrV3Bootstrap", "MibrV3Session", "MibrV3Route", "MibrWirelessMenu", "MibrTrafficStatus", "MibrTrafficOptions", "MibrWirelessStatus", "MibrBootGuardStatus",
         "MibrI18n", "MibrPopupEditorModel", "MibrScalingState", "MibrCalibration", "MibrDraftChoiceModel", "MibrVersionInfo",
-        "MibrCarPlayMenuModel", "MibrVehicleValues", "MibrVdataDiag", "MibrEngineState", "MibrViewState", "MibrElementSpec", "MibrElementEngine", "MibrElementTree", "MibrCanonicalElementMenu",
+        "MibrCarPlayMenuModel", "MibrVehicleValues", "MibrGaugeBoardModel", "MibrVdataDiag", "MibrEngineState", "MibrViewState", "MibrElementSpec", "MibrElementEngine", "MibrElementTree", "MibrCanonicalElementMenu",
         "MibrDurableSwitch", "MibrViewProfile", "MibrPlatformDefaults", "MibrSafeArea", "MibrMenuCatalog", "MibrBlockTable", "MibrMenuFunctions", "MibrMenuLayout", "MibrExpert", "MibrStatusBlock", "MibrConnectMenu", "MibrI18nTable")
 
 

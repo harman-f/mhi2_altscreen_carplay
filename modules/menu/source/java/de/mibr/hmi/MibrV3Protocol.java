@@ -112,7 +112,7 @@ public final class MibrV3Protocol {
            !op.equals("VEHICLE_DATA_GET")&&!op.equals("VEHICLE_DATA_SET")&&
            !op.equals("GOOGLE_EARTH_GET")&&!op.equals("GOOGLE_EARTH_SET")&&
            !op.equals("AUXHEATER_PLAN_GET")&&!op.equals("AUXHEATER_PLAN_SET")&&
-           !op.startsWith("COCKPIT_PHONE_")&&!op.startsWith("POPUP_")&&!op.startsWith("SIM_MODE_")&&!op.startsWith("VEHICLE_ARROW_JUMP_")&&
+           !op.startsWith("COCKPIT_PHONE_")&&!op.startsWith("POPUP_")&&!op.startsWith("SIM_MODE_")&&!op.startsWith("VEHICLE_ARROW_JUMP_")&&!op.startsWith("VEHICLE_VALUES_COMPACT_")&&
            !op.startsWith("TELEMETRY_TRAFFIC_")&&
            !op.startsWith("TELEMETRY_TRAFFIC_TFP_")&&
            !op.startsWith("GOOGLE_STREETVIEW_")&&
