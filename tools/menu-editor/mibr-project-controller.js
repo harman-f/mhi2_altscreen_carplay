@@ -13,7 +13,7 @@
 var SCHEMA="mibr-project/1",STORE="mibr-project/1:autosave",timer=0,applying=false;
 var savedSnapshot=null,saveHandle=null,projectFile="mibr-project.json";
 function $(id){return document.getElementById(id)}
-function en(){return document.documentElement.lang==="en"}
+function en(){return document.documentElement.lang!=="de"}
 function tr(de,english){return en()?english:de}
 function status(msg,error){var e=$("projectStatus");e.textContent=msg;e.classList.toggle("problem",!!error)}
 function clone(x){return JSON.parse(JSON.stringify(x))}
@@ -314,7 +314,7 @@ $("projectLoad").addEventListener("click",function(){$("projectFileIn").value=""
 $("projectFileIn").addEventListener("change",function(){readProject(this.files&&this.files[0])});
 $("projectSave").addEventListener("click",saveProject);
 $("sdExport").addEventListener("click",sdExport);
-$("langSeg").addEventListener("click",function(){setTimeout(labels,0)});
+$("langSeg").addEventListener("change",function(){setTimeout(labels,0)});
 ["mibr:menuchange","mibr:viewschange","mibr:safechange","mibr:vehiclechange","mibr:systemchange"].forEach(function(name){window.addEventListener(name,schedule)});
 try{var raw=localStorage.getItem(STORE);if(raw)applyProject(JSON.parse(raw));else persist()}
 catch(e){status(tr("Vorherige Einstellungen erhalten. Projekt-Wiederherstellung gescheitert: ","Previous settings preserved. Project restore failed: ")+e.message,true)}
