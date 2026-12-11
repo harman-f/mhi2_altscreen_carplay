@@ -239,8 +239,12 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
 
         // ---- Fahrzeug ----
         into(menu, view, "Fahrzeug", "Fahrzeug");
-        check(view.rows.length == 5 && "Fahrzeugwerte".equals(view.rows[0]) && "Fahrzeugdaten ans iPhone".equals(view.rows[1]) && "Motorart".equals(view.rows[2])
-              && "Standheizung aus HA planen".equals(view.rows[3]) && "Pfeil-Sprung Sport".equals(view.rows[4]), "Fahrzeug rows");
+        check(view.rows.length == 6 && "Fahrzeugwerte".equals(view.rows[0]) && "Fahrzeugdaten ans iPhone".equals(view.rows[1]) && "Motorart".equals(view.rows[2])
+              && "Standheizung aus HA planen".equals(view.rows[3]) && "Pfeil-Sprung Sport".equals(view.rows[4]) && "Fahrzeugwerte kompakt".equals(view.rows[5]), "Fahrzeug rows");
+        check(menu.keyForRow(5) == MibrPopupEditorModel.VEHICLE_COMPACT && menu.groupForRow(5) == -1 &&
+              MibrPopupEditorModel.durable(MibrPopupEditorModel.VEHICLE_COMPACT) == MibrDurableSwitch.VEHICLE_VALUES_COMPACT &&
+              MibrPopupEditorModel.durableCheck(MibrPopupEditorModel.VEHICLE_COMPACT) &&
+              "on".equals(MibrDurableSwitch.VEHICLE_VALUES_COMPACT.defaultValue()), "compact vehicle values is a durable checkbox, default on");
         check(menu.keyForRow(4) == MibrPopupEditorModel.VEHICLE_ARROW && menu.groupForRow(4) == -1 &&
               MibrPopupEditorModel.durable(MibrPopupEditorModel.VEHICLE_ARROW) == MibrDurableSwitch.VEHICLE_ARROW_JUMP &&
               MibrPopupEditorModel.durableCheck(MibrPopupEditorModel.VEHICLE_ARROW) &&
@@ -274,7 +278,9 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         MibrViewState.reset();
         // r18: Fahrzeugwerte
         MibrVehicleValues.shared().open();
+        MibrGaugeBoardModel.force(0); // switch vehicle_values_compact off: the text list
         into(menu, view, "Fahrzeugwerte", "Fahrzeugwerte");
+        check(!menu.compactPage(), "switch off: no compact board");
         check(menu.onVehicle() && !menu.onDiagnostics() && !menu.onVersion(), "Fahrzeugwerte page");
         check(view.rows.length == MibrVehicleValues.ROWS + 1, "Fahrzeugwerte: values, status line, two diagnostic lines, action");
         check("Drehzahl: \u2013".equals(view.rows[0]) && "Ladedruck (absolut): \u2013".equals(view.rows[4]), "no data: dashes, never invented values");
@@ -285,6 +291,13 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         MibrI18n.forced = "de_DE"; menu.refresh();
         menu.back();
         check("Fahrzeug".equals(view.title) && !menu.onVehicle(), "Fahrzeugwerte back to Fahrzeug");
+        // compact board (switch on): same page, no list rows, the board widget draws it
+        MibrGaugeBoardModel.force(1);
+        into(menu, view, "Fahrzeugwerte", "Fahrzeugwerte");
+        check(menu.onVehicle() && menu.compactPage() && view.rows.length == 0, "switch on: compact board, no list rows");
+        menu.back();
+        check(!menu.compactPage() && "Fahrzeug".equals(view.title), "compact flag ends with the page");
+        MibrGaugeBoardModel.force(0);
         menu.back();
         check(view.screen == MibrCarPlayMenuModel.CATEGORIES, "Fahrzeug back to the main list");
 

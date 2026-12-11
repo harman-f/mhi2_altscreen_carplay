@@ -53,7 +53,7 @@ final class MibrVehicleValues {
     private static final int UNSET = -1;
     /** Channels with a Min/Max column. */
     private static final boolean[] TRACKED = {
-        true, false, true, true, true, true, true, false, false, false, true, true, false };
+        true, true, true, true, true, true, true, false, false, false, true, true, false };
     private static final double[] LOW = {
         0, 0, 0, -1000, -10000, -20, -20, 0, 0, 0, -50, -50, 1 };
     private static final double[] HIGH = {
@@ -299,6 +299,25 @@ final class MibrVehicleValues {
         String gear = valid(GEAR) && now[GEAR] >= 1 && now[GEAR] <= 10 ? Integer.toString((int) now[GEAR]) : null;
         if (letter == null && gear == null) return DASH;
         return (letter == null ? "" : letter) + (gear == null ? "" : letter == null ? gear : " " + gear);
+    }
+
+    /**
+     * Numbers for the compact board (MibrGaugeBoardModel): validity (with the high-frequent freshness rule),
+     * value, Min/Max since the page was opened, gear text and a status text when there is nothing to show.
+     * Same rules as rows(); nothing is substituted.
+     */
+    synchronized void fillBoard(MibrGaugeBoardModel.In in, long at) {
+        for (int i = 0; i < CHANNELS; i++) {
+            in.ok[i] = valid(i, at);
+            in.val[i] = now[i];
+            in.hasMax[i] = TRACKED[i] && seen[i];
+            in.min[i] = min[i];
+            in.max[i] = max[i];
+        }
+        in.gear = gearText();
+        in.mph = speedUnit == 1;
+        boolean quiet = failure != null || !attached || lastData == 0L || at - lastData > STALE_MS;
+        in.status = quiet ? status(at) : null;
     }
 
     /** Status line: source, refresh period, or the reason there is nothing to show. */

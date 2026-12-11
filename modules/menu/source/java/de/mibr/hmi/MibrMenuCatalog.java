@@ -141,6 +141,7 @@ final class MibrMenuCatalog {
   "engine.type",
   "auxheater.plan",
   "vehicle.arrow_jump",
+  "vehicle.values_compact",
   "advanced",
   "version",
   "menu.language",
@@ -290,6 +291,7 @@ final class MibrMenuCatalog {
   "fixedpage",
   "toggle",
   "list",
+  "toggle",
   "toggle",
   "toggle",
   "page",
@@ -443,6 +445,7 @@ final class MibrMenuCatalog {
   "Motorart",
   "Standheizung aus HA planen",
   "Pfeil-Sprung Sport",
+  "Fahrzeugwerte kompakt",
   "System",
   "Version",
   "Menüsprache",
@@ -594,6 +597,7 @@ final class MibrMenuCatalog {
   "Engine type",
   "Plan aux heater from HA",
   "Sport arrow jump",
+  "Compact vehicle values",
   "System",
   "Version",
   "Menu language",
@@ -745,6 +749,7 @@ final class MibrMenuCatalog {
   "vehicle_page",
   "vehicle_page",
   "vehicle_page",
+  "vehicle_page",
   "root",
   "advanced",
   "advanced",
@@ -758,7 +763,7 @@ final class MibrMenuCatalog {
   "advanced",
   "advanced"
  };
- static final int[] SINCE={6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,11,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,11,6,6,8,7,11,1,1,1,1,1,1,8,8,6,8,8,11,10,10,10,10,10,10,11,10,8,8,8,10,10,10,10,10,10,10,10,10,10,10,6,7,11,11,11,6,6,3,6,6,8,8,8,8,8,8,8,8,11,7,6,1,7,11,1,1,1,1,6,6,6,1,2,1,1,1};
+ static final int[] SINCE={6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,11,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,11,6,6,8,7,11,1,1,1,1,1,1,8,8,6,8,8,11,10,10,10,10,10,10,11,10,8,8,8,10,10,10,10,10,10,10,10,10,10,10,6,7,11,11,11,6,6,3,6,6,8,8,8,8,8,8,8,8,11,7,6,1,7,11,11,1,1,1,1,6,6,6,1,2,1,1,1};
  static final String[] MOVED_ID={
   "wireless_cp",
   "cp.follow",

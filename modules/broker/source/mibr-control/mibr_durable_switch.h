@@ -4,7 +4,7 @@
 #define MIBR_DURABLE_SWITCH_H
 #include <stdint.h>
 #include <stddef.h>
-#define MIBR_SWITCH_COUNT 51u
+#define MIBR_SWITCH_COUNT 52u
 /* extra: the further "key=value" lines a switch file may carry (nav_fuelprices: fuel=, sort=), kept verbatim on every write */
 struct mibr_switch {char value[20];uint64_t revision;int stored;char extra[40];};
 struct mibr_switch_guard {

@@ -124,6 +124,7 @@ static final class Binding {final ViewModel view;final ListItem plain,value,chec
 public class Slider extends Widget {private int value,min,max=100,step=1;private boolean interactive=true,onRelease;public int get_value(){return value;}public void set_value(int v){value=v;}public int get_valueMin(){return min;}public void set_valueMin(int v){min=v;}public int get_valueMax(){return max;}public void set_valueMax(int v){max=v;}public int get_step(){return step;}public void set_step(int v){step=v;}public boolean is_enabled(){return enabled;}public boolean is_interactive(){return interactive;}public void set_interactive(boolean b){interactive=b;}public boolean is_valueChangeOnlyOnRelease(){return onRelease;}public void set_valueChangeOnlyOnRelease(boolean b){onRelease=b;} }
 """,
     # Owned slider rows build stock ROM widgets; the callback harness only needs their shape (no source is attached).
+    "de/mibr/hmi/MibrGaugeBoard.java": "package de.mibr.hmi;import de.vw.mib.widgets.*;import de.vw.mib.widgets.models.*;final class MibrGaugeBoard {static MibrGaugeBoard attach(WidgetList l,ViewModel v,WidgetModel d){return null;}void show(boolean on){}boolean visible(){return false;}void repaint(){}void detach(){}}",
     "de/mibr/hmi/MibrSafeSliderSource.java": """package de.mibr.hmi;import de.vw.mib.widgets.*;import de.vw.mib.widgets.models.*;import de.vw.mib.graphics.image.Image;import de.vw.mib.widgets.interfaces.WidgetCloneFactory;
 final class MibrSafeSliderSource {static final int ROW=-8900,ITEM_ROW=-8901,PENDING=0,READY=1,FAILED=2;
 static final class Row {final ListItem item;final Slider slider;final Button decrease,increase;Row(ListItem i,Slider s,Button d,Button p){item=i;slider=s;decrease=d;increase=p;}}
@@ -256,7 +257,7 @@ class NativeRowsCallbacks(unittest.TestCase):
         sources.append(str(harness))
         for name in ("MibrControlProtocol", "MibrControlClient", "MibrControlSession", "MibrOwnedSsmRows", "MibrOemPageEntry", "MibrElementDetailRows", "MibrNativeDropdownEditor",
                      "MibrElementSpec", "MibrElementEngine", "MibrElementTree", "MibrCanonicalElementMenu", "MibrPopupEditorModel",
-                     "MibrDraftChoiceModel", "MibrScalingState", "MibrCarPlayMenuModel", "MibrVehicleValues", "MibrVdataDiag", "MibrEngineState", "MibrViewState", "MibrMenuDefinition", "MibrI18n",
+                     "MibrDraftChoiceModel", "MibrScalingState", "MibrCarPlayMenuModel", "MibrVehicleValues", "MibrGaugeBoardModel", "MibrVdataDiag", "MibrEngineState", "MibrViewState", "MibrMenuDefinition", "MibrI18n",
                      "MibrDurableSwitch", "MibrViewProfile", "MibrPlatformDefaults", "MibrSafeArea", "MibrVersionInfo",
                      "MibrMenuCatalog", "MibrBlockTable", "MibrMenuFunctions", "MibrMenuLayout", "MibrDropdownFrame", "MibrExpert", "MibrStatusBlock", "MibrConnectMenu", "MibrI18nTable",
                      "MibrV3Protocol", "MibrV3Client", "MibrV3Session", "MibrWirelessMenu", "MibrTrafficStatus", "MibrTrafficOptions", "MibrWirelessStatus", "MibrBootGuardStatus",

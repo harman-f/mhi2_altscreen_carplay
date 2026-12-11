@@ -84,7 +84,9 @@ public final class MibrPopupEditorModel {
         NAV_DEST_HA = SAFE_END + 51,
         /** Fahrzeug page (beta10.3): arrow jump from the factory sport stopwatch to the Fahrzeugwerte page (MibrCarArrowGate), on|off. */
         VEHICLE_ARROW = SAFE_END + 52,
-        VIRTUAL_END = SAFE_END + 53;
+        /** Fahrzeug page (beta10.4): compact Fahrzeugwerte page with round gauges (MibrGaugeBoard), on|off. */
+        VEHICLE_COMPACT = SAFE_END + 53,
+        VIRTUAL_END = SAFE_END + 54;
     /** The popup filter rows (all dropdowns). */
     static boolean isPopupFilter(int index){return index>=NET_POPUP_INTERNET&&index<=NET_SIM_MODE;}
     /** Menu row id of a popup filter row; the value labels are the i18n keys "<id>.v.<value>". */
@@ -146,6 +148,7 @@ public final class MibrPopupEditorModel {
         if(index==NET_POPUP_BT_AUDIO)return MibrDurableSwitch.POPUP_BT_AUDIO_QUALITY;
         if(index==NET_SIM_MODE)return MibrDurableSwitch.SIM_MODE_ON_CARPLAY;
         if(index==VEHICLE_ARROW)return MibrDurableSwitch.VEHICLE_ARROW_JUMP;
+        if(index==VEHICLE_COMPACT)return MibrDurableSwitch.VEHICLE_VALUES_COMPACT;
         if(isSafe(index)){
             int area=(index-SAFE_FIRST)/5;
             return area==0?MibrDurableSwitch.SAFE_VOLL:area==1?MibrDurableSwitch.SAFE_WIDE:MibrDurableSwitch.SAFE_CENTER;
@@ -160,7 +163,7 @@ public final class MibrPopupEditorModel {
     static boolean durableCheck(int index) {
         return index==CARPLAY_NAV||index==SD_LOG||index==NAV_SIDE||index==NAV_LANES||index==WIRELESS||
             index==WL_USB||index==WL_AUTO||index==WL_KEYS||index==WL_INTERNET||index==WL_FOLLOW||index==WL_ALTSCREEN||
-            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH||index==AUXHEATER_PLAN||index==NET_LTEOPEN||index==NET_TRAFFIC||index==NET_TRAFFIC_TFP||index==NAV_FUELPRICES||index==GOOGLE_STREETVIEW||index==NET_WLANSIM||index==VEHICLE_ARROW;
+            index==WL_ZOOM||index==CP_CALLS||index==CP_COVER||index==TELEMETRY||index==TELEMETRY_SSH||index==VEHICLE_DATA||index==GOOGLE_EARTH||index==AUXHEATER_PLAN||index==NET_LTEOPEN||index==NET_TRAFFIC||index==NET_TRAFFIC_TFP||index==NAV_FUELPRICES||index==GOOGLE_STREETVIEW||index==NET_WLANSIM||index==VEHICLE_ARROW||index==VEHICLE_COMPACT;
     }
     /** True for the engine row and the view rows: values come from the broker, not from the 48-key registry. */
     public static boolean isVirtual(int index) { return index >= ENGINE && index < VIRTUAL_END; }
