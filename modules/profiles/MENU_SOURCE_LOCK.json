@@ -8,7 +8,7 @@
     "modules/profiles/seat-mu1447-p4709/hmi"
   ],
   "git_objects": {
-    "modules/menu/source": "b3ed55dd7044af1e75901b68b9b470cbd7980b79",
+    "modules/menu/source": "807e0f2ab434a2dfa4f36e0d825e01ae0dfd7b2e",
     "modules/profiles/seat-mu1409-p4708/hmi/README.md": "60b7b875247490aedd88473c65918b83622c253b",
     "modules/profiles/seat-mu1409-p4708/hmi/java/de/mibr/hmi/MibrSeatGearOverlayImage.java": "fef4ea11b8c58db3993a8e704f263c37a1c38abe",
     "modules/profiles/seat-mu1409-p4708/hmi/java/de/mibr/hmi/MibrSeatMu1409Profile.java": "e8ffd0a7e5fa794e4a49229c7e8e1357cdba4374",
