@@ -149,6 +149,9 @@ public final class MibrGaugeBoardModelTest {
         bm.update(v, 1000L + MibrVehicleValues.HF_STALE_MS + 1L);
         f = bm.frame();
         eq(f.gValue[1], MibrVehicleValues.DASH, "stale high-frequent data shows the dash"); check(f.gAngle[1] == -1, "stale: no fill");
+        /* any board failure falls back to the text list for the rest of the boot, even when forced on */
+        MibrGaugeBoardModel.force(1); MibrGaugeBoardModel.markBroken();
+        check(MibrGaugeBoardModel.broken() && !MibrGaugeBoardModel.compactEnabled(), "broken board: text list");
         System.out.println("MibrGaugeBoardModelTest PASS checks=" + checks);
     }
 

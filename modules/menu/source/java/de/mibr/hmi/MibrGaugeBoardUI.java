@@ -103,6 +103,7 @@ public final class MibrGaugeBoardUI extends CommonImageUI {
             if (f.status != null) text(status, f.status, l.statusSize, DIM, l.statusX, l.statusY, false, alpha);
         } catch (Throwable error) {
             failed = true;
+            MibrGaugeBoardModel.markBroken();
             MibrOemSsmTemplate.diag("MIBR_GAUGE_BOARD_PAINT_FAILED " + error);
             disposeAll();
         }

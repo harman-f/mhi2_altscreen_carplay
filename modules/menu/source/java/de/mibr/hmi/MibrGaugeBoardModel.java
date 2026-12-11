@@ -60,7 +60,13 @@ final class MibrGaugeBoardModel {
     static void force(int state) { forced = state; }
 
     /** The durable switch vehicle_values_compact (default on); the file is looked at most once a second. */
+    /** Set once any board path failed on this boot: the page falls back to the text list until the next start. */
+    private static volatile boolean broken;
+    static void markBroken() { broken = true; }
+    static boolean broken() { return broken; }
+
     static synchronized boolean compactEnabled() {
+        if (broken) return false;
         if (forced >= 0) return forced == 1;
         long now = System.currentTimeMillis();
         if (checkedAt == 0L || now - checkedAt > 1000L || now < checkedAt) {

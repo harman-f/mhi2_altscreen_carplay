@@ -117,6 +117,10 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
     /** Compact Fahrzeugwerte board (MibrGaugeBoard); created on the first compact entry, hidden on every other page. */
     private MibrGaugeBoard board;
     private boolean vehicleWoken;
+    private final Runnable hideBoard=new Runnable(){public void run(){
+        MibrGaugeBoard b=board;
+        if(b!=null&&b.visible())b.show(false);
+    }};
     private final Runnable boardRepaint=new Runnable(){public void run(){
         MibrGaugeBoard b=board;
         if(attached&&b!=null)b.repaint();
@@ -143,7 +147,10 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
                             if(!vehicle)vehicleOn=false;
                         }catch(Throwable ignored){}
                     }
-                    if(attached&&vehicle&&menu.compactPage()){
+                    if(attached&&vehicle&&menu.compactPage()&&MibrGaugeBoardModel.broken()){
+                        // board failed: hide it and rebuild the page as the text list
+                        later(hideBoard);changed();
+                    }else if(attached&&vehicle&&menu.compactPage()){
                         // compact board: new numbers for the painter, one repaint on the event thread, no row rebuild
                         MibrGaugeBoardModel.shared().update(MibrVehicleValues.shared(),System.currentTimeMillis());
                         later(boardRepaint);
@@ -403,7 +410,7 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
     private void showBoard(boolean on){
         if(on){
             if(board==null)board=MibrGaugeBoard.attach(stock.mainList,stock.view,stock.title);
-            if(board==null)return;
+            if(board==null){changed();return;}
             MibrGaugeBoardModel.shared().update(MibrVehicleValues.shared(),System.currentTimeMillis());
             board.show(true);
         }else if(board!=null&&board.visible())board.show(false);

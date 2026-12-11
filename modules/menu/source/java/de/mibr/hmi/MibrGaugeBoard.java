@@ -44,6 +44,7 @@ final class MibrGaugeBoard {
         try {
             WidgetModel parent = list.getParent();
             if (!(parent instanceof ContainerModel)) {
+                MibrGaugeBoardModel.markBroken();
                 MibrOemSsmTemplate.diag("MIBR_GAUGE_BOARD_NO_PARENT");
                 return null;
             }
@@ -60,6 +61,7 @@ final class MibrGaugeBoard {
                 + list.get_width() + "x" + list.get_height());
             return board;
         } catch (Throwable failure) {
+            MibrGaugeBoardModel.markBroken();
             MibrOemSsmTemplate.diag("MIBR_GAUGE_BOARD_ATTACH_FAILED " + failure);
             return null;
         }
@@ -80,6 +82,7 @@ final class MibrGaugeBoard {
             }
             if (on) image.repaint();
         } catch (Throwable failure) {
+            MibrGaugeBoardModel.markBroken();
             MibrOemSsmTemplate.diag("MIBR_GAUGE_BOARD_SHOW_FAILED " + failure);
         }
     }
