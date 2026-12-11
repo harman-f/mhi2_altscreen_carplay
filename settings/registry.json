@@ -3243,7 +3243,8 @@
     "/tmp/mibr-popup-carplay-media-readonly.conf",
     "/tmp/mibr-popup-bt-audio-quality-readonly.conf",
     "/tmp/mibr-sim-mode-on-carplay-readonly.conf",
-    "/tmp/mibr-vehicle-arrow-jump-readonly.conf"
+    "/tmp/mibr-vehicle-arrow-jump-readonly.conf",
+    "/tmp/mibr-vehicle-values-compact-readonly.conf"
   ],
   "deployed_paths": [
     "/mnt/app/root/mibr/modules/connect/v2f1",
