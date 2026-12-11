@@ -96,6 +96,11 @@ final class MibrGaugeBoardModel {
     /** Relative boost in bar from the absolute pressure. */
     static double relativeBoost(double absolute) { return absolute - ATMOSPHERE_BAR; }
 
+    /** An absolute intake pressure below this is no measurement (engine off reports 0): shown as the dash. */
+    static final double MIN_PLAUSIBLE_ABS_BAR = 0.3;
+
+    static boolean plausibleBoost(double absolute) { return absolute >= MIN_PLAUSIBLE_ABS_BAR; }
+
     /** Sector drawables count angles from the +y axis towards +x; the screen angle runs from +x towards +y: a = 90 - screen. */
     static float sectorAngle(double screenDegrees) { return (float) (90.0 - screenDegrees); }
 
@@ -204,14 +209,15 @@ final class MibrGaugeBoardModel {
         for (int g = 0; g < GAUGES; g++) {
             boolean ok = live && d.ok[ch[g]];
             double v = d.val[ch[g]];
+            if (g == G_BOOST && !plausibleBoost(v)) ok = false;
             if (g == G_BOOST) v = relativeBoost(v);
             f.gNa[g] = !ok;
             f.gName[g] = names[g];
             f.gUnit[g] = units[g];
             f.gAngle[g] = ok ? angle(fraction(v, LO[g], HI[g])) : -1;
             f.gValue[g] = ok ? num(v, DECIMALS[g]) : dash;
-            boolean hasMax = live && ok && d.hasMax[ch[g]];
             double m = d.max[ch[g]];
+            boolean hasMax = live && ok && d.hasMax[ch[g]] && (g != G_BOOST || plausibleBoost(m));
             if (g == G_BOOST) m = relativeBoost(m);
             f.gMaxAngle[g] = hasMax ? angle(fraction(m, LO[g], HI[g])) : -1;
             f.gMax[g] = max + " " + (hasMax ? num(m, DECIMALS[g]) : dash);

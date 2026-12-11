@@ -149,6 +149,13 @@ public final class MibrGaugeBoardModelTest {
         bm.update(v, 1000L + MibrVehicleValues.HF_STALE_MS + 1L);
         f = bm.frame();
         eq(f.gValue[1], MibrVehicleValues.DASH, "stale high-frequent data shows the dash"); check(f.gAngle[1] == -1, "stale: no fill");
+        /* engine off: absolute 0 bar is no measurement, the boost gauge shows the dash, not -1.01 */
+        v.highFrequent(1, 2000L, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0.0f, 1, 0);
+        bm = new MibrGaugeBoardModel();
+        bm.update(v, 2500L);
+        f = bm.frame();
+        eq(f.gValue[0], MibrVehicleValues.DASH, "engine off: boost dash"); check(f.gAngle[0] == -1, "engine off: no boost fill");
+        check(MibrGaugeBoardModel.plausibleBoost(1.0) && !MibrGaugeBoardModel.plausibleBoost(0.0), "plausible boost limit");
         /* any board failure falls back to the text list for the rest of the boot, even when forced on */
         MibrGaugeBoardModel.force(1); MibrGaugeBoardModel.markBroken();
         check(MibrGaugeBoardModel.broken() && !MibrGaugeBoardModel.compactEnabled(), "broken board: text list");
