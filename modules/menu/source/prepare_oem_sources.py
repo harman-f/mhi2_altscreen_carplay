@@ -20,8 +20,6 @@ def replace_once(text, old, new, label):
 DEFAULT_PROFILE = "skoda-mu1440-p4526"
 PROFILES_DIR = Path(__file__).resolve().parents[2] / "profiles"
 FUEL_WARNING_PATH = "de/vw/mib/asl/internal/navigation/poi/onboard/fuelwarning/PoiTargetFuelWarning.java"
-PHONE_BATTERY_BINDING_PATH = "de/vw/mib/bap/mqbab2/telephone/functions/carplay/TelephoneBindingFactoryCarPlay.java"
-PHONE_BATTERY_SUPPORT_PATH = "de/vw/mib/bap/mqbab2/telephone/functions/carplay/MobileServiceSupportCarPlay.java"
 _CACHE = {}
 
 
@@ -80,22 +78,6 @@ def patch_fuel_warning(text, anchors=None):
     return apply_anchor_set(text, anchors["fuel_warning"], "FUEL_WARNING_ALREADY_PATCHED")
 
 
-def patch_phone_battery_binding(text, anchors=None):
-    """Optional input (profiles that define a phone_battery_binding section only)."""
-    anchors = anchors or load_anchors()
-    if "phone_battery_binding" not in anchors:
-        raise ValueError("PHONE_BATTERY_NOT_DEFINED_FOR_PROFILE")
-    return apply_anchor_set(text, anchors["phone_battery_binding"], "PHONE_BATTERY_BINDING_ALREADY_PATCHED")
-
-
-def patch_phone_battery_support(text, anchors=None):
-    """Optional input (profiles that define a phone_battery_support section only)."""
-    anchors = anchors or load_anchors()
-    if "phone_battery_support" not in anchors:
-        raise ValueError("PHONE_BATTERY_NOT_DEFINED_FOR_PROFILE")
-    return apply_anchor_set(text, anchors["phone_battery_support"], "PHONE_BATTERY_SUPPORT_ALREADY_PATCHED")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activator", required=True, type=Path,
@@ -104,10 +86,6 @@ def main():
                         help="local source for the target WidgetFactoryImpl")
     parser.add_argument("--fuel-warning", type=Path, default=None,
                         help="optional local source for PoiTargetFuelWarning (fuel-popup gate)")
-    parser.add_argument("--phone-battery-binding", type=Path, default=None,
-                        help="optional local source for TelephoneBindingFactoryCarPlay (phone battery stage)")
-    parser.add_argument("--phone-battery-support", type=Path, default=None,
-                        help="optional local source for MobileServiceSupportCarPlay (phone battery support flag)")
     parser.add_argument("--out-dir", required=True, type=Path,
                         help="private generated-source directory")
     parser.add_argument("--profile", default=DEFAULT_PROFILE,
@@ -122,11 +100,6 @@ def main():
         fuel = None
         if args.fuel_warning is not None:
             fuel = patch_fuel_warning(args.fuel_warning.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)
-        extra = []
-        for given, patcher, rel in ((args.phone_battery_binding, patch_phone_battery_binding, PHONE_BATTERY_BINDING_PATH),
-                                    (args.phone_battery_support, patch_phone_battery_support, PHONE_BATTERY_SUPPORT_PATH)):
-            if given is not None:
-                extra.append((rel, patcher(given.read_text(encoding="utf-8").replace("\r\n", "\n"), anchors)))
         a_path = args.out_dir / "de/vw/mib/cio/internal/Activator.java"
         w_path = args.out_dir / "generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java"
         a_path.parent.mkdir(parents=True, exist_ok=True)
@@ -137,11 +110,7 @@ def main():
             f_path = args.out_dir / FUEL_WARNING_PATH
             f_path.parent.mkdir(parents=True, exist_ok=True)
             f_path.write_text(fuel, encoding="utf-8", newline="\n")
-        for rel, patched in extra:
-            e_path = args.out_dir / rel
-            e_path.parent.mkdir(parents=True, exist_ok=True)
-            e_path.write_text(patched, encoding="utf-8", newline="\n")
-        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(2 + (fuel is not None) + len(extra)) + " outputs=private-build-only")
+        print(anchors.get("pass_label", "OEM_SOURCE_PATCH") + "=PASS inputs=" + str(3 if fuel is not None else 2) + " outputs=private-build-only")
         return 0
     except (OSError, UnicodeError, ValueError) as error:
         raise SystemExit(str(error))

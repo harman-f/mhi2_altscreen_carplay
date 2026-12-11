@@ -38,28 +38,6 @@ FUEL_WARNING = '''class PoiTargetFuelWarning {
 }
 '''
 
-# synthetic stand-ins: the anchor lines plus a neighbour with the same "return null" body
-BATTERY_BINDING = '''class TelephoneBindingFactoryCarPlay {
-    public BAPStage createNewKeypadStage() {
-        return null;
-    }
-
-    public BAPStage createNewMobileBatteryLevelStage() {
-        return null;
-    }
-
-    public BAPStage createNewDataConnectionIndicationStage() {
-        return null;
-    }
-}
-'''
-BATTERY_SUPPORT = '''class MobileServiceSupportCarPlay {
-    void f() {
-        mobileServiceSupport_Status.fctList.fctMobileBatteryLevelSupported = false;
-    }
-}
-'''
-
 
 class PrepareOemSourcesTest(unittest.TestCase):
     def test_patches_only_guarded_owned_hooks(self):
@@ -124,56 +102,6 @@ class PrepareOemSourcesTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn("inputs=3", r.stdout)
             self.assertIn("MibrFuelPopupGate.suppress()", (out3 / prepare_oem_sources.FUEL_WARNING_PATH).read_text())
-
-    def test_phone_battery_binding_applied_once_and_idempotent(self):
-        patched = prepare_oem_sources.patch_phone_battery_binding(BATTERY_BINDING)
-        self.assertEqual(patched.count("de.mibr.hmi.MibrPhoneBattery.enabled()"), 1)
-        self.assertIn("return de.mibr.hmi.MibrPhoneBattery.enabled() ? new de.mibr.hmi.MibrCarPlayBatteryLevelStage() : null;", patched)
-        # the neighbours with the same body stay untouched
-        self.assertEqual(patched.count("return null;"), 2)
-        with self.assertRaisesRegex(ValueError, "PHONE_BATTERY_BINDING_STAGE_ANCHOR_COUNT=0"):
-            prepare_oem_sources.patch_phone_battery_binding(BATTERY_BINDING.replace("MobileBatteryLevel", "MobileBatteryLevl"))
-        with self.assertRaisesRegex(ValueError, "PHONE_BATTERY_BINDING_STAGE_ANCHOR_COUNT=2"):
-            prepare_oem_sources.patch_phone_battery_binding(BATTERY_BINDING + BATTERY_BINDING)
-        with self.assertRaisesRegex(ValueError, "PHONE_BATTERY_BINDING_ALREADY_PATCHED"):
-            prepare_oem_sources.patch_phone_battery_binding(patched)
-
-    def test_phone_battery_support_applied_once_and_idempotent(self):
-        patched = prepare_oem_sources.patch_phone_battery_support(BATTERY_SUPPORT)
-        self.assertEqual(patched.count("fctMobileBatteryLevelSupported = de.mibr.hmi.MibrPhoneBattery.enabled();"), 1)
-        self.assertNotIn("fctMobileBatteryLevelSupported = false;", patched)
-        with self.assertRaisesRegex(ValueError, "PHONE_BATTERY_SUPPORT_FLAG_ANCHOR_COUNT=0"):
-            prepare_oem_sources.patch_phone_battery_support(BATTERY_SUPPORT.replace("= false", "= true"))
-        with self.assertRaisesRegex(ValueError, "PHONE_BATTERY_SUPPORT_FLAG_ANCHOR_COUNT=2"):
-            prepare_oem_sources.patch_phone_battery_support(BATTERY_SUPPORT + BATTERY_SUPPORT)
-        with self.assertRaisesRegex(ValueError, "PHONE_BATTERY_SUPPORT_ALREADY_PATCHED"):
-            prepare_oem_sources.patch_phone_battery_support(patched)
-
-    def test_seat_profiles_have_no_phone_battery_sections(self):
-        for profile in ("seat-mu1409-p4708", "seat-mu1447-p4709"):
-            anchors = prepare_oem_sources.load_anchors(profile)
-            with self.assertRaisesRegex(ValueError, "PHONE_BATTERY_NOT_DEFINED_FOR_PROFILE"):
-                prepare_oem_sources.patch_phone_battery_binding(BATTERY_BINDING, anchors)
-            with self.assertRaisesRegex(ValueError, "PHONE_BATTERY_NOT_DEFINED_FOR_PROFILE"):
-                prepare_oem_sources.patch_phone_battery_support(BATTERY_SUPPORT, anchors)
-
-    def test_cli_phone_battery_optional(self):
-        import subprocess, tempfile
-        script = str(Path(__file__).resolve().parents[1] / "prepare_oem_sources.py")
-        with tempfile.TemporaryDirectory() as tmp:
-            t = Path(tmp)
-            (t / "A.java").write_text(ACTIVATOR)
-            (t / "W.java").write_text(WIDGET_FACTORY)
-            (t / "B.java").write_text(BATTERY_BINDING)
-            (t / "S.java").write_text(BATTERY_SUPPORT)
-            base = [sys.executable, "-I", script, "--activator", str(t / "A.java"), "--widget-factory", str(t / "W.java")]
-            out = t / "o"
-            r = subprocess.run(base + ["--phone-battery-binding", str(t / "B.java"), "--phone-battery-support", str(t / "S.java"),
-                                       "--out-dir", str(out)], capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("inputs=4", r.stdout)
-            self.assertIn("MibrCarPlayBatteryLevelStage", (out / prepare_oem_sources.PHONE_BATTERY_BINDING_PATH).read_text())
-            self.assertIn("MibrPhoneBattery.enabled()", (out / prepare_oem_sources.PHONE_BATTERY_SUPPORT_PATH).read_text())
 
 
 if __name__ == "__main__":
