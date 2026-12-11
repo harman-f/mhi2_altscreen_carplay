@@ -86,7 +86,7 @@ async function main(){
   click('#tabs [data-t=help]');
   assert.equal(query("#menuWorkspaceControls").hidden,true, "Menu controls leaked into help tab");
   assert.ok(query("#vbody").textContent.includes("THIRD_PARTY_NOTICES.md"),"Attribution not visible");
-  click('#langSeg [data-l=en]');
+  {const sel=query('#langSeg');sel.value='en';sel.dispatchEvent(new sel.ownerDocument.defaultView.Event('change',{bubbles:true}))}
   assert.equal(query("#appTitle").textContent,"MIB configurator");
   click('#themeSeg [data-theme-choice=dark]');
   assert.equal(d.documentElement.getAttribute("data-theme"),"dark");

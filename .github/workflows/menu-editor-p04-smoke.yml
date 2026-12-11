@@ -9,6 +9,7 @@ on:
       - 'tools/menu-editor/test-p11.cjs'
       - 'tools/menu-editor/test-p12.cjs'
       - 'tools/menu-editor/test-p13-lang.cjs'
+      - 'i18n/configurator.json'
       - 'tools/menu-editor/function-catalog.json'
       - 'tools/menu-editor/standard-menu.txt'
       - 'tools/menu-editor/mibr-project-controller.js'
