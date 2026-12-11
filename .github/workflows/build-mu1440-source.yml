@@ -152,6 +152,11 @@ jobs:
       - name: Test GEN2 suggestUI root advertisement
         run: python3 -B -m unittest discover -s modules/carplay/source/altscreen111-gen2/tests -p 'test_suggestui_root_*.py' -v
 
+      - name: Check i18n completeness (de + en)
+        run: |
+          python3 -B tools/i18n/check_i18n.py
+          python3 -B -m unittest -v tests.release.test_check_i18n
+
       - name: Validate OEM menu catalog and source adapters
         shell: bash
         run: |

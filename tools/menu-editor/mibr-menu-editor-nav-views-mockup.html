@@ -356,7 +356,7 @@ ul.list li ul{margin:2px 0 0 18px;padding:0;list-style:disc}
 <div id="notice" role="status" aria-live="polite"></div>
 <div class="wrap">
   <header>
-    <div class="head"><h1 id="appTitle"></h1><span id="buildId" class="build" title="Build"></span><span id="status"></span><div class="seg" id="langSeg"><button data-l="de">DE</button><button data-l="en">EN</button></div><div class="seg" id="themeSeg" role="group" aria-label="Day and night mode"><button data-theme-choice="light">☀ Tag</button><button data-theme-choice="dark">☾ Nacht</button><button data-theme-choice="auto">Auto</button></div></div>
+    <div class="head"><h1 id="appTitle"></h1><span id="buildId" class="build" title="Build"></span><span id="status"></span><div class="seg" id="langSeg"><button data-l="auto" title="Auto: browser language">Auto</button><button data-l="de">DE</button><button data-l="en">EN</button></div><div class="seg" id="themeSeg" role="group" aria-label="Day and night mode"><button data-theme-choice="light">☀ Tag</button><button data-theme-choice="dark">☾ Nacht</button><button data-theme-choice="auto">Auto</button></div></div>
     <div id="globalVehicle"><label id="globalBrandLabel"><span>Fahrzeugmarke</span><select id="brand" style="width:auto"></select></label><label><span id="unitLabel">Headunit</span><select id="unitModel"><option value="MU1440">MU1440</option><option value="MU1409">MU1409 · Testprofil</option><option value="MU1447">MU1447 · Testprofil</option></select></label><label><span id="clusterLabel">Virtual Cockpit</span><select id="clusterModel"><option value="AID10">AID10</option><option value="other">Andere · experimentell</option></select></label><span id="compatHint" class="compat"></span></div>
     <div id="projectActions" class="tools project-actions" role="group" aria-label="Projekt und SD-Karte"><button type="button" id="projectLoad">Projekt laden</button><input type="file" id="projectFileIn" accept=".json,application/json" hidden><button type="button" id="projectSave" class="primary">Projekt speichern</button><button type="button" id="sdExport">Auf SD-Karte exportieren</button><span id="projectStatus" class="project-status" role="status" aria-live="polite">Projekt wird vorbereitet…</span></div>
   </header>
@@ -5478,9 +5478,19 @@ saStored:"Stored as x,y,w,h",
  saEx5:"Limits as on the car: picture 1010 × 376, width at least 100, height at least 60.",
  hTitle:"Quick manual"
 }};
-var lang="de";
-try{var lv=localStorage.getItem(KEYL);if(lv==="en"||lv==="de")lang=lv}catch(e){}
-function t(k){var s=(S18[lang][k]!==undefined?S18[lang][k]:S18.de[k]);if(s===undefined)return k;for(var i=1;i<arguments.length;i++)s=s.split("{"+(i-1)+"}").join(String(arguments[i]));return s}
+/* Language: a manual choice (stored under KEYL) wins; without one the browser languages decide, the fallback is English. */
+var LANGS=["de","en"];
+function detectLang(){
+  var l=[];try{if(navigator.languages&&navigator.languages.length)l=navigator.languages;else if(navigator.language)l=[navigator.language]}catch(e){}
+  for(var i=0;i<l.length;i++){var p=String(l[i]||"").toLowerCase().split(/[-_]/)[0];if(LANGS.indexOf(p)>=0)return p}
+  return "en";
+}
+var langMode="auto";
+try{var lv=localStorage.getItem(KEYL);if(LANGS.indexOf(lv)>=0)langMode=lv}catch(e){}
+var lang=langMode==="auto"?detectLang():langMode;
+document.documentElement.lang=lang;
+function cvals(d){return d?(lang==="en"&&d.values_en?d.values_en:d.values):undefined}
+function t(k){var s=(S18[lang]&&S18[lang][k]!==undefined?S18[lang][k]:S18.en[k]);if(s===undefined)return k;for(var i=1;i<arguments.length;i++)s=s.split("{"+(i-1)+"}").join(String(arguments[i]));return s}
 
 /* help: [heading, [paragraphs]] ; special sections handled in code */
 var HELP={
@@ -5900,7 +5910,7 @@ function pathOf(id){
 }
 function optLabel(o){var x=lang==="en"?o.en:o.de;return x===o.v?x:x+" ("+o.v+")"}
 function valuesText(m){
-  var c=m.ctl;
+  var c=m.ctl;m=lang==="en"&&m.values_en?Object.assign({},m,{values:m.values_en}):m;
   if(c&&c.type==="int")return c.min+"\u2013"+c.max+(m.values?" ("+L("Menü","menu")+": "+m.values+")":"");
   if(c&&c.type==="digits")return c.min+"\u2013"+c.max+L(" Ziffern"," digits")+(m.values?" ("+L("Menü","menu")+": "+m.values+")":"");
   if(m.opts)return m.opts.map(optLabel).join(" / ");
@@ -6056,7 +6066,7 @@ function renderPanel(){
     var kib=infoBtn("kind:"+k,CAT.kinds[k][lang]);kh.insertBefore(kib.b,kh.lastChild);P.appendChild(kib.box);
     if(d&&(d.values!==undefined||d.alts)||k==="number"||k==="list"){
       fieldHead(P,t("fValues"),null,"f:values",t("fValuesI"));
-      P.appendChild(el("div","ro",d&&d.values?d.values:t("noValues")));
+      P.appendChild(el("div","ro",cvals(d)?cvals(d):t("noValues")));
     }
     if(d&&d.alts&&d.alts.length){P.appendChild(el("div","small",t("alts")+d.alts.map(function(a){return typeof a==="string"?a:(a.kind||"")+(a.values?" ("+a.values+")":"")}).join("; ")))}
     P.appendChild(el("div","small",t("fixedBy")));
@@ -6137,7 +6147,7 @@ var SL_EDGE={x:0,y:1,w:2,h:3};
 function sliderSpec(n){
   var m=/^safe_(voll|wide|center)\.([xywh])$/.exec(n.id);
   if(m){var i=SL_EDGE[m[2]];return {type:"px",view:m[1],edge:i,min:0,max:i%2?376:1010,step:10,fine:1}}
-  if(/^scaling\.(main|cluster)\.zoomFactor$/.test(n.id)){var d=C[n.id];if(d&&d.values)return {type:"stops",stops:d.values.split(", ")}}
+  if(/^scaling\.(main|cluster)\.zoomFactor$/.test(n.id)){var d=C[n.id];if(d&&d.values)return {type:"stops",stops:cvals(d).split(", ")}}
   if(/^scaling\.(main|cluster)\.physicalSize$/.test(n.id))return {type:"pct",min:50,max:200,step:10,fine:10};
   return null;
 }
@@ -6163,7 +6173,7 @@ function sampleVal(n){
   var rm=/^safe_(voll|wide|center)\.reset$/.exec(n.id);
   if(rm)return slChanged(rm[1])?t("saChanged"):t("saIsStd");
   var d=C[n.id],k=kindOf(n);
-  if(d&&d.values){var a=d.values.split(", "),i=pvVal[n.id]||0;return a[i%a.length]}
+  if(d&&d.values){var a=cvals(d).split(", "),i=pvVal[n.id]||0;return a[i%a.length]}
   if(k==="number")return"0";
   if(k==="list")return"–";
   return"";
@@ -6739,12 +6749,13 @@ function applyLang(){
   $("undo").textContent=t("undo");$("addPage").textContent=t("addPage");$("addHint").textContent=t("addHint");
   $("filenameLabel").textContent=t("name");$("globalBrandLabel").firstElementChild.textContent=t("brand");$("unitLabel").textContent="Headunit";$("clusterLabel").textContent="Virtual Cockpit";$("fname").placeholder=t("name");$("fname").setAttribute("aria-label",t("name"));
   $("save").textContent=t("save");$("load").textContent=t("load");$("copy").textContent=t("copy");
-  Array.prototype.forEach.call($("langSeg").children,function(b){b.classList.toggle("on",b.dataset.l===lang);b.setAttribute("aria-pressed",b.dataset.l===lang)});
+  Array.prototype.forEach.call($("langSeg").children,function(b){b.classList.toggle("on",b.dataset.l===langMode);b.setAttribute("aria-pressed",b.dataset.l===langMode)});
   var bs=$("brand"),cur=S?S.brand:"skoda";bs.textContent="";
   Object.keys(BRANDS).forEach(function(k){var o=el("option","",BRANDS[k].label);o.value=k;bs.appendChild(o)});bs.value=cur;
 }
 Array.prototype.forEach.call($("langSeg").children,function(b){b.addEventListener("click",function(){
-  lang=b.dataset.l;try{localStorage.setItem(KEYL,lang)}catch(e){}
+  langMode=b.dataset.l;try{if(langMode==="auto")localStorage.removeItem(KEYL);else localStorage.setItem(KEYL,langMode)}catch(e){}
+  lang=langMode==="auto"?detectLang():langMode;document.documentElement.lang=lang;
   applyLang();publishContext();renderStatus();renderTabs();renderHeader();renderTree();renderPanel();renderViews();
 })});
 $("undo").addEventListener("click",function(){
