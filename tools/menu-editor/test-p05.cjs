@@ -556,7 +556,7 @@ async function main(){
     assert.ok(/Bildgeometrie/.test($("#navv-geometry-card").textContent));
     w.MIBR_views.set(up);
   }
-  click('#langSeg [data-l=en]');
+  {const sel=$('#langSeg');sel.value='en';sel.dispatchEvent(new sel.ownerDocument.defaultView.Event('change',{bubbles:true}))}
   await delay(10); // global project toolbar updates after the language handler
   assert.equal($("#projectSave").textContent,"Save project");
   assert.equal($("#appTitle").textContent,"MIB configurator");
