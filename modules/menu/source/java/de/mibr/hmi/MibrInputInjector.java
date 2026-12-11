@@ -264,6 +264,7 @@ public final class MibrInputInjector {
         private Method mGesture, mEnc, mKey, mHas;
         private long lastResolve;
         private String why = "unresolved";
+        private String via = "";
 
         public String name() { return "dispatcher"; }
         public synchronized boolean ready() { resolve(); return gestureD != null && keyD != null; }
@@ -281,18 +282,19 @@ public final class MibrInputInjector {
             Object g = null, e = null, k = null;
             int ng = 0, ne = 0, nk = 0;
             try {
-                Object api = Class.forName("de.vw.mib.asl.framework.api.dsiproxy.DSIProxyFactory")
-                    .getMethod("getDSIProxyAPI", NONE).invoke(null, NOARGS);
-                Object admin = Class.forName("de.vw.mib.asl.framework.api.dsiproxy.DSIProxyAPI")
-                    .getMethod("getServiceAdmin", NONE).invoke(api, NOARGS);
-                Class adminClass = Class.forName(ADMIN);
-                if (admin == null || !adminClass.isInstance(admin)) { why = "no_DSIAdmin"; clear(); return; }
-                Class kp = Class.forName(KEYPANEL);
-                mHas = Class.forName(BASE).getMethod("hasNotificationListeners", new Class[] { I });
+                Class adminClass = null;   /* may be invisible to our loader; then match by name */
+                try { adminClass = Class.forName(ADMIN); } catch (Throwable ignored) { }
+                Object admin = findAdmin(adminClass);
+                if (admin == null) { clear(); return; }
+                /* resolve the dispatcher classes through the adapter's own loader (OSGi bundles may not share ours) */
+                ClassLoader cl = admin.getClass().getClassLoader();
+                Class kp = cl == null ? Class.forName(KEYPANEL) : Class.forName(KEYPANEL, true, cl);
+                Class base = cl == null ? Class.forName(BASE) : Class.forName(BASE, true, cl);
+                mHas = base.getMethod("hasNotificationListeners", new Class[] { I });
                 mGesture = kp.getMethod("updateGesture2", new Class[] { I, I, I, Boolean.TYPE, I, I, I, I, I, I });
                 mEnc = kp.getMethod("updateEncoder2", new Class[] { I, I, I, I, I });
                 mKey = kp.getMethod("updateKey2", new Class[] { I, I, I, I, I });
-                List all = (List) adminClass.getMethod("getDispatcherList", NONE).invoke(admin, NOARGS);
+                List all = (List) admin.getClass().getMethod("getDispatcherList", NONE).invoke(admin, NOARGS);
                 for (int i = 0; i < all.size(); i++) {
                     Object d = all.get(i);
                     if (!kp.isInstance(d)) continue;
@@ -306,7 +308,7 @@ public final class MibrInputInjector {
                     if (ne > 1) e = byInstance(all, kp, 23, sys);
                     if (nk > 1) k = byInstance(all, kp, 25, sys);
                 }
-                why = "ok n=" + ng + "/" + ne + "/" + nk;
+                why = "ok via=" + via + " n=" + ng + "/" + ne + "/" + nk;
             } catch (Throwable t2) {
                 why = "err_" + t2.getClass().getName();
                 g = e = k = null;
@@ -315,6 +317,75 @@ public final class MibrInputInjector {
         }
 
         private void clear() { gestureD = encD = keyD = null; }
+
+        /**
+         * The HMI's ServiceManager.dsiServiceAdmin is not the adapter's DSIAdmin but a startup wrapper
+         * (DSIBootExtensionNEW, private field jdsi) around the OSGi ServiceAdmin. Unwrap it field by field; if that
+         * fails, take the DSIAdmin the adapter handed to ListenerTracker (ListenerTracker.instance.admin).
+         * Sets why to a short diagnosis when nothing is found.
+         */
+        private Object findAdmin(Class adminClass) {
+            String seen = "";
+            try {
+                Object api = Class.forName("de.vw.mib.asl.framework.api.dsiproxy.DSIProxyFactory")
+                    .getMethod("getDSIProxyAPI", NONE).invoke(null, NOARGS);
+                Object o = Class.forName("de.vw.mib.asl.framework.api.dsiproxy.DSIProxyAPI")
+                    .getMethod("getServiceAdmin", NONE).invoke(api, NOARGS);
+                for (int depth = 0; o != null && depth < 4; depth++) {
+                    seen = seen + (depth == 0 ? "" : ">") + o.getClass().getName();
+                    if (isAdmin(o, adminClass)) { via = "proxy"; return o; }
+                    o = innerOf(o, adminClass);
+                }
+            } catch (Throwable t) {
+                seen = seen + "!" + t.getClass().getName();
+            }
+            try {
+                Object lt = Class.forName("de.esolutions.fw.dsi.admin.ListenerTracker")
+                    .getMethod("getInstance", NONE).invoke(null, NOARGS);
+                Object inner = fieldValue(lt, "instance");
+                Object a = inner == null ? null : fieldValue(inner, "admin");
+                if (a != null && isAdmin(a, adminClass)) { via = "tracker"; return a; }
+                seen = seen + " lt=" + (inner == null ? "null" : inner.getClass().getName()) + "/" + (a == null ? "null" : a.getClass().getName());
+            } catch (Throwable t) {
+                seen = seen + " lt!" + t.getClass().getName();
+            }
+            why = "no_DSIAdmin(" + seen + ")";
+            return null;
+        }
+
+        /** The first non-null field value (any class in the hierarchy) that is a DSIAdmin, else one that is a ServiceAdmin. */
+        private static Object innerOf(Object o, Class adminClass) throws Exception {
+            Class sa = null;
+            try { sa = Class.forName("org.dsi.ifc.base.ServiceAdmin"); } catch (Throwable ignored) { }
+            Object fallback = null;
+            for (Class c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                Field[] fs = c.getDeclaredFields();
+                for (int i = 0; i < fs.length; i++) {
+                    if (java.lang.reflect.Modifier.isStatic(fs[i].getModifiers()) || fs[i].getType().isPrimitive()) continue;
+                    fs[i].setAccessible(true);
+                    Object v = fs[i].get(o);
+                    if (v == null || v == o) continue;
+                    if (isAdmin(v, adminClass)) return v;
+                    if (fallback == null && sa != null && sa.isInstance(v)) fallback = v;
+                }
+            }
+            return fallback;
+        }
+
+        private static boolean isAdmin(Object o, Class adminClass) {
+            return (adminClass != null && adminClass.isInstance(o)) || ADMIN.equals(o.getClass().getName());
+        }
+
+        private static Object fieldValue(Object o, String name) throws Exception {
+            for (Class c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                try {
+                    Field f = c.getDeclaredField(name);
+                    f.setAccessible(true);
+                    return f.get(o);
+                } catch (NoSuchFieldException next) { /* try the superclass */ }
+            }
+            return null;
+        }
 
         private boolean has(Object d, int attr) throws Exception {
             return ((Boolean) mHas.invoke(d, new Object[] { new Integer(attr) })).booleanValue();
