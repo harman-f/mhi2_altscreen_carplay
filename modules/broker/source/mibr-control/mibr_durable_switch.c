@@ -147,6 +147,9 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* beta10.3 arrow jump: on = the right arrow on the factory sport stopwatch page opens the Fahrzeugwerte page (MibrCarArrowGate); off = factory behaviour */
     {"MIBR_VEHICLE_ARROW_JUMP/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-arrow-jump.conf","VEHICLE_ARROW_JUMP_GET","VEHICLE_ARROW_JUMP_SET","vehicle_arrow_jump",
      "MIBR_V3_HOST_VEHICLE_ARROW_JUMP_PATH","/tmp/mibr-vehicle-arrow-jump-readonly.conf"},
+    /* aux heater stop: Home Assistant may switch a running aux heater OFF while the unit is awake (Java MibrAuxHeaterStop reads this file). Switching on is never possible. */
+    {"MIBR_AUXHEATER_STOP/1","on|off","off",MIBR_CONFIG_DIR "/features/auxheater-stop.conf","AUXHEATER_STOP_GET","AUXHEATER_STOP_SET","auxheater_stop",
+     "MIBR_V3_HOST_AUXHEATER_STOP_PATH","/tmp/mibr-auxheater-stop-readonly.conf"},
 };
 /* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,

@@ -239,9 +239,9 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
 
         // ---- Fahrzeug ----
         into(menu, view, "Fahrzeug", "Fahrzeug");
-        check(view.rows.length == 5 && "Fahrzeugwerte".equals(view.rows[0]) && "Fahrzeugdaten ans iPhone".equals(view.rows[1]) && "Motorart".equals(view.rows[2])
-              && "Standheizung aus HA planen".equals(view.rows[3]) && "Pfeil-Sprung Sport".equals(view.rows[4]), "Fahrzeug rows");
-        check(menu.keyForRow(4) == MibrPopupEditorModel.VEHICLE_ARROW && menu.groupForRow(4) == -1 &&
+        check(view.rows.length == 6 && "Fahrzeugwerte".equals(view.rows[0]) && "Fahrzeugdaten ans iPhone".equals(view.rows[1]) && "Motorart".equals(view.rows[2])
+              && "Standheizung aus HA planen".equals(view.rows[3]) && "Standheizung aus HA ausschalten".equals(view.rows[4]) && "Pfeil-Sprung Sport".equals(view.rows[5]), "Fahrzeug rows");
+        check(menu.keyForRow(5) == MibrPopupEditorModel.VEHICLE_ARROW && menu.groupForRow(5) == -1 &&
               MibrPopupEditorModel.durable(MibrPopupEditorModel.VEHICLE_ARROW) == MibrDurableSwitch.VEHICLE_ARROW_JUMP &&
               MibrPopupEditorModel.durableCheck(MibrPopupEditorModel.VEHICLE_ARROW) &&
               "on".equals(MibrDurableSwitch.VEHICLE_ARROW_JUMP.defaultValue()), "arrow jump is a durable checkbox, default on");
@@ -251,6 +251,11 @@ public final class MibrCarPlayMenuModelTest implements MibrCarPlayMenuModel.View
         check(menu.keyForRow(3) == MibrPopupEditorModel.AUXHEATER_PLAN && editor.directToggle(MibrPopupEditorModel.AUXHEATER_PLAN) &&
               MibrPopupEditorModel.durable(MibrPopupEditorModel.AUXHEATER_PLAN) == MibrDurableSwitch.AUXHEATER_PLAN &&
               "off".equals(MibrDurableSwitch.AUXHEATER_PLAN.defaultValue()), "Standheizung aus HA planen is a durable direct toggle, default off");
+        check(menu.keyForRow(4) == MibrPopupEditorModel.AUXHEATER_STOP && menu.groupForRow(4) == -1 && editor.directToggle(MibrPopupEditorModel.AUXHEATER_STOP), "aux heater stop row is a direct toggle");
+        check(MibrPopupEditorModel.durable(MibrPopupEditorModel.AUXHEATER_STOP) == MibrDurableSwitch.AUXHEATER_STOP &&
+              MibrPopupEditorModel.durableCheck(MibrPopupEditorModel.AUXHEATER_STOP) &&
+              "off".equals(MibrDurableSwitch.AUXHEATER_STOP.defaultValue()) &&
+              MibrPopupEditorModel.AUXHEATER_STOP < MibrPopupEditorModel.VIRTUAL_END, "Standheizung aus HA ausschalten is a durable toggle, default off");
         editor.setAvailable(true);
         String[] choices = editor.options(MibrPopupEditorModel.ENGINE);
         check(choices.length == 4 && "gas".equals(choices[0]) && "diesel".equals(choices[1]) && "cng".equals(choices[2]) && "electric".equals(choices[3]), "engine dropdown choices");

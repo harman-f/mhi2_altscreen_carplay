@@ -129,6 +129,7 @@ New pages (since 11): Navigation (`nav_main`), Cockpit (`cp_cockpit`), Telefon/A
 | `vehicle_data` | Fahrzeugdaten ans iPhone | Fahrzeugdaten ans iPhone | (Hauptebene) | Fahrzeug |
 | `engine.type` | Motorart | Motorart | Erweitert | Fahrzeug |
 | `auxheater.plan` | Standheizung aus HA planen | Standheizung aus HA planen | Erweitert > Netzwerk | Fahrzeug |
+| `auxheater.stop` | Standheizung aus HA ausschalten | (new) | (new) | Fahrzeug |
 | `vehicle.arrow_jump` | Pfeil-Sprung Sport | (new) | (new) | Fahrzeug |
 | `version` | Version | Version | (Hauptebene) | System |
 | `menu.language` | Menüsprache | Menüsprache | Erweitert | System |

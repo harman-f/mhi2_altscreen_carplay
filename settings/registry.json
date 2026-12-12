@@ -828,6 +828,22 @@
       "set_op": "VEHICLE_ARROW_JUMP_SET",
       "storage_group": "broker.vehicle_arrow_jump",
       "writer": "broker"
+    },
+    {
+      "id": "auxheater_stop",
+      "magic": "MIBR_AUXHEATER_STOP/1",
+      "format": "cas",
+      "basename": "auxheater-stop.conf",
+      "type": "enum",
+      "allowed": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "get_op": "AUXHEATER_STOP_GET",
+      "set_op": "AUXHEATER_STOP_SET",
+      "storage_group": "broker.auxheater_stop",
+      "writer": "broker"
     }
   ],
   "switches_pending": [],
@@ -1883,6 +1899,18 @@
       "id": "broker.auxheater_plan",
       "current_path": "/mnt/app/root/altscreen-u2/config/mibr-auxheater-plan.conf",
       "target_path": "/mnt/app/root/mibr/config/features/auxheater-plan.conf",
+      "format": "cas",
+      "writer": "broker",
+      "evidence": {
+        "writer": "source",
+        "format": "source",
+        "ref": "modules/broker/source/mibr-control/mibr_durable_switch.c"
+      }
+    },
+    {
+      "id": "broker.auxheater_stop",
+      "current_path": "/mnt/app/root/altscreen-u2/config/mibr-auxheater-stop.conf",
+      "target_path": "/mnt/app/root/mibr/config/features/auxheater-stop.conf",
       "format": "cas",
       "writer": "broker",
       "evidence": {
@@ -3050,6 +3078,8 @@
     "/tmp/mibr-auxheater-plan-readonly.conf",
     "/tmp/mibr-auxheater-plan.req",
     "/tmp/mibr-auxheater-source.status",
+    "/tmp/mibr-auxheater-stop-readonly.conf",
+    "/tmp/mibr-auxheater-stop.req",
     "/tmp/mibr-boot-probe",
     "/tmp/mibr-calib.enabled",
     "/tmp/mibr-calls-hmi.log",

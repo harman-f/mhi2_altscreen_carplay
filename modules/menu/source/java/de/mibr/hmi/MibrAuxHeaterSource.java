@@ -16,7 +16,8 @@ import org.dsi.ifc.carauxheatercooler.DSICarAuxHeaterCooler;
  * ONOFF, REMAININGTIME, RUNNINGTIME, ACTIVETIMER, TIMER1-3, DEFAULTSTARTMODE, ERRORREASON) for the telemetry service.
  * Attached only while the telemetry switch (/mnt/app/root/mibr/config/features/telemetry.conf, value=on) is on. It
  * subscribes with setNotification for these attributes ONLY; this class and its adapter never call a set* or request*
- * method (the optional departure-time writer is the separate class MibrAuxHeaterPlan). The latest
+ * method (the optional departure-time writer is the separate class MibrAuxHeaterPlan, the optional switch-off command
+ * the separate class MibrAuxHeaterStop). The latest
  * genuine values go to /tmp/mibr-vdata-auxheater.vss (MibrAuxHeaterState), counters to the status file next to it.
  * Fail closed: any exception clears the notification, ends the listener for this boot (state=failed) and never reaches
  * the HMI.
@@ -44,6 +45,7 @@ public final class MibrAuxHeaterSource {
 
     private final MibrAuxHeaterState state = new MibrAuxHeaterState(OUT);
     private final MibrAuxHeaterPlan plan = new MibrAuxHeaterPlan(state);
+    private final MibrAuxHeaterStop stop = new MibrAuxHeaterStop(state);
     private volatile String failure;
     private volatile long listenerEvents;
     private long tapFeeds;
@@ -142,6 +144,7 @@ public final class MibrAuxHeaterSource {
                         heater = null;
                     }
                     plan.idle();
+                    stop.idle();
                     text = "off";
                 } else {
                     if (heater == null) {
@@ -159,6 +162,8 @@ public final class MibrAuxHeaterSource {
                     if (heater != null) feedFromDatapool(listener);
                     if (heater != null) plan.poll(heater, System.currentTimeMillis());
                     else plan.idle();
+                    if (heater != null) stop.poll(heater, System.currentTimeMillis());
+                    else stop.idle();
                     state.publishIfDue(false, System.currentTimeMillis());
                     text = heater != null ? "attached" : "waiting";
                 }

@@ -13,6 +13,7 @@ import org.dsi.ifc.carauxheatercooler.DSICarAuxHeaterCooler;
  * problem = off). Reads /tmp/mibr-auxheater-plan.req every 5 s (written atomically by mibmqtt). The ONLY set calls of
  * this class are setAuxHeaterCoolerTimer1, setAuxHeaterCoolerActiveTimer, setAuxHeaterCoolerRunningTime and
  * setAuxHeaterCoolerDefaultStartMode. It never switches the heater on or off and never touches timers 2 / 3.
+ * (Switching OFF on request of Home Assistant is the separate, separately switched class MibrAuxHeaterStop.)
  * Any exception ends the planner for this boot (plan_status=failed); the listener keeps running.
  */
 final class MibrAuxHeaterPlan implements MibrAuxHeaterPlanLogic.Port {

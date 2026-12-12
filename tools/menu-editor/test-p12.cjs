@@ -32,7 +32,7 @@ const rowMeta=JSON.parse(read("row-meta.json"));
   assert.ok(m,"embedded row meta");assert.deepEqual(JSON.parse(m[1]),rowMeta,"embedded row meta equals row-meta.json");
   assert.deepEqual(rowMeta.rows.map(r=>r.id),catalog.functions.map(f=>f.id),"row meta lists every catalog row in catalog order");
   const tabs={main:0,connect:0,native:0};rowMeta.rows.forEach(r=>{tabs[r.tab]++});
-  assert.deepEqual(tabs,{main:119,connect:22,native:10},"rows per tab");
+  assert.deepEqual(tabs,{main:120,connect:22,native:10},"rows per tab");
   const tabOf=Object.fromEntries(rowMeta.rows.map(r=>[r.id,r.tab]));
   for(const id of ["connect","connect.pin","connect.section.server","connect.section.kontingente","connect.section.diagnose","traffic.today","diag.here","connect.status.error"])assert.equal(tabOf[id],"connect",id+" in the Connect tab");
   for(const id of ["popups","network.popup_carplay_media","network.popup_bt_audio_quality","network.lteopen","nav.fuelprices","fuel.type","google.earth","google.streetview","streetview.radius","nav.destinations_ha"])assert.equal(tabOf[id],"native",id+" in the native-menu tab");
@@ -94,7 +94,7 @@ async function tabs(){
   assert.deepEqual(Object.keys(seen).sort(),catalog.functions.map(f=>f.id).sort(),"every catalog row is in one tab");
   // tab 1: six entries; Connect is an entry only (its rows are in tab 2); native rows are not listed
   click("#menuSel [data-mt=main]");
-  assert.equal(tableIds().length,119);
+  assert.equal(tableIds().length,120);
   let ids=treeIds();
   for(const e of ["carplay_cp","nav_main","connect","network","vehicle_page","advanced"])assert.ok(ids.includes(e),"main tab shows "+e);
   assert.ok(!ids.includes("connect.pin")&&!ids.includes("popups")&&!ids.includes("network.wlansim")&&!ids.includes("nav.fuelprices"),"rows of the other tabs are not in the main tree");

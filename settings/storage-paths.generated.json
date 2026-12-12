@@ -86,6 +86,12 @@
       "format": "cas",
       "writer": "broker"
     },
+    "broker.auxheater_stop": {
+      "current": "/mnt/app/root/altscreen-u2/config/mibr-auxheater-stop.conf",
+      "target": "/mnt/app/root/mibr/config/features/auxheater-stop.conf",
+      "format": "cas",
+      "writer": "broker"
+    },
     "menu.language": {
       "current": "/mnt/app/root/altscreen-u2/config/mibr-menu-language.conf",
       "target": "/mnt/app/root/mibr/config/menu/language.conf",
