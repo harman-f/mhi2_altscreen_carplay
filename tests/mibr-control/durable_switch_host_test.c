@@ -186,11 +186,15 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==51u);
+    assert(MIBR_SWITCH_COUNT==52u);
     assert(!strcmp(mibr_switch_defs[32].capability,"auxheater_plan")&&!strcmp(mibr_switch_defs[32].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/auxheater-plan.conf"));
     assert(mibr_switch_for_op("AUXHEATER_PLAN_SET",&set)==&mibr_switch_defs[32]&&set==1);
     assert(mibr_switch_for_op("AUXHEATER_PLAN_GET",&set)==&mibr_switch_defs[32]&&set==0);
+    assert(!strcmp(mibr_switch_defs[51].capability,"auxheater_stop")&&!strcmp(mibr_switch_defs[51].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[51].path,"/mnt/app/root/mibr/config/features/auxheater-stop.conf"));
+    assert(mibr_switch_for_op("AUXHEATER_STOP_SET",&set)==&mibr_switch_defs[51]&&set==1);
+    assert(mibr_switch_for_op("AUXHEATER_STOP_GET",&set)==&mibr_switch_defs[51]&&set==0);
     assert(!strcmp(mibr_switch_defs[33].capability,"wireless_lteopen")&&!strcmp(mibr_switch_defs[33].default_value,"on"));
     assert(!strcmp(mibr_switch_defs[33].path,"/mnt/app/root/mibr/config/features/wireless-lteopen.conf"));
     assert(mibr_switch_for_op("WIRELESS_LTEOPEN_SET",&set)==&mibr_switch_defs[33]&&set==1);

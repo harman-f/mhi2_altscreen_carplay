@@ -91,6 +91,7 @@ altscreen-u2/config/mibr-popup-carplay-media.conf config/features/popup-carplay-
 altscreen-u2/config/mibr-popup-bt-audio-quality.conf config/features/popup-bt-audio-quality.conf file
 altscreen-u2/config/mibr-sim-mode-on-carplay.conf config/features/sim-mode-on-carplay.conf file
 altscreen-u2/config/mibr-vehicle-arrow-jump.conf config/features/vehicle-arrow-jump.conf file
+altscreen-u2/config/mibr-auxheater-stop.conf config/features/auxheater-stop.conf file
 # plan: KEEP_AT_LEGACY cpvc-r5.profile; planned name kept
 altscreen-u2/config/cpvc-r5.profile config/cockpit/cpvc-r5.profile file
 # zoom boot autostart (cpvc_config.sh ZOOM_AUTOSTART=$BASE/config/cockpit/cpvc-r5-zoom.autostart); added 2026-11-05

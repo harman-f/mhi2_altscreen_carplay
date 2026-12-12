@@ -138,6 +138,7 @@ vehicle.values	vehicle_page	-
 vehicle_data	vehicle_page	-		
 engine.type	vehicle_page	-		
 auxheater.plan	vehicle_page	-		
+auxheater.stop	vehicle_page	-		
 vehicle.arrow_jump	vehicle_page	-		
 advanced	root	-		
 version	advanced	-		
@@ -151,4 +152,4 @@ calib.image	advanced	-
 sourceVersion	advanced	-		
 expert.mode	advanced	-		
 menu.load	advanced	-		
-crc32=a9bec35f
+crc32=61dadca4

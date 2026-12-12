@@ -1559,6 +1559,16 @@
 "desc_en": "Writes the departure time from Home Assistant into timer 1 of the factory aux heater and activates it. Only active while telemetry is running. The heater itself is never switched on or off directly."
 },
 {
+"id": "auxheater.stop",
+"parent": "vehicle_page",
+"kind": "toggle",
+"since": 11,
+"de": "Standheizung aus HA ausschalten",
+"en": "Switch off aux heater from HA",
+"desc_de": "Erlaubt Home Assistant, eine laufende Standheizung auszuschalten, solange die Unit wach ist. Einschalten geht weiterhin nur über den Timer. Nur aktiv, wenn die Telemetrie läuft.",
+"desc_en": "Lets Home Assistant switch off a running aux heater while the unit is awake. Switching on still only works through the timer. Only active while telemetry is running."
+},
+{
 "id": "vehicle.arrow_jump",
 "parent": "vehicle_page",
 "kind": "toggle",

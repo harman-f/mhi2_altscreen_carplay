@@ -41,10 +41,12 @@ class AuxHeaterSourceReadOnly(unittest.TestCase):
     def test_forbidden_setters_nowhere(self):
         for path in sorted(JAVA.glob("*.java")):
             src = path.read_text(encoding="utf-8")
-            for name in ("setAuxHeaterCoolerOnOff", "setAuxHeaterSetFactoryDefault", "setAuxHeaterCoolerTimer2",
+            if path.name != "MibrAuxHeaterStop.java":
+                self.assertNotIn("setAuxHeaterCoolerOnOff", src, path.name)
+            for name in ("setAuxHeaterSetFactoryDefault", "setAuxHeaterCoolerTimer2",
                          "setAuxHeaterCoolerTimer3", "setAuxHeaterCoolerMode", "setAuxHeaterCoolerEngineHeater"):
                 self.assertNotIn(name, src, path.name)
-            if path.name != "MibrAuxHeaterPlan.java":
+            if path.name not in ("MibrAuxHeaterPlan.java", "MibrAuxHeaterStop.java"):
                 self.assertNotRegex(src, r"\bsetAuxHeater\w*\(", path.name)
 
     def test_planner_is_gated_and_wired(self):
@@ -53,6 +55,23 @@ class AuxHeaterSourceReadOnly(unittest.TestCase):
         self.assertIn("/tmp/mibr-auxheater-plan.req", plan)
         src = self.text("MibrAuxHeaterSource.java")
         self.assertIn("plan.poll(heater", src)
+
+    def test_stop_can_only_switch_off(self):
+        stop = self.text("MibrAuxHeaterStop.java")
+        calls = re.findall(r"\bheater\.(\w+)\(([^)]*)\)", stop)
+        self.assertEqual(calls, [("setAuxHeaterCoolerOnOff", "false")])
+        self.assertNotRegex(stop, r"setAuxHeaterCoolerOnOff\(\s*(?!false\))")
+        self.assertIn("public void writeOff()", stop)
+        self.assertNotIn("setNotification", stop)
+        self.assertNotRegex(stop, r"\.(?:request|acknowledge)[A-Z]\w*\(")
+        self.assertIn("/mnt/app/root/mibr/config/features/auxheater-stop.conf", stop)
+        self.assertIn("/tmp/mibr-auxheater-stop.req", stop)
+        logic = self.text("MibrAuxHeaterStopLogic.java")
+        self.assertNotIn("org.dsi", logic)
+        self.assertNotIn("DSICar", logic)
+        self.assertNotRegex(logic, r"\bset(?:Aux|Notification)")
+        self.assertEqual(re.findall(r"void (write\w*)\(([^)]*)\);", logic), [("writeOff", "")])
+        self.assertIn("stop.poll(heater", self.text("MibrAuxHeaterSource.java"))
 
     def test_subscribes_exactly_the_status_attributes(self):
         src = self.text("MibrAuxHeaterSource.java")
@@ -81,12 +100,14 @@ class AuxHeaterSourceReadOnly(unittest.TestCase):
         self.assertIn("MibrAuxHeaterSource.start()", home)
         self.assertLess(home.index("MibrComfortSource.start()"), home.index("MibrAuxHeaterSource.start()"))
         build = (root / "toolchain" / "build_carplay_settings_home.sh").read_text(encoding="utf-8")
-        for name in ("MibrAuxHeaterState", "MibrAuxHeaterPlanLogic", "MibrAuxHeaterPlan", "MibrAuxHeaterAdapter",
+        for name in ("MibrAuxHeaterState", "MibrAuxHeaterPlanLogic", "MibrAuxHeaterStopLogic", "MibrAuxHeaterPlan", "MibrAuxHeaterStop",
+                     "MibrAuxHeaterAdapter",
                      "MibrAuxHeaterSource"):
             self.assertIn("/" + name + ".java", build)
         host = (root / "tests" / "run_view_model_test.sh").read_text(encoding="utf-8")
         self.assertIn("MibrAuxHeaterStateTest", host)
         self.assertIn("MibrAuxHeaterPlanLogicTest", host)
+        self.assertIn("MibrAuxHeaterStopLogicTest", host)
 
 
 if __name__ == "__main__":

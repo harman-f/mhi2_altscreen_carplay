@@ -14,7 +14,10 @@ import java.io.FileOutputStream;
  * (heat|vent|unknown; DSI default start mode 2 = heating, 1 = ventilation), plan_seq / plan_status / plan_reason
  * (receipt of MibrAuxHeaterPlan, only once it reported; status off|pending|applied|rejected|failed), plan_phase
  * (timer|activate|done, when known), plan_last_error (<requestId>:<code> of the last DSI asyncException, kept until the
- * next successful applied; OEM request ids: 1005 Timer1, 1004 ActiveTimer, 1001 RunningTime, 1009 DefaultStartMode), error
+ * next successful applied; OEM request ids: 1005 Timer1, 1004 ActiveTimer, 1001 RunningTime, 1009 DefaultStartMode), stop_seq / stop_status / stop_reason
+ * (receipt of MibrAuxHeaterStop, only once it reported; status off|idle|sent|done|failed|rejected|expired),
+ * stop_last_error (<requestId>:<code> of the last DSI asyncException of the OnOff request, id 1000; other ids are ignored; cleared
+ * when a stop reaches done), error
  * (none|battery_low|fuel_low|battery_and_fuel_low|defect|max_time, same priority as the OEM ASL error-reason mapping).
  */
 final class MibrAuxHeaterState {
@@ -38,6 +41,9 @@ final class MibrAuxHeaterState {
     private boolean havePlan;
     private long planSeq = -1;
     private String planStatus, planReason, planPhase, planLastError;
+    private boolean haveStop;
+    private long stopSeq = -1;
+    private String stopStatus, stopReason, stopLastError;
 
     MibrAuxHeaterState(String outPath) { out = outPath; }
 
@@ -121,6 +127,16 @@ final class MibrAuxHeaterState {
     synchronized int peekActive() { return haveActive ? active : -1; }
     synchronized int peekRunning() { return haveRunning ? running : -1; }
     synchronized int peekStart() { return haveStart ? start : -1; }
+    /** Last genuine OnOff feedback: 1 on, 0 off, -1 unknown. */
+    synchronized int peekOnOff() { return haveOn ? (on ? 1 : 0) : -1; }
+
+    /** Receipt of the stop command: stop_seq (omitted when seq < 0), stop_status, stop_reason. */
+    synchronized void stop(long seq, String status, String reason) {
+        if (status == null) return;
+        if (!haveStop || seq != stopSeq || !status.equals(stopStatus) || !reason.equals(stopReason)) dirty = true;
+        if ("done".equals(status) && stopLastError != null) { stopLastError = null; dirty = true; }
+        haveStop = true; stopSeq = seq; stopStatus = status; stopReason = reason;
+    }
 
     /** Receipt of the planner: plan_seq (omitted when seq < 0), plan_status, plan_reason. Marks dirty on change only. */
     synchronized void plan(long seq, String status, String reason) { plan(seq, status, reason, null); }
@@ -134,11 +150,21 @@ final class MibrAuxHeaterState {
         havePlan = true; planSeq = seq; planStatus = status; planReason = reason; planPhase = phase;
     }
 
+    /** Request ids of the planner's setters: 1005 Timer1, 1004 ActiveTimer, 1001 RunningTime, 1009 DefaultStartMode. */
+    /** RT_SETAUXHEATERCOOLERONOFF: first request id of DSICarAuxHeaterCooler (RunningTime 1001 ... Timer1 1005). */
+    static final int RT_ONOFF = 1000;
+
+    private static boolean isPlanRequest(int id) { return id == 1005 || id == 1004 || id == 1001 || id == 1009; }
+
     /** DSI asyncException of a set request: plan_last_error=<requestId>:<code>. */
     synchronized void asyncError(int code, int requestId) {
         events++;
         String next = requestId + ":" + code;
-        if (!next.equals(planLastError)) { planLastError = next; dirty = true; }
+        if (isPlanRequest(requestId)) {
+            if (!next.equals(planLastError)) { planLastError = next; dirty = true; }
+        } else if (requestId == RT_ONOFF) {
+            if (!next.equals(stopLastError)) { stopLastError = next; dirty = true; }
+        }
     }
 
     synchronized int events() { return events; }
@@ -175,6 +201,12 @@ final class MibrAuxHeaterState {
             if (planPhase != null) b.append("plan_phase=").append(planPhase).append('\n');
         }
         if (planLastError != null) b.append("plan_last_error=").append(planLastError).append('\n');
+        if (haveStop) {
+            if (stopSeq >= 0) b.append("stop_seq=").append(stopSeq).append('\n');
+            b.append("stop_status=").append(stopStatus).append('\n');
+            b.append("stop_reason=").append(stopReason).append('\n');
+        }
+        if (stopLastError != null) b.append("stop_last_error=").append(stopLastError).append('\n');
         if (b.length() == 0) return null;
         b.append("seq=").append(seq + 1).append('\n');
         b.append("updated_ms=").append(nowMs).append('\n');

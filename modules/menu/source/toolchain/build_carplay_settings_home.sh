@@ -99,10 +99,12 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrVehicleSource.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterState.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlanLogic.java" \
+ "$SRC/java/de/mibr/hmi/MibrAuxHeaterStopLogic.java" \
  "$SRC/java/de/mibr/hmi/MibrTrafficStatus.java" \
  "$SRC/java/de/mibr/hmi/MibrTrafficOptions.java" \
  "$SRC/java/de/mibr/hmi/MibrConnectMenu.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlan.java" \
+ "$SRC/java/de/mibr/hmi/MibrAuxHeaterStop.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterSource.java" \
  "$SRC/java/de/mibr/hmi/MibrPlatformDefaults.java" \

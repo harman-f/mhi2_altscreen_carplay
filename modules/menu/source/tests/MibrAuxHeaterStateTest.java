@@ -71,6 +71,29 @@ public final class MibrAuxHeaterStateTest {
             "invalid values dropped: " + t);
         check(t.indexOf("on=1\n") == 0 && t.indexOf("run_time_min=60\n") > 0, "valid values stay");
 
+        /* stop command receipt and async error attribution */
+        MibrAuxHeaterState st = new MibrAuxHeaterState(new File(dir, "stop.vss").getPath());
+        st.onOff(true, 1);
+        check(st.peekOnOff() == 1 && st.render(1L).indexOf("stop_") < 0, "no stop keys before the first report");
+        st.onOff(false, 2);
+        check(st.peekOnOff() == -1, "peekOnOff unknown when not valid");
+        st.onOff(false, 1);
+        check(st.peekOnOff() == 0, "peekOnOff off");
+        st.stop(-1L, "off", "switch_off");
+        t = st.render(2L);
+        check(t.indexOf("stop_status=off\nstop_reason=switch_off\n") >= 0 && t.indexOf("stop_seq") < 0, "stop off, no seq: " + t);
+        st.stop(12L, "sent", "written_1");
+        t = st.render(3L);
+        check(t.indexOf("stop_seq=12\nstop_status=sent\nstop_reason=written_1\n") >= 0, "stop sent: " + t);
+        st.asyncError(5, 1005);
+        st.asyncError(7, 1000);
+        t = st.render(4L);
+        check(t.indexOf("plan_last_error=1005:5\n") >= 0 && t.indexOf("stop_last_error=1000:7\n") >= 0, "async errors split by request id: " + t);
+        st.stop(12L, "done", "stopped");
+        t = st.render(5L);
+        check(t.indexOf("stop_status=done\n") >= 0 && t.indexOf("stop_last_error") < 0 && t.indexOf("plan_last_error=1005:5\n") >= 0,
+            "stop_last_error cleared on done, plan error untouched: " + t);
+
         MibrAuxHeaterState bad = new MibrAuxHeaterState(new File(dir, "missing/dir/auxheater.vss").getPath());
         bad.onOff(false, 1);
         check(bad.publishIfDue(false, 10L) && bad.writeFailures() == 1, "unwritable target counts write_failures and does not throw");

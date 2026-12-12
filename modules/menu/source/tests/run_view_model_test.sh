@@ -50,6 +50,7 @@ python3 "$MODULE/generate_catalog.py" \
   "$MODULE/java/de/mibr/hmi/MibrDsiTap.java" "$MODULE/tests/MibrDsiTapTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrAuxHeaterState.java" "$MODULE/tests/MibrAuxHeaterStateTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrAuxHeaterPlanLogic.java" "$MODULE/tests/MibrAuxHeaterPlanLogicTest.java" \
+  "$MODULE/java/de/mibr/hmi/MibrAuxHeaterStopLogic.java" "$MODULE/tests/MibrAuxHeaterStopLogicTest.java" \
   "$MODULE/java/de/mibr/hmi/MibrDropdownFrame.java" \
   "$OUT/generated/MibrSettingsCatalog.java" \
   "$OUT/generated/MibrMenuDefinition.java" \
@@ -73,6 +74,7 @@ python3 "$MODULE/generate_catalog.py" \
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAuxHeaterStateTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrDsiTapTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAuxHeaterPlanLogicTest
+"$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrAuxHeaterStopLogicTest
 "$JAVA" -cp "$OUT/classes" de.mibr.hmi.MibrCanonicalElementMenuTest
 "$JAVA" -Dmibr.menu.standard="$(cd "$MODULE/../../.." && pwd)/tools/menu-editor/standard-menu.txt" \
   -cp "$OUT/classes" de.mibr.hmi.MibrCarPlayMenuModelTest

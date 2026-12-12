@@ -3034,6 +3034,33 @@
    "default": "off"
   },
   {
+   "id": "auxheater.stop",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Standheizung aus HA ausschalten",
+   "en": "Switch off aux heater from HA",
+   "parent": "vehicle_page",
+   "store": {
+    "type": "switch",
+    "switch": "auxheater_stop",
+    "file": "features/auxheater-stop.conf",
+    "magic": "MIBR_AUXHEATER_STOP/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
    "id": "vehicle.arrow_jump",
    "tab": "main",
    "kind": "toggle",
