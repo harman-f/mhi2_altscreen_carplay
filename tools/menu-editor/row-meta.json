@@ -1,0 +1,3225 @@
+{
+ "schema": "mibr-row-meta/1",
+ "catalog": 11,
+ "rows": [
+  {
+   "id": "nav_source",
+   "tab": "main",
+   "kind": "list",
+   "de": "Quelle",
+   "en": "Source",
+   "parent": "nav_hints",
+   "values": "Automatisch, Original, iPhone",
+   "store": {
+    "type": "switch",
+    "switch": "nav_source",
+    "file": "features/nav-source.conf",
+    "magic": "MIBR_NAV_SOURCE/1"
+   },
+   "opts": [
+    {
+     "v": "auto",
+     "de": "Automatisch",
+     "en": "Automatic"
+    },
+    {
+     "v": "stock",
+     "de": "Original",
+     "en": "Original"
+    },
+    {
+     "v": "phone",
+     "de": "iPhone",
+     "en": "iPhone"
+    }
+   ],
+   "default": "auto"
+  },
+  {
+   "id": "nav_display",
+   "tab": "main",
+   "kind": "list",
+   "de": "Anzeige",
+   "en": "Display",
+   "parent": "nav_hints",
+   "values": "Seite, Nur oben, Seite und oben",
+   "store": {
+    "type": "switch",
+    "switch": "nav_display",
+    "file": "features/nav-display.conf",
+    "magic": "MIBR_NAV_DISPLAY/1"
+   },
+   "opts": [
+    {
+     "v": "side",
+     "de": "Seite",
+     "en": "Side"
+    },
+    {
+     "v": "top",
+     "de": "Nur oben",
+     "en": "Top only"
+    },
+    {
+     "v": "both",
+     "de": "Seite und oben",
+     "en": "Side and top"
+    }
+   ],
+   "default": "side"
+  },
+  {
+   "id": "nav_line",
+   "tab": "main",
+   "kind": "list",
+   "de": "Text über der Karte",
+   "en": "Text above the map",
+   "parent": "nav_hints",
+   "values": "Entfernung und Ziel, Nur Straße, Aus",
+   "store": {
+    "type": "switch",
+    "switch": "nav_line",
+    "file": "features/nav-line.conf",
+    "magic": "MIBR_NAV_LINE/1"
+   },
+   "opts": [
+    {
+     "v": "dist",
+     "de": "Entfernung und Ziel",
+     "en": "Distance and target"
+    },
+    {
+     "v": "street",
+     "de": "Nur Straße",
+     "en": "Street only"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "dist"
+  },
+  {
+   "id": "nav_bottom",
+   "tab": "main",
+   "kind": "list",
+   "de": "Unten",
+   "en": "Bottom",
+   "parent": "nav_hints",
+   "values": "Ankunftszeit, Restfahrzeit",
+   "store": {
+    "type": "switch",
+    "switch": "nav_bottom",
+    "file": "features/nav-bottom.conf",
+    "magic": "MIBR_NAV_BOTTOM/1"
+   },
+   "opts": [
+    {
+     "v": "eta",
+     "de": "Ankunftszeit",
+     "en": "Arrival time"
+    },
+    {
+     "v": "rtt",
+     "de": "Restfahrzeit",
+     "en": "Time remaining"
+    }
+   ],
+   "default": "eta"
+  },
+  {
+   "id": "nav_side",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Seitenstraßen",
+   "en": "Side streets",
+   "parent": "nav_hints",
+   "store": {
+    "type": "switch",
+    "switch": "nav_side",
+    "file": "features/nav-side.conf",
+    "magic": "MIBR_NAV_SIDE/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "nav_lanes",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Spurempfehlung",
+   "en": "Lane guidance",
+   "parent": "nav_hints",
+   "store": {
+    "type": "switch",
+    "switch": "nav_lanes",
+    "file": "features/nav-lanes.conf",
+    "magic": "MIBR_NAV_LANES/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "nav_night",
+   "tab": "main",
+   "kind": "list",
+   "de": "Karte Tag/Nacht",
+   "en": "Map day/night",
+   "parent": "nav_hints",
+   "values": "Automatisch, Immer hell, Immer dunkel",
+   "store": {
+    "type": "switch",
+    "switch": "nav_night",
+    "file": "features/nav-night.conf",
+    "magic": "MIBR_NAV_NIGHT/1"
+   },
+   "opts": [
+    {
+     "v": "auto",
+     "de": "Automatisch",
+     "en": "Automatic"
+    },
+    {
+     "v": "light",
+     "de": "Immer hell",
+     "en": "Always light"
+    },
+    {
+     "v": "dark",
+     "de": "Immer dunkel",
+     "en": "Always dark"
+    }
+   ],
+   "default": "auto"
+  },
+  {
+   "id": "nav_demo",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Demo-Route",
+   "en": "Demo route",
+   "parent": "nav_hints",
+   "store": {
+    "type": "virtual"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ]
+  },
+  {
+   "id": "view.follow",
+   "tab": "main",
+   "kind": "list",
+   "de": "Bildbereich folgt Cockpit-Ansicht",
+   "en": "Safe area follows cockpit view",
+   "parent": "views",
+   "values": "Ein, Aus",
+   "store": {
+    "type": "virtual"
+   }
+  },
+  {
+   "id": "view.now",
+   "tab": "main",
+   "kind": "list",
+   "de": "Cockpit-Ansicht jetzt",
+   "en": "Cockpit view now",
+   "parent": "views",
+   "store": {
+    "type": "virtual"
+   }
+  },
+  {
+   "id": "view.resync",
+   "tab": "main",
+   "kind": "list",
+   "de": "Resync-Ansicht (Langdruck rechts)",
+   "en": "Resync view (long press right)",
+   "parent": "views",
+   "store": {
+    "type": "virtual"
+   }
+  },
+  {
+   "id": "view.area_voll",
+   "tab": "main",
+   "kind": "list",
+   "de": "Bildbereich bei Voll",
+   "en": "Safe area at Full",
+   "parent": "views",
+   "store": {
+    "type": "virtual"
+   }
+  },
+  {
+   "id": "view.area_wide",
+   "tab": "main",
+   "kind": "list",
+   "de": "Bildbereich bei Wide",
+   "en": "Safe area at Wide",
+   "parent": "views",
+   "store": {
+    "type": "virtual"
+   }
+  },
+  {
+   "id": "view.area_center",
+   "tab": "main",
+   "kind": "list",
+   "de": "Bildbereich bei Center",
+   "en": "Safe area at Center",
+   "parent": "views",
+   "store": {
+    "type": "virtual"
+   }
+  },
+  {
+   "id": "view.sport",
+   "tab": "main",
+   "kind": "list",
+   "de": "Sporttacho vorhanden",
+   "en": "Sport speedometer present",
+   "parent": "views",
+   "values": "Ja, Nein",
+   "store": {
+    "type": "virtual"
+   }
+  },
+  {
+   "id": "safe_voll.x",
+   "tab": "main",
+   "kind": "number",
+   "de": "Linke Kante",
+   "en": "Left edge",
+   "parent": "safe_voll",
+   "store": {
+    "type": "switch",
+    "switch": "safe_voll",
+    "file": "features/safe-voll.conf",
+    "magic": "MIBR_SAFE_VOLL/1"
+   },
+   "default": "0,58,1010,248"
+  },
+  {
+   "id": "safe_voll.y",
+   "tab": "main",
+   "kind": "number",
+   "de": "Obere Kante",
+   "en": "Top edge",
+   "parent": "safe_voll",
+   "store": {
+    "type": "switch",
+    "switch": "safe_voll",
+    "file": "features/safe-voll.conf",
+    "magic": "MIBR_SAFE_VOLL/1"
+   },
+   "default": "0,58,1010,248"
+  },
+  {
+   "id": "safe_voll.w",
+   "tab": "main",
+   "kind": "number",
+   "de": "Rechte Kante",
+   "en": "Right edge",
+   "parent": "safe_voll",
+   "store": {
+    "type": "switch",
+    "switch": "safe_voll",
+    "file": "features/safe-voll.conf",
+    "magic": "MIBR_SAFE_VOLL/1"
+   },
+   "default": "0,58,1010,248"
+  },
+  {
+   "id": "safe_voll.h",
+   "tab": "main",
+   "kind": "number",
+   "de": "Untere Kante",
+   "en": "Bottom edge",
+   "parent": "safe_voll",
+   "store": {
+    "type": "switch",
+    "switch": "safe_voll",
+    "file": "features/safe-voll.conf",
+    "magic": "MIBR_SAFE_VOLL/1"
+   },
+   "default": "0,58,1010,248"
+  },
+  {
+   "id": "safe_voll.reset",
+   "tab": "main",
+   "kind": "list",
+   "de": "Zurücksetzen",
+   "en": "Reset",
+   "parent": "safe_voll",
+   "values": "Standard",
+   "store": {
+    "type": "switch",
+    "switch": "safe_voll",
+    "file": "features/safe-voll.conf",
+    "magic": "MIBR_SAFE_VOLL/1"
+   },
+   "default": "0,58,1010,248"
+  },
+  {
+   "id": "safe_voll.hint",
+   "tab": "main",
+   "kind": "hint",
+   "de": "Wirkt nach Neuverbinden",
+   "en": "Applies after reconnect",
+   "parent": "safe_voll"
+  },
+  {
+   "id": "safe_wide.x",
+   "tab": "main",
+   "kind": "number",
+   "de": "Linke Kante",
+   "en": "Left edge",
+   "parent": "safe_wide",
+   "store": {
+    "type": "switch",
+    "switch": "safe_wide",
+    "file": "features/safe-wide.conf",
+    "magic": "MIBR_SAFE_WIDE/1"
+   },
+   "default": "200,58,590,248"
+  },
+  {
+   "id": "safe_wide.y",
+   "tab": "main",
+   "kind": "number",
+   "de": "Obere Kante",
+   "en": "Top edge",
+   "parent": "safe_wide",
+   "store": {
+    "type": "switch",
+    "switch": "safe_wide",
+    "file": "features/safe-wide.conf",
+    "magic": "MIBR_SAFE_WIDE/1"
+   },
+   "default": "200,58,590,248"
+  },
+  {
+   "id": "safe_wide.w",
+   "tab": "main",
+   "kind": "number",
+   "de": "Rechte Kante",
+   "en": "Right edge",
+   "parent": "safe_wide",
+   "store": {
+    "type": "switch",
+    "switch": "safe_wide",
+    "file": "features/safe-wide.conf",
+    "magic": "MIBR_SAFE_WIDE/1"
+   },
+   "default": "200,58,590,248"
+  },
+  {
+   "id": "safe_wide.h",
+   "tab": "main",
+   "kind": "number",
+   "de": "Untere Kante",
+   "en": "Bottom edge",
+   "parent": "safe_wide",
+   "store": {
+    "type": "switch",
+    "switch": "safe_wide",
+    "file": "features/safe-wide.conf",
+    "magic": "MIBR_SAFE_WIDE/1"
+   },
+   "default": "200,58,590,248"
+  },
+  {
+   "id": "safe_wide.reset",
+   "tab": "main",
+   "kind": "list",
+   "de": "Zurücksetzen",
+   "en": "Reset",
+   "parent": "safe_wide",
+   "values": "Standard",
+   "store": {
+    "type": "switch",
+    "switch": "safe_wide",
+    "file": "features/safe-wide.conf",
+    "magic": "MIBR_SAFE_WIDE/1"
+   },
+   "default": "200,58,590,248"
+  },
+  {
+   "id": "safe_wide.hint",
+   "tab": "main",
+   "kind": "hint",
+   "de": "Wirkt nach Neuverbinden",
+   "en": "Applies after reconnect",
+   "parent": "safe_wide"
+  },
+  {
+   "id": "safe_center.x",
+   "tab": "main",
+   "kind": "number",
+   "de": "Linke Kante",
+   "en": "Left edge",
+   "parent": "safe_center",
+   "store": {
+    "type": "switch",
+    "switch": "safe_center",
+    "file": "features/safe-center.conf",
+    "magic": "MIBR_SAFE_CENTER/1"
+   },
+   "default": "370,58,256,248"
+  },
+  {
+   "id": "safe_center.y",
+   "tab": "main",
+   "kind": "number",
+   "de": "Obere Kante",
+   "en": "Top edge",
+   "parent": "safe_center",
+   "store": {
+    "type": "switch",
+    "switch": "safe_center",
+    "file": "features/safe-center.conf",
+    "magic": "MIBR_SAFE_CENTER/1"
+   },
+   "default": "370,58,256,248"
+  },
+  {
+   "id": "safe_center.w",
+   "tab": "main",
+   "kind": "number",
+   "de": "Rechte Kante",
+   "en": "Right edge",
+   "parent": "safe_center",
+   "store": {
+    "type": "switch",
+    "switch": "safe_center",
+    "file": "features/safe-center.conf",
+    "magic": "MIBR_SAFE_CENTER/1"
+   },
+   "default": "370,58,256,248"
+  },
+  {
+   "id": "safe_center.h",
+   "tab": "main",
+   "kind": "number",
+   "de": "Untere Kante",
+   "en": "Bottom edge",
+   "parent": "safe_center",
+   "store": {
+    "type": "switch",
+    "switch": "safe_center",
+    "file": "features/safe-center.conf",
+    "magic": "MIBR_SAFE_CENTER/1"
+   },
+   "default": "370,58,256,248"
+  },
+  {
+   "id": "safe_center.reset",
+   "tab": "main",
+   "kind": "list",
+   "de": "Zurücksetzen",
+   "en": "Reset",
+   "parent": "safe_center",
+   "values": "Standard",
+   "store": {
+    "type": "switch",
+    "switch": "safe_center",
+    "file": "features/safe-center.conf",
+    "magic": "MIBR_SAFE_CENTER/1"
+   },
+   "default": "370,58,256,248"
+  },
+  {
+   "id": "safe_center.hint",
+   "tab": "main",
+   "kind": "hint",
+   "de": "Wirkt nach Neuverbinden",
+   "en": "Applies after reconnect",
+   "parent": "safe_center"
+  },
+  {
+   "id": "wireless.status",
+   "tab": "main",
+   "kind": "status",
+   "de": "Status",
+   "en": "Status",
+   "parent": "wireless_status"
+  },
+  {
+   "id": "wireless.phase",
+   "tab": "main",
+   "kind": "status",
+   "de": "Phase",
+   "en": "Phase",
+   "parent": "wireless_status"
+  },
+  {
+   "id": "wireless.phone",
+   "tab": "main",
+   "kind": "status",
+   "de": "iPhone",
+   "en": "iPhone",
+   "parent": "wireless_status"
+  },
+  {
+   "id": "wireless.channel",
+   "tab": "main",
+   "kind": "status",
+   "de": "Kanal",
+   "en": "Channel",
+   "parent": "wireless_status"
+  },
+  {
+   "id": "wireless.error",
+   "tab": "main",
+   "kind": "status",
+   "de": "Letzter Fehler",
+   "en": "Last error",
+   "parent": "wireless_status"
+  },
+  {
+   "id": "wireless.keys",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Konsolentasten öffnen CarPlay",
+   "en": "Console keys open CarPlay",
+   "parent": "wireless_ctl",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_keys",
+    "file": "features/wireless-keys.conf",
+    "magic": "MIBR_WIRELESS_KEYS/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "wireless.padmode",
+   "tab": "main",
+   "kind": "list",
+   "de": "Touchpad-Modus",
+   "en": "Touchpad mode",
+   "parent": "wireless_ctl",
+   "values": "Cursor, Richtungstasten (D-Pad)",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_padmode",
+    "file": "features/wireless-padmode.conf",
+    "magic": "MIBR_WIRELESS_PADMODE/1"
+   },
+   "opts": [
+    {
+     "v": "cursor",
+     "de": "Cursor",
+     "en": "Cursor"
+    },
+    {
+     "v": "dpad",
+     "de": "Richtungstasten (D-Pad)",
+     "en": "Direction keys (D-pad)"
+    }
+   ],
+   "default": "cursor"
+  },
+  {
+   "id": "wireless.speed",
+   "tab": "main",
+   "kind": "list",
+   "de": "Cursor-Geschwindigkeit",
+   "en": "Cursor speed",
+   "parent": "wireless_ctl",
+   "values": "Sehr langsam, Langsam, Normal, Schnell",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_speed",
+    "file": "features/wireless-speed.conf",
+    "magic": "MIBR_WIRELESS_SPEED/1"
+   },
+   "opts": [
+    {
+     "v": "veryslow",
+     "de": "Sehr langsam",
+     "en": "Very slow"
+    },
+    {
+     "v": "slow",
+     "de": "Langsam",
+     "en": "Slow"
+    },
+    {
+     "v": "normal",
+     "de": "Normal",
+     "en": "Normal"
+    },
+    {
+     "v": "fast",
+     "de": "Schnell",
+     "en": "Fast"
+    }
+   ],
+   "default": "normal"
+  },
+  {
+   "id": "wireless.hookmode",
+   "tab": "main",
+   "kind": "list",
+   "de": "Hook-Modus",
+   "en": "Hook mode",
+   "parent": "wireless_ctl",
+   "values": "Hybrid (Standard), Gate (Fallback)",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_hookmode",
+    "file": "features/wireless-hookmode.conf",
+    "magic": "MIBR_WIRELESS_HOOKMODE/1"
+   },
+   "opts": [
+    {
+     "v": "hybrid",
+     "de": "Hybrid (Standard)",
+     "en": "Hybrid (default)"
+    },
+    {
+     "v": "gate",
+     "de": "Gate (Fallback)",
+     "en": "Gate (fallback)"
+    }
+   ],
+   "default": "hybrid"
+  },
+  {
+   "id": "wireless.internet",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Car-WLAN-Internet",
+   "en": "Car WLAN internet",
+   "parent": "wireless_net",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_internet",
+    "file": "features/wireless-internet.conf",
+    "magic": "MIBR_WIRELESS_INTERNET/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "wireless.logs",
+   "tab": "main",
+   "kind": "action",
+   "de": "Logs auf SD sammeln",
+   "en": "Collect logs to SD",
+   "parent": "wireless_diag"
+  },
+  {
+   "id": "wireless.debug",
+   "tab": "main",
+   "kind": "list",
+   "de": "Debug-Stufe",
+   "en": "Debug level",
+   "parent": "wireless_diag",
+   "values": "Aus, Normal, Intensiv",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_debug",
+    "file": "features/wireless-debug.conf",
+    "magic": "MIBR_WIRELESS_DEBUG/1"
+   },
+   "opts": [
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    },
+    {
+     "v": "normal",
+     "de": "Normal",
+     "en": "Normal"
+    },
+    {
+     "v": "intense",
+     "de": "Intensiv",
+     "en": "Intense"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "scaling.main.zoomFactor",
+   "tab": "main",
+   "kind": "list",
+   "de": "Zoomfaktor Hauptdisplay",
+   "en": "Main display zoom factor",
+   "parent": "scaling",
+   "values": "Automatisch, 70, 85, 100, 125, 150",
+   "store": {
+    "type": "virtual",
+    "optionsKey": "scaling.main.zoomFactor"
+   },
+   "ctl": {
+    "path": "options.scaling.mainZoom",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "AUTO",
+     "de": "AUTO",
+     "en": "AUTO"
+    },
+    {
+     "v": "70",
+     "de": "70",
+     "en": "70"
+    },
+    {
+     "v": "85",
+     "de": "85",
+     "en": "85"
+    },
+    {
+     "v": "100",
+     "de": "100",
+     "en": "100"
+    },
+    {
+     "v": "125",
+     "de": "125",
+     "en": "125"
+    },
+    {
+     "v": "150",
+     "de": "150",
+     "en": "150"
+    }
+   ],
+   "default": "AUTO"
+  },
+  {
+   "id": "scaling.cluster.zoomFactor",
+   "tab": "main",
+   "kind": "list",
+   "de": "Zoomfaktor Virtual Cockpit",
+   "en": "Virtual Cockpit zoom factor",
+   "parent": "scaling",
+   "values": "Automatisch, 70, 85, 100, 125, 150",
+   "store": {
+    "type": "virtual",
+    "optionsKey": "scaling.cluster.zoomFactor"
+   },
+   "ctl": {
+    "path": "options.scaling.clusterZoom",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "AUTO",
+     "de": "AUTO",
+     "en": "AUTO"
+    },
+    {
+     "v": "70",
+     "de": "70",
+     "en": "70"
+    },
+    {
+     "v": "85",
+     "de": "85",
+     "en": "85"
+    },
+    {
+     "v": "100",
+     "de": "100",
+     "en": "100"
+    },
+    {
+     "v": "125",
+     "de": "125",
+     "en": "125"
+    },
+    {
+     "v": "150",
+     "de": "150",
+     "en": "150"
+    }
+   ],
+   "default": "AUTO"
+  },
+  {
+   "id": "scaling.cluster.physicalSize",
+   "tab": "main",
+   "kind": "list",
+   "de": "Physische Displaygröße Virtual Cockpit",
+   "en": "Virtual Cockpit physical size",
+   "parent": "scaling",
+   "values": "Original, P20, P30, P50",
+   "store": {
+    "type": "virtual",
+    "optionsKey": "scaling.cluster.physicalSize"
+   },
+   "ctl": {
+    "path": "options.scaling.clusterPhysical",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "50",
+     "de": "50 %",
+     "en": "50 %"
+    },
+    {
+     "v": "60",
+     "de": "60 %",
+     "en": "60 %"
+    },
+    {
+     "v": "70",
+     "de": "70 %",
+     "en": "70 %"
+    },
+    {
+     "v": "80",
+     "de": "80 %",
+     "en": "80 %"
+    },
+    {
+     "v": "90",
+     "de": "90 %",
+     "en": "90 %"
+    },
+    {
+     "v": "BASE",
+     "de": "100 %",
+     "en": "100 %"
+    },
+    {
+     "v": "110",
+     "de": "110 %",
+     "en": "110 %"
+    },
+    {
+     "v": "P20",
+     "de": "120 %",
+     "en": "120 %"
+    },
+    {
+     "v": "P30",
+     "de": "130 %",
+     "en": "130 %"
+    },
+    {
+     "v": "140",
+     "de": "140 %",
+     "en": "140 %"
+    },
+    {
+     "v": "P50",
+     "de": "150 %",
+     "en": "150 %"
+    },
+    {
+     "v": "160",
+     "de": "160 %",
+     "en": "160 %"
+    },
+    {
+     "v": "170",
+     "de": "170 %",
+     "en": "170 %"
+    },
+    {
+     "v": "180",
+     "de": "180 %",
+     "en": "180 %"
+    },
+    {
+     "v": "190",
+     "de": "190 %",
+     "en": "190 %"
+    },
+    {
+     "v": "200",
+     "de": "200 %",
+     "en": "200 %"
+    }
+   ],
+   "default": "BASE"
+  },
+  {
+   "id": "scaling.main.physicalSize",
+   "tab": "main",
+   "kind": "list",
+   "de": "Physische Displaygröße Hauptdisplay",
+   "en": "Main display physical size",
+   "parent": "scaling",
+   "values": "Original, P20, P30, P50",
+   "store": {
+    "type": "virtual",
+    "optionsKey": "scaling.main.physicalSize"
+   },
+   "ctl": {
+    "path": "options.scaling.mainPhysical",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "50",
+     "de": "50 %",
+     "en": "50 %"
+    },
+    {
+     "v": "60",
+     "de": "60 %",
+     "en": "60 %"
+    },
+    {
+     "v": "70",
+     "de": "70 %",
+     "en": "70 %"
+    },
+    {
+     "v": "80",
+     "de": "80 %",
+     "en": "80 %"
+    },
+    {
+     "v": "90",
+     "de": "90 %",
+     "en": "90 %"
+    },
+    {
+     "v": "BASE",
+     "de": "100 %",
+     "en": "100 %"
+    },
+    {
+     "v": "110",
+     "de": "110 %",
+     "en": "110 %"
+    },
+    {
+     "v": "P20",
+     "de": "120 %",
+     "en": "120 %"
+    },
+    {
+     "v": "P30",
+     "de": "130 %",
+     "en": "130 %"
+    },
+    {
+     "v": "140",
+     "de": "140 %",
+     "en": "140 %"
+    },
+    {
+     "v": "P50",
+     "de": "150 %",
+     "en": "150 %"
+    },
+    {
+     "v": "160",
+     "de": "160 %",
+     "en": "160 %"
+    },
+    {
+     "v": "170",
+     "de": "170 %",
+     "en": "170 %"
+    },
+    {
+     "v": "180",
+     "de": "180 %",
+     "en": "180 %"
+    },
+    {
+     "v": "190",
+     "de": "190 %",
+     "en": "190 %"
+    },
+    {
+     "v": "200",
+     "de": "200 %",
+     "en": "200 %"
+    }
+   ],
+   "default": "BASE"
+  },
+  {
+   "id": "scaling.hint",
+   "tab": "main",
+   "kind": "hint",
+   "de": "Mehr % = kleinere Darstellung. % wirkt sofort, Auto beim nächsten Verbinden",
+   "en": "More % = smaller display. % applies immediately, Auto on the next connect",
+   "parent": "scaling"
+  },
+  {
+   "id": "connect.section.server",
+   "tab": "connect",
+   "kind": "hint",
+   "de": "Connect-Server",
+   "en": "Connect server",
+   "parent": "connect"
+  },
+  {
+   "id": "connect.local_server",
+   "tab": "connect",
+   "kind": "toggle",
+   "de": "Lokaler Connect-Server",
+   "en": "Local Connect server",
+   "parent": "connect",
+   "store": {
+    "type": "options",
+    "key": "telemetry_connect_server",
+    "optionsKey": "telemetry_connect_server"
+   },
+   "ctl": {
+    "path": "options.connectServer",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "connect.hosts_redirect",
+   "tab": "connect",
+   "kind": "toggle",
+   "de": "Connect-Umleitung (hosts)",
+   "en": "Connect redirect (hosts)",
+   "parent": "connect",
+   "store": {
+    "type": "options",
+    "key": "connect_hosts",
+    "optionsKey": "connect_hosts"
+   },
+   "ctl": {
+    "path": "options.connectHosts",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "connect.nossl",
+   "tab": "connect",
+   "kind": "toggle",
+   "de": "Zertifikatspruefung aus",
+   "en": "Certificate check off",
+   "parent": "connect",
+   "store": {
+    "type": "options",
+    "key": "connect_nossl",
+    "optionsKey": "connect_nossl"
+   },
+   "ctl": {
+    "path": "options.connectNossl",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "connect.wizard_filter",
+   "tab": "connect",
+   "kind": "toggle",
+   "de": "Registrierungs-Dialog ausblenden",
+   "en": "Hide registration dialog",
+   "parent": "connect",
+   "store": {
+    "type": "options",
+    "key": "connect_wizard_filter",
+    "optionsKey": "connect_wizard_filter"
+   },
+   "ctl": {
+    "path": "options.connectWizardFilter",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "connect.pin",
+   "tab": "connect",
+   "kind": "list",
+   "de": "Wizard-PIN (Besitzer)",
+   "en": "Wizard PIN (owner)",
+   "parent": "connect",
+   "values": "1234, 0000, 1111, 2580, 4321, 1357, 2468, 9999",
+   "store": {
+    "type": "options",
+    "key": "connect_pin",
+    "optionsKey": "connect_pin"
+   },
+   "ctl": {
+    "path": "options.connectPin",
+    "type": "digits",
+    "min": 4,
+    "max": 8
+   },
+   "opts": [
+    {
+     "v": "1234",
+     "de": "1234",
+     "en": "1234"
+    },
+    {
+     "v": "0000",
+     "de": "0000",
+     "en": "0000"
+    },
+    {
+     "v": "1111",
+     "de": "1111",
+     "en": "1111"
+    },
+    {
+     "v": "2580",
+     "de": "2580",
+     "en": "2580"
+    },
+    {
+     "v": "4321",
+     "de": "4321",
+     "en": "4321"
+    },
+    {
+     "v": "1357",
+     "de": "1357",
+     "en": "1357"
+    },
+    {
+     "v": "2468",
+     "de": "2468",
+     "en": "2468"
+    },
+    {
+     "v": "9999",
+     "de": "9999",
+     "en": "9999"
+    }
+   ],
+   "default": "1234"
+  },
+  {
+   "id": "connect.section.kontingente",
+   "tab": "connect",
+   "kind": "hint",
+   "de": "Kontingente",
+   "en": "Quotas",
+   "parent": "connect"
+  },
+  {
+   "id": "traffic.today",
+   "tab": "connect",
+   "kind": "status",
+   "de": "HERE Verkehr heute",
+   "en": "HERE traffic today",
+   "parent": "connect"
+  },
+  {
+   "id": "traffic.month",
+   "tab": "connect",
+   "kind": "status",
+   "de": "HERE Verkehr diesen Monat",
+   "en": "HERE traffic this month",
+   "parent": "connect"
+  },
+  {
+   "id": "traffic.pause",
+   "tab": "connect",
+   "kind": "status",
+   "de": "HERE Pause",
+   "en": "HERE pause",
+   "parent": "connect"
+  },
+  {
+   "id": "quota.fuel.today",
+   "tab": "connect",
+   "kind": "status",
+   "de": "Tankerkönig heute",
+   "en": "Tankerkoenig today",
+   "parent": "connect"
+  },
+  {
+   "id": "quota.google.month",
+   "tab": "connect",
+   "kind": "status",
+   "de": "Google Street View diesen Monat",
+   "en": "Google Street View this month",
+   "parent": "connect"
+  },
+  {
+   "id": "connect.section.diagnose",
+   "tab": "connect",
+   "kind": "hint",
+   "de": "Diagnose",
+   "en": "Diagnostics",
+   "parent": "connect"
+  },
+  {
+   "id": "diag.here",
+   "tab": "connect",
+   "kind": "status",
+   "de": "HERE",
+   "en": "HERE",
+   "parent": "connect"
+  },
+  {
+   "id": "diag.fuel",
+   "tab": "connect",
+   "kind": "status",
+   "de": "Tankerkönig",
+   "en": "Tankerkoenig",
+   "parent": "connect"
+  },
+  {
+   "id": "diag.google",
+   "tab": "connect",
+   "kind": "status",
+   "de": "Google",
+   "en": "Google",
+   "parent": "connect"
+  },
+  {
+   "id": "diag.restart_needed",
+   "tab": "connect",
+   "kind": "status",
+   "de": "Neustart nötig",
+   "en": "Restart needed",
+   "parent": "connect"
+  },
+  {
+   "id": "connect.status.server",
+   "tab": "connect",
+   "kind": "status",
+   "de": "Server",
+   "en": "Server",
+   "parent": "connect"
+  },
+  {
+   "id": "connect.status.registration",
+   "tab": "connect",
+   "kind": "status",
+   "de": "Registrierung",
+   "en": "Registration",
+   "parent": "connect"
+  },
+  {
+   "id": "connect.status.error",
+   "tab": "connect",
+   "kind": "status",
+   "de": "Letzter Fehler",
+   "en": "Last error",
+   "parent": "connect"
+  },
+  {
+   "id": "connect.restart_hint",
+   "tab": "connect",
+   "kind": "status",
+   "de": "Neustart",
+   "en": "Restart",
+   "parent": "connect"
+  },
+  {
+   "id": "carplay_cp",
+   "tab": "main",
+   "kind": "page",
+   "de": "CarPlay",
+   "en": "CarPlay",
+   "parent": "root"
+  },
+  {
+   "id": "nav_main",
+   "tab": "main",
+   "kind": "page",
+   "de": "Navigation",
+   "en": "Navigation",
+   "parent": "root"
+  },
+  {
+   "id": "connect",
+   "tab": "connect",
+   "kind": "page",
+   "de": "Connect",
+   "en": "Connect",
+   "parent": "root"
+  },
+  {
+   "id": "network",
+   "tab": "main",
+   "kind": "page",
+   "de": "Netzwerk",
+   "en": "Network",
+   "parent": "root"
+  },
+  {
+   "id": "vehicle_page",
+   "tab": "main",
+   "kind": "page",
+   "de": "Fahrzeug",
+   "en": "Vehicle",
+   "parent": "root"
+  },
+  {
+   "id": "advanced",
+   "tab": "main",
+   "kind": "page",
+   "de": "System",
+   "en": "System",
+   "parent": "root"
+  },
+  {
+   "id": "cp.wireless",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Wireless CarPlay",
+   "en": "Wireless CarPlay",
+   "parent": "carplay_cp",
+   "store": {
+    "type": "switch",
+    "switch": "wireless",
+    "file": "features/wireless.conf",
+    "magic": "MIBR_WIRELESS/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "wireless_cp",
+   "tab": "main",
+   "kind": "page",
+   "de": "Wireless-Verbindung",
+   "en": "Wireless connection",
+   "parent": "carplay_cp"
+  },
+  {
+   "id": "cp_cockpit",
+   "tab": "main",
+   "kind": "page",
+   "de": "Cockpit",
+   "en": "Cockpit",
+   "parent": "carplay_cp"
+  },
+  {
+   "id": "nav_hints",
+   "tab": "main",
+   "kind": "page",
+   "de": "Pfeile im Cockpit",
+   "en": "Cockpit arrows",
+   "parent": "carplay_cp"
+  },
+  {
+   "id": "cp_media",
+   "tab": "main",
+   "kind": "page",
+   "de": "Telefon, Anrufe, Cover",
+   "en": "Phone, calls, cover",
+   "parent": "carplay_cp"
+  },
+  {
+   "id": "audio.upmix",
+   "tab": "main",
+   "kind": "list",
+   "de": "CarPlay UpMix",
+   "en": "CarPlay UpMix",
+   "parent": "carplay_cp",
+   "values": "Aus, Normal, Intensiv",
+   "store": {
+    "type": "switch",
+    "switch": "audio_upmix",
+    "file": "features/audio-upmix.conf",
+    "magic": "MIBR_AUDIO_UPMIX/1",
+    "optionsKey": "audio_upmix"
+   },
+   "ctl": {
+    "path": "options.audioUpmix",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    },
+    {
+     "v": "normal",
+     "de": "Normal",
+     "en": "Normal"
+    },
+    {
+     "v": "intense",
+     "de": "Intensiv",
+     "en": "Intense"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "wireless_status",
+   "tab": "main",
+   "kind": "page",
+   "de": "Status",
+   "en": "Status",
+   "parent": "wireless_cp"
+  },
+  {
+   "id": "wireless_conn",
+   "tab": "main",
+   "kind": "page",
+   "de": "Verbindung",
+   "en": "Connection",
+   "parent": "wireless_cp"
+  },
+  {
+   "id": "wireless_ctl",
+   "tab": "main",
+   "kind": "page",
+   "de": "Bedienung",
+   "en": "Operation",
+   "parent": "wireless_cp"
+  },
+  {
+   "id": "wireless",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Wireless CarPlay",
+   "en": "Wireless CarPlay",
+   "parent": "wireless_conn",
+   "store": {
+    "type": "switch",
+    "switch": "wireless",
+    "file": "features/wireless.conf",
+    "magic": "MIBR_WIRELESS/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "wireless.hint",
+   "tab": "main",
+   "kind": "hint",
+   "de": "Wirkt nach Neustart",
+   "en": "Applies after restart",
+   "parent": "wireless_conn"
+  },
+  {
+   "id": "wireless.usb",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "USB CarPlay",
+   "en": "USB CarPlay",
+   "parent": "wireless_conn",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_usb",
+    "file": "features/wireless-usb.conf",
+    "magic": "MIBR_WIRELESS_USB/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "wireless.auto",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Automatisch verbinden",
+   "en": "Connect automatically",
+   "parent": "wireless_conn",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_auto",
+    "file": "features/wireless-auto.conf",
+    "magic": "MIBR_WIRELESS_AUTO/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "cp.follow",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Hotspot folgt WLAN-Kanal",
+   "en": "Hotspot follows Wi-Fi channel",
+   "parent": "wireless_conn",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_follow",
+    "file": "features/wireless-follow.conf",
+    "magic": "MIBR_WIRELESS_FOLLOW/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "wireless.disconnect",
+   "tab": "main",
+   "kind": "action",
+   "de": "Verbindung trennen",
+   "en": "Disconnect",
+   "parent": "wireless_conn"
+  },
+  {
+   "id": "wireless.forget",
+   "tab": "main",
+   "kind": "action",
+   "de": "Gemerktes iPhone vergessen",
+   "en": "Forget remembered iPhone",
+   "parent": "wireless_conn"
+  },
+  {
+   "id": "cp.forget",
+   "tab": "main",
+   "kind": "action",
+   "de": "iPhone-Kopplung löschen",
+   "en": "Forget paired iPhone",
+   "parent": "wireless_conn"
+  },
+  {
+   "id": "carplay.enabled",
+   "tab": "main",
+   "kind": "list",
+   "de": "CarPlay im Cockpit",
+   "en": "CarPlay in cockpit",
+   "parent": "cp_cockpit",
+   "values": "Aktiviert, Deaktiviert",
+   "store": {
+    "type": "classic"
+   }
+  },
+  {
+   "id": "viewarea.selected",
+   "tab": "main",
+   "kind": "list",
+   "de": "Ansicht",
+   "en": "View",
+   "parent": "cp_cockpit",
+   "values": "Wide, Voll, Center",
+   "store": {
+    "type": "classic"
+   }
+  },
+  {
+   "id": "cp.altscreen",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Alt-Screen",
+   "en": "Alt-Screen",
+   "parent": "cp_cockpit",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_altscreen",
+    "file": "features/wireless-altscreen.conf",
+    "magic": "MIBR_WIRELESS_ALTSCREEN/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "cp.zoom",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Drehrad-Zoom im Cockpit",
+   "en": "Rotary zoom in the cockpit",
+   "parent": "cp_cockpit",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_zoom",
+    "file": "features/wireless-zoom.conf",
+    "magic": "MIBR_WIRELESS_ZOOM/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "cp.fps",
+   "tab": "main",
+   "kind": "list",
+   "de": "FPS Hauptdisplay (Wireless)",
+   "en": "FPS main display (wireless)",
+   "parent": "cp_cockpit",
+   "values": "30 FPS, 60 FPS (experimentell)",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_fps",
+    "file": "features/wireless-fps.conf",
+    "magic": "MIBR_WIRELESS_FPS/1"
+   },
+   "opts": [
+    {
+     "v": "30",
+     "de": "30 FPS",
+     "en": "30 FPS"
+    },
+    {
+     "v": "60",
+     "de": "60 FPS (experimentell)",
+     "en": "60 FPS (experimental)"
+    }
+   ],
+   "default": "30"
+  },
+  {
+   "id": "maxFPS",
+   "tab": "main",
+   "kind": "list",
+   "de": "FPS Virtual Cockpit",
+   "en": "FPS virtual cockpit",
+   "parent": "cp_cockpit",
+   "values": "30, 60",
+   "store": {
+    "type": "classic"
+   }
+  },
+  {
+   "id": "views",
+   "tab": "main",
+   "kind": "page",
+   "de": "Ansichten",
+   "en": "Views",
+   "parent": "cp_cockpit"
+  },
+  {
+   "id": "scaling",
+   "tab": "main",
+   "kind": "page",
+   "de": "Skalierung",
+   "en": "Scaling",
+   "parent": "cp_cockpit"
+  },
+  {
+   "id": "safe_voll",
+   "tab": "main",
+   "kind": "page",
+   "de": "Safe Area Voll",
+   "en": "Safe area full",
+   "parent": "cp_cockpit"
+  },
+  {
+   "id": "safe_wide",
+   "tab": "main",
+   "kind": "page",
+   "de": "Safe Area Wide",
+   "en": "Safe area wide",
+   "parent": "cp_cockpit"
+  },
+  {
+   "id": "safe_center",
+   "tab": "main",
+   "kind": "page",
+   "de": "Safe Area Center",
+   "en": "Safe area center",
+   "parent": "cp_cockpit"
+  },
+  {
+   "id": "cp.calls",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Anrufe im Cockpit",
+   "en": "Calls in cockpit",
+   "parent": "cp_media",
+   "store": {
+    "type": "switch",
+    "switch": "carplay_calls_cockpit",
+    "file": "features/carplay-calls-cockpit.conf",
+    "magic": "MIBR_CARPLAY_CALLS/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "cp.cover",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Titel und Cover im Cockpit",
+   "en": "Title and cover in cockpit",
+   "parent": "cp_media",
+   "store": {
+    "type": "switch",
+    "switch": "carplay_cover_cockpit",
+    "file": "features/carplay-cover-cockpit.conf",
+    "magic": "MIBR_CARPLAY_COVER/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "cp.phone",
+   "tab": "main",
+   "kind": "list",
+   "de": "Cockpit-Telefon",
+   "en": "Cockpit phone",
+   "parent": "cp_media",
+   "values": "Fahrzeug, CarPlay",
+   "store": {
+    "type": "switch",
+    "switch": "cockpit_phone_mode",
+    "file": "features/cockpit-phone.conf",
+    "magic": "MIBR_COCKPIT_PHONE/1",
+    "optionsKey": "cockpit_phone_mode"
+   },
+   "ctl": {
+    "path": "options.cockpitPhone",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "vehicle",
+     "de": "Fahrzeug",
+     "en": "Vehicle"
+    },
+    {
+     "v": "carplay",
+     "de": "CarPlay",
+     "en": "CarPlay"
+    }
+   ],
+   "default": "vehicle"
+  },
+  {
+   "id": "navigation.surface",
+   "tab": "main",
+   "kind": "list",
+   "de": "Kartenanzeige",
+   "en": "Map display",
+   "parent": "nav_main",
+   "values": "Standard, Karte, Manöverkarte",
+   "store": {
+    "type": "classic"
+   }
+  },
+  {
+   "id": "navigation.ETA",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Ankunftszeit",
+   "en": "Arrival time",
+   "parent": "nav_main",
+   "store": {
+    "type": "classic"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ]
+  },
+  {
+   "id": "navigation.speedLimit",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Tempolimit",
+   "en": "Speed limit",
+   "parent": "nav_main",
+   "store": {
+    "type": "classic"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ]
+  },
+  {
+   "id": "navigation.compass",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Kompass",
+   "en": "Compass",
+   "parent": "nav_main",
+   "store": {
+    "type": "classic"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ]
+  },
+  {
+   "id": "navigation.maneuver",
+   "tab": "main",
+   "kind": "list",
+   "de": "Abbiegehinweis",
+   "en": "Maneuver hint",
+   "parent": "nav_main",
+   "values": "Keiner, Links, Rechts, Oben",
+   "store": {
+    "type": "classic"
+   }
+  },
+  {
+   "id": "carplay_nav",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "CarPlay-Navigation",
+   "en": "CarPlay navigation",
+   "parent": "nav_main",
+   "store": {
+    "type": "switch",
+    "switch": "carplay_nav",
+    "file": "features/carplay-nav.conf",
+    "magic": "MIBR_CARPLAY_NAV/1",
+    "optionsKey": "carplay_nav"
+   },
+   "ctl": {
+    "path": "options.carplayNav",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "nav.fuelprices",
+   "tab": "native",
+   "kind": "toggle",
+   "de": "Spritpreise (Navigation)",
+   "en": "Fuel prices (navigation)",
+   "parent": "nav_main",
+   "host": "nav_main",
+   "store": {
+    "type": "switch",
+    "switch": "nav_fuelprices",
+    "file": "features/nav-fuelprices.conf",
+    "magic": "MIBR_NAV_FUELPRICES/1",
+    "optionsKey": "nav_fuelprices"
+   },
+   "ctl": {
+    "path": "options.navFuelprices",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "fuel.type",
+   "tab": "native",
+   "kind": "list",
+   "de": "Kraftstoffsorte",
+   "en": "Fuel type",
+   "parent": "nav_main",
+   "host": "nav_main",
+   "values": "E10 (Standard), E5, Diesel",
+   "store": {
+    "type": "options",
+    "key": "telemetry_fuel_type",
+    "optionsKey": "telemetry_fuel_type"
+   },
+   "ctl": {
+    "path": "options.fuelType",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "e10",
+     "de": "E10",
+     "en": "E10"
+    },
+    {
+     "v": "e5",
+     "de": "E5",
+     "en": "E5"
+    },
+    {
+     "v": "diesel",
+     "de": "Diesel",
+     "en": "Diesel"
+    }
+   ],
+   "default": "e10"
+  },
+  {
+   "id": "google.earth",
+   "tab": "native",
+   "kind": "toggle",
+   "de": "Google Earth (Satellitenkarte)",
+   "en": "Google Earth (satellite map)",
+   "parent": "nav_main",
+   "host": "nav_main",
+   "store": {
+    "type": "switch",
+    "switch": "google_earth_enabled",
+    "file": "features/google-earth.conf",
+    "magic": "MIBR_GOOGLE_EARTH/1",
+    "optionsKey": "google_earth_enabled"
+   },
+   "ctl": {
+    "path": "options.googleEarth",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "google.streetview",
+   "tab": "native",
+   "kind": "toggle",
+   "de": "Street View",
+   "en": "Street View",
+   "parent": "nav_main",
+   "host": "nav_main",
+   "store": {
+    "type": "switch",
+    "switch": "google_streetview",
+    "file": "features/google-streetview.conf",
+    "magic": "MIBR_STREETVIEW/1",
+    "optionsKey": "google_streetview"
+   },
+   "ctl": {
+    "path": "options.googleStreetview",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "streetview.radius",
+   "tab": "native",
+   "kind": "list",
+   "de": "Street View: Suchradius",
+   "en": "Street View: search radius",
+   "parent": "nav_main",
+   "host": "nav_main",
+   "values": "20, 50, 100, 150, 200, 300, 400, 500 m",
+   "store": {
+    "type": "options",
+    "key": "telemetry_streetview_radius_m",
+    "optionsKey": "telemetry_streetview_radius_m"
+   },
+   "ctl": {
+    "path": "options.streetviewRadius",
+    "type": "int",
+    "min": 20,
+    "max": 500
+   },
+   "opts": [
+    {
+     "v": "20",
+     "de": "20 m",
+     "en": "20 m"
+    },
+    {
+     "v": "50",
+     "de": "50 m",
+     "en": "50 m"
+    },
+    {
+     "v": "100",
+     "de": "100 m",
+     "en": "100 m"
+    },
+    {
+     "v": "150",
+     "de": "150 m",
+     "en": "150 m"
+    },
+    {
+     "v": "200",
+     "de": "200 m",
+     "en": "200 m"
+    },
+    {
+     "v": "300",
+     "de": "300 m",
+     "en": "300 m"
+    },
+    {
+     "v": "400",
+     "de": "400 m",
+     "en": "400 m"
+    },
+    {
+     "v": "500",
+     "de": "500 m",
+     "en": "500 m"
+    }
+   ],
+   "default": "150"
+  },
+  {
+   "id": "navi.quick",
+   "tab": "main",
+   "kind": "list",
+   "de": "Navi-Schnelltasten (experimentell)",
+   "en": "Navi quick buttons (experimental)",
+   "parent": "nav_main",
+   "values": "Aus, Verkehr, Street View, Beides"
+  },
+  {
+   "id": "nav.destinations_ha",
+   "tab": "native",
+   "kind": "toggle",
+   "de": "Navi-Ziele aus Home Assistant",
+   "en": "Navigation destinations from Home Assistant",
+   "parent": "nav_main",
+   "host": "nav_main",
+   "store": {
+    "type": "options",
+    "key": "nav_destinations_ha",
+    "optionsKey": "nav_destinations_ha"
+   },
+   "ctl": {
+    "path": "options.navDestinationsHa",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "network.lteopen",
+   "tab": "native",
+   "kind": "toggle",
+   "de": "Internet über LTE für Navi/Earth",
+   "en": "Internet via LTE for nav/Earth",
+   "parent": "network",
+   "host": "network",
+   "store": {
+    "type": "switch",
+    "switch": "wireless_lteopen",
+    "file": "features/wireless-lteopen.conf",
+    "magic": "MIBR_WIRELESS_LTEOPEN/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "popups",
+   "tab": "native",
+   "kind": "page",
+   "de": "Pop-ups",
+   "en": "Pop-ups",
+   "parent": "network",
+   "host": "network"
+  },
+  {
+   "id": "wireless_net",
+   "tab": "main",
+   "kind": "page",
+   "de": "Netzwerk",
+   "en": "Network",
+   "parent": "network"
+  },
+  {
+   "id": "telemetry",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Telemetrie (MQTT)",
+   "en": "Telemetry (MQTT)",
+   "parent": "network",
+   "store": {
+    "type": "switch",
+    "switch": "telemetry_enabled",
+    "file": "features/telemetry.conf",
+    "magic": "MIBR_TELEMETRY/1",
+    "optionsKey": "telemetry_enabled"
+   },
+   "ctl": {
+    "path": "options.telemetry",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "telemetry.ssh",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "SSH über Tailnet",
+   "en": "SSH via tailnet",
+   "parent": "network",
+   "store": {
+    "type": "switch",
+    "switch": "telemetry_ssh",
+    "file": "features/telemetry-ssh.conf",
+    "magic": "MIBR_TELEMETRY_SSH/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "telemetry.uplink",
+   "tab": "main",
+   "kind": "list",
+   "de": "Telemetrie-Verbindung",
+   "en": "Telemetry connection",
+   "parent": "network",
+   "values": "LTE zuerst, WLAN zuerst, Nur LTE, Nur WLAN, Systemstandard",
+   "store": {
+    "type": "switch",
+    "switch": "telemetry_uplink",
+    "file": "features/telemetry-uplink.conf",
+    "magic": "MIBR_TELEMETRY_UPLINK/1"
+   },
+   "opts": [
+    {
+     "v": "lte_first",
+     "de": "LTE zuerst",
+     "en": "LTE first"
+    },
+    {
+     "v": "wlan_first",
+     "de": "WLAN zuerst",
+     "en": "WLAN first"
+    },
+    {
+     "v": "lte_only",
+     "de": "Nur LTE",
+     "en": "LTE only"
+    },
+    {
+     "v": "wlan_only",
+     "de": "Nur WLAN",
+     "en": "WLAN only"
+    },
+    {
+     "v": "system",
+     "de": "Systemstandard",
+     "en": "System default"
+    }
+   ],
+   "default": "lte_first"
+  },
+  {
+   "id": "telemetry.traffic",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Live-Verkehr (HERE)",
+   "en": "Live traffic (HERE)",
+   "parent": "network",
+   "store": {
+    "type": "switch",
+    "switch": "telemetry_traffic",
+    "file": "features/telemetry-traffic.conf",
+    "magic": "MIBR_TELEMETRY_TRAFFIC/1",
+    "optionsKey": "telemetry_traffic"
+   },
+   "ctl": {
+    "path": "options.telemetryTraffic",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "telemetry.traffic.tfp",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Verkehrsfluss (TFP)",
+   "en": "Traffic flow (TFP)",
+   "parent": "network",
+   "store": {
+    "type": "switch",
+    "switch": "telemetry_traffic_tfp",
+    "file": "features/telemetry-traffic-tfp.conf",
+    "magic": "MIBR_TELEMETRY_TRAFFIC_TFP/1",
+    "optionsKey": "telemetry_traffic_tfp"
+   },
+   "ctl": {
+    "path": "options.telemetryTrafficTfp",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "traffic.interval",
+   "tab": "main",
+   "kind": "list",
+   "de": "Verkehr: Abrufintervall",
+   "en": "Traffic: fetch interval",
+   "parent": "network",
+   "values": "5, 7, 10, 15, 20, 30, 45, 60 Min.",
+   "store": {
+    "type": "options",
+    "key": "telemetry_traffic_interval_min",
+    "optionsKey": "telemetry_traffic_interval_min"
+   },
+   "ctl": {
+    "path": "options.trafficIntervalMin",
+    "type": "int",
+    "min": 5,
+    "max": 60
+   },
+   "opts": [
+    {
+     "v": "5",
+     "de": "5 Min.",
+     "en": "5 min"
+    },
+    {
+     "v": "7",
+     "de": "7 Min.",
+     "en": "7 min"
+    },
+    {
+     "v": "10",
+     "de": "10 Min.",
+     "en": "10 min"
+    },
+    {
+     "v": "15",
+     "de": "15 Min.",
+     "en": "15 min"
+    },
+    {
+     "v": "20",
+     "de": "20 Min.",
+     "en": "20 min"
+    },
+    {
+     "v": "30",
+     "de": "30 Min.",
+     "en": "30 min"
+    },
+    {
+     "v": "45",
+     "de": "45 Min.",
+     "en": "45 min"
+    },
+    {
+     "v": "60",
+     "de": "60 Min.",
+     "en": "60 min"
+    }
+   ],
+   "default": "7"
+  },
+  {
+   "id": "traffic.daily",
+   "tab": "main",
+   "kind": "list",
+   "de": "Verkehr: Tageslimit",
+   "en": "Traffic: daily limit",
+   "parent": "network",
+   "values": "10, 50, 100, 200, 300, 400, 500",
+   "store": {
+    "type": "options",
+    "key": "telemetry_traffic_daily",
+    "optionsKey": "telemetry_traffic_daily"
+   },
+   "ctl": {
+    "path": "options.trafficDaily",
+    "type": "int",
+    "min": 10,
+    "max": 500
+   },
+   "opts": [
+    {
+     "v": "10",
+     "de": "10 Anfragen",
+     "en": "10 requests"
+    },
+    {
+     "v": "50",
+     "de": "50 Anfragen",
+     "en": "50 requests"
+    },
+    {
+     "v": "100",
+     "de": "100 Anfragen",
+     "en": "100 requests"
+    },
+    {
+     "v": "200",
+     "de": "200 Anfragen",
+     "en": "200 requests"
+    },
+    {
+     "v": "300",
+     "de": "300 Anfragen",
+     "en": "300 requests"
+    },
+    {
+     "v": "400",
+     "de": "400 Anfragen",
+     "en": "400 requests"
+    },
+    {
+     "v": "500",
+     "de": "500 Anfragen",
+     "en": "500 requests"
+    }
+   ],
+   "default": "400"
+  },
+  {
+   "id": "traffic.monthly",
+   "tab": "main",
+   "kind": "list",
+   "de": "Verkehr: Monatslimit",
+   "en": "Traffic: monthly limit",
+   "parent": "network",
+   "values": "100, 500, 1000, 1500, 2000, 2400, 2500",
+   "store": {
+    "type": "options",
+    "key": "telemetry_traffic_monthly",
+    "optionsKey": "telemetry_traffic_monthly"
+   },
+   "ctl": {
+    "path": "options.trafficMonthly",
+    "type": "int",
+    "min": 100,
+    "max": 2500
+   },
+   "opts": [
+    {
+     "v": "100",
+     "de": "100 Anfragen",
+     "en": "100 requests"
+    },
+    {
+     "v": "500",
+     "de": "500 Anfragen",
+     "en": "500 requests"
+    },
+    {
+     "v": "1000",
+     "de": "1000 Anfragen",
+     "en": "1000 requests"
+    },
+    {
+     "v": "1500",
+     "de": "1500 Anfragen",
+     "en": "1500 requests"
+    },
+    {
+     "v": "2000",
+     "de": "2000 Anfragen",
+     "en": "2000 requests"
+    },
+    {
+     "v": "2400",
+     "de": "2400 Anfragen",
+     "en": "2400 requests"
+    },
+    {
+     "v": "2500",
+     "de": "2500 Anfragen",
+     "en": "2500 requests"
+    }
+   ],
+   "default": "2400"
+  },
+  {
+   "id": "traffic.mb",
+   "tab": "main",
+   "kind": "list",
+   "de": "Verkehr: Datenlimit pro Tag",
+   "en": "Traffic: daily data limit",
+   "parent": "network",
+   "values": "5, 10, 20, 30, 50, 100, 200, 500 MB",
+   "store": {
+    "type": "options",
+    "key": "telemetry_traffic_mb",
+    "optionsKey": "telemetry_traffic_mb"
+   },
+   "ctl": {
+    "path": "options.trafficMb",
+    "type": "int",
+    "min": 5,
+    "max": 500
+   },
+   "opts": [
+    {
+     "v": "5",
+     "de": "5 MB",
+     "en": "5 MB"
+    },
+    {
+     "v": "10",
+     "de": "10 MB",
+     "en": "10 MB"
+    },
+    {
+     "v": "20",
+     "de": "20 MB",
+     "en": "20 MB"
+    },
+    {
+     "v": "30",
+     "de": "30 MB",
+     "en": "30 MB"
+    },
+    {
+     "v": "50",
+     "de": "50 MB",
+     "en": "50 MB"
+    },
+    {
+     "v": "100",
+     "de": "100 MB",
+     "en": "100 MB"
+    },
+    {
+     "v": "200",
+     "de": "200 MB",
+     "en": "200 MB"
+    },
+    {
+     "v": "500",
+     "de": "500 MB",
+     "en": "500 MB"
+    }
+   ],
+   "default": "30"
+  },
+  {
+   "id": "traffic.profile",
+   "tab": "main",
+   "kind": "list",
+   "de": "Verkehr: Flussprofil",
+   "en": "Traffic: flow profile",
+   "parent": "network",
+   "values": "b (Standard), a, ab, sec, los",
+   "store": {
+    "type": "options",
+    "key": "telemetry_traffic_tfp_profile",
+    "optionsKey": "telemetry_traffic_tfp_profile"
+   },
+   "ctl": {
+    "path": "options.trafficTfpProfile",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "b",
+     "de": "b (Standard)",
+     "en": "b (default)"
+    },
+    {
+     "v": "a",
+     "de": "a",
+     "en": "a"
+    },
+    {
+     "v": "ab",
+     "de": "ab",
+     "en": "ab"
+    },
+    {
+     "v": "sec",
+     "de": "sec (Abschnittsbyte)",
+     "en": "sec (section byte)"
+    },
+    {
+     "v": "los",
+     "de": "los (Klasse aus jamFactor)",
+     "en": "los (class from jamFactor)"
+    }
+   ],
+   "default": "b"
+  },
+  {
+   "id": "traffic.incidents",
+   "tab": "main",
+   "kind": "list",
+   "de": "Verkehr: Ereignisse (Unfall, Baustelle)",
+   "en": "Traffic: incidents (accident, roadworks)",
+   "parent": "network",
+   "values": "Aus, 1, 2, 3, 4, 5, 6",
+   "store": {
+    "type": "options",
+    "key": "telemetry_traffic_incidents_every",
+    "optionsKey": "telemetry_traffic_incidents_every"
+   },
+   "ctl": {
+    "path": "options.trafficIncidentsEvery",
+    "type": "int",
+    "min": 0,
+    "max": 6
+   },
+   "opts": [
+    {
+     "v": "0",
+     "de": "Aus",
+     "en": "Off"
+    },
+    {
+     "v": "1",
+     "de": "Jeder Abruf",
+     "en": "Every fetch"
+    },
+    {
+     "v": "2",
+     "de": "Jeder 2. Abruf",
+     "en": "Every 2 fetches"
+    },
+    {
+     "v": "3",
+     "de": "Jeder 3. Abruf",
+     "en": "Every 3 fetches"
+    },
+    {
+     "v": "4",
+     "de": "Jeder 4. Abruf",
+     "en": "Every 4 fetches"
+    },
+    {
+     "v": "5",
+     "de": "Jeder 5. Abruf",
+     "en": "Every 5 fetches"
+    },
+    {
+     "v": "6",
+     "de": "Jeder 6. Abruf",
+     "en": "Every 6 fetches"
+    }
+   ],
+   "default": "3"
+  },
+  {
+   "id": "network.popup_carplay_media",
+   "tab": "native",
+   "kind": "list",
+   "de": "Hinweis: Verbindung über CarPlay",
+   "en": "Notice: connection via CarPlay",
+   "parent": "popups",
+   "values": "Anzeigen, Ausblenden",
+   "store": {
+    "type": "switch",
+    "switch": "popup_carplay_media",
+    "file": "features/popup-carplay-media.conf",
+    "magic": "MIBR_POPUP_CARPLAY_MEDIA/1"
+   },
+   "ctl": {
+    "path": "switches.popupCarplayMedia",
+    "type": "enum",
+    "durable": true
+   },
+   "opts": [
+    {
+     "v": "show",
+     "de": "Anzeigen",
+     "en": "Show"
+    },
+    {
+     "v": "hide",
+     "de": "Ausblenden",
+     "en": "Hide"
+    }
+   ],
+   "default": "show"
+  },
+  {
+   "id": "network.popup_bt_audio_quality",
+   "tab": "native",
+   "kind": "list",
+   "de": "Hinweis: Bluetooth-Audioqualität",
+   "en": "Notice: Bluetooth audio quality",
+   "parent": "popups",
+   "values": "Anzeigen, Ausblenden",
+   "store": {
+    "type": "switch",
+    "switch": "popup_bt_audio_quality",
+    "file": "features/popup-bt-audio-quality.conf",
+    "magic": "MIBR_POPUP_BT_AUDIO_QUALITY/1"
+   },
+   "ctl": {
+    "path": "switches.popupBtAudioQuality",
+    "type": "enum",
+    "durable": true
+   },
+   "opts": [
+    {
+     "v": "show",
+     "de": "Anzeigen",
+     "en": "Show"
+    },
+    {
+     "v": "hide",
+     "de": "Ausblenden",
+     "en": "Hide"
+    }
+   ],
+   "default": "show"
+  },
+  {
+   "id": "vehicle.values",
+   "tab": "main",
+   "kind": "fixedpage",
+   "de": "Fahrzeugwerte",
+   "en": "Vehicle values",
+   "parent": "vehicle_page"
+  },
+  {
+   "id": "vehicle_data",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Fahrzeugdaten ans iPhone",
+   "en": "Vehicle data to iPhone",
+   "parent": "vehicle_page",
+   "store": {
+    "type": "switch",
+    "switch": "vehicle_data",
+    "file": "features/vehicle-data.conf",
+    "magic": "MIBR_VEHICLE_DATA/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "engine.type",
+   "tab": "main",
+   "kind": "list",
+   "de": "Motorart",
+   "en": "Engine type",
+   "parent": "vehicle_page",
+   "store": {
+    "type": "virtual"
+   }
+  },
+  {
+   "id": "auxheater.plan",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Standheizung aus HA planen",
+   "en": "Plan aux heater from HA",
+   "parent": "vehicle_page",
+   "store": {
+    "type": "switch",
+    "switch": "auxheater_plan",
+    "file": "features/auxheater-plan.conf",
+    "magic": "MIBR_AUXHEATER_PLAN/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "vehicle.arrow_jump",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Pfeil-Sprung Sport",
+   "en": "Sport arrow jump",
+   "parent": "vehicle_page",
+   "store": {
+    "type": "switch",
+    "switch": "vehicle_arrow_jump",
+    "file": "features/vehicle-arrow-jump.conf",
+    "magic": "MIBR_VEHICLE_ARROW_JUMP/1"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "on"
+  },
+  {
+   "id": "version",
+   "tab": "main",
+   "kind": "fixedpage",
+   "de": "Version",
+   "en": "Version",
+   "parent": "advanced"
+  },
+  {
+   "id": "menu.language",
+   "tab": "main",
+   "kind": "list",
+   "de": "Menüsprache",
+   "en": "Menu language",
+   "parent": "advanced",
+   "values": "Fahrzeugsprache, Deutsch, English",
+   "store": {
+    "type": "virtual",
+    "optionsKey": "menu.language"
+   },
+   "ctl": {
+    "path": "options.language",
+    "type": "enum"
+   },
+   "opts": [
+    {
+     "v": "AUTO",
+     "de": "AUTO",
+     "en": "AUTO"
+    },
+    {
+     "v": "de",
+     "de": "de",
+     "en": "de"
+    },
+    {
+     "v": "en",
+     "de": "en",
+     "en": "en"
+    }
+   ],
+   "default": "AUTO"
+  },
+  {
+   "id": "sd_log",
+   "tab": "main",
+   "kind": "toggle",
+   "de": "Logs auf SD-Karte",
+   "en": "Logs to SD card",
+   "parent": "advanced",
+   "store": {
+    "type": "switch",
+    "switch": "sd_log",
+    "file": "features/sd-log.conf",
+    "magic": "MIBR_SD_LOG/1",
+    "optionsKey": "sd_log"
+   },
+   "ctl": {
+    "path": "options.sdLog",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "on",
+     "de": "Ein",
+     "en": "On"
+    },
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "wireless_diag",
+   "tab": "main",
+   "kind": "page",
+   "de": "Diagnose",
+   "en": "Diagnostics",
+   "parent": "advanced"
+  },
+  {
+   "id": "diagnostics",
+   "tab": "main",
+   "kind": "fixedpage",
+   "de": "Diagnose",
+   "en": "Diagnostics",
+   "parent": "advanced"
+  },
+  {
+   "id": "calib.image",
+   "tab": "main",
+   "kind": "list",
+   "de": "Kalibrierbild",
+   "en": "Calibration picture",
+   "parent": "advanced",
+   "values": "Aus, Gitter, Schwarz, Weiß, Kontrast, Bewegung",
+   "store": {
+    "type": "virtual"
+   }
+  },
+  {
+   "id": "sourceVersion",
+   "tab": "main",
+   "kind": "list",
+   "de": "Quellversion",
+   "en": "Source version",
+   "parent": "advanced",
+   "values": "950.7.1, 1005.8.1",
+   "store": {
+    "type": "classic"
+   }
+  },
+  {
+   "id": "expert.mode",
+   "tab": "main",
+   "kind": "list",
+   "de": "Expertenmodus",
+   "en": "Expert mode",
+   "parent": "advanced",
+   "values": "Aus, Bis Neustart, Dauerhaft",
+   "store": {
+    "type": "switch",
+    "switch": "expert_mode",
+    "file": "features/expert-mode.conf",
+    "magic": "MIBR_EXPERT_MODE/1",
+    "optionsKey": "expert_mode"
+   },
+   "ctl": {
+    "path": "options.expertMode",
+    "type": "bool"
+   },
+   "opts": [
+    {
+     "v": "off",
+     "de": "Aus",
+     "en": "Off"
+    },
+    {
+     "v": "session",
+     "de": "Bis Neustart",
+     "en": "Until restart"
+    },
+    {
+     "v": "on",
+     "de": "Dauerhaft",
+     "en": "Permanent"
+    }
+   ],
+   "default": "off"
+  },
+  {
+   "id": "menu.load",
+   "tab": "main",
+   "kind": "action",
+   "de": "Menü laden",
+   "en": "Load menu",
+   "parent": "advanced"
+  }
+ ]
+}

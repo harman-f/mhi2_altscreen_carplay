@@ -79,6 +79,8 @@ public final class MibrCarPlayMenuModel {
         return listed()&&row>=0&&row<nodes.length?nodes[row]:null;
     }
     public boolean onDiagnostics(){return screen==ITEMS&&page.kind==MibrMenuLayout.DIAGNOSTICS;}
+    /** The fixed page "Fahrzeugwerte": rows are live DSI values; the last row is the Min/Max reset action. */
+    public boolean onVehicle(){return screen==ITEMS&&page.kind==MibrMenuLayout.VEHICLE;}
     public boolean onVersion(){return screen==ITEMS&&page.kind==MibrMenuLayout.VERSION;}
     /** True when this page has the row of that key. */
     public boolean pageHas(int key){
@@ -140,6 +142,7 @@ public final class MibrCarPlayMenuModel {
     public void refresh() {
         if(layoutGeneration!=MibrMenuLayout.generation()){
             load();
+            entryPage=null;
             if(screen!=HOME){screen=CATEGORIES;selected=-1;}
         }
         render();
@@ -149,8 +152,34 @@ public final class MibrCarPlayMenuModel {
         load();
         selected = -1;
         screen = CATEGORIES;
-        render();
+        String start = MibrConnectMenu.startPage;
+        MibrConnectMenu.startPage = null;
+        entryPage = null;
+        if (start == null || !enter(start, false)) render();
     }
+
+    /**
+     * Direct entry: opens the page with this menu id (long press on a home tile, arrow jump). False, and nothing changed, when the
+     * page does not exist, is not available or is the main list. Back on it leaves the menu ({@link #atDirectEntry()}).
+     */
+    public boolean openPage(String id) {
+        load();
+        selected = -1;
+        screen = CATEGORIES;
+        entryPage = null;
+        if (enter(id, true)) return true;
+        render();
+        return false;
+    }
+    private boolean enter(String id, boolean mustBeAvailable) {
+        MibrMenuLayout.Node target = layout.pageById(id);
+        if (target == null || target == layout.root || mustBeAvailable && !MibrMenuFunctions.available(id)) return false;
+        page = target; screen = ITEMS; entryPage = target;
+        render();
+        return true;
+    }
+    /** True while the page opened by openPage / a start page is shown: Back leaves the menu instead of going up. */
+    public boolean atDirectEntry() { return screen == ITEMS && entryPage != null && page == entryPage; }
 
     /** r15g: the edge whose slider row is expanded (-1 none); reset on every page change. */
     private int expandedSafe=-1;
@@ -191,7 +220,17 @@ public final class MibrCarPlayMenuModel {
         }
     }
 
+    /** The page a long press on a home tile opened directly (Connect): its back arrow returns to where the user came from, not to the CarPlay settings list. */
+    private MibrMenuLayout.Node entryPage;
     public void back() {
+        if (screen == ITEMS && entryPage != null && page == entryPage) {
+            entryPage = null;
+            screen = HOME;
+            page = layout.root;
+            selected = -1;
+            render();
+            return;
+        }
         if (screen == DETAIL) {
             screen = page == layout.root ? CATEGORIES : ITEMS;
             selected = -1;
@@ -207,6 +246,7 @@ public final class MibrCarPlayMenuModel {
     }
 
     public void close() {
+        entryPage = null;
         screen = HOME;
         page = layout.root;
         selected = -1;
@@ -249,6 +289,12 @@ public final class MibrCarPlayMenuModel {
                 String[] live = MibrVdataDiag.read();
                 for (int j = 0; j < rows.length && j < live.length; j++) rows[j] = live[j];
                 detail = MibrI18n.pick("Fahrzeugdaten zum iPhone: nur Anzeige, nichts wird hier geändert.", "Vehicle data to iPhone: display only, nothing is changed here.");
+            } else if (page.kind == MibrMenuLayout.VEHICLE) {
+                String[] values = MibrVehicleValues.shared().rows(System.currentTimeMillis());
+                rows = new String[values.length + 1];
+                System.arraycopy(values, 0, rows, 0, values.length);
+                rows[values.length] = MibrVehicleValues.actionLabel();
+                detail = MibrI18n.pick("Messwerte aus dem Fahrzeug: nur Anzeige.", "Measured vehicle values: display only.");
             } else if (page.kind == MibrMenuLayout.VERSION) {
                 rows = MibrVersionInfo.rows();
             } else if (nodes.length == 0) {
@@ -258,7 +304,7 @@ public final class MibrCarPlayMenuModel {
                 for (int j = 0; j < nodes.length; j++) {
                     rows[j] = nodes[j].title();
                     if (nodes[j].kind == MibrMenuLayout.LOAD) rows[j] += ": " + MibrMenuLayout.status();
-                    else rows[j] += MibrWirelessMenu.suffix(nodes[j].id);
+                    else rows[j] += MibrWirelessMenu.suffix(nodes[j].id) + MibrTrafficStatus.suffix(nodes[j].id) + MibrTrafficOptions.ackSuffix(nodes[j].id) + MibrConnectMenu.suffix(nodes[j].id);
                 }
             }
         } else if (screen == DETAIL && selected >= 0) {

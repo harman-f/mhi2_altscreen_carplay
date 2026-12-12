@@ -1,0 +1,10 @@
+{
+ "module": "audio",
+ "schema": 1,
+ "switches": [
+  {"id": "audio_upmix", "pos": 350, "verb": "AUDIO_UPMIX", "magic": "MIBR_AUDIO_UPMIX/1", "dir": "features", "basename": "audio-upmix.conf", "type": "enum", "allowed": ["off", "normal", "intense"], "default": "off", "options_export": true, "options_pos": 100}
+ ],
+ "rows": [
+  {"pos": 80, "id": "audio.upmix", "parent": "root", "kind": "list", "since": 7, "label": {"de": "CarPlay UpMix", "en": "CarPlay UpMix"}, "desc": {"de": "Wandelt CarPlay-Stereo auf die Surround-Lautsprecher um. Gilt ab der nächsten Wiedergabe (Pause und Play). Setzt den installierten UpMix-Hook voraus, sonst ohne Wirkung.", "en": "Upmixes CarPlay stereo to the surround speakers. Applies from the next playback (pause and play). Needs the installed UpMix hook, otherwise it has no effect."}, "values_text": "Aus, Normal, Intensiv", "values_text_en": "Off, Normal, Intense", "block": "dropdown", "store": "cas", "switch": "audio_upmix", "values": [{"v": "off", "de": "Aus", "en": "Off"}, {"v": "normal", "de": "Normal", "en": "Normal"}, {"v": "intense", "de": "Intensiv", "en": "Intense"}], "default": "off", "apply": "live"}
+ ]
+}

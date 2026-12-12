@@ -1,0 +1,13 @@
+{
+    global:
+        AudioStreamPrepare;
+        AudioStreamStop;
+        nvaudio_pcm_open;
+        nvaudio_set_pcm_info;
+        nvaudio_create_metadata;
+        nvaudio_pcm_write;
+        nvaudio_pcm_info;
+        nvaudio_pcm_close;
+    local:
+        *;
+};

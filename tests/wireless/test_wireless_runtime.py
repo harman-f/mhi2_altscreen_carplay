@@ -24,14 +24,15 @@ Path.write_text = _lf_write_text  # fixtures and stubs must stay LF on Windows h
 NL = chr(10)
 HERE = Path(__file__).resolve().parents[2]
 RT = HERE / "modules" / "wireless" / "runtime"
+ROOT_FOR_SCAN = HERE / "modules"
 BASH = os.environ.get("WCP_TEST_SHELL") or shutil.which("bash")
 CTL = RT / "mibr-wireless.ksh"
 BTW = RT / "mibr-wireless-btstack.ksh"
 SIW = RT / "mibr-wireless-si.ksh"
 SHA = shutil.which("sha256sum")
 OPTS = {"usb": ("on", ("on", "off")), "auto": ("on", ("on", "off")), "keys": ("on", ("on", "off")),
-        "padmode": ("cursor", ("cursor", "dpad")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
-        "internet": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "fps": ("30", ("30", "60")), "debug": ("off", ("off", "normal", "intense"))}
+        "padmode": ("cursor", ("cursor", "dpad")), "hookmode": ("hybrid", ("hybrid", "gate")), "speed": ("normal", ("veryslow", "slow", "normal", "fast")),
+        "internet": ("off", ("on", "off")), "lteopen": ("on", ("on", "off")), "wlansim": ("off", ("on", "off")), "follow": ("on", ("on", "off")), "rearm": ("on", ("on", "off")), "altscreen": ("off", ("on", "off")), "zoom": ("off", ("on", "off")), "fps": ("30", ("30", "60")), "debug": ("off", ("off", "normal", "intense"))}
 
 
 def px(path):
@@ -60,6 +61,7 @@ def parse(text):
 
 @unittest.skipUnless(BASH, "no bash")
 class Base(unittest.TestCase):
+    SHELL = None   # beta10.3: a subclass runs the script under another shell (the unit ksh is pdksh-like)
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="mibrwl-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
@@ -78,7 +80,7 @@ class Base(unittest.TestCase):
         self.env = dict(os.environ, PATH=px(self.stubs) + os.pathsep + os.environ["PATH"],
                         WCP_ADDON_ROOT=px(t / "addon"), WCP_BIN=px(RT), MIBR_ROOT=px(t / "mibr"),
                         WCP_FEATURES=px(self.feat), WCP_PERSIST=px(self.persist), WCP_PERSIST_MNT=px(t / "persist"),
-                        WCP_TMP=px(self.t), WCP_SHELL=BASH, WCP_ON=px(t / "no-on"), WCP_NOMOUNT="0",
+                        WCP_TMP=px(self.t), WCP_SHELL=self.SHELL or BASH, WCP_ON=px(t / "no-on"), WCP_NOMOUNT="0",
                         WCP_KILLWAIT="1", WCP_SHA256=px(SHA) if SHA else "",
                         WCP_STOCK_BTSTACK=px(t / "stock-btstack"),
                         WCP_DAEMON=px(t / "addon/bin/wireless-daemon"), WCP_DIOCTL=px(t / "addon/bin/wireless-dio-ctl"),
@@ -92,7 +94,7 @@ class Base(unittest.TestCase):
     def run_ctl(self, *args, env=None, script=CTL):
         e = dict(self.env)
         e.update(env or {})
-        return subprocess.run([BASH, px(script), *args], capture_output=True, text=True, env=e, timeout=60)
+        return subprocess.run([self.SHELL or BASH, px(script), *args], capture_output=True, text=True, env=e, timeout=60)
 
     def make_payload(self, stock=b"stock-btstack-bytes"):
         """A valid payload below the addon root: stub control program, daemon, helper scripts, hook, patched btstack,
@@ -115,6 +117,9 @@ class Base(unittest.TestCase):
         put(a / "bin/wireless-dio-start.sh", "#!/bin/sh" + NL + "exit 0" + NL, 0o755)
         (a / "lib").mkdir(parents=True, exist_ok=True)
         (a / "lib/libcarplay_hook.so").write_bytes(b"hook")
+        # beta10: the hybrid pair plus the gate fallback pair; every file is a manifest row, so a damaged unselected pair stops the runtime too
+        for n in ("libmibr_carplay111-wl.so", "libcarplay_hook.gate.so", "libmibr_carplay111-wl.gate.so"):
+            (a / "lib" / n).write_bytes(n.encode())
         put(a / "btstack/btstack.patched", "#!/bin/sh" + NL + "echo patched" + NL, 0o755)
         h = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
         put(a / "btstack/btstack.stock.sha256", h(self.tmp / "stock-btstack") + "  btstack" + NL)
@@ -146,7 +151,7 @@ class Base(unittest.TestCase):
                  "umask 077",
                  "ch=11; [ -f %s/autoconf.badch ] && ch=99" % tmp,
                  "{ echo \"CP_SSID='Car WLAN'\"; echo CP_PASSPHRASE=auto-pass-9; echo CP_CHANNEL=$ch",
-                 "  echo CP_IP_ADDRESS=10.173.189.1; echo CP_BT_MAC=11:22:33:44:55:66; echo CP_MODEL=FromHelper; } > \"$2\"",
+                 "  echo CP_IP_ADDRESS=192.0.2.1; echo CP_BT_MAC=11:22:33:44:55:66; echo CP_MODEL=FromHelper; } > \"$2\"",
                  r"""[ -f %s/autoconf.raw ] && printf '%%s\n' 'CP_RAW=x\y\tz' >> "$2" """ % tmp,
                  '[ -f %s/autoconf.manual ] && echo "export CP_MANUAL=1" >> "$2"' % tmp,
                  'echo "auto-pass-9 must not be logged" >&2',
@@ -669,7 +674,8 @@ class TestRuntime(Base):
         self.assertEqual(self.marker(), "0")
 
     def test_corrupt_payload_fails_closed(self):
-        for rel in ("bin/wireless-daemon", "bin/wireless-dio-ctl", "bin/dio_owner_exec", "lib/libcarplay_hook.so", "btstack/btstack.patched"):
+        for rel in ("bin/wireless-daemon", "bin/wireless-dio-ctl", "bin/dio_owner_exec", "lib/libcarplay_hook.so", "btstack/btstack.patched",
+                    "lib/libmibr_carplay111-wl.so", "lib/libcarplay_hook.gate.so", "lib/libmibr_carplay111-wl.gate.so"):
             with self.subTest(rel):
                 shutil.rmtree(self.addon, True)
                 (self.tmp / "dio.calls").unlink(missing_ok=True)
@@ -903,9 +909,78 @@ def stock_profile(name, eol="\n"):
     return eol.join(lines) + eol
 
 
+def stock_profile_dns(name, eol="\n"):
+    """The stock profile with the OEM data anchors (the line the LTE block goes in front of)."""
+    return stock_profile(name, eol).replace("# name=", eol.join(["anchor mmi_data on ecm0 {", "anchor dns_data on ecm0 {", "}", "}"]) + eol + "# name=")
+
+
+UP_MARK = "MIBR-WIRELESS-UPLINK-BEGIN"
+UP_RULES = ["pass out quick on ecm0 proto { tcp, udp } from (ecm0) to any port 53 keep state",
+            "pass out quick on ecm0 proto tcp from (ecm0) to any port { 80, 443 } keep state",
+            "pass out quick on ecm0 proto udp from (ecm0) to any port { 3478, 41641 } keep state",
+            "pass out quick on ecm0 proto udp from (ecm0) port 41641 to any keep state"]
+
+FAKE_WPA_CLI = r"""#!/bin/sh
+# wpa_cli stand-in: every output line carries the unit's timestamp prefix. State in $FAKE_NET.
+N="$FAKE_NET"
+echo "$*" >> "$N/wpa.calls"
+[ "$1" = -i ] && shift 2
+TS="00:43:45.248: "
+case "$1" in
+status) echo "${TS}bssid=02:00:00:00:00:01"; echo "ssid=Home"; echo "wpa_state=$(cat "$N/wpa_state" 2>/dev/null || echo DISCONNECTED)" ;;
+list_networks) echo "${TS}network id / ssid / bssid / flags"; for i in $(cat "$N/networks" 2>/dev/null); do printf '%s\tHome\tany\t[CURRENT]\n' "$i"; done ;;
+add_network) i=$(cat "$N/nextid" 2>/dev/null || echo 0); echo $((i+1)) > "$N/nextid"; echo "$i" >> "$N/networks"; echo "${TS}$i" ;;
+remove_network) grep -vx "$2" "$N/networks" > "$N/networks.new"; mv "$N/networks.new" "$N/networks"; echo "${TS}OK" ;;
+*) echo "${TS}OK" ;;
+esac
+exit 0
+"""
+FAKE_NET_IFCONFIG = r"""#!/bin/sh
+echo "$*" >> "$FAKE_NET/ifconfig.calls"
+a=$(cat "$FAKE_NET/$1" 2>/dev/null)
+echo "$1: flags=8843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> mtu 1500"
+echo "	address: 02:00:00:00:00:02"
+[ -z "$a" ] || echo "	inet $a netmask 0xffffff00 broadcast 192.0.2.255"
+exit 0
+"""
+FAKE_NETSTAT = r"""#!/bin/sh
+echo "Destination Gateway Flags Refs Use Mtu Interface"
+echo "default            198.51.100.1        UG          9    67903      -  ecm0"
+[ -f "$FAKE_NET/mlan0gw" ] && echo "default            $(cat "$FAKE_NET/mlan0gw")        UG          9    1      -  mlan0"
+exit 0
+"""
+FAKE_DHCPC = r"""#!/bin/sh
+echo "$*" >> "$FAKE_NET/dhcp.calls"
+exec sleep 60
+"""
+WPA_CONF = """ctrl_interface=/var/run/wpa_supplicant
+network={
+\tssid="HomeNet"
+\tpsk="s3cr3t-PSK-value"
+\tkey_mgmt=WPA-PSK
+}
+network={
+\tssid="OtherNet"
+\tpsk="other-secret"
+\tkey_mgmt=WPA-PSK
+}
+"""
+PSK_WORDS = ("s3cr3t-PSK-value", "other-secret")
+
+
 FAKE_PFCTL = r"""#!/bin/sh
 S="$FAKE_PF_STATE"
 echo "$*" >> "$S/calls"
+if [ "$1" = -a ]; then
+    AF="$S/anchor"; [ "$2" = mibr_uplink ] || AF="$S/anchor.$2"
+    case "$3 $4" in
+    "-s rules") cat "$AF" 2>/dev/null; exit 0 ;;
+    "-nf "*) exit $(cat "$S/nrc" 2>/dev/null || echo 0) ;;
+    "-f "*) cp "$4" "$AF"; exit 0 ;;
+    "-F rules") rm -f "$AF"; exit 0 ;;
+    esac
+    exit 1
+fi
 case "$1 $2" in
 "-s queue") cat "$S/queue" 2>/dev/null; exit 0 ;;
 "-s rules") cat "$S/live" 2>/dev/null; exit 0 ;;
@@ -946,14 +1021,23 @@ class TestPacketFilter(Base):
         self.addCleanup(lambda: self.etc.chmod(0o755))
         put(self.stubs / "pfctl", FAKE_PFCTL, 0o755)
         self.set_profile("pf.conf")
+        self.lte("off")  # the uap0 tests below are about the uap0 rules; the LTE anchor tests switch it on
         self.env.update(WCP_PFCTL=px(self.stubs / "pfctl"), WCP_AWK=px(Path(AWK)), WCP_PF_AWK=px(PF_AWK),
                         WCP_PF_ETC=px(self.etc), FAKE_PF_STATE=px(self.pfs), WCP_PFW_INTERVAL="1")
         self.addCleanup(self.kill_watcher)
+
+    def lte(self, value):
+        put(self.feat / "wireless-lteopen.conf", "MIBR_WIRELESS_LTEOPEN/1" + NL + "revision=1" + NL + "value=" + value + NL)
 
     def kill_watcher(self):
         pid = self.watcher_pid()
         if pid:
             subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+        try:  # beta8: separate status-watch loop
+            sw = int((self.t / "mibr-wireless-statuswatch.pid").read_text().split()[0])
+            subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % sw], capture_output=True)
+        except (OSError, ValueError, IndexError):
+            pass
 
     def watcher_pid(self):
         f = self.t / "mibr-wireless-pfwatch.pid"
@@ -1082,6 +1166,329 @@ class TestPacketFilter(Base):
         self.assertIn("pf-watch=stopped", st)
         self.assertEqual(self.etc_bytes(), self.stock_bytes())
 
+    # ---- LTE uplink anchor (option lteopen, default on) ----
+    def use_dns_profile(self, name="pf.ecm0.conf", lte="on"):
+        self.lte(lte)
+        self.etc.chmod(0o755)
+        for n in PF_NAMES:
+            (self.etc / n).chmod(0o644)
+            (self.etc / n).write_bytes(stock_profile_dns(n, self.EOL).encode())
+            (self.etc / n).chmod(0o444)
+        self.etc.chmod(0o555)
+        put(self.pfs / "queue", {"pf.conf": "altq on uap0 priq", "pf.ecm0.conf": "altq on ecm0 priq"}[name] + NL)
+        put(self.pfs / "live", stock_profile_dns(name, self.EOL))
+
+    def anchor_rules(self):
+        f = self.pfs / "anchor"
+        return f.read_text().splitlines() if f.exists() else []
+
+    def test_lte_anchor_is_inserted_and_its_rules_are_loaded_by_default(self):
+        self.use_dns_profile()
+        self.start_now()
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertIn("224.0.0.251", live)  # the uap0 allowances are unchanged
+        self.assertLess(live.index('anchor "mibr_uplink"'), live.index("anchor dns_data"))
+        self.assertEqual(self.anchor_rules(), UP_RULES)
+        self.assertIn("-a mibr_uplink -f", "\n".join(self.pfcalls()))
+        self.assertIn("-nf", "\n".join(c for c in self.pfcalls() if "mibr_uplink.rules" in c))
+        self.assertIn("pf: PF_APPLIED", self.log())
+        self.assertEqual(self.etc_bytes(), {n: stock_profile_dns(n, self.EOL).encode() for n in PF_NAMES})
+
+    def test_lte_option_off_means_no_anchor_and_the_old_behaviour(self):
+        self.use_dns_profile(lte="off")
+        self.start_now()
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertIn("224.0.0.251", (self.pfs / "live").read_text())
+        self.assertEqual(self.anchor_rules(), [])
+        self.assertFalse(any(c.startswith("-a ") and "-f" in c for c in self.pfcalls()))
+
+    def test_a_profile_without_the_dns_data_anchor_gets_no_reference_and_no_retry_loop(self):
+        self.start_now()  # default profile of the fixture has no dns_data
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertIn("pf: PF_APPLIED", self.log())
+        self.assertEqual(len(self.loads()), 1)
+
+    def test_the_watcher_applies_again_when_only_the_anchor_rules_or_only_the_reference_are_gone(self):
+        self.use_dns_profile()
+        self.start_now()
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log(), 30))
+        (self.pfs / "anchor").unlink()  # anchor emptied, reference still there: only the anchor is loaded again
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30), self.pfcalls())
+        self.assertEqual(len(self.loads()), 1)
+        put(self.pfs / "live", stock_profile_dns("pf.ecm0.conf", self.EOL))  # OEM profile reload
+        self.assertTrue(self.wait_for(lambda: len(self.loads()) == 2 and 'anchor "mibr_uplink"' in (self.pfs / "live").read_text(), 30),
+                        self.pfcalls())
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30))
+
+    def test_disable_flushes_the_anchor_and_loads_stock(self):
+        self.use_dns_profile()
+        self.start_now()
+        self.lte("off")  # with the option still on, disable keeps the LTE opening (next test)
+        self.run_ctl("disable")
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertIn("-a mibr_uplink -F rules", self.pfcalls())
+        self.assertEqual(self.anchor_rules(), [])
+
+    def test_the_lte_option_works_with_wireless_off_and_leaves_uap0_alone(self):
+        self.use_dns_profile()
+        self.assertEqual(self.run_ctl("boot").returncode, 0)
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30), self.pfcalls() + [self.log()])
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertNotIn("224.0.0.251", live)
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log(), 30))
+        # the menu turns the option off: stock again and the watcher ends
+        pid = self.watcher_pid()
+        self.lte("off")
+        self.assertTrue(self.wait_for(lambda: not self.pid_alive(pid), 30))
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertEqual(self.anchor_rules(), [])
+
+    def test_boot_with_wireless_on_but_a_failing_start_still_opens_lte(self):
+        # unit 2026-12-07: start-bg ended early (AP_DISABLED) before pf_apply, so the LTE option stayed without effect
+        self.use_dns_profile()
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)  # no payload: start fails
+        self.assertEqual(self.run_ctl("boot", env={"WCP_LTE_BOOT_DELAY": "1"}).returncode, 0)
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30), self.pfcalls() + [self.log()])
+        self.assertIn('anchor "mibr_uplink"', (self.pfs / "live").read_text())
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
+
+    def test_remove_for_the_uninstaller_takes_the_lte_opening_out_too(self):
+        self.use_dns_profile()
+        self.start_now()
+        r = self.run_ctl("remove")
+        self.assertIn("WIRELESS=REMOVED", r.stdout)
+        self.assertNotIn("mibr_uplink", (self.pfs / "live").read_text())
+        self.assertEqual(self.anchor_rules(), [])
+        time.sleep(1)
+        self.assertFalse(self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid()))
+
+    def test_switching_wireless_off_keeps_the_lte_opening(self):
+        self.use_dns_profile()
+        self.start_now()
+        self.run_ctl("disable")
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertNotIn("224.0.0.251", live)
+        self.assertEqual(self.anchor_rules(), UP_RULES)
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
+
+    # ---- option wlansim (WLAN alongside the SIM) ----
+    def wl_setup(self, wlansim="on", ecm="203.0.113.7", wpa="DISCONNECTED", mlan="", lte="off"):
+        self.net = self.tmp / "net"
+        self.net.mkdir(exist_ok=True)
+        for n, v in (("ecm0", ecm), ("mlan0", mlan), ("wpa_state", wpa)):
+            put(self.net / n, v + NL if v else "")
+        put(self.net / "networks", "")
+        put(self.stubs / "wpa_cli", FAKE_WPA_CLI, 0o755)
+        put(self.stubs / "ifconfig", FAKE_NET_IFCONFIG, 0o755)
+        put(self.stubs / "netstat", FAKE_NETSTAT, 0o755)
+        put(self.stubs / "dhcp.client", FAKE_DHCPC, 0o755)
+        put(self.tmp / "wpa_supplicant.conf", WPA_CONF)
+        self.env.update(FAKE_NET=px(self.net), WCP_WPA_CLI=px(self.stubs / "wpa_cli"), WCP_IFCONFIG=px(self.stubs / "ifconfig"),
+                        WCP_NETSTAT=px(self.stubs / "netstat"), WCP_DHCP_CLIENT=px(self.stubs / "dhcp.client"),
+                        WCP_WPA_CONF=px(self.tmp / "wpa_supplicant.conf"))
+        self.use_dns_profile(lte=lte)
+        put(self.feat / "wireless-wlansim.conf", "MIBR_WIRELESS_WLANSIM/1" + NL + "revision=1" + NL + "value=" + wlansim + NL)
+        self.addCleanup(self.kill_dhcp)
+
+    def kill_dhcp(self):
+        try:
+            pid = int((self.t / "mibr-wireless-wlansim-dhcp.pid").read_text().split()[0])
+            subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+        except (OSError, ValueError, IndexError):
+            pass
+
+    def netfile(self, name, text=None):
+        f = self.net / name
+        if text is None:
+            return f.read_text() if f.exists() else ""
+        put(f, text)
+
+    def wpa_calls(self):
+        return self.netfile("wpa.calls").splitlines()
+
+    def wl_anchor(self):
+        f = self.pfs / "anchor.mibr_wlan"
+        return f.read_text().splitlines() if f.exists() else []
+
+    def wl_boot(self):
+        self.assertEqual(self.run_ctl("boot").returncode, 0)
+        self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
+
+    def test_wlansim_default_off_makes_no_calls_at_all(self):
+        self.wl_setup(wlansim="off", lte="on")
+        os.unlink(self.feat / "wireless-wlansim.conf")  # no switch file: the compiled default is off
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log(), 30))
+        time.sleep(3)
+        self.assertEqual(self.wpa_calls(), [])
+        self.assertEqual(self.netfile("ifconfig.calls"), "")
+        self.assertEqual(self.netfile("dhcp.calls"), "")
+        self.assertNotIn("mibr_wlan", (self.pfs / "live").read_text())
+        self.assertNotIn("mibr_wlan", "\n".join(self.pfcalls()))
+
+    def test_wlansim_adds_the_first_network_block_once_without_logging_the_psk(self):
+        self.wl_setup()
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: any(c.endswith("select_network 0") for c in self.wpa_calls()), 30), self.wpa_calls())
+        time.sleep(3)  # further ticks must not add again while our network exists
+        calls = self.wpa_calls()
+        self.assertEqual([c for c in calls if "add_network" in c], ["-i mlan0 add_network"])
+        self.assertIn('-i mlan0 set_network 0 ssid "HomeNet"', calls)
+        self.assertIn('-i mlan0 set_network 0 psk "s3cr3t-PSK-value"', calls)
+        self.assertIn("-i mlan0 set_network 0 key_mgmt WPA-PSK", calls)
+        self.assertIn("-i mlan0 enable_network 0", calls)
+        self.assertFalse(any("OtherNet" in c or "other-secret" in c for c in calls))
+        self.assertEqual((self.t / "mibr-wireless-wlansim.id").read_text().strip(), "0")  # id parsed from the timestamp-prefixed answer
+        log = self.log()
+        self.assertIn('wlansim: network 0 added ssid="HomeNet"', log)
+        for w in PSK_WORDS:
+            self.assertNotIn(w, log)
+            for f in self.t.iterdir():
+                if f.is_file() and f.name != "mibr-wireless-wlansim.id":
+                    self.assertNotIn(w, f.read_text(errors="ignore"), f.name)
+        self.assertEqual(self.netfile("dhcp.calls"), "")  # not associated yet
+
+    def wl_adds_nothing(self, ecm, wpa):
+        self.wl_setup(ecm=ecm, wpa=wpa)
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: "pf-watch: rules live" in self.log(), 30))
+        time.sleep(3)
+        self.assertFalse(any("add_network" in c for c in self.wpa_calls()), self.wpa_calls())
+
+    def test_wlansim_adds_nothing_without_an_sim_address(self):
+        self.wl_adds_nothing("", "DISCONNECTED")
+
+    def test_wlansim_adds_nothing_with_the_modem_placeholder_address(self):
+        self.wl_adds_nothing("10.64.64.64", "DISCONNECTED")
+
+    def test_wlansim_adds_nothing_when_already_associated(self):
+        self.wl_adds_nothing("203.0.113.7", "COMPLETED")
+
+    def test_wlansim_starts_dhcp_once_when_associated_without_address(self):
+        self.wl_setup()
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "0", 30))
+        self.netfile("wpa_state", "COMPLETED" + NL)
+        self.assertTrue(self.wait_for(lambda: self.netfile("dhcp.calls") != "", 30))
+        time.sleep(3)
+        self.assertEqual(self.netfile("dhcp.calls").splitlines(), ["-i mlan0 -R -n"])  # -n: the LTE resolver stays
+        self.assertTrue((self.t / "mibr-wireless-wlansim-dhcp.pid").read_text().strip().isdigit())
+
+    def test_wlansim_loads_the_route_to_anchor_with_reference_before_dns_data(self):
+        self.wl_setup()
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "0", 30))
+        self.netfile("wpa_state", "COMPLETED" + NL)
+        self.netfile("mlan0", "192.0.2.68" + NL)
+        self.assertTrue(self.wait_for(lambda: self.wl_anchor() != [], 30), self.pfcalls() + [self.log()])
+        self.assertEqual(self.wl_anchor(), ["pass out quick on ecm0 route-to (mlan0 192.0.2.1) from (mlan0) to any keep state"])
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_wlan"', live)
+        self.assertLess(live.index('anchor "mibr_wlan"'), live.index("anchor dns_data"))
+        self.assertNotIn('anchor "mibr_uplink"', live)  # lteopen is off here
+        self.assertIn("-a mibr_wlan -f", "\n".join(self.pfcalls()))
+        self.assertTrue(any("-nf" in c and "mibr_wlan.rules" in c for c in self.pfcalls()))
+        self.assertEqual(self.etc_bytes(), {n: stock_profile_dns(n, self.EOL).encode() for n in PF_NAMES})
+        self.assertIn("wlansim: anchor loaded", self.log())
+        # a known default route via mlan0 wins over the guess
+        self.netfile("mlan0gw", "192.0.2.254" + NL)
+        self.assertTrue(self.wait_for(lambda: self.wl_anchor() and "192.0.2.254" in self.wl_anchor()[0], 30), self.wl_anchor())
+
+    def test_wlansim_coexists_with_the_lte_anchor(self):
+        self.wl_setup(lte="on")
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: self.anchor_rules() == UP_RULES, 30))
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertIn('anchor "mibr_wlan"', live)
+        self.assertLess(live.index('anchor "mibr_uplink"'), live.index('anchor "mibr_wlan"'))
+        self.assertLess(live.index('anchor "mibr_wlan"'), live.index("anchor dns_data"))
+
+    def wl_connected(self):
+        self.wl_boot()
+        self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "0", 30))
+        self.netfile("wpa_state", "COMPLETED" + NL)
+        self.assertTrue(self.wait_for(lambda: self.netfile("dhcp.calls") != "", 30))
+        self.netfile("mlan0", "192.0.2.68" + NL)
+        self.assertTrue(self.wait_for(lambda: self.wl_anchor() != [], 30))
+        return int((self.t / "mibr-wireless-wlansim-dhcp.pid").read_text().split()[0])
+
+    def assert_handed_back(self, dpid):
+        self.assertTrue(self.wait_for(lambda: self.netfile("networks").strip() == "", 30), self.wpa_calls())
+        self.assertIn("-i mlan0 remove_network 0", self.wpa_calls())
+        self.assertTrue(self.wait_for(lambda: not self.pid_alive(dpid), 30))
+        self.assertTrue(self.wait_for(lambda: "wlansim: released" in self.log(), 30), self.log())  # the last step of the release
+        self.assertEqual(self.wl_anchor(), [])
+        self.assertFalse((self.t / "mibr-wireless-wlansim.id").exists())
+        self.assertFalse((self.t / "mibr-wireless-wlansim-dhcp.pid").exists())
+
+    def test_wlansim_hands_back_when_the_sim_address_goes(self):
+        self.wl_setup()
+        dpid = self.wl_connected()
+        self.netfile("ecm0", "")
+        self.assert_handed_back(dpid)
+        self.assertFalse(any("uap0" in c or "uaputl" in c for c in self.wpa_calls()))
+
+    def test_wlansim_hands_back_when_the_option_goes_off(self):
+        self.wl_setup()
+        dpid = self.wl_connected()
+        r = self.run_ctl("set", "wlansim", "off")
+        self.assertIn("SET=OK wlansim=off", r.stdout)
+        self.assert_handed_back(dpid)
+        self.assertTrue(self.wait_for(lambda: not self.pid_alive(self.watcher_pid()) if self.watcher_pid() else True, 30))
+        self.assertNotIn("mibr_wlan", (self.pfs / "live").read_text())
+
+    def test_wlansim_off_with_lteopen_on_keeps_lte_but_drops_the_wlan_reference(self):
+        self.wl_setup(lte="on")
+        dpid = self.wl_connected()
+        self.run_ctl("set", "wlansim", "off")
+        self.assert_handed_back(dpid)
+        live = (self.pfs / "live").read_text()
+        self.assertIn('anchor "mibr_uplink"', live)
+        self.assertNotIn("mibr_wlan", live)
+
+    def test_wlansim_hands_back_when_the_module_stops(self):
+        self.wl_setup()
+        dpid = self.wl_connected()
+        self.run_ctl("stop")
+        self.assert_handed_back(dpid)
+        self.assertNotIn("mibr_wlan", (self.pfs / "live").read_text())
+
+    def test_wlansim_set_verb_accepts_the_option(self):
+        self.wl_setup(wlansim="off")
+        self.assertIn("option.wlansim=off", self.run_ctl("status").stdout)
+        self.assertIn("SET=OK wlansim=on", self.run_ctl("set", "wlansim", "on").stdout)
+        self.assertIn("option.wlansim=on", self.run_ctl("status").stdout)
+        self.assertIn("SET=USAGE", self.run_ctl("set", "wlansim", "maybe").stdout)
+
+    def awk_run(self, text, *flags):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "p"
+            f.write_text(text)
+            return subprocess.run([AWK, *flags, "-f", str(PF_AWK), str(f)], capture_output=True, text=True)
+
+    def test_awk_wlan_block_roundtrip_and_unset_output_is_unchanged(self):
+        stock = stock_profile_dns("pf.ecm0.conf")
+        base = self.awk_run(stock, "-v", "mode=add", "-v", "uplink=1")
+        both = self.awk_run(stock, "-v", "mode=add", "-v", "uplink=1", "-v", "wlan=1")
+        self.assertEqual(both.returncode, 0)
+        self.assertIn('anchor "mibr_wlan"', both.stdout)
+        self.assertNotIn("mibr_wlan", base.stdout)
+        self.assertNotIn("MIBR-WIRELESS-WLANSIM", base.stdout)
+        back = self.awk_run(both.stdout, "-v", "mode=remove", "-v", "uplink=1", "-v", "wlan=1")
+        self.assertEqual((back.returncode, back.stdout), (0, stock))
+        only = self.awk_run(stock, "-v", "mode=add", "-v", "wl=0", "-v", "wlan=1")
+        self.assertEqual(only.returncode, 0)
+        self.assertNotIn("224.0.0.251", only.stdout)
+        self.assertEqual(self.awk_run(only.stdout, "-v", "mode=remove", "-v", "wl=0", "-v", "wlan=1").stdout, stock)
+        self.assertEqual(self.awk_run(stock_profile("pf.ecm0.conf"), "-v", "mode=add", "-v", "wlan=1").returncode, 1)  # no dns_data
+        self.assertEqual(self.awk_run(both.stdout, "-v", "mode=add", "-v", "uplink=1", "-v", "wlan=1").returncode, 1)  # markers exist
+        self.assertEqual(self.awk_run(stock, "-v", "mode=remove", "-v", "wlan=1").returncode, 1)  # no block to remove
+
     def test_restore_follows_a_profile_that_changed_in_the_meantime(self):
         self.start_now()
         self.set_profile("pf.mlan0.conf")  # the system switched profile; the watcher applies again on that profile
@@ -1094,6 +1501,7 @@ class TestPacketFilter(Base):
         self.start_now()
         self.assertTrue(self.wait_for(lambda: self.watcher_pid() > 0 and self.pid_alive(self.watcher_pid())))
         pid = self.watcher_pid()
+        self.lte("off")  # with the LTE option on the watcher keeps running for that option alone
         put(self.feat / "mibr-wireless.enabled", "0" + NL)
         self.assertTrue(self.wait_for(lambda: not self.pid_alive(pid), 30))
 
@@ -1130,7 +1538,8 @@ class TestPacketFilter(Base):
         self.env["WCP_PFCTL"] = px(self.tmp / "nothing-here")
         self.start_now()
         self.assertIn("pf: PF_NO_PFCTL", self.log())
-        self.assertEqual(self.watcher_pid(), 0)
+        # the watcher also keeps the status file true now, so it runs without pfctl; the firewall just stays stock
+        self.assertGreater(self.watcher_pid(), 0)
         self.assertIn("pf=stock", self.run_ctl("status").stdout)
         self.assertEqual(self.dio_calls(), ["start --addon-dir %s" % px(self.addon)])
 
@@ -1148,12 +1557,61 @@ class TestPacketFilterCrlf(TestPacketFilter):
 
 @unittest.skipUnless(AWK, "no awk")
 class TestPfTransform(unittest.TestCase):
-    def run_awk(self, mode, data):
+    def run_awk(self, mode, data, *extra):
         with tempfile.TemporaryDirectory() as d:  # a file argument, like the runtime: stdin would be text-mode on Windows hosts
             f = Path(d) / "profile"
             f.write_bytes(data)
-            r = subprocess.run([AWK, "-v", "mode=" + mode, "-f", str(PF_AWK), str(f)], capture_output=True)
+            r = subprocess.run([AWK, "-v", "mode=" + mode, *extra, "-f", str(PF_AWK), str(f)], capture_output=True)
         return r.returncode, r.stdout
+
+    def test_uplink_block_goes_in_front_of_the_first_dns_data_anchor_and_removes_cleanly(self):
+        for eol in ("\n", "\r\n") if awk_keeps_cr() else ("\n",):
+            stock = stock_profile_dns("pf.ecm0.conf", eol).encode()
+            rc, patched = self.run_awk("add", stock, "-v", "uplink=1")
+            self.assertEqual(rc, 0)
+            lines = patched.decode().splitlines()
+            i = lines.index("anchor dns_data on ecm0 {")
+            self.assertEqual(lines[i - 3][2:], "MIBR-WIRELESS-UPLINK-BEGIN (LTE uplink anchor for the mibr_uplink rules)")
+            self.assertEqual(lines[i - 2], 'anchor "mibr_uplink"')
+            self.assertEqual(lines[i - 1], "# MIBR-WIRELESS-UPLINK-END")
+            self.assertEqual(patched.count(MARK.encode()), 1)  # the uap0 block is still there
+            self.assertEqual(patched.count(b"\n"), stock.count(b"\n") + 7 + 3)
+            rc, back = self.run_awk("remove", patched, "-v", "uplink=1")
+            self.assertEqual((rc, back), (0, stock))
+
+    def test_without_uplink_the_output_is_unchanged_even_with_a_dns_data_anchor(self):
+        stock = stock_profile_dns("pf.ecm0.conf").encode()
+        rc, plain = self.run_awk("add", stock)
+        self.assertEqual(rc, 0)
+        self.assertNotIn(UP_MARK.encode(), plain)
+        self.assertNotIn(b"mibr_uplink", plain)
+        self.assertEqual(self.run_awk("add", stock, "-v", "uplink=0")[1], plain)
+        self.assertEqual(self.run_awk("remove", plain)[1], stock)
+
+    def test_uplink_needs_a_dns_data_anchor_and_no_marker_or_exit_1(self):
+        no_dns = stock_profile("pf.conf").encode()
+        self.assertEqual(self.run_awk("add", no_dns, "-v", "uplink=1")[0], 1)
+        self.assertEqual(self.run_awk("add", no_dns)[0], 0)
+        stock = stock_profile_dns("pf.conf").encode()
+        patched = self.run_awk("add", stock, "-v", "uplink=1")[1]
+        self.assertEqual(self.run_awk("add", patched, "-v", "uplink=1")[0], 1)
+        self.assertEqual(self.run_awk("remove", patched.replace(b"MIBR-WIRELESS-UPLINK-END", b"x"), "-v", "uplink=1")[0], 1)
+        # a profile without the uplink block is no "remove uplink" candidate
+        plain = self.run_awk("add", stock)[1]
+        self.assertEqual(self.run_awk("remove", plain, "-v", "uplink=1")[0], 1)
+        # a second dns_data anchor does not get a second block
+        twice = stock + b"anchor dns_data on mlan0 {\n}\n"
+        self.assertEqual(self.run_awk("add", twice, "-v", "uplink=1")[1].count(b'anchor "mibr_uplink"'), 1)
+
+    def test_uplink_only_mode_leaves_the_uap0_block_out(self):
+        stock = stock_profile_dns("pf.ecm0.conf").encode()
+        rc, patched = self.run_awk("add", stock, "-v", "uplink=1", "-v", "wl=0")
+        self.assertEqual(rc, 0)
+        self.assertNotIn(MARK.encode(), patched)
+        self.assertEqual(patched.count(b'anchor "mibr_uplink"'), 1)
+        # and even a profile without the uap0 stock rule is fine then
+        self.assertEqual(self.run_awk("add", stock.replace(ANCHOR.encode(), b"# gone"), "-v", "uplink=1", "-v", "wl=0")[0], 0)
+        self.assertEqual(self.run_awk("remove", patched, "-v", "uplink=1", "-v", "wl=0")[1], stock)
 
     def test_roundtrip_is_byte_exact_for_lf_and_crlf(self):
         for eol in ("\n", "\r\n") if awk_keeps_cr() else ("\n",):
@@ -1540,6 +1998,66 @@ class TestSiMode(SiBase):
         self.assertTrue(self.rgi_env.read_text().strip().endswith(":/x/lib"), self.rgi_env.read_text())
         self.run_ctl("stop")
 
+    def fake_on(self):
+        # QNX "on -d CMD...": returns at once, the command runs detached
+        on = self.tmp / "on"
+        self.on_calls = self.tmp / "on.calls"
+        script = ("#!/bin/sh", 'echo "$*" >> "%s"' % px(self.on_calls), "shift", '"$@" </dev/null >/dev/null 2>&1 &', "exit 0", "")
+        put(on, "\n".join(script), 0o755)
+        self.env["WCP_ON"] = px(on)
+
+    def test_rgi_sink_helper_is_launched_detached_with_on_d_and_names_its_own_pid(self):
+        put(self.feat / "rgi.on", "")
+        self.fake_on()
+        self.start()
+        self.wait_rgi()
+        calls = [c for c in self.on_calls.read_text().splitlines() if c.endswith("rgi-run")]
+        self.assertEqual(len(calls), 1, calls)
+        self.assertTrue(calls[0].startswith("-d "), calls)
+        self.assertEqual(self.rgi_calls.read_text().split(), ["--sink"])
+        pid = int((self.t / "mibr-wireless-rgi.pid").read_text())
+        self.assertIn("rgi-sink=running pid=%d" % pid, self.run_ctl("status").stdout)
+        self.assertIn("rgi sink: started pid=%d" % pid, self.log())
+        self.run_ctl("stop")
+
+    def test_rgi_sink_failed_launch_is_logged(self):
+        put(self.feat / "rgi.on", "")
+        put(self.rgi, "#!/bin/sh\nexit 1\n", 0o755)   # helper dies at once, like the beta5 car run
+        self.start()
+        self.assertIn("rgi sink: start failed", self.log())
+
+    def test_the_watcher_restarts_a_dead_rgi_helper_while_the_chain_lives_and_not_after_stop(self):
+        put(self.feat / "rgi.on", "")
+        self.env.update(WCP_PFW_INTERVAL="1", WCP_STATUS_INTERVAL="1", WCP_RGI_RESPAWN_MIN="1")
+        self.start()
+        self.wait_rgi()
+        pidf = self.t / "mibr-wireless-rgi.pid"
+        pid1 = int(pidf.read_text())
+        holder = subprocess.Popen([BASH, "-c", "sleep 120 & echo $!; wait"], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(holder.kill)
+        put(self.t / "mibr-wireless-dio.pid", "%d\n" % int(holder.stdout.readline()))
+        subprocess.run([BASH, "-c", "kill -9 %d" % pid1], capture_output=True)
+        def respawned():
+            try:
+                p = int(pidf.read_text())
+            except (OSError, ValueError):
+                return False
+            return p != pid1 and Path("/proc/%d" % p).exists() if os.name == "posix" and Path("/proc").exists() else p != pid1
+        self.assertTrue(self.wait_for(respawned, 40), self.log())
+        self.assertIn("helper not running while the chain lives, restarting", self.log())
+        self.run_ctl("stop")
+        self.assertFalse(pidf.exists())
+        time.sleep(3)
+        self.assertFalse(pidf.exists())
+
+    def wait_for(self, cond, secs=20):
+        end = time.time() + secs
+        while time.time() < end:
+            if cond():
+                return True
+            time.sleep(0.2)
+        return cond()
+
     def test_rgi_sink_helper_is_not_started_without_the_kit_or_the_binary(self):
         self.start()
         self.assertFalse(self.rgi_calls.exists())
@@ -1587,7 +2105,7 @@ FAKE_IFCONFIG = """#!/bin/sh
 cat "$FAKE_UAP/ifconfig.$1" 2>/dev/null
 exit 0
 """
-CLIENT_ON = "mlan0: flags=8843<UP>\n\tstatus: active\n\tssid Home\n\tbssid 6c:63:f8:16:2a:ce chan %d\n"
+CLIENT_ON = "mlan0: flags=8843<UP>\n\tstatus: active\n\tssid Home\n\tbssid 02:00:00:00:00:01 chan %d\n"
 CLIENT_OFF = "mlan0: flags=8843<UP>\n\tstatus: no carrier\n"
 
 
@@ -1603,16 +2121,16 @@ class TestUapFollow(Base):
         put(self.stubs / "uaputl", FAKE_UAPUTL, 0o755)
         put(self.stubs / "ifconfig", FAKE_IFCONFIG, 0o755)
         self.env.update(WCP_UAPUTL=px(self.stubs / "uaputl"), WCP_IFCONFIG=px(self.stubs / "ifconfig"),
-                        FAKE_UAP=px(self.fu), WCP_PFW_INTERVAL="1")
+                        FAKE_UAP=px(self.fu), WCP_PFW_INTERVAL="1", WCP_AWK=px(Path(AWK)))
         self.addCleanup(self.kill_watcher)
 
     def kill_watcher(self):
-        f = self.t / "mibr-wireless-pfwatch.pid"
-        try:
-            pid = int(f.read_text().split()[0])
-        except (OSError, ValueError, IndexError):
-            return
-        subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+        for name in ("mibr-wireless-statuswatch.pid", "mibr-wireless-pfwatch.pid"):
+            try:
+                pid = int((self.t / name).read_text().split()[0])
+            except (OSError, ValueError, IndexError):
+                continue
+            subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
 
     def uap(self, bss=None, chan=None):
         if bss:
@@ -1766,12 +2284,162 @@ class TestUapFollow(Base):
     def test_the_watcher_changes_nothing_while_a_session_is_connected(self):
         self.start_now()
         n = len(self.dio_calls())
-        put(self.t / "mibr-wireless.status", "state=connected" + NL)
+        # the status file follows the chain log (status_sync): a streaming generation means connected
+        with open(self.t / "mibr-wireless-dio.log", "a", encoding="utf-8", newline="") as f:
+            f.write("[wireless-recovery] generation 1: Streaming" + NL)
         self.client(6)
         time.sleep(3.5)
         self.assertEqual(self.uap_state(), ("started", "11"))
         self.assertEqual(len(self.dio_calls()), n)
         self.assertIn("CP_CHANNEL=11", self.ap_env())
+
+
+class TestStatusSync(Base):
+    """The payload daemon only logs; the watcher turns its session lines into the status file the menu reads."""
+    def setUp(self):
+        super().setUp()
+        self.make_payload()
+        self.env.update(WCP_AWK=px(Path(AWK)), WCP_PFW_INTERVAL="1", WCP_STATUS_INTERVAL="1")
+        self.addCleanup(self.kill_watcher)
+        self.diolog = self.t / "mibr-wireless-dio.log"
+
+    def kill_watcher(self):
+        # beta8: the status writer is its own detached loop (statuswatch pid file) next to the pf-watch loop
+        for name in ("mibr-wireless-statuswatch.pid", "mibr-wireless-pfwatch.pid"):
+            f = self.t / name
+            try:
+                pid = int(f.read_text().split()[0])
+            except (OSError, ValueError, IndexError):
+                continue
+            subprocess.run([BASH, "-c", "kill -9 %d 2>/dev/null; :" % pid], capture_output=True)
+
+    def start_now(self):
+        put(self.feat / "wireless.conf", "MIBR_WIRELESS/1" + NL + "revision=1" + NL + "value=on" + NL)
+        self.assertEqual(self.run_ctl("reconcile").returncode, 0)
+        r = self.run_ctl("start")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def log_add(self, *lines):
+        with open(self.diolog, "a", encoding="utf-8", newline="") as f:
+            f.write("".join(l + NL for l in lines))
+
+    def wait_state(self, state, secs=15):
+        end = time.time() + secs
+        while time.time() < end:
+            try:
+                if self.status()["state"] == state:
+                    return True
+            except OSError:
+                pass
+            time.sleep(0.2)
+        return False
+
+    def test_streaming_generation_becomes_connected_with_phone_and_channel(self):
+        self.start_now()
+        self.assertEqual(self.status()["state"], "starting")
+        put(self.persist / "wireless_peer_names.conf", "bt:00:11:22:33:A4:B5	Test iPhone" + NL)
+        self.log_add("[iap2] replying 0x5703 WiFi config (ch=6)",
+                     "[bridge] disconnecting BT RFCOMM gen=1 peer=bt:00:11:22:33:A4:B5 (Wi-Fi iAPChannel authenticated + Streaming)",
+                     "[wireless-recovery] generation 5: Streaming")
+        self.assertTrue(self.wait_state("connected"), self.status())
+        st = self.status()
+        self.assertEqual((st["phase"], st["phone"], st["channel"]), ("streaming", "Test iPhone", "6"))
+        self.assertEqual(st["receiver_pid"], (self.t / "mibr-wireless-dio.pid").read_text().strip())
+
+    def test_altscreen_status_file_is_a_second_witness_for_streaming(self):
+        # beta10.1: the hybrid chain may log no "generation N: Streaming" line; a fresh library status with command_ready=1 and
+        # config_valid=1 then means connected/streaming. A file that is not rewritten between two ticks does not count.
+        g2 = self.t / "g2.status"
+        self.env["WCP_G2_STATUS"] = px(g2)
+        self.start_now()
+        self.assertEqual(self.status()["state"], "starting")
+        put(g2, "gen2=1" + NL + "control_session=7" + NL + "command_ready=1" + NL + "config_valid=1" + NL)
+        self.assertTrue(self.wait_state("connected"), self.status())
+        self.assertEqual(self.status()["phase"], "streaming")
+        # stale: no rewrite any more -> back to the log evidence (none -> starting)
+        self.assertTrue(self.wait_state("starting", 20), self.status())
+
+    def test_status_follows_the_log_without_any_awk(self):
+        # beta5 car: file stayed starting/bluetooth while the log held "generation 3: Streaming"; no dependency on awk now
+        self.env["WCP_AWK"] = px(self.tmp / "no-awk")
+        self.start_now()
+        self.log_add("[iap-tunnel] authenticated gen=0x40000001; subscribing NowPlaying/Telephony/Power (RGD/PASCD via hook)",
+                     "[wireless-recovery] generation 3: Streaming",
+                     "[bridge] disconnecting BT RFCOMM gen=3 peer=bt:00:11:22:33:A4:B5 (Wi-Fi iAPChannel authenticated + Streaming)")
+        self.assertTrue(self.wait_state("connected"), self.status())
+        self.assertEqual(self.status()["phase"], "streaming")
+        self.assertIn("status: starting -> connected (streaming)", (self.t / "mibr-wireless.log").read_text())
+
+    def test_status_real_car_log_of_2026_12_09_and_no_fallback_after_rfcomm_disconnect(self):
+        # beta10 car test: these exact dio-log lines were written while the file stayed starting/bluetooth
+        self.start_now()
+        self.log_add('[bridge] RFCOMM connected gen=1 peer=Some("bt:00:11:22:33:A4:B5")',
+                     "[iap2] replying 0x5703 WiFi config (ch=11)",
+                     "[bridge] iAP2 marker received from RFCOMM",
+                     "[wireless-recovery] generation 3: Streaming",
+                     "[bridge] disconnecting BT RFCOMM gen=3 peer=bt:00:11:22:33:A4:B5 (Wi-Fi iAPChannel authenticated + Streaming)",
+                     "[bridge] RFCOMM disconnected gen=3")
+        self.assertTrue(self.wait_state("connected"), self.status())
+        st = self.status()
+        self.assertEqual(st["phase"], "streaming")
+        self.assertEqual(st.get("channel"), "11")
+        self.assertNotIn("00:11:22:33:A4:B5", str(st))   # the full address never reaches the status file
+        time.sleep(3)
+        self.assertEqual(self.status()["state"], "connected")
+
+    def test_status_survives_a_broken_awk_binary(self):
+        bad = self.tmp / "bad-awk"
+        put(bad, "#!/bin/sh\nexit 2\n", 0o755)
+        self.env["WCP_AWK"] = px(bad)
+        self.start_now()
+        self.log_add("[wireless-recovery] generation 3: Streaming")
+        self.assertTrue(self.wait_state("connected"), self.status())
+
+    def test_unnamed_phone_shows_only_the_last_address_bytes(self):
+        self.start_now()
+        self.log_add("[bridge] disconnecting BT RFCOMM gen=1 peer=bt:00:11:22:33:A4:B5 (x)",
+                     "[wireless-recovery] generation 1: Streaming")
+        self.assertTrue(self.wait_state("connected"))
+        self.assertEqual(self.status()["phone"], "iPhone ..A4:B5")
+
+    def test_session_end_goes_back_to_ready_and_stages_map(self):
+        self.start_now()
+        self.log_add("[wifi-ie] uap0 BSS started; WMM/TX power attempted and wireless ready")
+        self.assertTrue(self.wait_state("ready"))
+        self.log_add("[iap-tunnel] authenticated gen=0x40000001; subscribing")
+        self.assertTrue(self.wait_state("starting"))
+        self.assertEqual(self.status()["phase"], "iap2")
+        self.log_add("[wireless-recovery] generation 2: Streaming")
+        self.assertTrue(self.wait_state("connected"))
+        self.log_add("[wireless-recovery] generation 2: Ended")
+        self.assertTrue(self.wait_state("ready"))
+        st = self.status()
+        self.assertEqual((st["phone"], st["channel"]), ("", ""))
+
+    def test_file_stays_fresh_and_a_dead_chain_is_an_error_that_recovers(self):
+        self.start_now()
+        f = self.t / "mibr-wireless.status"
+        m0 = f.stat().st_mtime
+        time.sleep(2.5)
+        self.assertGreater(f.stat().st_mtime, m0)
+        (self.t / "mibr-wireless-dio.pid").write_text("999999" + NL)
+        self.assertTrue(self.wait_state("error"))
+        self.assertEqual(self.status()["last_error"], "DIO_STOPPED")
+        sp = subprocess.Popen([BASH, "-c", "sleep 30"])
+        self.addCleanup(sp.kill)
+        (self.t / "mibr-wireless-dio.pid").write_text("%d" % sp.pid + NL)
+        self.assertTrue(self.wait_state("starting"))
+
+    def test_stopped_is_final_and_an_old_run_log_is_not_read(self):
+        self.t.mkdir(parents=True, exist_ok=True)
+        self.log_add("[wireless-recovery] generation 9: Streaming")
+        self.start_now()
+        time.sleep(2.5)
+        self.assertEqual(self.status()["state"], "starting")
+        self.assertTrue((self.t / "mibr-wireless-dio.log.prev").exists())
+        self.assertEqual(self.run_ctl("stop").returncode, 0)
+        time.sleep(2.5)
+        self.assertEqual(self.status()["state"], "stopped")
 
 
 class TestScriptHygiene(unittest.TestCase):
@@ -1784,6 +2452,99 @@ class TestScriptHygiene(unittest.TestCase):
     def test_scripts_start_with_the_target_shebang(self):
         for script in (CTL, BTW, SIW):
             self.assertTrue(script.read_text(encoding="utf-8").startswith("#!/bin/ksh\n"))
+
+
+class TestBeta9WatchLoopAndSiChain(Base):
+    def test_no_background_sleep_with_wait_anywhere(self):
+        # car 2026-12: "sleep N & _sp=$!; wait $_sp" hung the status-watch loop on QNX (SIGSUSPEND, no child)
+        text = CTL.read_text(encoding="utf-8")
+        self.assertNotIn('sleep "$SW_INT" &', text)
+        for n, line in enumerate(text.splitlines(), 1):
+            code = line.split("#", 1)[0]
+            self.assertFalse(code.strip().startswith("wait ") or "; wait " in code or "&& wait " in code, "wait in line %d: %s" % (n, line))
+        self.assertIn('sleep "$SW_INT"\n', text)
+
+    def test_status_watch_logs_state_changes_and_a_heartbeat(self):
+        self.make_payload()
+        self.arm_switch()
+        self.env.update(WCP_STATUS_INTERVAL="1", WCP_PFW_INTERVAL="1")
+        put(self.t / "mibr-wireless.status", "state=starting" + NL + "phase=bluetooth" + NL)
+        e = dict(self.env)
+        p = subprocess.Popen([BASH, px(CTL), "status-watch"], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            log = self.t / "mibr-wireless.log"
+            end = time.time() + 15
+            while time.time() < end and not (log.exists() and "status-watch: state=" in log.read_text()):
+                time.sleep(0.3)
+            self.assertIn("status-watch: running", log.read_text())
+            self.assertIn("status-watch: state=", log.read_text())
+        finally:
+            p.kill()
+
+    PIDIN_LIST = ("     pid tid name               prio STATE       Blocked\n"
+                  "  6635660   1 apps/dio_manager    10r SIGSUSPEND\n"
+                  "  6635660   2 apps/dio_manager    10r RECEIVE     1\n")
+    PIDIN_MEM_HOOK = ("     pid tid name               prio STATE       code  data        stack\n"
+                      "6635660   1 apps/dio_manager    10r SIGSUSPEND  12K  400K(8M)   16K(4M)\n"
+                      "    ldqnx.so.2  @b0300000    1M   20K\n"
+                      "    libcarplay_hook.so @b0500000   44K  4K\n")
+    PIDIN_MEM_PLAIN = PIDIN_MEM_HOOK.replace("    libcarplay_hook.so @b0500000   44K  4K\n", "")
+
+    def pidin_stub(self, listing, mem):
+        """Captured-style pidin: 'pidin -p dio_manager' lists the process, 'pidin -p <pid> mem' the mappings (mem None = unusable)."""
+        put(self.tmp / "pidin.list", listing)
+        put(self.tmp / "pidin.mem", mem or "")
+        put(self.stubs / "pidin", '#!/bin/sh\nif [ "$3" = mem ]; then cat "%s/pidin.mem"; else cat "%s/pidin.list"; fi\nexit 0\n'
+            % (px(self.tmp), px(self.tmp)), 0o755)
+
+    def si_env(self, mode):
+        wrap = self.tmp / "si-wrap.ksh"
+        put(wrap, '#!/bin/sh\necho "%s"\n' % mode, 0o755)
+        self.env.update(WCP_SI_WRAPPER=px(wrap))
+
+    def test_dio_running_in_si_mode_looks_for_the_hook_in_the_child_memory_map(self):
+        self.make_payload()
+        put(self.t / "mibr-wireless-dio.pid", "3666046" + NL)  # dead pid, as on the car
+        self.si_env("armed rearm")
+        self.pidin_stub("", None)
+        self.assertIn("dio=stopped", self.run_ctl("status").stdout)   # no dio_manager at all
+        self.pidin_stub(self.PIDIN_LIST, self.PIDIN_MEM_PLAIN)
+        self.assertIn("dio=stopped", self.run_ctl("status").stdout)   # a foreign dio_manager without the hook
+        self.pidin_stub(self.PIDIN_LIST, self.PIDIN_MEM_HOOK)
+        self.assertIn("dio=running", self.run_ctl("status").stdout)   # the wireless child
+        self.pidin_stub(self.PIDIN_LIST, None)
+        self.assertIn("dio=running", self.run_ctl("status").stdout)   # mem unavailable: a living dio_manager counts
+        self.si_env("stock no")                                       # stock mode: the stale pid file alone is stopped
+        self.assertIn("dio=stopped", self.run_ctl("status").stdout)
+
+# beta10.3 (F3): the suite above runs under bash, where "|" in ${v%%|*} is a literal. On the unit (pdksh-like ksh) it is an alternation and
+# emptied every variable of status_sync, so the file said starting/bluetooth during a streaming session and the follow guard never fired.
+# The status and follow tests therefore run once more under every ksh flavour that is installed (mksh, ksh/ksh93); a missing shell skips.
+def _under(shell_name, base):
+    path = shutil.which(shell_name)
+    cls = type("%s_%s" % (base.__name__, shell_name), (base,), {"SHELL": path})
+    return unittest.skipUnless(path, "%s not installed" % shell_name)(cls)
+
+
+TestStatusSyncMksh = _under("mksh", TestStatusSync)
+TestStatusSyncKsh = _under("ksh", TestStatusSync)
+TestUapFollowMksh = _under("mksh", TestUapFollow)
+TestUapFollowKsh = _under("ksh", TestUapFollow)
+
+
+class TestNoUnquotedPipePattern(unittest.TestCase):
+    def test_no_pipe_inside_a_parameter_expansion_pattern(self):
+        # the same class of bug anywhere in the shipped shell scripts: an unquoted | in ${v%|#...pattern}
+        import re
+        bad = []
+        for f in sorted(ROOT_FOR_SCAN.rglob("*.ksh")) + sorted(ROOT_FOR_SCAN.rglob("*.sh")):
+            text = f.read_text(encoding="utf-8", errors="replace")
+            for n, line in enumerate(text.splitlines(), 1):
+                for m in re.finditer(r'\$\{[A-Za-z_0-9]+(?:%%?|##?)([^}]*)\}', line):
+                    pat = m.group(1)
+                    if "|" in re.sub(r"\"[^\"]*\"|'[^']*'", "", pat):
+                        bad.append("%s:%d: %s" % (f.name, n, m.group(0)))
+        self.assertEqual(bad, [])
 
 
 if __name__ == "__main__":

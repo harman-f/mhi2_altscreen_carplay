@@ -19,7 +19,8 @@
         "modules/carplay/source/sha256sum-compat",
         "modules/carplay/source/tee-compat",
         "modules/carplay/source/display-scaling",
-        "modules/carplay/source/vehicle-data"
+        "modules/carplay/source/vehicle-data",
+        "modules/carplay/menu.registry.json"
       ],
       "runtime": [
         "modules/carplay/runtime/auto-direct",
@@ -55,7 +56,9 @@
       "source": [
         "modules/broker/source/mibr-control",
         "modules/broker/source/keypanel",
-        "settings/registry.json"
+        "settings/registry.json",
+        "modules/broker/menu.registry.json",
+        "modules/broker/payload"
       ],
       "runtime": [
         "modules/broker/runtime/mibr-control"
@@ -80,7 +83,9 @@
         "broker"
       ],
       "source": [
-        "modules/menu/source"
+        "modules/menu/source",
+        "modules/menu/menu.registry.json",
+        "modules/menu/sm-journal"
       ],
       "runtime": [],
       "build_scripts": [],
@@ -99,7 +104,8 @@
         "broker"
       ],
       "source": [
-        "modules/navigation/source"
+        "modules/navigation/source",
+        "modules/navigation/menu.registry.json"
       ],
       "runtime": [
         "modules/navigation/runtime"
@@ -130,13 +136,70 @@
         "carplay"
       ],
       "source": [
-        "modules/wireless/runtime"
+        "modules/wireless/runtime",
+        "modules/wireless/menu.registry.json"
       ],
       "runtime": [
         "modules/wireless/runtime"
       ],
       "build_coverage": "shell-runtime-host-tests-private-payload-required",
       "evidence": "docs/installation/WIRELESS_NATIVE_MODULE.md"
+    },
+    "audio": {
+      "status": "indexed",
+      "distribution": "common/audio",
+      "depends_on": [
+        "broker",
+        "menu"
+      ],
+      "source": [
+        "modules/audio/source/upmix",
+        "modules/audio/menu.registry.json"
+      ],
+      "runtime": [
+        "modules/audio/runtime/upmix"
+      ],
+      "build_scripts": [
+        "tools/build_audio_upmix.sh",
+        "tools/fetch_audio_upmix_upstream.sh",
+        "tools/stage_audio_upmix_kit.sh"
+      ],
+      "outputs": [
+        "libmhi2_audio_hook.so"
+      ],
+      "build_coverage": "partial",
+      "evidence": "modules/audio/README.md"
+    },
+    "connect": {
+      "status": "indexed",
+      "distribution": "common/connect",
+      "depends_on": [],
+      "source": [
+        "modules/connect/menu.registry.json",
+        "modules/connect/payload",
+        "modules/connect/tests",
+        "modules/connect/REGRESSION.md"
+      ],
+      "runtime": [
+        "modules/connect/runtime"
+      ],
+      "build_scripts": [],
+      "outputs": [],
+      "build_coverage": "shell-runtime-host-tests-private-payload-required",
+      "evidence": "modules/connect/README.md"
+    },
+    "popupfilter": {
+      "status": "indexed",
+      "distribution": "common/popupfilter",
+      "depends_on": [],
+      "source": [
+        "modules/popupfilter/menu.registry.json"
+      ],
+      "runtime": [],
+      "build_scripts": [],
+      "outputs": [],
+      "build_coverage": "deprecated-no-effect",
+      "evidence": "modules/popupfilter/README.md"
     }
   },
   "profiles": [

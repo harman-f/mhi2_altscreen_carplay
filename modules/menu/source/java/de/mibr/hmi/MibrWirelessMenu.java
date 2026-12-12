@@ -84,10 +84,10 @@ final class MibrWirelessMenu {
     /**
      * Rows of the "CarPlay" page. "cp.wireless" and "cp.forget" mirror the rows of the Wireless pages (same switch, same action,
      * one implementation); follow, frame rate, AltScreen and zoom need the installed module that is switched on; the two
-     * cockpit adapters (calls, title and cover) work with wired and wireless CarPlay alike and are always shown.
+     * cockpit adapters (calls, title and cover) and the cockpit phone choice (MibrNativePhone) work with wired and wireless CarPlay alike and are always shown.
      */
     private static boolean cpAvailable(String id){
-        if(id.equals("cp.calls")||id.equals("cp.cover"))return true;
+        if(id.equals("cp.calls")||id.equals("cp.cover")||id.equals("cp.phone"))return true;
         if(id.equals("cp.wireless"))return available("wireless");
         if(id.equals("cp.forget"))return available("wireless.forget");
         return installed()&&switchOn();

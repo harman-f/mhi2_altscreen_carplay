@@ -12,6 +12,8 @@ on:
       - 'modules/carplay/source/**'
       - 'modules/menu/source/**'
       - 'tools/menu-editor/**'
+      - 'i18n/**'
+      - 'tools/i18n/**'
       - 'tests/**'
       - 'tools/build_*.sh'
       - 'tools/ci_qnx65_image.sh'
@@ -34,6 +36,8 @@ on:
       - 'modules/carplay/source/**'
       - 'modules/menu/source/**'
       - 'tools/menu-editor/**'
+      - 'i18n/**'
+      - 'tools/i18n/**'
       - 'tests/**'
       - 'tools/build_*.sh'
       - 'tools/ci_qnx65_image.sh'
@@ -152,6 +156,12 @@ jobs:
       - name: Test GEN2 suggestUI root advertisement
         run: python3 -B -m unittest discover -s modules/carplay/source/altscreen111-gen2/tests -p 'test_suggestui_root_*.py' -v
 
+      - name: Check i18n completeness (de + en mandatory, further languages optional)
+        run: |
+          python3 -B tools/i18n/check_i18n.py
+          python3 -B tools/i18n/build_configurator_i18n.py --check
+          python3 -B -m unittest -v tests.release.test_check_i18n
+
       - name: Validate OEM menu catalog and source adapters
         shell: bash
         run: |
@@ -168,6 +178,7 @@ jobs:
             modules.menu.source.tests.test_native_rows_callbacks
           python3 -B -m unittest discover -s modules/menu/source/tests -p 'test_*.py' -v
           bash modules/menu/source/tests/run_view_model_test.sh
+          sh modules/navigation/source/tests/run_vs_log_test.sh
           python3 -B modules/menu/source/generate_catalog.py \
             --registry settings/registry.json \
             --menu modules/menu/source/menu-definition.json \

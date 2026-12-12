@@ -12,3 +12,5 @@
 Do not copy OEM firmware files, third-party M.I.B. SD content or unspecified utility binaries into this directory. Additional tools (for example `sed`) must first be proven compatible with the QNX target architecture and their options, be included with provenance/hash, and be resolved through a verified installation `PATH` or an explicit packaged path. The host's `PATH` is not evidence of availability on MMX/RCC.
 
 This manifest currently covers the **legacy MU1440 staged package only**. The planned three-firmware package requires its own exact profile payloads and release gate; this index is not permission to publish a beta.
+
+**Configuration templates (placeholders only):** [`mibr-config/secrets.conf.example`](mibr-config/secrets.conf.example) and [`mib-telemetry/telemetry.json.example`](mib-telemetry/telemetry.json.example) show where the owner enters keys, passwords and addresses on the SD card. They contain only `<PLACEHOLDER>` values; see [SECRETS_AND_PLACEHOLDERS](../docs/configuration/SECRETS_AND_PLACEHOLDERS.md). They are not part of the staged package inventory above.

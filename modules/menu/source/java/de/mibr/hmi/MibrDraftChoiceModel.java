@@ -30,6 +30,7 @@ public final class MibrDraftChoiceModel {
         if (index == MibrPopupEditorModel.MENU_LANGUAGE) return new String[]{"AUTO","de","en"};
         if (index == MibrPopupEditorModel.CALIB_IMAGE) return MibrCalibration.IDS;
         if (index == MibrPopupEditorModel.NAV_DEMO) return new String[]{"off","on"};
+        if (MibrTrafficOptions.slot(index) >= 0) return MibrTrafficOptions.options(index);
         if (MibrPopupEditorModel.isSafe(index)) return MibrPopupEditorModel.safeField(index) == MibrSafeArea.RESET_FIELD ? MibrSafeArea.RESET_OPTIONS : MibrSafeArea.OPTIONS;
         if (index == MibrPopupEditorModel.EXPERT_MODE) return new String[]{"off","session","on"};
         if (MibrPopupEditorModel.durable(index) != null) return MibrPopupEditorModel.durable(index).values;
@@ -126,6 +127,26 @@ public final class MibrDraftChoiceModel {
             if ("dark".equals(value)) return MibrI18n.pick("Immer dunkel","Always dark");
             return MibrI18n.pick("Automatisch","Automatic");
         }
+        if (index == MibrPopupEditorModel.AUDIO_UPMIX) {
+            if ("normal".equals(value)) return MibrI18n.pick("Normal","Normal");
+            if ("intense".equals(value)) return MibrI18n.pick("Intensiv","Intense");
+            return MibrI18n.pick("Aus","Off");
+        }
+        if (index == MibrPopupEditorModel.CONNECT_PIN) return value;   // the PIN itself, never translated
+        if (MibrTrafficOptions.slot(index) >= 0) {
+            if (index == MibrPopupEditorModel.NET_TR_INTERVAL) return value + MibrI18n.pick(" Min."," min");
+            if (index == MibrPopupEditorModel.NET_TR_MB) return value + " MB";
+            if (index == MibrPopupEditorModel.NET_TR_FUEL) return "e5".equals(value) ? "E5" : "diesel".equals(value) ? "Diesel" : "E10";
+            if (index == MibrPopupEditorModel.NET_TR_SVRADIUS) return value + " m";
+            if (index == MibrPopupEditorModel.NET_TR_INCIDENTS) return "0".equals(value) ? MibrI18n.pick("Aus","Off") : "1".equals(value) ? MibrI18n.pick("Jeder Abruf","Every fetch") : MibrI18n.pick("Jeder " + value + ". Abruf","Every " + value + " fetches");
+            if (index == MibrPopupEditorModel.NET_TR_PROFILE) return "a".equals(value) ? "a" : "ab".equals(value) ? "ab" : "sec".equals(value) ? MibrI18n.pick("sec (Abschnittsbyte)","sec (section byte)") : "los".equals(value) ? MibrI18n.pick("los (Klasse aus jamFactor)","los (class from jamFactor)") : MibrI18n.pick("b (Standard)","b (default)");
+            if (MibrTrafficOptions.slot(index) >= 8) return MibrI18n.t(MibrConnectMenu.valueKey(value));
+            return value + MibrI18n.pick(" Anfragen"," requests");
+        }
+        if (index == MibrPopupEditorModel.CP_PHONE) {
+            if ("carplay".equals(value)) return MibrI18n.pick("CarPlay","CarPlay");
+            return MibrI18n.pick("Fahrzeug","Vehicle");
+        }
         if (index == MibrPopupEditorModel.EXPERT_MODE) {
             if ("session".equals(value)) return MibrI18n.pick("Bis Neustart","Until restart");
             if ("on".equals(value)) return MibrI18n.pick("Dauerhaft","Permanent");
@@ -155,6 +176,8 @@ public final class MibrDraftChoiceModel {
             return value;
         }
         if (index > MibrPopupEditorModel.ENGINE && index < MibrPopupEditorModel.SCALE_MAIN) return MibrViewState.valueLabel(index - MibrPopupEditorModel.VIEW_FOLLOW, value);
+        if (MibrPopupEditorModel.isPopupFilter(index)) return MibrI18n.t(MibrPopupEditorModel.popupRowId(index) + ".v." + value);
+        if (index == MibrPopupEditorModel.NAVI_QUICK) return MibrI18n.t("navi.quick.v." + value);
         if (MibrPopupEditorModel.durableCheck(index)||index==MibrPopupEditorModel.NAV_DEMO) return "on".equals(value) ? MibrI18n.pick("Ein","On") : MibrI18n.pick("Aus","Off");
         if ("user".equals(value) && "TRISTATE".equals(MibrSettingsCatalog.UI_KINDS[index]))
             return MibrI18n.pick("App-Vorgabe", "App default");

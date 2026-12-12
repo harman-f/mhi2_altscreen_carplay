@@ -10,10 +10,10 @@ H = P / "java/de/mibr/hmi"
 T = P / "tests"
 ROOT = P.parents[2]
 GENERATED = Path(tempfile.mkdtemp(prefix="mibr-v3-generated-"))
-MAIN = ("MibrV3Protocol", "MibrV3Client", "MibrV3Bootstrap", "MibrV3Session", "MibrV3Route", "MibrWirelessMenu", "MibrWirelessStatus", "MibrBootGuardStatus",
+MAIN = ("MibrV3Protocol", "MibrV3Client", "MibrV3Bootstrap", "MibrV3Session", "MibrV3Route", "MibrWirelessMenu", "MibrTrafficStatus", "MibrTrafficOptions", "MibrWirelessStatus", "MibrBootGuardStatus",
         "MibrI18n", "MibrPopupEditorModel", "MibrScalingState", "MibrCalibration", "MibrDraftChoiceModel", "MibrVersionInfo",
-        "MibrCarPlayMenuModel", "MibrVdataDiag", "MibrEngineState", "MibrViewState", "MibrElementSpec", "MibrElementEngine", "MibrElementTree", "MibrCanonicalElementMenu",
-        "MibrDurableSwitch", "MibrViewProfile", "MibrPlatformDefaults", "MibrSafeArea", "MibrMenuCatalog", "MibrMenuFunctions", "MibrMenuLayout", "MibrExpert")
+        "MibrCarPlayMenuModel", "MibrVehicleValues", "MibrVdataDiag", "MibrEngineState", "MibrViewState", "MibrElementSpec", "MibrElementEngine", "MibrElementTree", "MibrCanonicalElementMenu",
+        "MibrDurableSwitch", "MibrViewProfile", "MibrPlatformDefaults", "MibrSafeArea", "MibrMenuCatalog", "MibrBlockTable", "MibrMenuFunctions", "MibrMenuLayout", "MibrExpert", "MibrStatusBlock", "MibrConnectMenu", "MibrI18nTable")
 
 
 class V3JavaHost(unittest.TestCase):

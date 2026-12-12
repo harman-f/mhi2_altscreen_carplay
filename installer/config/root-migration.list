@@ -46,6 +46,8 @@ altscreen-u2/config/mibr-wireless-speed.conf config/features/wireless-speed.conf
 altscreen-u2/config/mibr-wireless-internet.conf config/features/wireless-internet.conf file
 altscreen-u2/config/mibr-wireless-debug.conf config/features/wireless-debug.conf file
 altscreen-u2/config/mibr-wireless-follow.conf config/features/wireless-follow.conf file
+altscreen-u2/config/mibr-wireless-lteopen.conf config/features/wireless-lteopen.conf file
+altscreen-u2/config/mibr-wireless-wlansim.conf config/features/wireless-wlansim.conf file
 altscreen-u2/config/mibr-wireless-fps.conf config/features/wireless-fps.conf file
 altscreen-u2/config/mibr-wireless-altscreen.conf config/features/wireless-altscreen.conf file
 altscreen-u2/config/mibr-wireless-zoom.conf config/features/wireless-zoom.conf file
@@ -65,6 +67,30 @@ altscreen-u2/config/mibr-telemetry-uplink.conf config/features/telemetry-uplink.
 altscreen-u2/config/mibr-google-earth.conf config/features/google-earth.conf file
 # beta5: aux heater planning switch (new; legacy row only for the storage tools)
 altscreen-u2/config/mibr-auxheater-plan.conf config/features/auxheater-plan.conf file
+# new durable switch (CarPlay UpMix): no earlier file exists on units; the row only gives the switch a legacy path name
+altscreen-u2/config/mibr-audio-upmix.conf config/features/audio-upmix.conf file
+# beta6: cockpit phone mode while CarPlay is connected (new; legacy row only for the storage tools)
+altscreen-u2/config/mibr-cockpit-phone.conf config/features/cockpit-phone.conf file
+# beta6: HERE live traffic switch (new; format fixed, also read by mibmqtt and the navigation Java gate)
+altscreen-u2/config/mibr-telemetry-traffic.conf config/features/telemetry-traffic.conf file
+# beta6: HERE traffic flow (TFP) switch (new)
+altscreen-u2/config/mibr-telemetry-traffic-tfp.conf config/features/telemetry-traffic-tfp.conf file
+# beta6: fuel prices in the navigation, switch of the Gate v2d JAR (new)
+altscreen-u2/config/mibr-nav-fuelprices.conf config/features/nav-fuelprices.conf file
+# beta6: Google Street View, switch of the Gate v2d JAR (new)
+altscreen-u2/config/mibr-google-streetview.conf config/features/google-streetview.conf file
+altscreen-u2/config/mibr-navi-quickbuttons.conf config/features/navi-quickbuttons.conf file
+# beta10: wireless hook mode (hybrid|gate), no legacy file ever existed
+altscreen-u2/config/mibr-wireless-hookmode.conf config/features/wireless-hookmode.conf file
+# beta10: popup filter (MibrPopupGate), no legacy file ever existed
+altscreen-u2/config/mibr-popup-internet.conf config/features/popup-internet.conf file
+altscreen-u2/config/mibr-popup-sim-inserted.conf config/features/popup-sim-inserted.conf file
+altscreen-u2/config/mibr-popup-sim-dataonly.conf config/features/popup-sim-dataonly.conf file
+altscreen-u2/config/mibr-popup-sim-sap.conf config/features/popup-sim-sap.conf file
+altscreen-u2/config/mibr-popup-carplay-media.conf config/features/popup-carplay-media.conf file
+altscreen-u2/config/mibr-popup-bt-audio-quality.conf config/features/popup-bt-audio-quality.conf file
+altscreen-u2/config/mibr-sim-mode-on-carplay.conf config/features/sim-mode-on-carplay.conf file
+altscreen-u2/config/mibr-vehicle-arrow-jump.conf config/features/vehicle-arrow-jump.conf file
 # plan: KEEP_AT_LEGACY cpvc-r5.profile; planned name kept
 altscreen-u2/config/cpvc-r5.profile config/cockpit/cpvc-r5.profile file
 # zoom boot autostart (cpvc_config.sh ZOOM_AUTOSTART=$BASE/config/cockpit/cpvc-r5-zoom.autostart); added 2026-11-05
@@ -117,5 +143,11 @@ mibr-carplay111-bit26.force-on config/features/mibr-carplay111-bit26.force-on pr
 # not_migrated: mibr-pr93-visual-rollback.ksh | test-only script, not state
 # not_migrated: mibr/addons/wireless/bin/mibr-wireless.ksh | control script of the optional wireless module, installed by the package, not state
 # not_migrated: mibr-kit/disabled | kill switch, carried by the dedicated kill-switch step (E4), never copied as data
+# not_migrated: mibr/state/google_earth_enabled | presence mirror of the google-earth switch, written by the broker at its final path, nothing to move
 # not_migrated: mibr-rgi | RGI payload directory, reinstalled by the package into bin/; its rgi.on switch is mapped separately
 # not_migrated: mibr/config/cockpit/view-profiles.conf | shared view profile, created at its final path by the broker; no legacy source to copy
+# not_migrated: mibr/config/features/connect-wizard-filter.conf | mirror of the options value connect_wizard_filter for the Gate v2d4, written by connect-apply.ksh; nothing to move
+# not_migrated: mibr/config/features/nav-destinations-ha.conf | mirror of the options value nav_destinations_ha for MIBR-NavZiele, written by connect-apply.ksh; nothing to move
+# not_migrated: mibr/modules/connect.installed | module marker written by connect-module.ksh install, state of the module not configuration
+# not_migrated: mibr/modules/connect/v2f1 | staged v2f.1 navi parts installed by the package, payload not state
+# not_migrated: mibr/modules/demo.installed | test-only module marker of the menu generator tests, never installed

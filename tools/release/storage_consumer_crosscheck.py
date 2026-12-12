@@ -52,9 +52,11 @@ def inspect(source, inventory):
     original = inventory["broker"]["switches"]
     j = source[J]
     matches = PATTERN.findall(j)
-    check(len(original) == 33 and len(matches) == 33, "broker/Java count drift")
+    # c_only switches (beta10: wireless_hookmode, read by the wireless shell script) have no Java reader
+    c_only = {"wireless_hookmode"}
+    check(len(original) == 51 and len(matches) == 50, "broker/Java count drift")
     by_id = {item[3]: item for item in matches}
-    check(len(by_id) == 33, "duplicate Java capability")
+    check(len(by_id) == len(matches), "duplicate Java capability")
     check("new FileInputStream(f)" in j and "persistedValue()" in j,
           "Java direct reader absent")
     check(not any(t in j for t in ("FileOutputStream", "FileWriter", "RandomAccessFile")),
@@ -65,6 +67,9 @@ def inspect(source, inventory):
     rows = []
     for item in sorted(original, key=lambda x: x["key"]):
         key = item["key"]
+        if key in c_only:
+            check(key not in by_id, "c_only switch has a Java reader: " + key)
+            continue
         check(key in by_id, "missing Java switch: " + key)
         path, magic, verb, capability = by_id[key]
         check(path == item["declared_path"], "C/Java path mismatch: " + key)
@@ -138,7 +143,7 @@ def inspect(source, inventory):
 
 def self_test(files, inventory):
     result = inspect(files, inventory)
-    assert result["counts"]["matched_broker_switches"] == 33
+    assert result["counts"]["matched_broker_switches"] == 50  # 51 broker switches; wireless_hookmode is C-only (shell reader), checked above as c_only
     for file, old, new in (
         (J, "/mnt/app/root/mibr/config/navigation/carplay-nav.conf",
          "/mnt/app/root/mibr/config/navigation/wrong-nav.conf"),

@@ -22,6 +22,9 @@ def array(name, values):
 def order(functions):
     """Parents before children, keeps the catalog order within a parent."""
     out = []
+    # "configurator_only" entries exist in the editor catalog but have no menu function on the unit yet:
+    # they stay out of the unit catalog and the standard menu (a catalog row without a function binding is fatal).
+    functions = [f for f in functions if not f.get("configurator_only")]
 
     def walk(parent):
         for f in functions:
@@ -50,13 +53,12 @@ def basic_file(catalog):
     return body + "crc32=%08x\n" % (zlib.crc32(body.encode("utf-8")) & 0xffffffff)
 
 
-def main():
-    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+def render(catalog):
+    """-> (MibrMenuCatalog.java text, standard menu text) for a catalog dict."""
     functions = order(catalog["functions"])
-    if len(functions) != len(catalog["functions"]):
+    if len(functions) != len([f for f in catalog["functions"] if not f.get("configurator_only")]):
         raise SystemExit("catalog entry with unknown parent")
     standard = standard_file(catalog)
-    STANDARD.write_bytes(standard.encode("utf-8"))
     java = ["/* Generated from tools/menu-editor/function-catalog.json. */\n", "package de.mibr.hmi;\n",
             "final class MibrMenuCatalog {\n", " private MibrMenuCatalog(){}\n",
             " static final int CATALOG=%d;\n" % catalog["catalog"],
@@ -66,9 +68,21 @@ def main():
             array("EN", [f["en"] for f in functions]),
             array("PARENT", [f["parent"] for f in functions]),
             " static final int[] SINCE={%s};\n" % ",".join(str(f.get("since", 1)) for f in functions),
+            # rows that moved to another page in a later catalog (registry `moves`); empty when no row moved
+            array("MOVED_ID", [f["id"] for f in functions if f.get("moved")]),
+            array("MOVED_FROM", [f["moved"]["from"] for f in functions if f.get("moved")]),
+            array("MOVED_TO", [f["parent"] for f in functions if f.get("moved")]),
+            " static final int[] MOVED_SINCE={%s};\n" % ",".join(str(f["moved"]["since"]) for f in functions if f.get("moved")),
             " static final String BASIC=%s;\n" % java_string(basic_file(catalog)),
             "}\n"]
-    JAVA.write_bytes("".join(java).encode("utf-8"))
+    return "".join(java), standard
+
+
+def main():
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    java, standard = render(catalog)
+    STANDARD.write_bytes(standard.encode("utf-8"))
+    JAVA.write_bytes(java.encode("utf-8"))
 
 
 if __name__ == "__main__":

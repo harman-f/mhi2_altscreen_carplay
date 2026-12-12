@@ -11,6 +11,7 @@ installer/mibr-install.ksh
 installer/mibr-status.ksh
 installer/mibr-uninstall.ksh
 installer/select-profile.ksh
+modules/audio/runtime/upmix/audio.ksh
 modules/broker/runtime/mibr-control/boot-guard.ksh
 modules/broker/runtime/mibr-control/boot.ksh
 modules/carplay/runtime/auto-direct/common.sh
@@ -31,7 +32,10 @@ modules/menu/source/extender-p1/toolchain/verify_p1_jar.py
 modules/navigation/runtime/gen2_nav_config.sh
 modules/navigation/runtime/gen2_safearea.sh
 modules/navigation/runtime/mm-ipod-rgi.sh
+modules/navigation/source/tests/run_mibr_media_test.sh
+modules/navigation/source/tests/run_vs_log_test.sh
 modules/wireless/runtime/mibr-wireless-btstack.ksh
+modules/wireless/runtime/mibr-wireless-si.ksh
 modules/wireless/runtime/mibr-wireless.ksh
 runtime/diagnostics/gen2_keyframes.sh
 runtime/diagnostics/gen2_resync.sh
@@ -39,10 +43,13 @@ runtime/diagnostics/gen2_status.sh
 runtime/diagnostics/keypanel_capture.sh
 runtime/diagnostics/keypanel_note.sh
 runtime/diagnostics/keypanel_trace_discovery.sh
+tools/build_audio_upmix.sh
 tools/build_direct_ts_remux.sh
 tools/build_keypanel_native.sh
 tools/build_support_tools.sh
+tools/fetch_audio_upmix_upstream.sh
 tools/prepare_mu1440_sd.sh
 tools/release/build_modular.py
 tools/release/build_mu1440_modular.py
 tools/release/check_executable_modes.py
+tools/stage_audio_upmix_kit.sh

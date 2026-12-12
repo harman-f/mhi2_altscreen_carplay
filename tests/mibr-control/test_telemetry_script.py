@@ -57,7 +57,8 @@ class TelemetryScript(unittest.TestCase):
                         MIBR_TELEMETRY_STATE=str(t / "state"), MIBR_TELEMETRY_PARITY_PID=str(t / "nopar"),
                         MIBR_TELEMETRY_ON=str(t / "tools" / "on"), MIBR_TELEMETRY_SHELL=SHELL,
                         MIBR_TELEMETRY_SETTLE="0", MIBR_TELEMETRY_STOP_WAIT="3",
-                        MIBR_TELEMETRY_B1="1", MIBR_TELEMETRY_B2="1", MIBR_TELEMETRY_B3="1", MIBR_TELEMETRY_B4="1")
+                        MIBR_TELEMETRY_B1="1", MIBR_TELEMETRY_B2="1", MIBR_TELEMETRY_B3="1", MIBR_TELEMETRY_B4="1",
+                        MIBR_OPTIONS_ACK=str(t / "options.ack"))
         self.addCleanup(self.reap)
 
     def reap(self):
@@ -218,6 +219,217 @@ class TelemetryScript(unittest.TestCase):
         self.assertTrue(self.until(lambda: not self.alive()))
         time.sleep(2.5)
         self.assertEqual(len((self.t / "runs.log").read_text().split()), 2, "no restart after stop")
+
+    def test_options_request_is_written_to_the_sd_card_and_restarts_without_a_crash(self):
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        opt = self.sd / "mibr-config" / "options.conf"
+        env = dict(MIBR_TELEMETRY_OPTNEW=str(req), MIBR_TELEMETRY_OPTION_DEBOUNCE="3")
+        self.env.update(env)
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        req.write_text("garbage\n")
+        self.assertTrue(self.until(lambda: not req.exists()), "a request without the options magic is dropped")
+        self.assertFalse(opt.exists())
+        self.assertIn("OPTIONS_REQUEST_INVALID", (self.t / "tele.log").read_text())
+        # debounce: three changes 1.2 s apart (each restarts the quiet period) lead to exactly one write and one restart
+        for v in ("100", "150", "250"):
+            req.write_text("MIBR_OPTIONS/1\nversion=1\ntelemetry_traffic_daily=%s\ncrc32=00000000\n" % v)
+            time.sleep(1.2)
+            self.assertFalse(opt.exists(), "not applied while the request keeps changing")
+        self.assertTrue(self.until(lambda: opt.exists() and not req.exists()), "request copied to the SD card")
+        self.assertIn("telemetry_traffic_daily=250", opt.read_text())
+        self.assertTrue(opt.read_text().startswith("MIBR_OPTIONS/1\n"))
+        self.assertTrue(self.until(lambda: len((self.t / "runs.log").read_text().split()) >= 2, 20), "mibmqtt started again")
+        log = (self.t / "tele.log").read_text()
+        self.assertIn("OPTIONS_WRITTEN", log)
+        self.assertIn("OPTIONS_RELOAD", log)
+        self.assertEqual(log.count("OPTIONS_RELOAD"), 1, "one restart for several changes")
+        self.assertNotIn("RESTART mibmqtt", log, "a requested restart is not a crash")
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def ack(self):
+        p = self.t / "options.ack"
+        return dict(l.split("=", 1) for l in p.read_text().splitlines()[1:] if "=" in l) if p.exists() else {}
+
+    def test_options_request_is_validated_and_acknowledged(self):
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        opt = self.sd / "mibr-config" / "options.conf"
+        self.env.update(MIBR_TELEMETRY_OPTNEW=str(req), MIBR_TELEMETRY_OPTION_DEBOUNCE="2")
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        # a valid request: written (directory and file are created) and acknowledged with its crc
+        req.write_text("MIBR_OPTIONS/1\nversion=1\ntelemetry_traffic_daily=250\ncarplay_nav=on\ncrc32=0badf00d\n")
+        self.assertTrue(self.until(lambda: opt.exists() and not req.exists()))
+        self.assertTrue(self.until(lambda: self.ack().get("result") == "OK"))
+        a = self.ack()
+        self.assertEqual((a["generation"], a["request_crc"], a["keys"]),
+                         ("1", "0badf00d", "version,telemetry_traffic_daily,carplay_nav"))
+        self.assertTrue((self.t / "options.ack").read_text().startswith("MIBR_OPTIONS_ACK/1\n"))
+        # an unknown key, a value outside the range and a bad value reject the whole request: nothing is written
+        before = opt.read_text()
+        for bad, key in (("bogus_key=1\n", "bogus_key"), ("telemetry_traffic_daily=99999\n", "telemetry_traffic_daily"),
+                         ("carplay_nav=maybe\n", "carplay_nav")):
+            gen = int(self.ack()["generation"])
+            req.write_text("MIBR_OPTIONS/1\nversion=1\n" + bad + "crc32=0badf00d\n")
+            self.assertTrue(self.until(lambda: int(self.ack().get("generation", 0)) > gen and not req.exists(), 20), key)
+            a = self.ack()
+            self.assertEqual((a["result"], a["bad"]), ("REJECTED", key))
+            self.assertEqual(opt.read_text(), before, "a rejected request never reaches options.conf")
+        gen = int(self.ack()["generation"])
+        req.write_text("MIBR_OPTIONS/1\nversion=1\n")
+        self.assertTrue(self.until(lambda: int(self.ack().get("generation", 0)) > gen and not req.exists(), 20))
+        self.assertIn("crc32-missing", self.ack()["bad"])
+        self.assertIn("OPTIONS_REQUEST_REJECTED", (self.t / "tele.log").read_text())
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def test_options_request_with_crlf_line_ends_is_accepted(self):
+        # an options.conf saved on Windows (CRLF) must not be rejected as "header"/bad values; keys are reported without CR
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        opt = self.sd / "mibr-config" / "options.conf"
+        self.env.update(MIBR_TELEMETRY_OPTNEW=str(req), MIBR_TELEMETRY_OPTION_DEBOUNCE="2")
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        req.write_bytes(b"MIBR_OPTIONS/1\r\nversion=1\r\ntelemetry_traffic_daily=250\r\ncarplay_nav=on\r\ncrc32=0badf00d\r\n")
+        self.assertTrue(self.until(lambda: opt.exists() and not req.exists()), "CRLF request copied to the SD card")
+        self.assertTrue(self.until(lambda: self.ack().get("result") == "OK"))
+        a = self.ack()
+        self.assertEqual((a["request_crc"], a["keys"]), ("0badf00d", "version,telemetry_traffic_daily,carplay_nav"))
+        self.assertNotIn("OPTIONS_REQUEST_INVALID", (self.t / "tele.log").read_text())
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def test_connect_hook_runs_after_a_successful_options_write_only(self):
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        hook = self.t / "connect-apply.ksh"
+        hook.write_text('echo "$1" >> "%s"\n' % (self.t / "hook.log"))
+        self.env.update(MIBR_TELEMETRY_OPTNEW=str(req), MIBR_TELEMETRY_OPTION_DEBOUNCE="2", MIBR_CONNECT_APPLY=str(hook))
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        req.write_text("MIBR_OPTIONS/1\nversion=1\nbogus_key=1\ncrc32=0badf00d\n")
+        self.assertTrue(self.until(lambda: self.ack().get("result") == "REJECTED"))
+        self.assertFalse((self.t / "hook.log").exists(), "a rejected request does not trigger the module hook")
+        req.write_text("MIBR_OPTIONS/1\nversion=1\ncarplay_nav=on\ncrc32=0badf00d\n")
+        self.assertTrue(self.until(lambda: (self.t / "hook.log").exists()))
+        self.assertEqual((self.t / "hook.log").read_text().split(), ["apply"])
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def test_connect_status_is_rewritten_after_boot_and_bind_is_retried(self):
+        # beta10.3 (F13/F16): /tmp/mibr-connect.status is RAM and gone after a boot; error=bind is retried with "apply nowait", bounded
+        self.files()
+        self.switch("on")
+        status = self.t / "mibr-connect.status"
+        hook = self.t / "connect-apply.ksh"
+        hook.write_text('echo "$@" >> "%s"\n'
+                        'case "$1" in status) printf "state=ERROR\\nerror=bind\\n" > "%s" ;; '
+                        'apply) printf "state=OK\\nerror=none\\n" > "%s" ;; esac\n'
+                        % (self.t / "hook.log", status, status))
+        self.env.update(MIBR_CONNECT_APPLY=str(hook), MIBR_CONNECT_STATUS=str(status), MIBR_CONNECT_TICK="2")
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "hook.log").exists() and "apply nowait" in (self.t / "hook.log").read_text(), 40))
+        calls = (self.t / "hook.log").read_text().splitlines()
+        self.assertEqual(calls[0], "status", "a missing status file is rewritten first")
+        self.assertTrue(self.until(lambda: "CONNECT_BIND_OK" in (self.t / "tele.log").read_text(), 20))
+        n = (self.t / "hook.log").read_text().count("apply nowait")
+        time.sleep(5)
+        self.assertEqual((self.t / "hook.log").read_text().count("apply nowait"), n, "no retry once the status no longer says bind")
+        self.assertEqual((self.t / "tele.log").read_text().count("CONNECT_BIND_RETRY"), 1, "logged only on change")
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def run_logs(self):
+        return "".join(p.read_text(errors="replace") for p in (self.sd / "mib-telemetry").rglob("*.log"))
+
+    def test_flash_binary_is_preferred_and_use_sd_selects_the_sd_copy(self):
+        self.files()
+        self.switch("on")
+        flash = self.t / "flash" / "mibmqtt"
+        flash.parent.mkdir()
+        flash.write_text(STUB_BIN)
+        flash.chmod(0o755)
+        self.env.update(MIBR_TELEMETRY_BIN_FLASH=str(flash))
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: "bin=%s" % flash in self.run_logs()))
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+        # rollback step 1: the marker selects the SD copy, the flash copy stays
+        (self.sd / "mib-telemetry" / "bin" / "USE_SD").write_text("")
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: "bin=%s" % (self.sd / "mib-telemetry" / "bin" / "mibmqtt") in self.run_logs()))
+        self.assertTrue(flash.exists())
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def test_flash_binary_missing_or_not_executable_falls_back_to_the_sd_copy(self):
+        self.files()
+        self.switch("on")
+        flash = self.t / "flash" / "mibmqtt"
+        flash.parent.mkdir()
+        flash.write_text(STUB_BIN)
+        flash.chmod(0o644)
+        self.env.update(MIBR_TELEMETRY_BIN_FLASH=str(flash))
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: "bin=%s" % (self.sd / "mib-telemetry" / "bin" / "mibmqtt") in self.run_logs()))
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
+
+    def test_three_step_rollback(self):
+        self.files()
+        bindir = self.sd / "mib-telemetry" / "bin"
+        flashdir = self.t / "mibr" / "telemetry"
+        (flashdir / "bin").mkdir(parents=True)
+        (flashdir / "bin" / "mibmqtt").write_text(STUB_BIN)
+        script = self.t / "mibr" / "scripts" / "mibr-telemetry.ksh"
+        script.parent.mkdir(parents=True)
+        script.write_text("new-script\n")
+        backup = self.t / "backup"
+        backup.mkdir()
+        (backup / "mibr-telemetry.ksh").write_text("old-script\n")
+        (bindir / "mibmqtt.prev25").write_text("prev25-bytes\n")
+        env = dict(self.env, MQR_NORESTART="1", MQR_SCRIPT=str(script), MQR_FLASHDIR=str(flashdir), MQR_MOUNT=str(self.t),
+                   BACKUP=str(backup))
+        ROLL = SCRIPT.parent / "mibr-mqtt-rollback.ksh"
+
+        def roll(step):
+            return subprocess.run([SHELL, str(ROLL), step], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60)
+
+        self.assertEqual(roll("9").returncode, 2)
+        self.assertEqual(roll("1").returncode, 0)
+        self.assertTrue((bindir / "USE_SD").exists() and (flashdir / "bin" / "mibmqtt").exists())
+        (bindir / "USE_SD").unlink()
+        self.assertEqual(roll("2").returncode, 0)
+        self.assertEqual((bindir / "mibmqtt").read_text(), "prev25-bytes\n")
+        self.assertTrue((bindir / "USE_SD").exists())
+        self.assertEqual(roll("2").returncode, 1, "without prev25 step 2 refuses")
+        self.assertEqual(roll("3").returncode, 0)
+        self.assertFalse(flashdir.exists())
+        self.assertEqual(script.read_text(), "old-script\n")
+        self.assertIn("ROLLBACK3=OK", (bindir.parent / "flashmove.log").read_text())
+
+    def test_without_the_options_library_the_supervisor_behaves_as_before(self):
+        self.files()
+        self.switch("on")
+        req = self.t / "options.new"
+        opt = self.sd / "mibr-config" / "options.conf"
+        self.env.update(MIBR_TELEMETRY_OPTNEW=str(req), MIBR_TELEMETRY_OPTION_DEBOUNCE="2",
+                        MIBR_OPTIONS_LIB=str(self.t / "missing.lib.sh"))
+        self.run_script("start")
+        self.assertTrue(self.until(lambda: (self.t / "runs.log").exists()))
+        req.write_text("MIBR_OPTIONS/1\nunknown_key=1\ncrc32=00000000\n")
+        self.assertTrue(self.until(lambda: opt.exists() and not req.exists()))
+        self.assertFalse((self.t / "options.ack").exists())
+        self.run_script("stop")
+        self.assertTrue(self.until(lambda: not self.alive()))
 
     def test_supervisor_remounts_the_sd_card_while_running(self):
         """Another SD user went read-only (simulated: the log dir became a file, so the write test fails)."""

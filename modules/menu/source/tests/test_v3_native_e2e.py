@@ -16,8 +16,8 @@ APP = HERE.parent
 JAVA = APP / "java/de/mibr/hmi"
 BIN = os.environ.get("MIBR_V3_NATIVE_SERVICE_BIN")
 CLI = os.environ.get("MIBR_PINNED_ALT111_CLI")
-SOURCES = ("MibrSettingsCatalog", "MibrMenuDefinition", "MibrI18n", "MibrDraftChoiceModel",
-           "MibrPopupEditorModel", "MibrScalingState", "MibrV3Protocol", "MibrV3Client", "MibrV3Session", "MibrWirelessMenu", "MibrWirelessStatus", "MibrBootGuardStatus")
+SOURCES = ("MibrSettingsCatalog", "MibrBlockTable", "MibrMenuDefinition", "MibrI18n", "MibrDraftChoiceModel",
+           "MibrPopupEditorModel", "MibrScalingState", "MibrV3Protocol", "MibrV3Client", "MibrV3Session", "MibrWirelessMenu", "MibrTrafficStatus", "MibrTrafficOptions", "MibrWirelessStatus", "MibrBootGuardStatus", "MibrDurableSwitch")
 
 
 @unittest.skipUnless(BIN and CLI and shutil.which("javac"), "needs native host service, CLI and javac")
@@ -28,7 +28,7 @@ class NativeE2E(unittest.TestCase):
         cls.classes = Path(cls.tmp.name) / "classes"
         cls.classes.mkdir()
         srcs = [str(JAVA / (n + ".java")) for n in SOURCES] + [str(HERE / "MibrV3NativeE2E.java")]
-        subprocess.run(["javac", "--release", "8", "-nowarn", "-d", str(cls.classes)] + srcs,
+        subprocess.run(["javac", "--release", "8", "-nowarn", "-sourcepath", str(JAVA.parents[2]), "-d", str(cls.classes)] + srcs,
                        check=True, capture_output=True, text=True)
 
     @classmethod

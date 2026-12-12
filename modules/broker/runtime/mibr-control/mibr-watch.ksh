@@ -49,7 +49,7 @@ waited=0
 note(){ echo "$1" >> "$LOG" 2>/dev/null; }
 publish(){
     { echo "broker=$broker_s"; echo "key40d=$key40_s"; echo "supervisor=$sup_s"; } > "$STATE.tmp" 2>/dev/null &&
-        mv "$STATE.tmp" "$STATE" 2>/dev/null
+        { mv "$STATE.tmp" "$STATE" 2>/dev/null || { cat "$STATE.tmp" > "$STATE" 2>/dev/null; rm -f "$STATE.tmp"; }; }
 }
 restart_boot(){
     note "RESTART $1 attempt $2"

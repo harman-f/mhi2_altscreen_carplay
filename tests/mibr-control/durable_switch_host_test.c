@@ -186,7 +186,48 @@ int main(void){
     assert(mibr_switch_for_op("SD_LOG_SET",&set)==&mibr_switch_defs[1]&&set==1);
     assert(mibr_switch_for_op("CARPLAY_NAV_GET",&set)==&mibr_switch_defs[0]&&set==0);
     assert(mibr_switch_for_op("NOPE",&set)==NULL);
-    assert(MIBR_SWITCH_COUNT==33u);
+    assert(MIBR_SWITCH_COUNT==51u);
+    assert(!strcmp(mibr_switch_defs[32].capability,"auxheater_plan")&&!strcmp(mibr_switch_defs[32].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[32].path,"/mnt/app/root/mibr/config/features/auxheater-plan.conf"));
+    assert(mibr_switch_for_op("AUXHEATER_PLAN_SET",&set)==&mibr_switch_defs[32]&&set==1);
+    assert(mibr_switch_for_op("AUXHEATER_PLAN_GET",&set)==&mibr_switch_defs[32]&&set==0);
+    assert(!strcmp(mibr_switch_defs[33].capability,"wireless_lteopen")&&!strcmp(mibr_switch_defs[33].default_value,"on"));
+    assert(!strcmp(mibr_switch_defs[33].path,"/mnt/app/root/mibr/config/features/wireless-lteopen.conf"));
+    assert(mibr_switch_for_op("WIRELESS_LTEOPEN_SET",&set)==&mibr_switch_defs[33]&&set==1);
+    assert(mibr_switch_for_op("WIRELESS_LTEOPEN_GET",&set)==&mibr_switch_defs[33]&&set==0);
+    assert(!strcmp(mibr_switch_defs[34].capability,"audio_upmix")&&!strcmp(mibr_switch_defs[34].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[34].path,"/mnt/app/root/mibr/config/features/audio-upmix.conf"));
+    assert(mibr_switch_for_op("AUDIO_UPMIX_SET",&set)==&mibr_switch_defs[34]&&set==1);
+    assert(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)==&mibr_switch_defs[34]&&set==0);
+    assert(!strcmp(mibr_switch_defs[35].capability,"cockpit_phone_mode")&&!strcmp(mibr_switch_defs[35].default_value,"vehicle"));
+    assert(!strcmp(mibr_switch_defs[35].path,"/mnt/app/root/mibr/config/features/cockpit-phone.conf"));
+    assert(mibr_switch_for_op("COCKPIT_PHONE_SET",&set)==&mibr_switch_defs[35]&&set==1);
+    assert(mibr_switch_for_op("COCKPIT_PHONE_GET",&set)==&mibr_switch_defs[35]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[35],"carplay")&&!mibr_switch_valid(&mibr_switch_defs[35],"bogus"));
+    assert(!strcmp(mibr_switch_defs[36].capability,"telemetry_traffic")&&!strcmp(mibr_switch_defs[36].default_value,"on"));
+    assert(!strcmp(mibr_switch_defs[36].path,"/mnt/app/root/mibr/config/features/telemetry-traffic.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_TRAFFIC_SET",&set)==&mibr_switch_defs[36]&&set==1);
+    assert(mibr_switch_for_op("TELEMETRY_TRAFFIC_GET",&set)==&mibr_switch_defs[36]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[36],"off")&&!mibr_switch_valid(&mibr_switch_defs[36],"bogus"));
+    assert(!strcmp(mibr_switch_defs[37].capability,"telemetry_traffic_tfp")&&!strcmp(mibr_switch_defs[37].default_value,"on"));
+    assert(!strcmp(mibr_switch_defs[37].path,"/mnt/app/root/mibr/config/features/telemetry-traffic-tfp.conf"));
+    assert(mibr_switch_for_op("TELEMETRY_TRAFFIC_TFP_SET",&set)==&mibr_switch_defs[37]&&set==1);
+    assert(mibr_switch_for_op("TELEMETRY_TRAFFIC_TFP_GET",&set)==&mibr_switch_defs[37]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[37],"off")&&!mibr_switch_valid(&mibr_switch_defs[37],"bogus"));
+    assert(!strcmp(mibr_switch_defs[38].capability,"nav_fuelprices")&&!strcmp(mibr_switch_defs[38].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[38].path,"/mnt/app/root/mibr/config/features/nav-fuelprices.conf"));
+    assert(mibr_switch_for_op("NAV_FUELPRICES_SET",&set)==&mibr_switch_defs[38]&&set==1);
+    assert(mibr_switch_for_op("NAV_FUELPRICES_GET",&set)==&mibr_switch_defs[38]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[38],"off")&&!mibr_switch_valid(&mibr_switch_defs[38],"bogus"));
+    assert(!strcmp(mibr_switch_defs[39].capability,"google_streetview")&&!strcmp(mibr_switch_defs[39].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[39].path,"/mnt/app/root/mibr/config/features/google-streetview.conf"));
+    assert(mibr_switch_for_op("GOOGLE_STREETVIEW_SET",&set)==&mibr_switch_defs[39]&&set==1);
+    assert(mibr_switch_for_op("GOOGLE_STREETVIEW_GET",&set)==&mibr_switch_defs[39]&&set==0);
+    assert(mibr_switch_valid(&mibr_switch_defs[39],"off")&&!mibr_switch_valid(&mibr_switch_defs[39],"bogus"));
+    assert(!strcmp(mibr_switch_defs[40].capability,"wireless_wlansim")&&!strcmp(mibr_switch_defs[40].default_value,"off"));
+    assert(!strcmp(mibr_switch_defs[40].path,"/mnt/app/root/mibr/config/features/wireless-wlansim.conf"));
+    assert(mibr_switch_for_op("WIRELESS_WLANSIM_SET",&set)==&mibr_switch_defs[40]&&set==1);
+    assert(mibr_switch_for_op("WIRELESS_WLANSIM_GET",&set)==&mibr_switch_defs[40]&&set==0);
     assert(!strcmp(mibr_switch_defs[31].capability,"google_earth_enabled")&&!strcmp(mibr_switch_defs[31].default_value,"off"));
     assert(!strcmp(mibr_switch_defs[31].path,"/mnt/app/root/mibr/config/features/google-earth.conf"));
     assert(mibr_switch_for_op("GOOGLE_EARTH_SET",&set)==&mibr_switch_defs[31]&&set==1);
@@ -208,6 +249,9 @@ int main(void){
     assert(!strcmp(mibr_switch_defs[27].capability,"telemetry_enabled"));
     assert(mibr_switch_for_op("TELEMETRY_SET",&set)==&mibr_switch_defs[27]&&set==1);
     assert(mibr_switch_for_op("TELEMETRY_GET",&set)==&mibr_switch_defs[27]&&set==0);
+    assert(mibr_switch_for_op("AUDIO_UPMIX_SET",&set)&&set==1&&!strcmp(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)->default_value,"off"));
+    assert(!strcmp(mibr_switch_for_op("AUDIO_UPMIX_GET",&set)->path,"/mnt/app/root/mibr/config/features/audio-upmix.conf"));
+    assert(mibr_switch_valid(mibr_switch_for_op("AUDIO_UPMIX_GET",&set),"intense")&&!mibr_switch_valid(mibr_switch_for_op("AUDIO_UPMIX_GET",&set),"loud"));
     assert(!strcmp(mibr_switch_defs[2].default_value,"dist"));
     assert(mibr_switch_valid(&mibr_switch_defs[2],"street")&&!mibr_switch_valid(&mibr_switch_defs[2],"both"));
     assert(!mibr_switch_valid(&mibr_switch_defs[0],"street"));
@@ -242,6 +286,40 @@ int main(void){
         assert(!strcmp(value,"off"));
         assert(!unlink(path));assert(!rmdir(dir));
         mibr_switch_platform_path=NULL;
+    }
+    /* beta10.3: nav_fuelprices keeps its fuel= and sort= lines (the real unit file), nothing else may follow the value */
+    {
+        const struct mibr_switch_def *fp=mibr_switch_for_op("NAV_FUELPRICES_GET",&set),*other=mibr_switch_for_op("SD_LOG_GET",&set);
+        char dir[]="/tmp/mibr-fp-XXXXXX",path[200],raw[300],error[80];
+        struct mibr_switch st,after;struct mibr_switch_guard guard={granted,restored,NULL};FILE *f;
+        const char *bad[]={"MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e95\n","MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nsort=far\n",
+            "MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nsort=price\nfuel=e10\n","MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nbogus=1\n",
+            "MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e10\nsort=price\nbogus=1\n","MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e10",NULL};
+        int i;
+        assert(fp&&other&&mkdtemp(dir));
+        snprintf(path,sizeof(path),"%s/nav-fuelprices.conf",dir);
+        f=fopen(path,"w");assert(f);fputs("MIBR_NAV_FUELPRICES/1\nrevision=3\nvalue=on\nfuel=e10\nsort=price\n",f);fclose(f);
+        assert(!chmod(path,0644));
+        assert(!mibr_switch_load(fp,path,&st,error,sizeof(error)));
+        assert(st.stored&&st.revision==3&&!strcmp(st.value,"on")&&!strcmp(st.extra,"fuel=e10\nsort=price\n"));
+        assert(!mibr_switch_set(fp,path,&st,"off",3,&guard,error,sizeof(error)));
+        read_all(path,raw,sizeof(raw));
+        assert(!strcmp(raw,"MIBR_NAV_FUELPRICES/1\nrevision=4\nvalue=off\nfuel=e10\nsort=price\n"));
+        assert(!mibr_switch_load(fp,path,&after,error,sizeof(error))&&after.revision==4&&!strcmp(after.value,"off"));
+        for(i=0;bad[i];i++){
+            f=fopen(path,"w");assert(f);fputs(bad[i],f);fclose(f);
+            assert(mibr_switch_load(fp,path,&st,error,sizeof(error))&&!strcmp(error,"INVALID_SWITCH_FILE"));
+        }
+        /* only nav_fuelprices may carry them */
+        snprintf(raw,sizeof(raw),"%s\nrevision=1\nvalue=on\nfuel=e10\n",other->magic);
+        f=fopen(path,"w");assert(f);fputs(raw,f);fclose(f);
+        assert(mibr_switch_load(other,path,&st,error,sizeof(error))&&!strcmp(error,"INVALID_SWITCH_FILE"));
+        /* a file without them is unchanged: no extra lines are invented */
+        f=fopen(path,"w");assert(f);fputs("MIBR_NAV_FUELPRICES/1\nrevision=1\nvalue=on\n",f);fclose(f);
+        assert(!mibr_switch_load(fp,path,&st,error,sizeof(error))&&!st.extra[0]);
+        assert(!mibr_switch_set(fp,path,&st,"off",1,&guard,error,sizeof(error)));
+        read_all(path,raw,sizeof(raw));assert(!strcmp(raw,"MIBR_NAV_FUELPRICES/1\nrevision=2\nvalue=off\n"));
+        assert(!unlink(path));assert(!rmdir(dir));
     }
     puts("MIBR_DURABLE_SWITCH_HOST_PASS");
     return 0;

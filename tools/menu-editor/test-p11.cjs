@@ -10,7 +10,7 @@ const html=fs.readFileSync(path.join(__dirname,"mibr-menu-editor-nav-views-mocku
 const errors=[];
 const vc=new VirtualConsole();vc.on("jsdomError",e=>errors.push(String(e)));
 const dom=new JSDOM(html,{url:"https://localhost.local/index.html",runScripts:"dangerously",virtualConsole:vc,
-  beforeParse(w){w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
+  beforeParse(w){Object.defineProperty(w.navigator,"languages",{value:["de-DE"],configurable:true});w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
     w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});w.scrollTo=()=>{};w.confirm=()=>true;}});
 const w=dom.window,d=w.document;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -26,7 +26,7 @@ const val=label=>{const v=row(label).querySelector(".val");return v&&v.textConte
 async function main(){
   await delay(40);
   assert.deepEqual(errors,[],"Startup errors");
-  click("CarPlay");click("Safe Area Voll");
+  click("CarPlay");click("Cockpit");click("Safe Area Voll");
   // collapsed: four edge rows with a mini slider, nothing open, hint below reset
   const edges=["Linke Kante","Obere Kante","Rechte Kante","Untere Kante"];
   for(const e of edges){assert.ok(row(e).classList.contains("sl"),e+" is a slider row");assert.ok(row(e).querySelector(".mini"),e+" mini preview")}
@@ -48,8 +48,8 @@ async function main(){
   click("Zurücksetzen");assert.equal(val("Zurücksetzen"),"Standard","reset restores the view default");
   click("Linke Kante");assert.equal(num(),"10");
   // zoom: fixed steps
-  d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();
-  click("CarPlay");click("Skalierung");
+  d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();
+  click("CarPlay");click("Cockpit");click("Skalierung");
   const z="Zoomfaktor Virtual Cockpit";
   assert.ok(row(z).classList.contains("sl"),"zoom is a slider row");
   click(z);assert.equal(num(),"Automatisch");
@@ -57,7 +57,7 @@ async function main(){
   press(1,3);assert.equal(num(),"100 %");press(1,9);assert.equal(num(),"150 %","last step");press(0,9);assert.equal(num(),"Automatisch");
   assert.ok(Array.from(d.querySelectorAll(".pvnote")).some(n=>/ab r15j/.test(n.textContent)),"scaling note");
   click("Zoomfaktor Hauptdisplay");assert.equal(num(),"Automatisch","main display zoom is a slider too");
-  assert.ok(rows().some(r=>r.textContent==="Mehr % = kleinere Darstellung. Wirkt nach Neuverbinden"),"r15k scaling hint");
+  assert.ok(rows().some(r=>r.textContent==="Mehr % = kleinere Darstellung. % wirkt sofort, Auto beim nächsten Verbinden"),"r15k scaling hint");
   // physical size: 50-200 % in 10 % steps, 100 % = Original
   const ph="Physische Displaygröße Virtual Cockpit";
   assert.ok(row(ph).classList.contains("sl"),"physical size is a slider row");
@@ -69,8 +69,8 @@ async function main(){
   // SEAT head unit: platform test-profile defaults (seat-mu14xx.conf) for safe areas and wheel zoom
   const um=d.getElementById("unitModel");um.value="MU1409";um.dispatchEvent(new w.Event("change",{bubbles:true}));await delay(20);
   assert.equal(w.MIBR_system.defaults().keys.zoomWheelAuto,true,"SEAT: zoom.wheel_auto=1");
-  d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();
-  click("CarPlay");click("Safe Area Voll");click("Zurücksetzen");click("Linke Kante");
+  d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();d.querySelector("#pv .pvb").click();
+  click("CarPlay");click("Cockpit");click("Safe Area Voll");click("Zurücksetzen");click("Linke Kante");
   assert.equal(num(),"264","SEAT voll default left edge");click("Obere Kante");assert.equal(num(),"56");
   um.value="MU1440";um.dispatchEvent(new w.Event("change",{bubbles:true}));await delay(20);
   assert.equal(w.MIBR_system.defaults().keys.zoomWheelAuto,false,"Skoda: zoom.wheel_auto=0");

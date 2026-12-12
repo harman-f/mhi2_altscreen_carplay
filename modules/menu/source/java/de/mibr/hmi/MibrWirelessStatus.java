@@ -125,10 +125,19 @@ final class MibrWirelessStatus {
         if("connected".equals(state))return MibrI18n.pick("Verbunden","Connected");
         if("ready".equals(state))return MibrI18n.pick("Bereit, wartet auf iPhone","Ready, waiting for iPhone");
         if("starting".equals(state))return MibrI18n.pick("Startet","Starting");
-        if("error".equals(state))
-            return MibrI18n.pick("Fehler","Error")+(info.error.length()>0?" ("+info.error+")":"");
+        if("error".equals(state)){
+            MibrStatusBlock.rawToLog("wireless.status",info.error);
+            return MibrI18n.pick("Fehler","Error");
+        }
         if("stopped".equals(state))return MibrI18n.pick("Gestoppt","Stopped");
-        return MibrI18n.pick("Status unbekannt","Status unknown");
+        return MibrStatusBlock.label(MibrStatusBlock.STALE);
+    }
+
+    /** Four-state view of the status file (registry row wireless.status): NA = no file, ERROR = module reports an error, STALE = not refreshed, else OK. */
+    static int state(Info info){
+        if(!info.present)return MibrStatusBlock.NA;
+        if("error".equals(info.state))return MibrStatusBlock.ERROR;
+        return info.fresh||"stopped".equals(info.state)?MibrStatusBlock.OK:MibrStatusBlock.STALE;
     }
 
     /** Connection phase: Bluetooth, iAP2, WLAN, session; "-" when none is reported (or the state is not believed). */
@@ -139,6 +148,7 @@ final class MibrWirelessStatus {
         if("iap2".equals(p))return "iAP2";
         if("wlan".equals(p))return "WLAN";
         if("session".equals(p))return MibrI18n.pick("Sitzung","Session");
+        if("streaming".equals(p))return "Streaming";
         return "-";
     }
     /** Name of the connected iPhone, "-" when none is connected. */
@@ -149,6 +159,8 @@ final class MibrWirelessStatus {
         return connected(info)&&info.channel.length()>0?info.channel:"-";
     }
     static String errorText(Info info){
-        return info.present&&info.error.length()>0?info.error:"-";
+        if(!(info.present&&info.error.length()>0))return "-";
+        MibrStatusBlock.rawToLog("wireless.error",info.error);   // beta9: the raw code is only in the log
+        return MibrI18n.pick("Fehler (siehe Log)","Error (see log)");
     }
 }

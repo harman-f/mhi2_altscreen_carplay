@@ -92,6 +92,7 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
     private int safeRefreshedGroup=-2;
     static{
         MibrSafeArea.diag=new MibrSafeArea.Diag(){public void line(String text){MibrOemSsmTemplate.diag(text);}};
+        try{MibrI18n.profile(MibrOemProfiles.current().id());}catch(Throwable ignored){}
     }
     /** r15e: owned OEM slider rows; the list clones them through the source's factory (stock items unchanged). */
     void sliders(MibrSafeSliderSource source){
@@ -106,16 +107,42 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
         if(v3!=null)v3.open();else control.open();
         startDiagRefresh();
     }
-    /** r48: the Diagnose page shows live values (speed, range, counters): re-read the status files every 2 s while it is open. */
+    /** Refresh thread of the menu. r48: the Diagnose page shows live values (speed, range, counters): re-read the
+     * status files every 2 s while it is open. r18: the Fahrzeugwerte page redraws every MibrVehicleValues.REFRESH_MS
+     * and holds its DSI subscription only while it is the visible page; entering it wakes the thread at once. On every
+     * other page the thread ticks every 2 s as before. */
+    private static final long IDLE_MS=2000L;
+    private final Object tick=new Object();
+    private boolean vehicleOn;
     private void startDiagRefresh(){
         Thread t=new Thread(new Runnable(){public void run(){
-            while(attached){
-                try{Thread.sleep(2000L);}catch(InterruptedException e){return;}
-                if(attached && menu.onDiagnostics())changed();
+            try{
+                while(attached){
+                    try{synchronized(tick){tick.wait(menu.onVehicle()||vehicleOn?MibrVehicleValues.REFRESH_MS:IDLE_MS);}}
+                    catch(InterruptedException e){return;}
+                    if(!attached)break;
+                    boolean vehicle=menu.onVehicle();
+                    if(vehicle||vehicleOn){
+                        try{
+                            // a re-entry within one tick leaves vehicle==true throughout: the counter starts the new session
+                            if(vehicle)MibrVehicleValues.shared().takeEntry();
+                            if(vehicle)vehicleOn=true;
+                            MibrVehicleValues.source(vehicle);
+                            if(!vehicle)vehicleOn=false;
+                        }catch(Throwable ignored){}
+                    }
+                    if(attached&&(vehicle||menu.onDiagnostics()))changed();
+                }
+            }finally{
+                // menu closed: the DSI subscription never outlives the page
+                if(vehicleOn)try{MibrVehicleValues.source(false);}catch(Throwable ignored){}
+                vehicleOn=false;
             }
         }},"MibrDiagRefresh");
         t.setDaemon(true);t.start();
     }
+    /** Entering the Fahrzeugwerte page (or closing the menu): do not wait for the idle tick. */
+    private void wakeRefresh(){synchronized(tick){tick.notifyAll();}}
     MibrCarPlayMenuModel.Snapshot snapshot(){return menu.snapshot();}
     MibrPopupEditorModel draftOwner(){return drafts;}
     private static void later(Runnable action){
@@ -175,6 +202,10 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
             }else if(index==MibrPopupEditorModel.MENU_LANGUAGE){
                 String wish=drafts.draft(index);drafts.discardDraft(index);
                 if(wish!=null)v3.menuLanguageSet(wish);
+            }else if(MibrTrafficOptions.slot(index)>=0){
+                // traffic limits: options.conf request for the telemetry supervisor, no broker round trip
+                String wish=drafts.draft(index);drafts.discardDraft(index);
+                if(wish!=null)MibrTrafficOptions.set(index,wish);
             }else if(MibrPopupEditorModel.durable(index)!=null){
                 String wish=drafts.draft(index);drafts.discardDraft(index);
                 if(wish!=null)v3.durableSet(index,wish);
@@ -203,6 +234,10 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
     }});}
     /** Rank of the "Notschalter zurücksetzen" row on the Diagnose page, -1 elsewhere. */
     private int guardResetRank=-1;
+    /** Rank of the "Min/Max zurücksetzen" row on the Fahrzeugwerte page, -1 elsewhere. */
+    private int vehicleResetRank=-1;
+    /** show() saw the Fahrzeugwerte page last time: the next show() on it after another page is an entry. */
+    private boolean vehiclePageVisible;
     public void show(int screen,String title,String[] rows,String detail){
         if(!attached)return;
         boolean toggled=menu.consumeToggle();
@@ -239,6 +274,15 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
             int shown=0;for(int i=0;i<rows.length;i++)if(rows[i]!=null)shown++;
             guardResetRank=shown-1;
         }else guardResetRank=-1;
+        boolean onVehiclePage=menu.onVehicle();
+        if(onVehiclePage&&!vehiclePageVisible)MibrVehicleValues.shared().noteEntry();
+        vehiclePageVisible=onVehiclePage;
+        if(onVehiclePage){
+            // The page builds its own rows (values, status line, action); the action is the last non-null row.
+            int shown=0;for(int i=0;i<rows.length;i++)if(rows[i]!=null)shown++;
+            if(vehicleResetRank<0)wakeRefresh();
+            vehicleResetRank=shown-1;
+        }else vehicleResetRank=-1;
         // r15c: resolve before the first layout of an edge page, then render once more through the model so the
         // very first layout of the page already has the slider rows (no deferred second layout that can be lost).
         boolean edgePage=screen==MibrCarPlayMenuModel.ITEMS&&menu.safeEdgePage();
@@ -543,6 +587,7 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
         if(key==MibrPopupEditorModel.EXPERT_MODE)drafts.readback(key,MibrExpert.choice());
         else if(key==MibrPopupEditorModel.ENGINE)drafts.readback(key,MibrEngineState.engine());
         else if(key==MibrPopupEditorModel.MENU_LANGUAGE)drafts.readback(key,MibrI18n.menuOverride());
+        else if(MibrTrafficOptions.slot(key)>=0)drafts.readback(key,MibrTrafficOptions.value(key));
         else if(key==MibrPopupEditorModel.CARPLAY_NAV)drafts.readback(key,MibrDurableSwitch.CARPLAY_NAV.revision()!=null?
             MibrDurableSwitch.CARPLAY_NAV.value():MibrDurableSwitch.CARPLAY_NAV.persistedOn()?"on":"off");
         else if(key==MibrPopupEditorModel.NAV_DEMO)drafts.readback(key,MibrRgiCockpit.demoRequested()?"on":"off");
@@ -638,6 +683,10 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
                         menu.refresh();
                         return;
                     }
+                    if(menu.onVehicle()){
+                        if(rank==vehicleResetRank){MibrVehicleValues.shared().resetMinMax();menu.refresh();}
+                        return;
+                    }
                     if(menu.onDiagnostics()||menu.onVersion())return;
                     String action=menu.actionId(rank);
                     if(action!=null){
@@ -696,6 +745,7 @@ final class MibrOwnedSsmRows implements MibrCarPlayMenuModel.View,ListItemTransf
     void detach(){
         if(detached)return;
         attached=false;epoch++;control.detach();if(v3!=null)v3.detach();
+        wakeRefresh(); // the refresh thread ends and, as its last act, unsubscribes the vehicle values
         MibrCalibration.set(false);
         Throwable failure=null;
         boolean cleanupFailed=false;

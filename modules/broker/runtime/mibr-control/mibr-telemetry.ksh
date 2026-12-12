@@ -15,6 +15,8 @@
 #   stop    sets the stop marker, then SIGTERM, up to 15 s wait, SIGKILL fallback; the SD card goes read-only again only when no other MIBR
 #           component (SD logs switch, cockpit supervisor) may still write there.
 #   status  one line MIBR_TELEMETRY=RUNNING pid=<n> | STOPPED | DISABLED | NO_SD (+ "mibmqtt status" when running).
+#   options a RAM request /tmp/mibr-traffic-options.new (built by the HMI, in-car traffic limits) is copied to the SD card options.conf by the
+#           worker, which then restarts mibmqtt at once (no crash counting).
 #   apply   what the broker runs after the menu toggled the switch (TELEMETRY_APPLY): start or stop in the
 #           background, returns at once.
 # First-script-after-boot safe: nothing here depends on another script having run. Never blocks the HMI:
@@ -25,7 +27,11 @@ SW=${MIBR_TELEMETRY_SWITCH:-$MIBR_ROOT/config/features/telemetry.conf}
 SDLOGSW=${MIBR_TELEMETRY_SDLOG_SWITCH:-$MIBR_ROOT/config/features/sd-log.conf}
 SDMNT=${MIBR_TELEMETRY_SD:-/fs/sda0}
 DIR=$SDMNT/mib-telemetry
-BIN=$DIR/bin/mibmqtt
+BIN_SD=$DIR/bin/mibmqtt
+# beta9: the program runs from the unit (flash, next to scripts/ and config/); data, keys, state and logs stay on the SD.
+# The marker $DIR/bin/USE_SD, or a missing / not executable flash binary, selects the SD copy (rollback step 1).
+BIN_FLASH=${MIBR_TELEMETRY_BIN_FLASH:-${MIBR_ROOT:-/mnt/app/root/mibr}/telemetry/bin/mibmqtt}
+if [ -x "$BIN_FLASH" ] && [ ! -e "$DIR/bin/USE_SD" ]; then BIN=$BIN_FLASH; else BIN=$BIN_SD; fi
 CFG=$DIR/telemetry.json
 LOGDIR=$DIR/logs
 RUNLOG=$LOGDIR/run.log
@@ -51,7 +57,25 @@ START_WAIT=${MIBR_TELEMETRY_START_WAIT:-8}
 SETTLE=${MIBR_TELEMETRY_SETTLE:-2}
 SD_CHECK=${MIBR_TELEMETRY_SD_CHECK:-300}
 LOG_MAX=1048576
+# In-car menu: traffic limits. The HMI builds the whole options.conf (crc32 line included) into this RAM file; the worker copies
+# it to the SD card (remounted writable first) and restarts mibmqtt, which reads options.conf only at its start.
+OPTNEW=${MIBR_TELEMETRY_OPTNEW:-/tmp/mibr-traffic-options.new}
+OPTF=${MIBR_TELEMETRY_OPTIONS:-$SDMNT/mibr-config/options.conf}
+# Debounce: the request is applied only after it stayed unchanged for this many seconds (several menu changes = one mibmqtt restart).
+OPTDEBOUNCE=${MIBR_TELEMETRY_OPTION_DEBOUNCE:-10}
 case "$0" in /*) SELF=$0 ;; *) SELF=$PWD/$0 ;; esac
+# Options applier (validation and receipt /tmp/mibr-options.ack): without the library the supervisor behaves as before.
+OPTLIB=${MIBR_OPTIONS_LIB:-${SELF%/*}/mibr-options.lib.sh}
+OPTLIB_OK=0
+# Connect module hook: runs after every successful options write, only when the module installed its script.
+CONNECT_APPLY=${MIBR_CONNECT_APPLY:-$MIBR_ROOT/modules/connect/bin/connect-apply.ksh}
+# beta10.3: the status file of the module lives in RAM and is gone after every boot, and the module's hosts guard may report error=bind
+# (connectsrv not listening yet). While the module is installed the worker rewrites the status when it is missing and retries
+# "apply nowait" while it says error=bind (bounded: one try per CONNECT_TICK seconds, logged only when the state changes).
+CONNECT_TICK=${MIBR_CONNECT_TICK:-30}
+CONNECT_STATUS=${MIBR_CONNECT_STATUS:-/tmp/mibr-connect.status}
+ct_last=
+if [ -r "$OPTLIB" ]; then OPTLIB_DIR=${OPTLIB%/*}; . "$OPTLIB" && OPTLIB_OK=1; fi
 
 note(){ echo "$$ $1" >> "$LOG" 2>/dev/null; }
 say(){ echo "$1"; }
@@ -70,6 +94,57 @@ sdlog_on(){
     [ -r "$SDLOGSW" ] || return 1
     while IFS= read -r l; do [ "$l" = "value=on" ] && return 0; done < "$SDLOGSW"
     return 1
+}
+# Change signature of the request file: its whole content joined into one string (shell builtins only; no cksum/awk/date on the target).
+optsig(){ osg=; while IFS= read -r ol; do osg="$osg$ol|"; done < "$OPTNEW" 2>/dev/null; }
+# Pending options request from the menu: only a MIBR_OPTIONS/1 file is taken; a wrong one is dropped, a failed SD write keeps it.
+apply_options(){
+    [ -s "$OPTNEW" ] || return 1
+    first=; read first < "$OPTNEW"
+    [ -n "$MIBR_CR" ] && first=${first%"$MIBR_CR"}
+    if [ "$first" != "MIBR_OPTIONS/1" ]; then
+        note "OPTIONS_REQUEST_INVALID"; rm -f "$OPTNEW"
+        if [ "$OPTLIB_OK" = 1 ]; then OPT_CRC=; OPT_KEYS=; OPT_BAD="header,"; opts_ack REJECTED; fi
+        return 1
+    fi
+    if [ "$OPTLIB_OK" = 1 ] && ! opts_validate "$OPTNEW"; then
+        note "OPTIONS_REQUEST_REJECTED bad=${OPT_BAD%,}"; rm -f "$OPTNEW"; opts_ack REJECTED; return 1
+    fi
+    if ! sd_assure; then [ "$OPTLIB_OK" = 1 ] && opts_ack SD_FAIL; return 1; fi
+    mkdir -p "${OPTF%/*}" 2>/dev/null
+    if cp "$OPTNEW" "$OPTF.tmp" 2>/dev/null && mv -f "$OPTF.tmp" "$OPTF" 2>/dev/null; then
+        rm -f "$OPTNEW"
+        note "OPTIONS_WRITTEN"
+        [ "$OPTLIB_OK" = 1 ] && opts_ack OK
+        if [ -f "$CONNECT_APPLY" ]; then "$SHELLX" "$CONNECT_APPLY" apply >/dev/null 2>&1 || note "CONNECT_APPLY_FAILED"; fi
+        return 0
+    fi
+    rm -f "$OPTF.tmp" 2>/dev/null
+    note "OPTIONS_WRITE_FAILED"
+    [ "$OPTLIB_OK" = 1 ] && opts_ack SD_FAIL
+    return 1
+}
+connect_tick(){
+    [ -f "$CONNECT_APPLY" ] || return 0
+    if [ ! -f "$CONNECT_STATUS" ]; then
+        "$SHELLX" "$CONNECT_APPLY" status >/dev/null 2>&1 || note "CONNECT_STATUS_FAILED"
+        [ "$ct_last" = status ] || note "CONNECT_STATUS_REWRITTEN"
+        ct_last=status
+    fi
+    cte=; cth=
+    if [ -r "$CONNECT_STATUS" ]; then
+        while IFS= read -r ctl; do case "$ctl" in error=*) cte=${ctl#error=} ;; hosts=*) cth=${ctl#hosts=} ;; esac; done < "$CONNECT_STATUS"
+    fi
+    # boot race: retry while the listener is missing (error=bind) AND while the redirect is wanted but its line is not set (hosts=pending,
+    # for example the listener came up between two apply runs); "apply nowait" sets the line only if the listener is up. One try per CONNECT_TICK.
+    if [ "$cte" = bind ] || [ "$cth" = pending ]; then
+        [ "$ct_last" = bind ] || note "CONNECT_BIND_RETRY (error=${cte:-none} hosts=${cth:-?})"
+        ct_last=bind
+        "$SHELLX" "$CONNECT_APPLY" apply nowait >/dev/null 2>&1 || note "CONNECT_APPLY_FAILED"
+    elif [ "$ct_last" = bind ]; then
+        note "CONNECT_BIND_OK (error=${cte:-none} hosts=${cth:-?})"; ct_last=
+    fi
+    return 0
 }
 files_ok(){ [ -d "$SDMNT" ] && [ -f "$BIN" ] && [ -f "$CFG" ]; }
 alive(){
@@ -145,7 +220,7 @@ do_start(){
     rm -f "$PIDF" "$CHILD" "$STOPF" "$STATEF" 2>/dev/null
     if ! sd_rw; then unlock; say "MIBR_TELEMETRY=NO_SD"; return 0; fi
     rotate_log
-    echo "START $SELF" >> "$RUNLOG" 2>/dev/null
+    echo "START $SELF bin=$BIN" >> "$RUNLOG" 2>/dev/null
     "$ON" -d -f mmx "$SHELLX" "$SELF" _worker >>"$LOG" 2>&1 || "$ON" -d "$SHELLX" "$SELF" _worker >>"$LOG" 2>&1 || {
         note "START_DETACH_FAILED"; unlock; say "MIBR_TELEMETRY=START_FAILED"; return 0; }
     i=0
@@ -185,11 +260,26 @@ do_worker(){
         "$BIN" run -config "$CFG" </dev/null >>"$RUNLOG" 2>&1 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
         cp=$!
         echo "$cp" > "$CHILD" 2>/dev/null
-        nextchk=$((SECONDS + SD_CHECK))
+        nextchk=$((SECONDS + SD_CHECK)); ctnext=$((SECONDS + 10))
+        reload=0; optlast=; optsince=$SECONDS
         # poll instead of "wait": a trapped TERM then never leaves the child behind, and the SD card is re-checked
         while kill -0 "$cp" 2>/dev/null; do
             sleep 1
+            if [ -s "$OPTNEW" ]; then
+                optsig; sg=$osg
+                if [ "$sg" != "$optlast" ]; then
+                    optlast=$sg; optsince=$SECONDS
+                elif [ "$reload" = 0 ] && [ $((SECONDS - optsince)) -ge "$OPTDEBOUNCE" ] && apply_options; then
+                    optlast=
+                    note "OPTIONS_RELOAD mibmqtt pid=$cp"
+                    reload=1
+                    kill -TERM "$cp" 2>/dev/null
+                fi
+            else
+                optlast=
+            fi
             if [ "$SECONDS" -ge "$nextchk" ]; then sd_assure; nextchk=$((SECONDS + SD_CHECK)); fi
+            if [ "$SECONDS" -ge "$ctnext" ]; then connect_tick; ctnext=$((SECONDS + CONNECT_TICK)); fi
         done
         wait "$cp"
         rc=$?
@@ -197,6 +287,8 @@ do_worker(){
         rm -f "$CHILD" 2>/dev/null
         if [ "$wstop" = 1 ] || [ -e "$STOPF" ]; then break; fi
         if ! switch_on; then note "WORKER_SWITCH_OFF"; break; fi
+        # requested restart (new options): start again at once, not a crash
+        if [ "$reload" = 1 ]; then reload=0; continue; fi
         now=$SECONDS
         if [ "$crashes" -eq 0 ] || [ $((now - win)) -gt "$CRASH_WINDOW" ]; then crashes=0; win=$now; fi
         crashes=$((crashes+1))

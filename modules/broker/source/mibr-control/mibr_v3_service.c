@@ -531,7 +531,23 @@ int main(int argc,char **argv){
             if(strlen(path)<sizeof(slot->path)){
                 strcpy(slot->path,path);
                 if(!mibr_switch_load(def,path,&slot->state,err,sizeof(err)))slot->ready=1;
-                else fprintf(stderr,"MIBR switch %s disabled: %s\n",def->capability,err);
+                else{
+                    fprintf(stderr,"MIBR switch %s disabled: %s\n",def->capability,err);
+                    /* beta10.1 (F11): name the bytes that are wrong; switch files hold no secrets */
+                    if(!strcmp(err,"INVALID_SWITCH_FILE")){
+                        FILE *bad=fopen(path,"rb");
+                        if(bad){
+                            unsigned char head[64];size_t got=fread(head,1,sizeof(head),bad),q;
+                            char shown[4*64+1];size_t w=0;
+                            for(q=0;q<got;q++){
+                                if(head[q]>=32&&head[q]<127)shown[w++]=(char)head[q];
+                                else w+=(size_t)sprintf(shown+w,"\\x%02x",head[q]);
+                            }
+                            shown[w]=0;fclose(bad);
+                            fprintf(stderr,"MIBR switch %s file %s starts with: %s\n",def->capability,path,shown);
+                        }
+                    }
+                }
             }
 #ifdef ALT111_SETTINGS_TEST
             if(getenv(def->host_env)&&slot->ready){

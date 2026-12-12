@@ -1,5 +1,5 @@
 #!/bin/ksh
-# mibr-wireless.ksh on | off | status | boot | reconcile | start | start-bg | stop | pf-watch | disconnect | forget
+# mibr-wireless.ksh on | off | remove | status | boot | reconcile | start | start-bg | stop | pf-watch | disconnect | forget
 #                   | enable | disable | set <opt> <value> | collect-logs <dir> [<mount>] | selftest
 # Control script of the optional native wireless CarPlay module (installed with the regular MIBR package).
 # Default OFF: without the feature marker nothing runs and nothing is changed (stock behaviour).
@@ -27,7 +27,7 @@
 # restart whichever of the two runs first.
 #
 # CONTRACT (all the menu and the broker know): the verbs above ("enable" / "disable" are aliases of "on" / "off"), plus the status file /tmp/mibr-wireless.status with
-#   state=starting|ready|connected|error|stopped   phase=bluetooth|iap2|wlan|session|   phone=<name>   channel=<n>
+#   state=starting|ready|connected|error|stopped   phase=bluetooth|iap2|wlan|session|streaming|   phone=<name>   channel=<n>
 #   receiver_pid=<pid>   backend=native   capabilities=<comma list>   last_error=<token>
 # written as tmp + rename (the daemon may update it the same way). Capabilities: policy, forget, logs are implemented; disconnect, keys, touchpad, cursor_speed,
 # hotspot_internet are reserved for the runtime and are reported only once it does them.
@@ -50,9 +50,24 @@
 #   the wireless hook applies it to every display of the /info answer (hook/wireless/advertisement.c). With altscreen on the same
 #   file carries CP_WIRELESS_ALT=1 (experimental wireless cockpit stream; absent = off, the default). Effective with the
 #   next phone connection; "set fps" while the runtime runs rewrites the file at once. Not part of policy.conf.
+#   hookmode hybrid|gate (default hybrid): which hook/library pair wireless-dio-start.sh preloads into the wireless dio_manager.
+#   hybrid = lib/libcarplay_hook.so + lib/libmibr_carplay111-wl.so (seam-only library, beta10); gate = lib/libcarplay_hook.gate.so +
+#   lib/libmibr_carplay111-wl.gate.so (beta9 gate-trampoline hook with the inline altScreen library). All four files are rows of
+#   MANIFEST.sha256, so verify_payload covers the pair that is not selected too. Takes effect with the next dio_manager start.
 #   zoom on|off (default off): stage 3. Only with altscreen on: arms the alt library's rotary-zoom opt-in marker
 #   ($ZOOM_MARK, RAM) while the runtime runs and removes it again on stop; policy key wireless_zoom. The marker is global to
 #   the alt library (a wired session sees it too while it exists); the shell removes it only when this script created it.
+#   lteopen on|off (default on): "Internet via LTE for nav/Earth". While LTE (ecm0) is the uplink the OEM pf anchors mmi_data /
+#   dns_data block new outbound connections on ecm0 except short windows, so map tiles and the tailnet do not load. On: the pf
+#   transform also inserts the line  anchor "mibr_uplink"  before the first "anchor dns_data" line of the live profile and the
+#   rules (DNS, HTTP/HTTPS, WireGuard/STUN ports, out on ecm0, keep state) are loaded into that anchor, RAM only, see "packet
+#   filter" below. Independent of the wireless switch: the pf-watch watcher also runs for this option alone.
+#   wlansim on|off (default off): "WLAN alongside SIM". While the SIM link (ecm0, real IPv4) is up the OEM removes the home network from
+#   wpa_supplicant. On: per pf-watch tick the first network block of /ramdisk/wpa_supplicant.conf is added with wpa_cli (ssid is logged,
+#   the psk never), dhcp.client -i mlan0 -R -n gives mlan0 an address (default route and resolver stay), and the anchor mibr_wlan
+#   (reference inserted by the pf transform, -v wlan=1) holds  pass out quick on ecm0 route-to (mlan0 GW) from (mlan0) to any keep state.
+#   When ecm0 loses its address, the option goes off, or the module stops, network/dhcp client/anchor are removed again. RAM state only
+#   ($T, $PF_DIR); uap0 is never touched. See wlan_tick.
 #   ViewAreas, display scaling and the KEY40/44 view daemon need no switch: they read the shared MIBR config and state files.
 # They are rendered into $PERSIST/policy.conf (keys of the CarPlay settings model: last_used, wireless_carplay,
 # usb_carplay, auto_connect, console_keys, touchpad_mode, cursor_speed, wifi_internet, wifi_follow_client, debug_level) every time the
@@ -114,18 +129,33 @@ PF_AWK=${WCP_PF_AWK:-$BIN/mibr-wireless-pf.awk}
 PF_ETC=${WCP_PF_ETC:-/etc}
 PF_DIR=${WCP_PF_DIR:-${WCP_TMP:-/ramdisk}/mibr-wireless-pf}   # /tmp is /dev/shmem on MU1440: no subdirectories
 PF_RULE_PROBE=224.0.0.251
+PF_UP_ANCHOR=mibr_uplink
+PF_UP_RULES=$PF_DIR/mibr_uplink.rules
+PF_WL_ANCHOR=mibr_wlan
+PF_WL_RULES=$PF_DIR/mibr_wlan.rules
+WPA_CLI=${WCP_WPA_CLI:-wpa_cli}                       # option wlansim: the unit's wpa_supplicant client (output lines carry a "HH:MM:SS.mmm: " prefix)
+DHCPC=${WCP_DHCP_CLIENT:-dhcp.client}
+NETSTAT=${WCP_NETSTAT:-netstat}
+WPA_CONF=${WCP_WPA_CONF:-/ramdisk/wpa_supplicant.conf}   # OEM-written, read only (first network block)
 PFW_INT=${WCP_PFW_INTERVAL:-20}
+SW_INT=${WCP_STATUS_INTERVAL:-5}                      # status refresh step of the watcher (the menu trusts a file only while it is younger than 20 s)
+DIOLOG=${WCP_DIO_LOG:-$T/mibr-wireless-dio.log}       # log of the payload chain (the daemon writes its session lines here), RAM
+PEERNAMES=${WCP_PEER_NAMES:-$PERSIST/wireless_peer_names.conf}   # daemon: bt:<MAC><TAB><phone name>
 HOOK_ENV=${WCP_HOOK_ENV:-/tmp/mibr-wireless.env}   # read by the wireless hook (whitelisted names only), always RAM, not $T
 ZOOM_MARK=${WCP_ZOOM_MARK:-/tmp/mibr-alt111-zoom-v1.enabled}    # opt-in marker of libmibr_carplay111 (always RAM, not $T)
 
 LOCK=$T/mibr-wireless.lock
 RCLOCK=$T/mibr-wireless.reconcile.lock
 STATUSF=${WCP_STATUS_FILE:-$T/mibr-wireless.status}
+G2STATUS=${WCP_G2_STATUS:-$T/mibr-alt111-gen2.status}   # altScreen library status (see status_sync)
 LOGF=$T/mibr-wireless.log
 DIOPID=${WCP_DIO_PID:-$T/mibr-wireless-dio.pid}
 RGIPID=${WCP_RGI_PID:-$T/mibr-wireless-rgi.pid}
 PFWPID=${WCP_PFW_PID:-$T/mibr-wireless-pfwatch.pid}
+SWPID=${WCP_SW_PID:-$T/mibr-wireless-statuswatch.pid}   # beta8: own status writer, independent of the pf-watch loop
 PFAPPLIED=$T/mibr-wireless-pf.applied
+WLSID=$T/mibr-wireless-wlansim.id                       # wpa_supplicant network id added by this script (RAM)
+WLSDHCP=$T/mibr-wireless-wlansim-dhcp.pid               # our dhcp.client (RAM)
 ZOOMFLAG=$T/mibr-wireless-zoom.armed     # exists only while THIS script created $ZOOM_MARK
 FPSFLAG=$T/mibr-wireless-fps.armed       # exists only while THIS script created $HOOK_ENV
 DIOWAIT=${WCP_DIO_STOP_WAIT:-40}
@@ -149,11 +179,14 @@ opt_def(){
         padmode) OPT_FILE=wireless-padmode.conf; OPT_MAGIC=MIBR_WIRELESS_PADMODE/1; OPT_ALLOWED="cursor dpad"; OPT_DEFAULT=cursor ;;
         speed) OPT_FILE=wireless-speed.conf; OPT_MAGIC=MIBR_WIRELESS_SPEED/1; OPT_ALLOWED="veryslow slow normal fast"; OPT_DEFAULT=normal ;;
         internet) OPT_FILE=wireless-internet.conf; OPT_MAGIC=MIBR_WIRELESS_INTERNET/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
+        lteopen) OPT_FILE=wireless-lteopen.conf; OPT_MAGIC=MIBR_WIRELESS_LTEOPEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
+        wlansim) OPT_FILE=wireless-wlansim.conf; OPT_MAGIC=MIBR_WIRELESS_WLANSIM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
         follow) OPT_FILE=wireless-follow.conf; OPT_MAGIC=MIBR_WIRELESS_FOLLOW/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         rearm) OPT_FILE=wireless-rearm.conf; OPT_MAGIC=MIBR_WIRELESS_REARM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=on ;;
         altscreen) OPT_FILE=wireless-altscreen.conf; OPT_MAGIC=MIBR_WIRELESS_ALTSCREEN/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
         fps) OPT_FILE=wireless-fps.conf; OPT_MAGIC=MIBR_WIRELESS_FPS/1; OPT_ALLOWED="30 60"; OPT_DEFAULT=30 ;;
         zoom) OPT_FILE=wireless-zoom.conf; OPT_MAGIC=MIBR_WIRELESS_ZOOM/1; OPT_ALLOWED="on off"; OPT_DEFAULT=off ;;
+        hookmode) OPT_FILE=wireless-hookmode.conf; OPT_MAGIC=MIBR_WIRELESS_HOOKMODE/1; OPT_ALLOWED="hybrid gate"; OPT_DEFAULT=hybrid ;;
         debug) OPT_FILE=wireless-debug.conf; OPT_MAGIC=MIBR_WIRELESS_DEBUG/1; OPT_ALLOWED="off normal intense"; OPT_DEFAULT=off ;;
         *) return 1 ;;
     esac
@@ -193,7 +226,7 @@ write_status(){
     if alive "$DIOPID"; then _wp=$(pid_of "$DIOPID"); fi
     { echo "state=$_ws"; echo "phase=$_wph"; echo "phone=$_wn"; echo "channel=$_wc"; echo "receiver_pid=$_wp"
       echo "backend=$BACKEND"; echo "capabilities=$BACKEND_CAPS"; echo "last_error=$_we"; } > "$STATUSF.tmp.$$" 2>/dev/null \
-        && mv -f "$STATUSF.tmp.$$" "$STATUSF" 2>/dev/null || rm -f "$STATUSF.tmp.$$" 2>/dev/null
+        && { mv -f "$STATUSF.tmp.$$" "$STATUSF" 2>/dev/null || { cat "$STATUSF.tmp.$$" > "$STATUSF" 2>/dev/null; rm -f "$STATUSF.tmp.$$" 2>/dev/null; }; } || rm -f "$STATUSF.tmp.$$" 2>/dev/null
     return 0
 }
 
@@ -212,7 +245,7 @@ wr_end(){
     for _m in $CHANGED; do sync; mount -ur "$_m" 2>/dev/null || note "WARN could not restore $_m read-only"; done
     CHANGED=
 }
-put_marker(){ echo "$2" > "$1.tmp" 2>/dev/null && mv -f "$1.tmp" "$1" 2>/dev/null; }
+put_marker(){ echo "$2" > "$1.tmp" 2>/dev/null && { mv -f "$1.tmp" "$1" 2>/dev/null || { cat "$1.tmp" > "$1" 2>/dev/null; rm -f "$1.tmp"; }; }; }   # MMX /tmp is /dev/shmem: no rename there, copy in place
 
 # sw_read: SW_VAL (on|off) and SW_REV of the file SW; anything unexpected reads as off, revision 0.
 sw_read(){
@@ -425,45 +458,111 @@ pf_profile(){
     case "$_pq" in *"altq on mlan0 "*) _pp=pf.mlan0.conf; _pn=$((_pn+1)) ;; esac
     [ "$_pn" -le 1 ] && echo "$_pp" || echo
 }
-# pf_rules_live: 0 when the loaded ruleset contains our rules.
-pf_rules_live(){ "$PFCTL" -s rules 2>/dev/null | grep -q "$PF_RULE_PROBE"; }
+# pf_wl_wanted: the wireless module is on (uap0 allowances). pf_up_wanted PROFILE: the LTE option is on and the profile has the
+# OEM anchor the reference goes in front of (a profile without it stays untouched). pf_wanted: either of the two.
+pf_wl_wanted(){ marker_on "$M_A"; }
+pf_dns_ok(){
+    [ -n "$1" ] && [ -r "$PF_ETC/$1" ] || return 1
+    grep -Eq '^[[:space:]]*anchor[[:space:]]+dns_data([[:space:]]|$)' "$PF_ETC/$1" 2>/dev/null
+}
+pf_up_wanted(){ [ "$(opt_get lteopen)" = on ] || return 1; pf_dns_ok "$1"; }
+# pf_wlan_wanted PROFILE: option wlansim is on and the profile has the OEM anchor (reference mibr_wlan goes in front of it).
+pf_wlan_wanted(){ [ "$(opt_get wlansim)" = on ] || return 1; pf_dns_ok "$1"; }
+pf_wanted(){ _pwp=$(pf_profile); pf_wl_wanted || pf_up_wanted "$_pwp" || pf_wlan_wanted "$_pwp"; }
+# pf_opt_wanted: any of the options is on at all (decides whether the watcher runs; pf_wanted decides whether there is anything to load).
+pf_opt_wanted(){ pf_wl_wanted || [ "$(opt_get lteopen)" = on ] || [ "$(opt_get wlansim)" = on ]; }
+# pf_main_ok PROFILE: the loaded main ruleset holds what is wanted: the uap0 rules when the module is on, the anchor
+# reference exactly when the LTE option applies.
+pf_main_ok(){
+    _mr=$("$PFCTL" -s rules 2>/dev/null)
+    if pf_wl_wanted; then case "$_mr" in *"$PF_RULE_PROBE"*) ;; *) return 1 ;; esac; fi
+    case "$_mr" in *"anchor \"$PF_UP_ANCHOR\""*) _mu=1 ;; *) _mu=0 ;; esac
+    if pf_up_wanted "$1"; then [ "$_mu" = 1 ] || return 1; else [ "$_mu" = 0 ] || return 1; fi
+    case "$_mr" in *"anchor \"$PF_WL_ANCHOR\""*) _mw=1 ;; *) _mw=0 ;; esac
+    if pf_wlan_wanted "$1"; then [ "$_mw" = 1 ] || return 1; else [ "$_mw" = 0 ] || return 1; fi
+    return 0
+}
+# pf_up_live: the anchor holds the rules (a profile reload by the OEM leaves the reference out and the anchor empty).
+pf_up_live(){ "$PFCTL" -a "$PF_UP_ANCHOR" -s rules 2>/dev/null | grep -q "ecm0"; }
+# pf_rules_live: 0 when the loaded ruleset is the wanted one (uap0 rules and/or the uplink reference with its rules).
+pf_rules_live(){
+    _pr=$(pf_profile)
+    pf_main_ok "$_pr" || return 1
+    if pf_up_wanted "$_pr"; then pf_up_live || return 1; fi
+    return 0
+}
+# pf_ours_present: anything of ours is in the live ruleset (either marker).
+pf_ours_present(){
+    _po=$("$PFCTL" -s rules 2>/dev/null)
+    case "$_po" in *"$PF_RULE_PROBE"*|*"anchor \"$PF_UP_ANCHOR\""*|*"anchor \"$PF_WL_ANCHOR\""*) return 0 ;; esac
+    return 1
+}
+# pf_load_uplink: the four rules of the anchor (DNS, web, tailnet/STUN, tailnet direct from source port 41641), written to RAM, syntax checked, loaded.
+pf_load_uplink(){
+    {
+        echo 'pass out quick on ecm0 proto { tcp, udp } from (ecm0) to any port 53 keep state'
+        echo 'pass out quick on ecm0 proto tcp from (ecm0) to any port { 80, 443 } keep state'
+        echo 'pass out quick on ecm0 proto udp from (ecm0) to any port { 3478, 41641 } keep state'
+        # Tailscale sends direct pings from the fixed source port 41641 to arbitrary mapped destination ports (EHOSTUNREACH -> DERP without this).
+        echo 'pass out quick on ecm0 proto udp from (ecm0) port 41641 to any keep state'
+    } > "$PF_UP_RULES" 2>/dev/null || { PF_RESULT=PF_UPLINK_WRITE_FAILED; return 1; }
+    "$PFCTL" -nf "$PF_UP_RULES" >/dev/null 2>&1 || { PF_RESULT=PF_UPLINK_SYNTAX_FAILED; return 1; }
+    "$PFCTL" -a "$PF_UP_ANCHOR" -f "$PF_UP_RULES" >/dev/null 2>&1 || { PF_RESULT=PF_UPLINK_LOAD_FAILED; return 1; }
+    return 0
+}
 # pf_load_profile PROFILE: transform the stock profile, syntax check, load. Sets PF_RESULT on failure; a failed load puts the stock profile back.
 pf_load_profile(){
     _pl=$1
     [ -r "$PF_ETC/$_pl" ] || { PF_RESULT=PF_PROFILE_MISSING; return 1; }
-    "$AWKBIN" -v mode=add -f "$PF_AWK" "$PF_ETC/$_pl" > "$PF_DIR/$_pl.new" 2>/dev/null || { PF_RESULT=PF_PATTERN_MISMATCH; return 1; }
+    _pv=
+    if pf_up_wanted "$_pl"; then _pv="-v uplink=1"; fi
+    if pf_wlan_wanted "$_pl"; then _pv="$_pv -v wlan=1"; fi
+    if pf_wl_wanted; then _pw=; else _pw="-v wl=0"; fi
+    "$AWKBIN" -v mode=add $_pv $_pw -f "$PF_AWK" "$PF_ETC/$_pl" > "$PF_DIR/$_pl.new" 2>/dev/null || { PF_RESULT=PF_PATTERN_MISMATCH; return 1; }
     # the syntax check is done on the live profile only: the other profiles name interfaces that need not exist now
     "$PFCTL" -nf "$PF_DIR/$_pl.new" >/dev/null 2>&1 || { PF_RESULT=PF_SYNTAX_FAILED; return 1; }
     if "$PFCTL" -f "$PF_DIR/$_pl.new" >/dev/null 2>&1; then return 0; fi
     "$PFCTL" -f "$PF_ETC/$_pl" >/dev/null 2>&1
     PF_RESULT=PF_LOAD_FAILED; return 1
 }
-# pf_apply: allowances in. PF_RESULT: PF_APPLIED, PF_ALREADY or a failure token (the live ruleset stays or returns to stock).
+# pf_apply: what is wanted in (uap0 allowances and/or the LTE anchor). PF_RESULT: PF_APPLIED, PF_ALREADY or a failure token (the live ruleset stays or returns to stock).
 pf_apply(){
     PF_RESULT=
+    pf_wanted || { PF_RESULT=PF_NOT_WANTED; return 1; }
     [ -x "$PFCTL" ] || { PF_RESULT=PF_NO_PFCTL; return 1; }
     [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ] || { PF_RESULT=PF_NO_AWK; return 1; }
     if pf_rules_live; then PF_RESULT=PF_ALREADY; echo 1 > "$PFAPPLIED" 2>/dev/null; return 0; fi
     mkdir -p "$PF_DIR" 2>/dev/null && chmod 700 "$PF_DIR" 2>/dev/null || { PF_RESULT=PF_NO_WORKDIR; return 1; }
     _pa=$(pf_profile)
     [ -n "$_pa" ] || { PF_RESULT=PF_PROFILE_UNCLEAR; return 1; }
-    pf_load_profile "$_pa" || return 1
-    echo 1 > "$PFAPPLIED" 2>/dev/null
-    # a profile switch between the decision and the load is followed once
-    _pb=$(pf_profile)
-    if [ -n "$_pb" ] && [ "$_pb" != "$_pa" ]; then
-        pf_load_profile "$_pb" || return 1
+    if pf_main_ok "$_pa"; then :
+    else
+        pf_load_profile "$_pa" || return 1
+        echo 1 > "$PFAPPLIED" 2>/dev/null
+        # a profile switch between the decision and the load is followed once
+        _pb=$(pf_profile)
+        if [ -n "$_pb" ] && [ "$_pb" != "$_pa" ]; then
+            pf_load_profile "$_pb" || return 1
+            _pa=$_pb
+        fi
+    fi
+    if pf_up_wanted "$_pa"; then
+        pf_load_uplink || { note "pf: $PF_RESULT"; return 1; }
+        echo 1 > "$PFAPPLIED" 2>/dev/null
+    else
+        "$PFCTL" -a "$PF_UP_ANCHOR" -F rules >/dev/null 2>&1
     fi
     if pf_rules_live; then PF_RESULT=PF_APPLIED; return 0; fi
     _pc=$(pf_profile); [ -n "$_pc" ] || _pc=pf.conf
     "$PFCTL" -f "$PF_ETC/$_pc" >/dev/null 2>&1
+    "$PFCTL" -a "$PF_UP_ANCHOR" -F rules >/dev/null 2>&1
+    "$PFCTL" -a "$PF_WL_ANCHOR" -F rules >/dev/null 2>&1
     PF_RESULT=PF_NOT_EFFECTIVE; return 1
 }
 # pf_watch_*: background watcher (subcommand pf-watch). Detached like wireless-dio-ctl; one instance (pid file + kill -0).
 pf_watch_running(){ alive "$PFWPID"; }
 pf_tools_ok(){ [ -x "$PFCTL" ] && [ -x "$AWKBIN" ] && [ -r "$PF_AWK" ]; }
 pf_watch_start(){
-    pf_tools_ok || { [ "$(opt_get follow)" = on ] && [ -x "$UAPUTL" ]; } || return 0
     if pf_watch_running; then return 0; fi
     rm -f "$PFWPID" 2>/dev/null
     ( trap '' HUP; LD_PRELOAD= exec "$SHELLX" "$SELF" pf-watch </dev/null >/dev/null 2>&1 ) &
@@ -477,17 +576,170 @@ pf_watch_stop(){
     note "pf-watch: stopped"
     return 0
 }
-# pf_watch_loop: ends by itself when the module is off or the pid file no longer names this process. Logs only on a state change.
-pf_watch_loop(){
-    _me=$$; _sp=; _last=
-    trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null; exit 0' TERM INT
+# beta8 status-watch: the status writer runs in its OWN detached loop (subcommand status-watch, pid file $SWPID). Before, it was
+# one step of the pf-watch loop behind pf_wl_wanted and in front of pfctl/awk/uaputl/chain-restart work, so a slow or blocked
+# step there (or a watcher that was not the one named by $PFWPID) froze the file at starting/bluetooth. Every start and every
+# state change is logged ("status: ..."), and the loop leaves a "status-watch: started/ended" trace.
+status_watch_running(){ alive "$SWPID"; }
+status_watch_start(){
+    if status_watch_running; then return 0; fi
+    rm -f "$SWPID" 2>/dev/null
+    ( trap '' HUP; LD_PRELOAD= exec "$SHELLX" "$SELF" status-watch </dev/null >/dev/null 2>&1 ) &
+    echo $! > "$SWPID" 2>/dev/null
+    note "status-watch: started pid=$(pid_of "$SWPID")"
+    return 0
+}
+status_watch_stop(){
+    [ -e "$SWPID" ] || return 0
+    stop_pid "$SWPID"
+    note "status-watch: stopped"
+    return 0
+}
+# status_watch_loop: ends by itself when the pid file no longer names this process or the module is off.
+# beta9: plain foreground sleep. The earlier "sleep & wait $!" hung on the unit (ksh in SIGSUSPEND with no child, status file frozen
+# at boot): the TERM trap now runs when the sleep returns (at most one interval later).
+sw_state(){
+    _ws=; _wp=
+    if [ -r "$STATUSF" ]; then
+        while IFS= read -r _wl || [ -n "$_wl" ]; do
+            case "$_wl" in state=*) _ws=${_wl#state=} ;; phase=*) _wp=${_wl#phase=} ;; esac
+        done < "$STATUSF"
+    fi
+    echo "${_ws:--}/${_wp:--}"
+}
+status_watch_loop(){
+    _me=$$; _swl=; _swn=0
+    case "$SW_INT" in ""|*[!0-9]*|0) SW_INT=5 ;; esac
+    case "$PFW_INT" in ""|*[!0-9]*|0) PFW_INT=20 ;; esac
+    [ "$PFW_INT" -lt "$SW_INT" ] && SW_INT=$PFW_INT   # same step as before the split: the status is never older than a follow tick needs
+    _swhb=$((60 / SW_INT)); [ "$_swhb" -ge 1 ] || _swhb=1
+    trap 'exit 0' TERM INT
+    note "status-watch: running pid=$_me interval=$SW_INT"
     while :; do
-        sleep "$PFW_INT" &
-        _sp=$!; wait "$_sp"; _sp=
-        marker_on "$M_A" || break
+        status_sync
+        _swc=$(sw_state)
+        if [ "$_swc" != "$_swl" ]; then note "status-watch: state=$_swc"; _swl=$_swc; _swn=0
+        else _swn=$((_swn+1)); [ "$_swn" -ge "$_swhb" ] && { note "status-watch: heartbeat state=$_swc"; _swn=0; }; fi
+        sleep "$SW_INT"
+        [ "$(pid_of "$SWPID")" = "$_me" ] || break
+        pf_wl_wanted || break
+    done
+    note "status-watch: ended"
+    [ "$(pid_of "$SWPID")" = "$_me" ] && rm -f "$SWPID" 2>/dev/null
+    exit 0
+}
+# status_sync: keeps the status file true while the chain lives (the payload daemon only logs, it does not write the file).
+# One awk pass over the chain log ($DIOLOG) gives the last known session stage; the file is rewritten (tmp + rename) every
+# step so its mtime stays fresh for the menu. Mapping, last matching line wins:
+#   "generation N: Streaming"                      -> state=connected phase=streaming
+#   "generation N: Connecting"                     -> state=starting  phase=session
+#   "generation N: Waiting|Draining|Ended|..."     -> state=ready
+#   "[iap-tunnel] authenticated"                   -> state=starting  phase=iap2 (never downgrades connected)
+#   "... wireless ready"                           -> state=ready (never downgrades connected)
+# phone: name from the daemon's peer-name store for the peer of the session (peer=bt:<MAC> of the bridge line, else last_used);
+# without a stored name "iPhone ..XX:XX" (last two address bytes only). channel: "WiFi config (ch=N)" of the iAP2 answer,
+# else the uap0 channel. A dead chain becomes error DIO_STOPPED (and recovers when the chain is back); "stopped" is final.
+status_sync(){
+    _sfs=; _sfe=
+    if [ -r "$STATUSF" ]; then
+        while IFS= read -r _sfl || [ -n "$_sfl" ]; do
+            case "$_sfl" in state=*) _sfs=${_sfl#state=} ;; last_error=*) _sfe=${_sfl#last_error=} ;; esac
+        done < "$STATUSF"
+    fi
+    [ "$_sfs" = stopped ] && return 0
+    [ "$_sfs" = error ] && [ -n "$_sfe" ] && [ "$_sfe" != DIO_STOPPED ] && return 0
+    if ! dio_running; then
+        [ "$_sfs" = error ] || { note "status: chain not running"; write_status error "" DIO_STOPPED; }
+        return 0
+    fi
+    # beta5 car test: the file stayed starting/bluetooth while the log said "generation 3: Streaming". The awk pass of that version
+    # is gone: no dependency on awk (library path of a detached watcher, awk build) - grep picks the stage lines, ksh reads them.
+    _sst=starting; _sph=bluetooth; _spk=; _sch=
+    if [ -r "$DIOLOG" ]; then
+        _sfl2=$STATUSF.lines.$$
+        grep -E '\[wireless-recovery\] generation [0-9]+: |\[iap-tunnel\] authenticated|wireless ready|WiFi config \(ch=[0-9]+\)|peer=(Some\(")?bt:[0-9A-Fa-f:]+' "$DIOLOG" > "$_sfl2" 2>/dev/null
+        _sx=; _sy=; _sch=; _spk=
+        while IFS= read -r _ll || [ -n "$_ll" ]; do
+            case "$_ll" in
+                *"[wireless-recovery] generation "[0-9]*": Streaming"*) _sx=connected; _sy=streaming; continue ;;
+                *"[wireless-recovery] generation "[0-9]*": Connecting"*) _sx=starting; _sy=session; continue ;;
+                *"[wireless-recovery] generation "[0-9]*": "[WDERBU]*) _sx=ready; _sy=; continue ;;
+                *"[iap-tunnel] authenticated"*) [ "$_sx" = connected ] || { _sx=starting; _sy=iap2; } ;;
+                *"wireless ready"*) [ "$_sx" = connected ] || { _sx=ready; _sy=; } ;;
+            esac
+            case "$_ll" in
+                *"WiFi config (ch="[0-9]*)
+                    _c=${_ll#*"(ch="}; _c=${_c%%[!0-9]*}; _sch=$_c ;;
+            esac
+            case "$_ll" in
+                *"peer=Some(\"bt:"[0-9A-Fa-f]*)
+                    _c=${_ll#*"peer=Some(\"bt:"}; _c=${_c%%[!0-9A-Fa-f:]*}; _spk=${_c%"${_c#?????????????????}"} ;;
+                *"peer=bt:"[0-9A-Fa-f]*)
+                    _c=${_ll#*"peer=bt:"}; _c=${_c%%[!0-9A-Fa-f:]*}; _spk=${_c%"${_c#?????????????????}"} ;;
+            esac
+        done < "$_sfl2"
+        rm -f "$_sfl2" 2>/dev/null
+        if [ -n "$_sx" ]; then _sst=$_sx; _sph=$_sy; fi
+    fi
+    # beta10.1 (hybrid): a second, log-independent witness for "streaming": the altScreen library rewrites its status file every
+    # 250 ms while a session is shown (command_ready=1, config_valid=1). Counted only when the file is newer than the end of the
+    # previous sync tick (a stale file of an ended session never counts).
+    if [ "$_sst" != connected ] && [ -r "$G2STATUS" ] && [ "$G2STATUS" -nt "$STATUSF.tick" ]; then
+        _g1=0; _g2=0
+        while IFS= read -r _gl || [ -n "$_gl" ]; do
+            case "$_gl" in command_ready=1) _g1=1 ;; config_valid=1) _g2=1 ;; esac
+        done < "$G2STATUS"
+        if [ "$_g1$_g2" = 11 ]; then _sst=connected; _sph=streaming; fi
+    fi
+    : > "$STATUSF.tick" 2>/dev/null
+    _sname=
+    if [ "$_sst" = connected ]; then
+        [ -n "$_spk" ] || { _spk=$(policy_get last_used); _spk=${_spk#bt:}; }
+        if [ -n "$_spk" ] && [ -r "$PEERNAMES" ]; then
+            while IFS= read -r _nl || [ -n "$_nl" ]; do
+                case "$_nl" in
+                    "bt:$_spk"?*) _nn=${_nl#*"	"}; [ "$_nn" != "$_nl" ] && _sname=$_nn ;;
+                esac
+            done < "$PEERNAMES"
+        fi
+        if [ -z "$_sname" ] && [ -n "$_spk" ]; then _sname="iPhone ..${_spk#*:*:*:*:}"; fi
+        case "$_sch" in *[!0-9]*) _sch= ;; esac
+        if [ -z "$_sch" ] && [ -x "$UAPUTL" ] && uap_info && [ "$UAP_STATE" = started ]; then _sch=$UAP_CHAN; fi
+    else
+        _sch=
+    fi
+    [ "$_sfs" = "$_sst" ] || note "status: ${_sfs:-none} -> $_sst${_sph:+ ($_sph)}"
+    write_status "$_sst" "$_sph" "" "$_sname" "$_sch"
+    return 0
+}
+# pf_watch_loop: ends by itself when the pid file no longer names this process. It runs while the wireless module OR the LTE option
+# is on; with both off it puts the stock ruleset back and ends. Logs only on a state change.
+pf_watch_loop(){
+    _me=$$; _last=; _tick=0
+    case "$SW_INT" in ""|*[!0-9]*|0) SW_INT=5 ;; esac
+    case "$PFW_INT" in ""|*[!0-9]*|0) PFW_INT=20 ;; esac
+    [ "$PFW_INT" -lt "$SW_INT" ] && SW_INT=$PFW_INT
+    _per=$((PFW_INT / SW_INT)); [ "$_per" -ge 1 ] || _per=1
+    trap 'exit 0' TERM INT
+    while :; do
+        sleep "$SW_INT"
         [ "$(pid_of "$PFWPID")" = "$_me" ] || break
-        follow_tick
+        if pf_wl_wanted; then rgi_respawn_check; fi
+        _tick=$((_tick+1)); [ "$_tick" -ge "$_per" ] || continue
+        _tick=0
+        if pf_wl_wanted; then follow_tick; fi
         pf_tools_ok || continue
+        wlan_tick
+        if ! pf_opt_wanted; then
+            # both options off (the menu wrote the switch files): stock again, then the watcher ends (a later "on" takes effect
+            # with the next boot or "set lteopen on", like every wireless option)
+            pf_stock_back && note "pf-watch: nothing wanted, stock restored"
+            break
+        fi
+        if ! pf_wanted; then
+            # the LTE option alone and a profile without the OEM dns_data anchor: nothing to load, keep watching the profile
+            pf_stock_back; continue
+        fi
         if pf_rules_live; then
             [ "$_last" = live ] || { note "pf-watch: rules live"; _last=live; }
             continue
@@ -499,17 +751,141 @@ pf_watch_loop(){
     [ "$(pid_of "$PFWPID")" = "$_me" ] && rm -f "$PFWPID" 2>/dev/null
     exit 0
 }
+# pf_stock_back: the stock profile is loaded again and the anchor emptied (only when something of ours is live).
+pf_stock_back(){
+    [ -x "$PFCTL" ] || return 0
+    pf_ours_present || return 0
+    _pa=$(pf_profile); [ -n "$_pa" ] || _pa=pf.conf
+    if "$PFCTL" -f "$PF_ETC/$_pa" >/dev/null 2>&1; then
+        "$PFCTL" -a "$PF_UP_ANCHOR" -F rules >/dev/null 2>&1
+        "$PFCTL" -a "$PF_WL_ANCHOR" -F rules >/dev/null 2>&1
+        PF_RESULT=PF_RESTORED; note "pf: $PF_RESULT"
+    else PF_RESULT=PF_RESTORE_FAILED; note "pf: $PF_RESULT (the next stock profile load is stock)"; return 1; fi
+    return 0
+}
 # pf_restore: watcher stopped, stock profile loaded when our rules are live. Silent no-op while nothing was ever applied.
 pf_restore(){
     PF_RESULT=
     pf_watch_stop
+    wlan_release
     [ -f "$PFAPPLIED" ] || return 0
     rm -f "$PFAPPLIED" 2>/dev/null
-    [ -x "$PFCTL" ] || return 0
-    pf_rules_live || return 0
-    _pa=$(pf_profile); [ -n "$_pa" ] || _pa=pf.conf
-    if "$PFCTL" -f "$PF_ETC/$_pa" >/dev/null 2>&1; then PF_RESULT=PF_RESTORED; note "pf: $PF_RESULT"
-    else PF_RESULT=PF_RESTORE_FAILED; note "pf: $PF_RESULT (the next stock profile load is stock)"; return 1; fi
+    pf_stock_back
+}
+# lte_boot: the LTE option alone (wireless off): apply and keep the watcher. Silent no-op while the option is off.
+lte_boot(){
+    [ "$(opt_get lteopen)" = on ] || [ "$(opt_get wlansim)" = on ] || return 0
+    if pf_apply; then note "pf: $PF_RESULT"; else note "pf: $PF_RESULT (LTE internet for nav/Earth not opened)"; fi
+    pf_watch_start
+    return 0
+}
+
+# ---- option wlansim: WLAN (mlan0) alongside the SIM (ecm0) ----
+# Proven on the unit 2026-12-08: with LTE up the OEM connectionmanager removes the home network from wpa_supplicant and the HMI
+# refuses WLAN; a network added by hand (first block of the OEM-written $WPA_CONF) connects and stays, dhcp.client -R -n gives
+# an address without touching the default route (ecm0) or /tmp/dhcp.resolv.conf. Rules of the anchor mibr_wlan send traffic
+# that binds to the mlan0 address out through mlan0. Per pf-watch tick (wlan_tick): add network, start dhcp, load anchor;
+# hand everything back (wlan_release) when the SIM address goes, the option goes off, or the module stops. Never touches uap0.
+# wpa_cli prefixes every output line with a timestamp: wpa_out strips it. The psk is passed to wpa_cli only, never logged.
+wpa_out(){ "$WPA_CLI" -i mlan0 "$@" 2>/dev/null | "$AWKBIN" '{ sub(/^[0-9:.]+: */, ""); print }'; }
+wpa_state(){ wpa_out status | "$AWKBIN" -F'wpa_state=' 'NF>1 { print $2; exit }'; }
+# if_addr IF: first usable IPv4 address of the interface (empty if none; 0.0.0.0 is the not yet configured state of dhcp.client)
+if_addr(){ "$IFCONFIG" "$1" 2>/dev/null | "$AWKBIN" '$1=="inet" && $2!="0.0.0.0" { print $2; exit }'; }
+# ecm_real: the SIM link has a real address (10.64.64.64 is the placeholder of the modem link)
+ecm_real(){ _ea=$(if_addr ecm0); [ -n "$_ea" ] && [ "$_ea" != 10.64.64.64 ]; }
+wl_netpresent(){ [ -n "$1" ] && wpa_out list_networks | "$AWKBIN" -v id="$1" '$1==id { f=1 } END { exit !f }'; }
+# wl_gateway: default route via mlan0 (netstat -rn) when there is one; the DHCP client with -R sets none, so otherwise the .1 of the
+# /24 of mlan0 (the router of the proven setup 192.0.2.1; the lease file is not known on the unit)
+wl_gateway(){
+    _wg=$("$NETSTAT" -rn 2>/dev/null | "$AWKBIN" '$1=="default" && $NF=="mlan0" { print $2; exit }')
+    if [ -z "$_wg" ]; then
+        _wa=$(if_addr mlan0)
+        case "$_wa" in *.*.*.*) _wm=$("$IFCONFIG" mlan0 2>/dev/null | "$AWKBIN" '$1=="inet" && $2!="0.0.0.0" { for (i = 3; i < NF; i++) if ($i == "netmask") { print $(i+1); exit } }')
+            case "$_wm" in 0xffffff00|255.255.255.0) _wg=${_wa%.*}.1 ;; esac ;;
+        esac
+    fi
+    case "$_wg" in [0-9]*.[0-9]*.[0-9]*.[0-9]*) echo "$_wg" ;; *) echo ;; esac
+}
+# wl_conf_field NAME: value of NAME in the first network block of $WPA_CONF, quotes kept as in the file
+wl_conf_field(){
+    "$AWKBIN" -v k="$1" '/^[ \t]*network[ \t]*=/ { b++ } b==1 { l=$0; sub(/\r$/, "", l); if (match(l, "^[ \t]*" k "[ \t]*=")) { v=substr(l, RLENGTH+1); sub(/[ \t]+$/, "", v); print v; exit } }' "$WPA_CONF" 2>/dev/null
+}
+wl_add_network(){
+    [ -r "$WPA_CONF" ] || { note "wlansim: $WPA_CONF not readable"; return 1; }
+    _ws=$(wl_conf_field ssid); _wp=$(wl_conf_field psk); _wk=$(wl_conf_field key_mgmt)
+    [ -n "$_ws" ] || { note "wlansim: no ssid in the first network block"; return 1; }
+    _wi=$(wpa_out add_network | "$AWKBIN" '/^[0-9]+$/ { print; exit }')
+    [ -n "$_wi" ] || { note "wlansim: add_network failed"; return 1; }
+    echo "$_wi" > "$WLSID" 2>/dev/null
+    "$WPA_CLI" -i mlan0 set_network "$_wi" ssid "$_ws" >/dev/null 2>&1 || note "wlansim: set ssid failed"
+    if [ -n "$_wp" ]; then "$WPA_CLI" -i mlan0 set_network "$_wi" psk "$_wp" >/dev/null 2>&1 || note "wlansim: set psk failed"; fi
+    if [ -n "$_wk" ]; then "$WPA_CLI" -i mlan0 set_network "$_wi" key_mgmt "$_wk" >/dev/null 2>&1 || note "wlansim: set key_mgmt failed"; fi
+    "$WPA_CLI" -i mlan0 enable_network "$_wi" >/dev/null 2>&1 || note "wlansim: enable failed"
+    "$WPA_CLI" -i mlan0 select_network "$_wi" >/dev/null 2>&1 || note "wlansim: select failed"
+    note "wlansim: network $_wi added ssid=$_ws"
+    return 0
+}
+wl_dhcp_start(){
+    ( trap '' HUP; LD_PRELOAD= exec "$DHCPC" -i mlan0 -R -n </dev/null >/dev/null 2>&1 ) &
+    echo $! > "$WLSDHCP" 2>/dev/null
+    note "wlansim: dhcp.client started pid=$(pid_of "$WLSDHCP")"
+}
+wl_flush(){ [ -x "$PFCTL" ] && "$PFCTL" -a "$PF_WL_ANCHOR" -F rules >/dev/null 2>&1; return 0; }
+# wl_rules_load GW: route-to rule (checked, loaded) into the anchor
+wl_rules_load(){
+    mkdir -p "$PF_DIR" 2>/dev/null && chmod 700 "$PF_DIR" 2>/dev/null || return 1
+    echo "pass out quick on ecm0 route-to (mlan0 $1) from (mlan0) to any keep state" > "$PF_WL_RULES" 2>/dev/null || return 1
+    "$PFCTL" -nf "$PF_WL_RULES" >/dev/null 2>&1 || { note "wlansim: rules syntax check failed"; return 1; }
+    "$PFCTL" -a "$PF_WL_ANCHOR" -f "$PF_WL_RULES" >/dev/null 2>&1 || { note "wlansim: rules load failed"; return 1; }
+    return 0
+}
+# wlan_release: hand mlan0 back to the OEM (only what this script created; silent no-op without state)
+wlan_release(){
+    _wid=$(pid_of "$WLSID"); _wdp=$(pid_of "$WLSDHCP")
+    [ -n "$_wid" ] || [ -n "$_wdp" ] || [ -e "$WLSID" ] || return 0
+    if [ -n "$_wid" ]; then "$WPA_CLI" -i mlan0 remove_network "$_wid" >/dev/null 2>&1; fi
+    rm -f "$WLSID" 2>/dev/null
+    [ -n "$_wdp" ] && stop_pid "$WLSDHCP"
+    wl_flush
+    note "wlansim: released (network removed, dhcp.client stopped, anchor flushed)"
+    return 0
+}
+# wlan_tick: one step of the state machine; a no-op (no command at all) with the option off and nothing of ours around
+wlan_tick(){
+    if [ "$(opt_get wlansim)" != on ]; then wlan_release; return 0; fi
+    _wid=$(pid_of "$WLSID")
+    if ! ecm_real; then
+        wlan_release   # SIM gone: the OEM takes WLAN itself
+        return 0
+    fi
+    _wst=$(wpa_state)
+    if [ -n "$_wid" ] && ! wl_netpresent "$_wid"; then
+        # removed by somebody else: start over (the dhcp client of that association goes too)
+        note "wlansim: network $_wid vanished"
+        wlan_release; _wid=
+    fi
+    if [ -z "$_wid" ]; then
+        # a) only while the OEM has not associated by itself
+        [ "$_wst" = COMPLETED ] && return 0
+        wl_add_network
+        return 0
+    fi
+    [ "$_wst" = COMPLETED ] || { wl_flush; return 0; }
+    _wa=$(if_addr mlan0)
+    if [ -z "$_wa" ]; then
+        # b) associated, no address
+        alive "$WLSDHCP" || wl_dhcp_start
+        wl_flush
+        return 0
+    fi
+    # c) address and gateway: anchor rules (the reference is in the main ruleset when the profile allows it)
+    _wgw=$(wl_gateway)
+    [ -n "$_wgw" ] || return 0
+    pf_tools_ok || return 0
+    case "$("$PFCTL" -s rules 2>/dev/null)" in *"anchor \"$PF_WL_ANCHOR\""*) ;; *) return 0 ;; esac
+    if ! "$PFCTL" -a "$PF_WL_ANCHOR" -s rules 2>/dev/null | grep -q "mlan0 $_wgw"; then
+        if wl_rules_load "$_wgw"; then note "wlansim: anchor loaded mlan0=$_wa gw=$_wgw"; fi
+    fi
     return 0
 }
 
@@ -540,7 +916,35 @@ dio_stop(){
     fi
     return 0
 }
-dio_running(){ alive "$DIOPID"; }
+# SI mode: the unit's smartphone_integrator launches the dio_manager child itself, so the pid file written by the control program can
+# name a dead process (car 2026-12: file 3666046, running child 6635660). The SI child shows up in pidin as plain
+# "/mnt/app/eso/bin/apps/dio_manager" without arguments, so no args marker works: the chain counts as running when a dio_manager
+# has the wireless hook (libcarplay_hook.so) mapped ("pidin -p <pid> mem"). Without a usable mem listing a living dio_manager counts.
+DIO_SI_HOOK=${WCP_SI_HOOK:-libcarplay_hook}
+si_child_running(){
+    _sio=$(pidin -p dio_manager 2>/dev/null)
+    _alive=0
+    while IFS= read -r _sl; do
+        case "$_sl" in *dio_manager*) ;; *) continue ;; esac
+        set -- $_sl
+        case "$1" in ""|*[!0-9]*) continue ;; esac
+        _alive=1
+        _m=$(pidin -p "$1" mem 2>/dev/null)
+        case "$_m" in *"$DIO_SI_HOOK"*) return 0 ;; esac
+        # a mem listing that does not name the hook means: not the wireless child; an empty listing means: mem unavailable
+        [ -z "$_m" ] && _nomem=1
+    done <<EOF
+$_sio
+EOF
+    [ "$_alive" = 1 ] && [ "$_nomem" = 1 ] && return 0
+    return 1
+}
+dio_running(){
+    alive "$DIOPID" && return 0
+    [ -n "$SI_MODE" ] || si_decide    # the detached watchers start without the boot decision
+    [ "$SI_MODE" = armed ] || return 1
+    si_child_running
+}
 
 # ---- stage 3: rotary zoom opt-in of the alt library (only on request, RAM marker, removed again by whoever set it) ----
 # zoom_arm: with altscreen on AND zoom on the marker is created (never touched when it already exists: then somebody else,
@@ -588,14 +992,58 @@ fps_disarm(){
 # guidance kit is enabled (config/features/rgi.on) and the helper is installed, and stops only that helper.
 RGI_LIBPATH=/mnt/app/root/lib-target:/eso/lib:/mnt/app/usr/lib:/mnt/app/armle/lib:/mnt/app/armle/lib/dll:/mnt/app/armle/usr/lib
 rgi_running(){ alive "$RGIPID" mibr-rgi; }
+# rgi_run: the detached helper entry (subcommand rgi-run). It writes its own pid (so the pid file names the process that really
+# lives, whichever way it was launched), takes the unit library path and replaces itself with the helper. Assignments are made
+# and exported explicitly: "VAR=x exec cmd" is not relied on in the QNX ksh.
+rgi_run(){
+    trap '' HUP
+    echo $$ > "$RGIPID" 2>/dev/null
+    LD_PRELOAD=
+    LD_LIBRARY_PATH=$RGI_LIBPATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+    export LD_PRELOAD LD_LIBRARY_PATH
+    exec "$RGI" --sink </dev/null >/dev/null 2>&1
+}
+# rgi_launch: beta5 on the car: started from an SSH session as a plain background child, the helper was gone seconds later
+# (a manual start with all redirections survived). Now "on -d" (QNX: detached from the controlling terminal, session-independent;
+# same call as start-bg) when /bin/on exists, else a double fork. The launched shell (rgi-run) writes the pid file.
+rgi_launch(){
+    rm -f "$RGIPID" 2>/dev/null
+    if [ -x "$ON" ]; then
+        LD_PRELOAD= "$ON" -d "$SHELLX" "$SELF" rgi-run </dev/null >/dev/null 2>&1 && return 0
+        note "rgi sink: on -d failed, double fork"
+    fi
+    ( LD_PRELOAD= "$SHELLX" "$SELF" rgi-run </dev/null >/dev/null 2>&1 & ) </dev/null >/dev/null 2>&1
+    return 0
+}
 rgi_sink_start(){
     [ -f "$RGI_ENABLE" ] && [ -x "$RGI" ] || { note "rgi sink: not started (kit disabled or helper missing)"; return 0; }
     if rgi_running; then note "rgi sink: already running"; return 0; fi
-    rm -f "$RGIPID" 2>/dev/null
-    # the helper needs libiap2client.so.1 from /mnt/app/armle/usr/lib; an SSH or broker caller may have no library path
-    ( trap '' HUP; LD_PRELOAD= LD_LIBRARY_PATH=$RGI_LIBPATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} exec "$RGI" --sink </dev/null >/dev/null 2>&1 ) &
-    echo $! > "$RGIPID" 2>/dev/null
-    note "rgi sink: started pid=$(pid_of "$RGIPID")"
+    rgi_launch
+    # the helper must be there a moment later and still there two seconds on (it was gone seconds after launch on the car)
+    _rn=0; _ok=0
+    while [ "$_rn" -lt 6 ]; do
+        sleep 1; _rn=$((_rn+1))
+        if rgi_running; then sleep 2; if rgi_running; then _ok=1; fi; break; fi
+    done
+    if [ "$_ok" = 1 ]; then note "rgi sink: started pid=$(pid_of "$RGIPID")"
+    else note "rgi sink: start failed (not alive after launch)"; fi
+    return 0
+}
+# rgi_respawn_check: called by the pf-watch loop. The helper is restarted when the kit is on, the module is on, the chain lives and
+# no start/stop is in progress. At most one try per RGI_RESPAWN_MIN seconds (default 30); after 5 failures in a row one per 5 minutes.
+RGI_RESP_AT=; RGI_RESP_FAILS=0
+rgi_respawn_check(){
+    [ -f "$RGI_ENABLE" ] && [ -x "$RGI" ] || return 0
+    if rgi_running; then RGI_RESP_FAILS=0; return 0; fi
+    dio_running || return 0
+    [ -e "$LOCK" ] && alive "$LOCK" && return 0
+    _gap=${WCP_RGI_RESPAWN_MIN:-30}
+    [ "$RGI_RESP_FAILS" -ge 5 ] && _gap=$((_gap * 10))
+    if [ -n "$RGI_RESP_AT" ] && [ $((SECONDS - RGI_RESP_AT)) -lt "$_gap" ]; then return 0; fi
+    RGI_RESP_AT=$SECONDS
+    note "rgi sink: helper not running while the chain lives, restarting (try $((RGI_RESP_FAILS+1)))"
+    rgi_sink_start
+    if rgi_running; then RGI_RESP_FAILS=0; else RGI_RESP_FAILS=$((RGI_RESP_FAILS+1)); fi
     return 0
 }
 rgi_sink_stop(){
@@ -678,7 +1126,7 @@ apenv_set_chan(){
               *) rawout "$_al" ;;
           esac
       done < "$APENV"
-      [ "$_done" = 1 ] || echo "CP_CHANNEL=$1"; } > "$APENV.tmp.$$" 2>/dev/null ) && mv -f "$APENV.tmp.$$" "$APENV" 2>/dev/null \
+      [ "$_done" = 1 ] || echo "CP_CHANNEL=$1"; } > "$APENV.tmp.$$" 2>/dev/null ) && { mv -f "$APENV.tmp.$$" "$APENV" 2>/dev/null || { cat "$APENV.tmp.$$" > "$APENV" 2>/dev/null; rm -f "$APENV.tmp.$$"; }; } \
         || { rm -f "$APENV.tmp.$$" 2>/dev/null; return 1; }
     return 0
 }
@@ -729,6 +1177,7 @@ follow_env(){
 # follow_tick: one pf-watch step. Never while a session is connected.
 follow_tick(){
     [ "$(opt_get follow)" = on ] && [ -x "$UAPUTL" ] || return 0
+    status_sync   # beta8: refresh from the chain log first (the status writer is a separate loop now, a follow tick must not act on an older file)
     _fs=
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _fl || [ -n "$_fl" ]; do case "$_fl" in state=*) _fs=${_fl#state=} ;; esac; done < "$STATUSF"
@@ -850,6 +1299,8 @@ start_runtime(){
     if si_decide; then note "si mode: armed ($SI_WHY): the unit's SI launches the wireless child, no standalone dio_manager"
     else note "si mode: stock ($SI_WHY): standalone owner chain"; fi
     if pf_apply; then note "pf: $PF_RESULT"; else note "pf: $PF_RESULT (stock firewall kept; the phone may not reach the receiver)"; fi
+    # the session lines of an earlier run must not be read as the state of this one
+    [ -f "$DIOLOG" ] && mv -f "$DIOLOG" "$DIOLOG.prev" 2>/dev/null
     if dio_start; then _dr=0; else _dr=$?; fi
     case $_dr in
         0) ;;
@@ -858,16 +1309,19 @@ start_runtime(){
     esac
     rgi_sink_start
     pf_watch_start
+    status_watch_start
     zoom_arm
     fps_arm
     if stock_btstack_ok; then note "btstack: stock hash matches, patched copy usable"; else note "btstack: stock hash differs, wrapper keeps stock"; fi
     # refresh the pid in the status file unless the daemon has already moved the state on
     if [ ! -r "$STATUSF" ] || grep -q '^state=starting$' "$STATUSF" 2>/dev/null; then write_status starting bluetooth; fi
-    note "runtime started"
+    note "runtime started (hookmode=$(opt_get hookmode))"
     rm -f "$LOCK"
     return 0
 }
 stop_runtime(){
+    status_watch_stop
+    pf_watch_stop   # first: the watcher must not restart the helper (or anything else) while the chain is taken down
     zoom_disarm
     fps_disarm
     rgi_sink_stop
@@ -913,7 +1367,17 @@ do_on(){
 }
 do_off(){
     do_set off || return $?
+    lte_boot
     say "WIRELESS=OFF"
+    return 0
+}
+# do_remove: full shutdown for the uninstaller: wireless off AND the LTE opening out (no lte_boot, watcher stopped, stock pf).
+do_remove(){
+    do_set off || return $?
+    pf_watch_stop
+    pf_stock_back
+    rm -f "$PFAPPLIED" 2>/dev/null
+    say "WIRELESS=REMOVED"
     return 0
 }
 
@@ -944,7 +1408,11 @@ do_reconcile(){
 # when it is on. Never blocks the HMI boot.
 do_boot(){
     do_reconcile || note "boot: reconcile failed (stock behaviour stays)"
-    if marker_on "$M_A"; then "$SHELLX" "$SELF" start-bg </dev/null >/dev/null 2>&1; fi
+    if marker_on "$M_A"; then "$SHELLX" "$SELF" start-bg </dev/null >/dev/null 2>&1
+        # start-bg ends early (e.g. AP_DISABLED, payload check) before pf_apply/pf_watch_start: the LTE option must not depend
+        # on it. After the runtime had its chance, lte_boot is idempotent (pf_apply checks pf_rules_live, one watcher only).
+        ( trap '' HUP; sleep "${WCP_LTE_BOOT_DELAY:-90}"; lte_boot ) </dev/null >/dev/null 2>&1 &
+    else ( lte_boot </dev/null >/dev/null 2>&1 & ); fi
     return 0
 }
 
@@ -953,7 +1421,7 @@ do_status(){
     echo "switch=$SW_VAL revision=$SW_REV"
     if marker_on "$M_A"; then echo "wireless=on"; else echo "wireless=off"; fi
     echo "backend=$BACKEND capabilities=$BACKEND_CAPS"
-    for _o in usb auto keys padmode speed internet follow rearm altscreen zoom fps debug; do echo "option.$_o=$(opt_get $_o)"; done
+    for _o in usb auto keys padmode speed internet lteopen wlansim follow rearm altscreen zoom fps hookmode debug; do echo "option.$_o=$(opt_get $_o)"; done
     if [ -r "$STATUSF" ]; then
         while IFS= read -r _sl || [ -n "$_sl" ]; do echo "status.$_sl"; done < "$STATUSF"
     else
@@ -970,9 +1438,10 @@ do_status(){
     if dio_running; then echo "dio=running pid=$(pid_of "$DIOPID")"; else echo "dio=stopped"; fi
     if si_decide; then echo "si=armed variant=$SI_WHY"; else echo "si=stock reason=$SI_WHY"; fi
     if rgi_running; then echo "rgi-sink=running pid=$(pid_of "$RGIPID")"; else echo "rgi-sink=stopped"; fi
-    if [ -x "$PFCTL" ] && pf_rules_live; then echo "pf=allowances"; else echo "pf=stock"; fi
+    if [ -x "$PFCTL" ] && pf_ours_present; then echo "pf=allowances"; else echo "pf=stock"; fi
     if [ -f "$UAPSAVED" ]; then echo "uap-follow=changed"; else echo "uap-follow=untouched"; fi
     if pf_watch_running; then echo "pf-watch=running pid=$(pid_of "$PFWPID")"; else echo "pf-watch=stopped"; fi
+    if status_watch_running; then echo "status-watch=running pid=$(pid_of "$SWPID")"; else echo "status-watch=stopped"; fi
     if [ -x "$BTSTACK_PATCHED" ]; then echo "btstack-patched=present"; else echo "btstack-patched=missing"; fi
     if payload_present; then echo "payload=present"; else echo "payload=absent"; fi
     _pn=0
@@ -994,6 +1463,11 @@ do_setopt(){
     # a running runtime (it owns $HOOK_ENV) takes the new frame rate / the altscreen request (CP_WIRELESS_ALT) at once; otherwise
     # start renders it
     if [ "$_r" -eq 0 ] && { [ "$1" = fps ] || [ "$1" = altscreen ]; } && [ -e "$FPSFLAG" ]; then fps_arm; fi
+    # the LTE option: the running watcher follows within PFW_INT seconds; apply at once, or start the watcher
+    if [ "$_r" -eq 0 ] && { [ "$1" = lteopen ] || [ "$1" = wlansim ]; }; then
+        [ "$1" = wlansim ] && [ "$2" = off ] && wlan_release
+        if pf_opt_wanted; then pf_apply >/dev/null; pf_watch_start; else pf_restore; fi
+    fi
     [ "$_r" -eq 0 ] && { say "SET=OK $1=$2"; return 0; }
     say "SET=FAILED"; return 1
 }
@@ -1103,9 +1577,12 @@ case "$1" in
         say "WIRELESS=START_BG"; exit 0 ;;
     stop) stop_runtime; exit 0 ;;
     pf-watch) pf_watch_loop ;;
+    status-watch) status_watch_loop ;;
+    rgi-run) rgi_run ;;
     status) do_status; exit 0 ;;
     on|enable) do_on; exit $? ;;
     off|disable) do_off; exit $? ;;
+    remove) do_remove; exit $? ;;
     reconcile) do_reconcile; exit $? ;;
     boot) do_boot; exit $? ;;
     selftest) do_selftest; exit $? ;;

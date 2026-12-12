@@ -14,7 +14,7 @@ const dom = new JSDOM(html, {
   url:"https://localhost.local/mibr-menu-editor.html",
   runScripts:"dangerously",
   virtualConsole:vc,
-  beforeParse(window){
+  beforeParse(window){Object.defineProperty(window.navigator,"languages",{value:["de-DE"],configurable:true});
     window.TextEncoder=TextEncoder;
     window.TextDecoder=TextDecoder;
     window.matchMedia = () => ({matches:false, addEventListener(){},removeEventListener(){}});
@@ -34,7 +34,10 @@ async function main(){
   assert.deepEqual(failures,[],"Startup runtime exception");
   assert.equal(query("#appTitle").textContent,"MIB-Konfigurator");
   assert.equal(d.querySelectorAll("#tabs button").length,4);
-  assert.ok(d.querySelectorAll("#tree .row").length>15,"Missing existing menu tree");
+  assert.ok(d.querySelectorAll("#tree .row").length>=12,"Missing existing menu tree (six main entries plus the open CarPlay page)");
+  assert.equal(d.querySelectorAll("#menuSel button").length,3,"three menu tabs at the top of the menu editor");
+  assert.deepEqual(Array.from(d.querySelectorAll("#menuSel button")).map(b=>b.dataset.mt),["main","connect","native"]);
+  assert.ok(query("#buildId").textContent.includes("catalog 11"),"build id in the header");
   assert.ok(query("#menuTools")&&!query("#menuTools").hidden);
   assert.ok(query("#menuWorkspaceControls").contains(query("#menuTools")), "Menu toolbar must be owned by menu workspace");
   assert.ok(query("#menuWorkspaceControls").contains(query("#menuSections")), "Menu sub-navigation must be owned by menu workspace");
@@ -83,7 +86,7 @@ async function main(){
   click('#tabs [data-t=help]');
   assert.equal(query("#menuWorkspaceControls").hidden,true, "Menu controls leaked into help tab");
   assert.ok(query("#vbody").textContent.includes("THIRD_PARTY_NOTICES.md"),"Attribution not visible");
-  click('#langSeg [data-l=en]');
+  {const sel=query('#langSeg');sel.value='en';sel.dispatchEvent(new sel.ownerDocument.defaultView.Event('change',{bubbles:true}))}
   assert.equal(query("#appTitle").textContent,"MIB configurator");
   click('#themeSeg [data-theme-choice=dark]');
   assert.equal(d.documentElement.getAttribute("data-theme"),"dark");
@@ -96,7 +99,7 @@ async function main(){
   const restored=async(file,openFile)=>{
     const errs=[];const vc2=new VirtualConsole();vc2.on("jsdomError",x=>errs.push(String(x)));
     const dm=new JSDOM(fs.readFileSync(path.join(__dirname,file),"utf8"),{url:"https://localhost.local/"+file,runScripts:"dangerously",virtualConsole:vc2,
-      beforeParse(win){win.TextEncoder=TextEncoder;win.TextDecoder=TextDecoder;win.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});win.scrollTo=()=>{};win.confirm=()=>true;win.localStorage.setItem("mibr-menu-editor/2",saved)}});
+      beforeParse(win){Object.defineProperty(win.navigator,"languages",{value:["de-DE"],configurable:true});win.TextEncoder=TextEncoder;win.TextDecoder=TextDecoder;win.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});win.scrollTo=()=>{};win.confirm=()=>true;win.localStorage.setItem("mibr-menu-editor/2",saved)}});
     await new Promise(resolve=>setTimeout(resolve,20));
     const doc=dm.window.document;doc.querySelector(openFile).click();
     const txt=doc.querySelector("#filetext").textContent;

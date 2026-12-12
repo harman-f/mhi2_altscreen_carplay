@@ -77,6 +77,8 @@ public final class MibrWirelessMenuTest {
         check("Verbunden".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())), "connected text");
         check(": Sitzung".equals(MibrWirelessMenu.suffix("wireless.phase")) && ": Anna's iPhone".equals(MibrWirelessMenu.suffix("wireless.phone"))
             && ": 11".equals(MibrWirelessMenu.suffix("wireless.channel")) && ": -".equals(MibrWirelessMenu.suffix("wireless.error")), "connected rows");
+        status(st, "connected", "streaming", "iPhone ..C3:F8", all, "6", "");
+        check(": Streaming".equals(MibrWirelessMenu.suffix("wireless.phase")) && ": iPhone ..C3:F8".equals(MibrWirelessMenu.suffix("wireless.phone")) && ": 6".equals(MibrWirelessMenu.suffix("wireless.channel")), "streaming phase of a connected session");
         status(st, "connected", "bluetooth", "Name\u0001With\u001bControl", all, "11", "");
         check(": NameWithControl".equals(MibrWirelessMenu.suffix("wireless.phone")), "control characters never reach the menu");
         status(st, "connected", "iap2", "", all, "11", "");
@@ -86,8 +88,8 @@ public final class MibrWirelessMenuTest {
         status(st, "connected", "session", longName.toString(), all, "11", "");
         check(MibrWirelessMenu.suffix("wireless.phone").length() == 2 + MibrWirelessStatus.NAME_MAX, "phone name is bounded");
         status(st, "error", "", "", all, "", "BT_PATCH_MISSING");
-        check("Fehler (BT_PATCH_MISSING)".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())), "error text");
-        check(": BT_PATCH_MISSING".equals(MibrWirelessMenu.suffix("wireless.error")) && ": -".equals(MibrWirelessMenu.suffix("wireless.phase")), "error row");
+        check("Fehler".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())), "error text without the raw code (beta9: the code goes to the log)");
+        check(": Fehler (siehe Log)".equals(MibrWirelessMenu.suffix("wireless.error")) && ": -".equals(MibrWirelessMenu.suffix("wireless.phase")), "error row");
         status(st, "starting", "bluetooth", "", all, "", "");
         check("Startet".equals(MibrWirelessStatus.text(true, MibrWirelessStatus.read())) && ": Bluetooth".equals(MibrWirelessMenu.suffix("wireless.phase")), "starting text");
         // stale refreshed state is not trusted

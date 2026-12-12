@@ -43,6 +43,7 @@ cc "$HERE/src/common/mibr_cover.c" cover
 # Vendored public-domain stb headers: third-party code, no warnings as errors; one section per
 # function so --gc-sections drops the unused (floating point) writers.
 "$CLANG" $CFLAGS -w -ffunction-sections -c "$HERE/src/common/mibr_stb_impl.c" -o "$OBJ/stb.o"
+cc "$HERE/src/common/mibr_vs_log.c" vslog
 cc "$HERE/third_party/luka-rgd/routeguidance/rgd_tlv.c" rgd_tlv
 "$CLANG" $CFLAGS -fno-builtin -c "$HERE/src/common/mibr_aeabi_mem.c" -o "$OBJ/aeabi.o"
 
@@ -52,7 +53,7 @@ cc "$HERE/third_party/luka-rgd/routeguidance/rgd_tlv.c" rgd_tlv
 
 "$LLD" --image-base=0x100000 --no-rosegment -z norelro -z max-page-size=0x1000 --hash-style=sysv --gc-sections --dynamic-linker /usr/lib/ldqnx.so.2 \
   -o "$OUT/mibr-rgi" "$SYS/lib/crt1.o" "$SYS/lib/crti.o" "$SYS/lib/crtbegin.o" \
-  "$OBJ/helper.o" "$OBJ/guidance.o" "$OBJ/sink.o" "$OBJ/media.o" "$OBJ/cover.o" "$OBJ/stb.o" "$OBJ/wire.o" "$OBJ/rgd_tlv.o" "$OBJ/aeabi.o" \
+  "$OBJ/helper.o" "$OBJ/guidance.o" "$OBJ/vslog.o" "$OBJ/sink.o" "$OBJ/media.o" "$OBJ/cover.o" "$OBJ/stb.o" "$OBJ/wire.o" "$OBJ/rgd_tlv.o" "$OBJ/aeabi.o" \
   -L"$SYS/lib" -lc --allow-shlib-undefined "$IAP2_LIB" "$SYS/lib/crtend.o" "$SYS/lib/crtn.o"
 
 ( cd "$OUT" && sha256sum libmibr_rgi_ipod.so mibr-rgi > SHA256SUMS )

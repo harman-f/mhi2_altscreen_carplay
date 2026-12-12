@@ -14,6 +14,7 @@
 #include <unistd.h>
 #define SWITCH_CAP 96u
 #define PATH_CAP 512u
+/* BEGIN GENERATED mibr_switch_defs (modules/<module>/menu.registry.json via generate_catalog.py --blocks; do not edit) */
 const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     {"MIBR_CARPLAY_NAV/1","on|off","off",MIBR_CONFIG_DIR "/navigation/carplay-nav.conf","CARPLAY_NAV_GET","CARPLAY_NAV_SET","carplay_nav",
      "MIBR_V3_HOST_CARPLAY_NAV_PATH","/tmp/mibr-carplay-nav-readonly.conf"},
@@ -90,7 +91,64 @@ const struct mibr_switch_def mibr_switch_defs[MIBR_SWITCH_COUNT]={
     /* beta5 Netzwerk page: write the HA departure time into timer 1 of the factory aux heater (Java MibrAuxHeaterPlan reads this file). */
     {"MIBR_AUXHEATER_PLAN/1","on|off","off",MIBR_CONFIG_DIR "/features/auxheater-plan.conf","AUXHEATER_PLAN_GET","AUXHEATER_PLAN_SET","auxheater_plan",
      "MIBR_V3_HOST_AUXHEATER_PLAN_PATH","/tmp/mibr-auxheater-plan-readonly.conf"},
+    /* Netzwerk page: "Internet via LTE for nav/Earth" (default on). mibr-wireless.ksh reads the file; on = the pf anchor mibr_uplink is
+     * loaded while LTE (ecm0) is the uplink (RAM only), see modules/wireless/runtime. Applied by the module's watcher / next boot. */
+    {"MIBR_WIRELESS_LTEOPEN/1","on|off","on",MIBR_CONFIG_DIR "/features/wireless-lteopen.conf","WIRELESS_LTEOPEN_GET","WIRELESS_LTEOPEN_SET","wireless_lteopen",
+     "MIBR_V3_HOST_WIRELESS_LTEOPEN_PATH","/tmp/mibr-wireless-lteopen-readonly.conf"},
+    {"MIBR_AUDIO_UPMIX/1","off|normal|intense","off",MIBR_CONFIG_DIR "/features/audio-upmix.conf","AUDIO_UPMIX_GET","AUDIO_UPMIX_SET","audio_upmix",
+     "MIBR_V3_HOST_AUDIO_UPMIX_PATH","/tmp/mibr-audio-upmix-readonly.conf"},
+    /* beta6 CarPlay page: which phone the cockpit shows while CarPlay is connected (Java MibrNativePhone reads this file). Default vehicle. */
+    {"MIBR_COCKPIT_PHONE/1","vehicle|carplay","vehicle",MIBR_CONFIG_DIR "/features/cockpit-phone.conf","COCKPIT_PHONE_GET","COCKPIT_PHONE_SET","cockpit_phone_mode",
+     "MIBR_V3_HOST_COCKPIT_PHONE_PATH","/tmp/mibr-cockpit-phone-readonly.conf"},
+    /* beta6 Netzwerk page: HERE live traffic (mibmqtt polls this file, default ON; the file format is also read by the navigation gate and must not change). */
+    {"MIBR_TELEMETRY_TRAFFIC/1","on|off","on",MIBR_CONFIG_DIR "/features/telemetry-traffic.conf","TELEMETRY_TRAFFIC_GET","TELEMETRY_TRAFFIC_SET","telemetry_traffic",
+     "MIBR_V3_HOST_TELEMETRY_TRAFFIC_PATH","/tmp/mibr-telemetry-traffic-readonly.conf"},
+    /* beta6 Netzwerk page: traffic flow (TFP) next to the traffic events; polled by mibmqtt, default on. */
+    {"MIBR_TELEMETRY_TRAFFIC_TFP/1","on|off","on",MIBR_CONFIG_DIR "/features/telemetry-traffic-tfp.conf","TELEMETRY_TRAFFIC_TFP_GET","TELEMETRY_TRAFFIC_TFP_SET","telemetry_traffic_tfp",
+     "MIBR_V3_HOST_TELEMETRY_TRAFFIC_TFP_PATH","/tmp/mibr-telemetry-traffic-tfp-readonly.conf"},
+    /* beta6 Erweitert: fuel prices (Gate v2d MibrFuelPoiSource / MibrServiceGate read this file: line 1 magic, value=on). Default off. */
+    {"MIBR_NAV_FUELPRICES/1","on|off","off",MIBR_CONFIG_DIR "/features/nav-fuelprices.conf","NAV_FUELPRICES_GET","NAV_FUELPRICES_SET","nav_fuelprices",
+     "MIBR_V3_HOST_NAV_FUELPRICES_PATH","/tmp/mibr-nav-fuelprices-readonly.conf"},
+    /* beta6 Erweitert: Street View (Gate v2d MibrStreetViewGate / MibrServiceGate read this file: line 1 magic, value=on). Default off. */
+    {"MIBR_STREETVIEW/1","on|off","off",MIBR_CONFIG_DIR "/features/google-streetview.conf","GOOGLE_STREETVIEW_GET","GOOGLE_STREETVIEW_SET","google_streetview",
+     "MIBR_V3_HOST_GOOGLE_STREETVIEW_PATH","/tmp/mibr-google-streetview-readonly.conf"},
+    /* Netzwerk page: "WLAN alongside SIM" (default off). mibr-wireless.ksh reads the file; on = mlan0 joins the home network while the SIM
+     * link (ecm0) is up and the pf anchor mibr_wlan routes mlan0-sourced traffic out through mlan0 (RAM only), see modules/wireless/runtime. */
+    {"MIBR_WIRELESS_WLANSIM/1","on|off","off",MIBR_CONFIG_DIR "/features/wireless-wlansim.conf","WIRELESS_WLANSIM_GET","WIRELESS_WLANSIM_SET","wireless_wlansim",
+     "MIBR_V3_HOST_WIRELESS_WLANSIM_PATH","/tmp/mibr-wireless-wlansim-readonly.conf"},
+    /* beta10: hook/library pair of the wireless dio_manager (hybrid = seam hook, gate = beta9 gate hook + inline library). No Java switch: configurator/ssh only. */
+    {"MIBR_WIRELESS_HOOKMODE/1","hybrid|gate","hybrid",MIBR_CONFIG_DIR "/features/wireless-hookmode.conf","WIRELESS_HOOKMODE_GET","WIRELESS_HOOKMODE_SET","wireless_hookmode",
+     "MIBR_V3_HOST_WIRELESS_HOOKMODE_PATH","/tmp/mibr-wireless-hookmode-readonly.conf"},
+    /* Connect module (beta9): navi.quick. No Java switch yet (c_only); the Gate reads the file. */
+    {"MIBR_NAVI_QUICKBUTTONS/1","off|traffic|streetview|both","off",MIBR_CONFIG_DIR "/features/navi-quickbuttons.conf","NAVI_QUICK_GET","NAVI_QUICK_SET","navi_quick",
+     "MIBR_V3_HOST_NAVI_QUICK_PATH","/tmp/mibr-navi-quick-readonly.conf"},
+    /* popup filter (MibrPopupGate in the HMI jar): the stock "Internet access" question. ask = stock, allow/deny answer the
+     * data request like the yes/no button. The HMI reads this file directly. */
+    {"MIBR_POPUP_INTERNET/1","ask|allow|deny","ask",MIBR_CONFIG_DIR "/features/popup-internet.conf","POPUP_INTERNET_GET","POPUP_INTERNET_SET","popup_internet",
+     "MIBR_V3_HOST_POPUP_INTERNET_PATH","/tmp/mibr-popup-internet-readonly.conf"},
+    /* popup filter: stock question after a new SIM was inserted (data only or phone too). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_SIM_INSERTED/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-inserted.conf","POPUP_SIM_INSERTED_GET","POPUP_SIM_INSERTED_SET","popup_sim_inserted",
+     "MIBR_V3_HOST_POPUP_SIM_INSERTED_PATH","/tmp/mibr-popup-sim-inserted-readonly.conf"},
+    /* popup filter: stock notice "SIM only for data" (CarPlay / Android Auto connected). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_SIM_DATAONLY/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-dataonly.conf","POPUP_SIM_DATAONLY_GET","POPUP_SIM_DATAONLY_SET","popup_sim_dataonly",
+     "MIBR_V3_HOST_POPUP_SIM_DATAONLY_PATH","/tmp/mibr-popup-sim-dataonly-readonly.conf"},
+    /* popup filter: stock notice "SAP downgrade" (Android Auto + rSAP). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_SIM_SAP/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-sim-sap.conf","POPUP_SIM_SAP_GET","POPUP_SIM_SAP_SET","popup_sim_sap",
+     "MIBR_V3_HOST_POPUP_SIM_SAP_PATH","/tmp/mibr-popup-sim-sap-readonly.conf"},
+    /* popup filter (beta10.1, hypothesis): stock notice "connection via CarPlay, device no longer a Media source". hide = the HMI event 2910004 is dropped. */
+    {"MIBR_POPUP_CARPLAY_MEDIA/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-carplay-media.conf","POPUP_CARPLAY_MEDIA_GET","POPUP_CARPLAY_MEDIA_SET","popup_carplay_media",
+     "MIBR_V3_HOST_POPUP_CARPLAY_MEDIA_PATH","/tmp/mibr-popup-carplay-media-readonly.conf"},
+    /* popup filter (beta10.1, hypothesis): stock Bluetooth audio quality hint (A2DP enabled, event 485). hide = the HMI event is dropped. */
+    {"MIBR_POPUP_BT_AUDIO_QUALITY/1","show|hide","show",MIBR_CONFIG_DIR "/features/popup-bt-audio-quality.conf","POPUP_BT_AUDIO_QUALITY_GET","POPUP_BT_AUDIO_QUALITY_SET","popup_bt_audio_quality",
+     "MIBR_V3_HOST_POPUP_BT_AUDIO_QUALITY_PATH","/tmp/mibr-popup-bt-audio-quality-readonly.conf"},
+    /* beta10.2, LIVE TEST ONLY (MibrPopupGate.keepSimMode, TargetASLPhoneSetter override): keep = CarPlay / Android Auto connect no longer writes the SIM data-only flag nor shows its notice. */
+    {"MIBR_SIM_MODE_ON_CARPLAY/1","stock|keep","stock",MIBR_CONFIG_DIR "/features/sim-mode-on-carplay.conf","SIM_MODE_ON_CARPLAY_GET","SIM_MODE_ON_CARPLAY_SET","sim_mode_on_carplay",
+     "MIBR_V3_HOST_SIM_MODE_ON_CARPLAY_PATH","/tmp/mibr-sim-mode-on-carplay-readonly.conf"},
+    /* beta10.3 arrow jump: on = the right arrow on the factory sport stopwatch page opens the Fahrzeugwerte page (MibrCarArrowGate); off = factory behaviour */
+    {"MIBR_VEHICLE_ARROW_JUMP/1","on|off","on",MIBR_CONFIG_DIR "/features/vehicle-arrow-jump.conf","VEHICLE_ARROW_JUMP_GET","VEHICLE_ARROW_JUMP_SET","vehicle_arrow_jump",
+     "MIBR_V3_HOST_VEHICLE_ARROW_JUMP_PATH","/tmp/mibr-vehicle-arrow-jump-readonly.conf"},
 };
+/* END GENERATED mibr_switch_defs */
 /* per-view geometry and transition keys that only live in the view profile (no legacy file,
  * magic NULL). Same CAS revision (unit.revision) as every other profile-backed value; ops VIEW_PROFILE_GET/SET. */
 const struct mibr_switch_def mibr_view_key_defs[MIBR_VIEW_KEY_COUNT]={
@@ -188,9 +246,30 @@ static int raw_read_cap(const char *path,char *buf,size_t cap,size_t *size){
     buf[n]=0;*size=n;return 0;
 }
 static int raw_read(const char *path,char *buf,size_t *size){return raw_read_cap(path,buf,SWITCH_CAP,size);}
+/* beta10.3: nav_fuelprices also holds the fuel type and the sort order of the fuel-prices rows ("fuel=e10|e5|diesel", "sort=dist|price|hmi",
+ * in this order, each optional). Exactly these two keys, validated; anything else stays INVALID_SWITCH_FILE. */
+static int extra_key(const char *s,const char *key,const char **allowed,char *out,size_t cap,size_t *used,const char **next){
+    size_t k=strlen(key),n;const char *e;int i,ok=0;
+    if(strncmp(s,key,k)||s[k]!='=')return 1;           /* key not present: nothing taken */
+    e=strchr(s,'\n');if(!e)return -1;n=(size_t)(e-s)-k-1;
+    for(i=0;allowed[i];i++)if(strlen(allowed[i])==n&&!strncmp(s+k+1,allowed[i],n))ok=1;
+    if(!ok||*used+(size_t)(e-s)+1>=cap)return -1;
+    memcpy(out+*used,s,(size_t)(e-s)+1);*used+=(size_t)(e-s)+1;*next=e+1;return 0;
+}
+static int extra_lines_ok(const struct mibr_switch_def *def,const char *s,char *out,size_t cap){
+    static const char *fuel[]={"e10","e5","diesel",NULL},*sort[]={"dist","price","hmi",NULL};
+    size_t used=0;
+    out[0]=0;
+    if(!*s)return 1;
+    if(strcmp(def->capability,"nav_fuelprices"))return 0;
+    if(extra_key(s,"fuel",fuel,out,cap,&used,&s)<0)return 0;
+    if(extra_key(s,"sort",sort,out,cap,&used,&s)<0)return 0;
+    out[used]=0;
+    return !*s;
+}
 static int canonical(const struct mibr_switch_def *def,const struct mibr_switch *state,char *out,size_t cap){
-    int n=snprintf(out,cap,"%s\nrevision=%llu\nvalue=%s\n",def->magic,
-        (unsigned long long)state->revision,state->value);
+    int n=snprintf(out,cap,"%s\nrevision=%llu\nvalue=%s\n%s",def->magic,
+        (unsigned long long)state->revision,state->value,state->extra);
     return n>0&&(size_t)n<cap?n:-1;
 }
 static int legacy_load(const struct mibr_switch_def *def,const char *path,struct mibr_switch *out,
@@ -212,7 +291,8 @@ static int legacy_load(const struct mibr_switch_def *def,const char *path,struct
     v=end+1;
     if(strncmp(v,"value=",6))return failure(error,error_cap,"INVALID_SWITCH_FILE");
     v+=6;end=strchr(v,'\n');
-    if(!end||end[1]||end-v>=(long)sizeof(out->value))return failure(error,error_cap,"INVALID_SWITCH_FILE");
+    if(!end||end-v>=(long)sizeof(out->value)||!extra_lines_ok(def,end+1,out->extra,sizeof(out->extra)))
+        return failure(error,error_cap,"INVALID_SWITCH_FILE");
     memcpy(out->value,v,(size_t)(end-v));out->value[end-v]=0;
     if(!mibr_switch_valid(def,out->value))return failure(error,error_cap,"INVALID_SWITCH_FILE");
     k=canonical(def,out,want,sizeof(want));
@@ -242,7 +322,7 @@ static int sync_dir(const char *path){
     return rc;
 }
 static int same(const struct mibr_switch *a,const struct mibr_switch *b){
-    return a->stored==b->stored&&a->revision==b->revision&&!strcmp(a->value,b->value);
+    return a->stored==b->stored&&a->revision==b->revision&&!strcmp(a->value,b->value)&&!strcmp(a->extra,b->extra);
 }
 /* The vehicle-data hook and the Java sources read plain mode files ("send" or "off", first line) that no longer have
  * another writer. The switch file lives in <config>/features/, the mode files in <config>/vehicle/; both are written

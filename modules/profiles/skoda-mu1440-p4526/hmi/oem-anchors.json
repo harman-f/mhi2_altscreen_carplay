@@ -65,5 +65,95 @@
       }
     ]
   },
-  "adapter_from": []
+  "fuel_warning": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrFuelPopupGate"
+    ],
+    "edits": [
+      {
+        "label": "FUEL_WARNING_POPUP_GATE",
+        "old": "private void showFuelWarningPopup(boolean bl, boolean bl2) {\n        this.traceState(\"showFuelWarningPopup\");",
+        "new": "private void showFuelWarningPopup(boolean bl, boolean bl2) {\n        this.traceState(\"showFuelWarningPopup\");\n        if (de.mibr.hmi.MibrFuelPopupGate.suppress()) {\n            return;\n        }"
+      }
+    ]
+  },
+  "wlan_main": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrWlanSimGate"
+    ],
+    "expected_count": 2,
+    "edits": [
+      {
+        "label": "WLAN_MAIN_SIM_ROLE_GATE",
+        "old": "if (ASLWLANData.isSimOrSurfstickInserted()) {\n                this.setRoleAP();\n            }",
+        "new": "if (ASLWLANData.isSimOrSurfstickInserted() && !de.mibr.hmi.MibrWlanSimGate.allowClientWithSim()) {\n                this.setRoleAP();\n            }"
+      }
+    ]
+  },
+  "networking": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPopupGate"
+    ],
+    "edits": [
+      {
+        "label": "NETWORKING_INTERNET_POPUP_GATE",
+        "old": "    public void dsiDataConfigurationUpdateDataRequest(int n, int n2) {\n        TargetASLNetworking.writeBooleanToDatapool((int)1429472000, (boolean)true);\n        if (!this.shownConfirmInternetPopup) {",
+        "new": "    public void dsiDataConfigurationUpdateDataRequest(int n, int n2) {\n        TargetASLNetworking.writeBooleanToDatapool((int)1429472000, (boolean)true);\n        int mibrInternetMode = 0;\n        try {\n            mibrInternetMode = de.mibr.hmi.MibrPopupGate.internetMode();\n        }\n        catch (Throwable throwable) {\n            mibrInternetMode = 0;\n        }\n        if (mibrInternetMode == 1) {\n            this.confirmInternetConnection = true;\n            this.dsiDataConfiguration.acceptDataRequest(100, true);\n            this.onInternetBlockedByUserChanged(false);\n        } else if (mibrInternetMode == 2) {\n            this.confirmInternetConnection = false;\n            this.dsiDataConfiguration.acceptDataRequest(100, false);\n            this.onInternetBlockedByUserChanged(true);\n        } else if (!this.shownConfirmInternetPopup) {"
+      }
+    ]
+  },
+  "event_dispatcher": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPopupGate"
+    ],
+    "edits": [
+      {
+        "label": "EVENT_DISPATCHER_SIM_POPUP_GATE",
+        "old": "    public void onSystemEvent(int n) {\n        int n2 = ServiceManager.systemEventIdMap.getInternalSystemEventId(n);",
+        "new": "    public void onSystemEvent(int n) {\n        boolean mibrDrop = false;\n        try {\n            mibrDrop = de.mibr.hmi.MibrPopupGate.onEvent(n);\n        }\n        catch (Throwable throwable) {\n            mibrDrop = false;\n        }\n        if (mibrDrop) {\n            return;\n        }\n        int n2 = ServiceManager.systemEventIdMap.getInternalSystemEventId(n);"
+      }
+    ]
+  },
+  "phone_setter": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPopupGate"
+    ],
+    "edits": [
+      {
+        "label": "PHONE_SETTER_CARPLAY_KEEP_SIM_MODE",
+        "old": "        if (bl && ServiceManager.configManagerDiag.isFeatureFlagSet(74)) {\n            if (ASLPhoneData.getInstance().internalSIMConnected) {\n                ASLPhoneData.persistence.setConnectedSimDataOnlyStateDifferentThanAdaptationDefault(ASLPhoneData.getInstance().defaultSimCardModeVoice);\n            }\n            if (ASLPhoneData.getInstance().nadMode != 2 && ASLPhoneData.getInstance().internalSIMConnected) {\n                this.sendHMIEvent(-461171456);\n            }\n        }\n    }\n",
+        "new": "        if (bl && ServiceManager.configManagerDiag.isFeatureFlagSet(74)) {\n            boolean mibrKeep = false;\n            try {\n                mibrKeep = de.mibr.hmi.MibrPopupGate.keepSimMode();\n            }\n            catch (Throwable throwable) {\n                mibrKeep = false;\n            }\n            if (ASLPhoneData.getInstance().internalSIMConnected && !mibrKeep) {\n                ASLPhoneData.persistence.setConnectedSimDataOnlyStateDifferentThanAdaptationDefault(ASLPhoneData.getInstance().defaultSimCardModeVoice);\n            }\n            if (ASLPhoneData.getInstance().nadMode != 2 && ASLPhoneData.getInstance().internalSIMConnected && !mibrKeep) {\n                this.sendHMIEvent(-461171456);\n            }\n        }\n    }\n"
+      },
+      {
+        "label": "PHONE_SETTER_ANDROIDAUTO_KEEP_SIM_MODE",
+        "old": "        if (bl && ServiceManager.configManagerDiag.isFeatureFlagSet(74)) {\n            ASLPhoneData.persistence.setConnectedSimDataOnlyStateDifferentThanAdaptationDefault(ASLPhoneData.getInstance().defaultSimCardModeVoice);\n            if (ASLPhoneData.getInstance().nadMode != 2 && ASLPhoneData.getInstance().internalSIMConnected) {\n                this.sendHMIEvent(-461171456);\n            } else if (ASLPhoneData.getInstance().rSapConnected) {\n",
+        "new": "        if (bl && ServiceManager.configManagerDiag.isFeatureFlagSet(74)) {\n            boolean mibrKeep = false;\n            try {\n                mibrKeep = de.mibr.hmi.MibrPopupGate.keepSimMode();\n            }\n            catch (Throwable throwable) {\n                mibrKeep = false;\n            }\n            if (!mibrKeep) {\n                ASLPhoneData.persistence.setConnectedSimDataOnlyStateDifferentThanAdaptationDefault(ASLPhoneData.getInstance().defaultSimCardModeVoice);\n            }\n            if (ASLPhoneData.getInstance().nadMode != 2 && ASLPhoneData.getInstance().internalSIMConnected) {\n                if (!mibrKeep) {\n                    this.sendHMIEvent(-461171456);\n                }\n            } else if (ASLPhoneData.getInstance().rSapConnected) {\n"
+      }
+    ]
+  },
+  "adapter_from": [],
+  "phone_battery_binding": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPhoneBattery"
+    ],
+    "edits": [
+      {
+        "label": "PHONE_BATTERY_BINDING_STAGE",
+        "old": "public BAPStage createNewMobileBatteryLevelStage() {\n        return null;\n    }",
+        "new": "public BAPStage createNewMobileBatteryLevelStage() {\n        return de.mibr.hmi.MibrPhoneBattery.enabled() ? new de.mibr.hmi.MibrCarPlayBatteryLevelStage() : null;\n    }"
+      }
+    ]
+  },
+  "phone_battery_support": {
+    "already_patched_markers": [
+      "de.mibr.hmi.MibrPhoneBattery"
+    ],
+    "edits": [
+      {
+        "label": "PHONE_BATTERY_SUPPORT_FLAG",
+        "old": "fctMobileBatteryLevelSupported = false;",
+        "new": "fctMobileBatteryLevelSupported = de.mibr.hmi.MibrPhoneBattery.enabled();"
+      }
+    ]
+  }
 }

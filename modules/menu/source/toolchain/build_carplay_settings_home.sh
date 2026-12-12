@@ -22,6 +22,9 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrSettingsCatalog.java" \
  "$SRC/java/de/mibr/hmi/MibrMenuDefinition.java" \
  "$SRC/java/de/mibr/hmi/MibrI18n.java" \
+ "$SRC/java/de/mibr/hmi/MibrI18nTable.java" \
+ "$SRC/java/de/mibr/hmi/MibrBlockTable.java" \
+ "$SRC/java/de/mibr/hmi/MibrStatusBlock.java" \
  "$SRC/java/de/mibr/hmi/MibrCarPlayMenuModel.java" \
  "$SRC/java/de/mibr/hmi/MibrMenuCatalog.java" \
  "$SRC/java/de/mibr/hmi/MibrMenuLayout.java" \
@@ -84,9 +87,21 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrVstatusSource.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortState.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortAdapter.java" \
+ "$SRC/java/de/mibr/hmi/MibrDsiTap.java" \
  "$SRC/java/de/mibr/hmi/MibrComfortSource.java" \
+ "$SRC/java/de/mibr/hmi/MibrBtWakeLogic.java" \
+ "$SRC/java/de/mibr/hmi/MibrDaemonSettingsServer.java" \
+ "$SRC/java/de/mibr/hmi/MibrDaemonSettings.java" \
+ "$SRC/java/de/mibr/hmi/MibrBtWakeAdapter.java" \
+ "$SRC/java/de/mibr/hmi/MibrBtWakeSource.java" \
+ "$SRC/java/de/mibr/hmi/MibrVehicleValues.java" \
+ "$SRC/java/de/mibr/hmi/MibrVehicleAdapter.java" \
+ "$SRC/java/de/mibr/hmi/MibrVehicleSource.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterState.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlanLogic.java" \
+ "$SRC/java/de/mibr/hmi/MibrTrafficStatus.java" \
+ "$SRC/java/de/mibr/hmi/MibrTrafficOptions.java" \
+ "$SRC/java/de/mibr/hmi/MibrConnectMenu.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterPlan.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterAdapter.java" \
  "$SRC/java/de/mibr/hmi/MibrAuxHeaterSource.java" \
@@ -101,7 +116,11 @@ BINDING
  "$SRC/java/de/mibr/hmi/MibrCockpitCalls.java" \
  "$SRC/java/de/mibr/hmi/MibrNowPlayingRam.java" \
  "$SRC/java/de/mibr/hmi/MibrCockpitNowPlaying.java" \
+ "$SRC/java/de/mibr/hmi/MibrNativePhone.java" \
  "$SRC/java/de/mibr/hmi/MibrRgiCockpit.java" \
+ "$SRC/java/de/mibr/hmi/MibrSmJournalLog.java" \
+ "$SRC/java/de/mibr/hmi/MibrSmJournalSink.java" \
+ "$SRC/java/de/mibr/hmi/MibrSmJournal.java" \
  "$SRC/java/de/mibr/hmi/MibrHomeCio.java" \
  "$SRC/java/de/mibr/hmi/MibrVisualizationService.java" \
  "$SRC/java/generated/de/vw/mib/global/view/internal/WidgetFactoryImpl.java" \

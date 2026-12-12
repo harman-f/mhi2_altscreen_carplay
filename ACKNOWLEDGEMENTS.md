@@ -18,7 +18,8 @@ Several project decisions became much easier once those pieces were available pu
 - treating route-guidance metadata separately from full-screen video;
 - using small, focused native hooks rather than replacing more of the stack than necessary;
 - reconstructing IBM J9/JXE Java in a reproducible way;
-- building project-owned QNX/ARM components with a public toolchain.
+- building project-owned QNX/ARM components with a public toolchain;
+- showing the phone battery level in the instrument cluster (Luka did a similar cluster battery display for Audi).
 
 ## Wireless CarPlay (in progress)
 
@@ -44,6 +45,31 @@ Apple SDK material (AccessorySDK/AirPlay, MFi), FDK-AAC and OEM firmware are **n
 GPL-3.0 code taken from luka-dev is distributed here under its own GPL-3.0 terms; each file keeps its upstream notice. The upstream
 files carry no "or later" grant, so binaries that link them are distributed under GPL-3.0 (compatible with this project's
 GPL-3.0-or-later license).
+
+The CarPlay UpMix hook (`modules/audio`) builds on Luka's hook framework and SCENE-based stereo upmix in
+`mib2q-carplay-rgi` (GPL-3.0-or-later), pinned at commit `a63d54741839c7d30d32dd4e149f693856bcb0db`.
+
+### Native wireless CarPlay on the MU1440 (beta10.3 state)
+
+This port is based on the work of **Luka (`luka-dev`)** first and foremost: the wireless/AirPlay structure of the hook, the anchor points
+in the MU1440 system programs that the hook and the call-site patches use, the route-guidance (RGI) layout and the way the OEM classes are
+reconstructed (`jxe2jar`) all come from his public work in [luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi)
+(GPL-3.0). The MU1440 anchor points, the native WCP session and the Java menu integration were then adapted and verified for this unit.
+Further sources, each with its license, are listed in the table above (luka-dev, f-io / LIVI, yety-ua, Sean Barrett) and below.
+
+Third-party audio decoders (APAC from luka-dev, FDK-AAC) are used **only by reference to the upstream project at a pinned version**, never
+copied. No decoder source or binary is part of this repository (FDK-AAC and the Apple SDK material are not redistributed here).
+
+The six OEM HMI class overrides of the earlier beta10.3 builds (`StateWLANMain`, `TargetASLNetworking`, `SystemEventDispatcherImpl`,
+`TargetASLPhoneSetter`, `TelephoneBindingFactoryCarPlay`, `MobileServiceSupportCarPlay`) were removed again by the maintainer's decision of
+2026-12-10; the build gates (`oem_const_gate`, `oem_id_gate`) stay.
+
+## yety-ua
+
+Thanks to **yety-ua** for [mhi2-k3346-carplay-audio-upmix](https://github.com/yety-ua/mhi2-k3346-carplay-audio-upmix)
+(GPL-3.0-or-later), pinned at `feb077310a10ce9aef357ebb6467c549eca972ee`: the NVIDIA PCM sink, the QSA shim and the
+stock-bridge approach that make the upmix reachable on a unit whose amplifier is fed through `libnvaudio` instead of QSA.
+The CarPlay UpMix hook in `modules/audio` adapts these parts with changes.
 
 ## OneB1t
 
