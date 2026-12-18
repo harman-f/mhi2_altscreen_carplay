@@ -122,7 +122,7 @@ def audit(path: Path) -> None:
     for marker in ('<title>MIB Atlas', 'id="mib1-retrofit"', 'data-atlas-filter-table="native"', 'data-atlas-filter-table="emulators"', 'data-atlas-filter-table="ha-tools"', 'data-atlas-filter-table="contitool"', 'data-atlas-filter-table="roadmap"', 'data-atlas-filter-table="misc"', 'data-atlas-filter-table="lineage"', 'data-atlas-filter-table="oem-hud"', 'data-atlas-filter-table="aftermarket-hud"', 'id="atlas-theme-toggle"'):
         if marker not in data:
             errors.append("MIB Atlas required feature missing: "+marker)
-    for marker in ('58-ENTRY SCORE BASELINE 04 NOV 2026', 'SOURCE REVIEW 06 DEC 2026'):
+    for marker in ('58-ENTRY SCORE BASELINE 04 NOV 2026', 'SOURCE REVIEW 13 DEC 2026'):
         if marker not in data:
             errors.append("Missing evidence date boundary: "+marker)
     # Interaction contract: all nine research matrices have actual search/filter/reset handlers.
@@ -146,7 +146,7 @@ def audit(path: Path) -> None:
     if 'MHI2Q_WiFi_CarPlay' not in data or 'perkthefox/mqb_contitool' not in data:
         errors.append("source-anchored native wireless or ContiTool evidence missing")
     # Native Wireless is evidenced by exact release + separately scoped GitHub user reports.
-    # The historical baseline still dates to 4 Nov, but the latest source review is 6 Dec.
+    # The historical baseline still dates to 4 Nov, but the latest source review is 13 Dec.
     if 'Wireless CarPlay Maps V3.2' not in data or 'data-search="omonob Wireless CarPlay Maps V3.2' not in data:
         errors.append("latest omonob V3.2 experimental release entry missing")
     if 'Škoda MU1440 790' not in data or 'MU1367 790/791' not in data:
@@ -172,16 +172,16 @@ def audit(path: Path) -> None:
         errors.append("25 Nov nearby MHI2 AA and J533 tool updates missing")
     if 'CatPlay / CarPlay2Air V0.37.0' not in data:
         errors.append("open USB dongle project must remain in its Misc tab")
-    if '06 Dec</b><span>Last source review' not in data:
+    if '13 Dec</b><span>Last source review' not in data:
         errors.append("latest source review date stale")
-    for marker in ('ATLAS_REFRESH_2026-11-26.md', 'primaryInputDevice=0', 'HW301 v1178', 'issues/80', 'issues/119', 'issues/120', 'source review 06 Dec 2026'):
+    for marker in ('ATLAS_REFRESH_2026-11-26.md', 'primaryInputDevice=0', 'HW301 v1178', 'issues/80', 'issues/119', 'issues/120', 'source review 13 Dec 2026'):
         if marker not in data:
             errors.append("26 Nov evidence missing: "+marker)
     for marker in ('VEHICLE_DATA_SURVEY_2026-11-27.md', '25 / 25', 'Victor-Unsullied/mib2-sports-gauges', 'ijord/EXLAP-mib2-atlas', 'Matze89x/ha-car-assistant', 'korhojoa/exlap-client'):
         if marker not in data:
             errors.append("27 Nov vehicle-data evidence missing: "+marker)
-    if '9 / 9' not in data or data.count('data-search="tomasz-twardzicki MHI2 CarPlay Maps') != 1:
-        errors.append("nine distinct native research/port entries required")
+    if '12 / 12' not in data or data.count('data-search="tomasz-twardzicki MHI2 CarPlay Maps') != 1:
+        errors.append("twelve distinct native research/port entries required")
     for marker in ('ATLAS_REFRESH_2026-11-28.md', 'nadeem2626/mib2-wireless-carplay/releases/tag/v1.0', 'emotional-lau/Audi-MHI2-Wireless-CarPlay', 'MIBFlow v1.0.3', 'MIB Cluster Map v1.2.14', 'v2.3.0-rc4', 'MIGINC/Druck_RE', 'Car Assistant 0.6.0 Beta'):
         if marker not in data:
             errors.append("28 Nov evidence missing: "+marker)
@@ -191,6 +191,9 @@ def audit(path: Path) -> None:
     for marker in ('ATLAS_REFRESH_2026-12-06.md', 'MIB Cluster Map v1.2.17', 'GAL_ACK_EVERY_FRAME', 'CatPlay v0.37.0', 'BufferedAudio 103', 'Car Assistant 0.7.18 Beta', 'v2.3.0-rc21', 'a468757e73b7f1b6e9f2a91bda0858e20ba44816'):
         if marker not in data:
             errors.append("6 Dec evidence missing: "+marker)
+    for marker in ('PROJECT_DISCOVERY_2026-12-06.md', 'mlb-evo/mhi2q-evo', 'JxnLexn/mst2-wireless-carplay', 'wlrnet/mhi2-airplay', 'MacsInSpace/mib-settings', '25 additional records', '12 / 12'):
+        if marker not in data:
+            errors.append("6 Dec discovery missing: "+marker)
     if 'https://github.com/omonob/VW-MHI2-Wireless-Carplay-Maps/releases/tag/v3.2' not in data:
         errors.append("omonob latest release link missing")
     if 'MU1440 wireless still lacks hardware acceptance' in data or 'MU1440/790 have only offline V3.2 regression' in data:
