@@ -1,8 +1,9 @@
 # MIB Atlas — source library
 
-**Research status · latest targeted public source refresh 2026-12-13; original 58×22 scoring baseline still 2026-11-04.** This directory contains dated, independently scoped public-source evidence for the [single-file interactive MIB Atlas](../index.html). Individual project versions, target hardware and proof strength are not interchangeable.
+**Research status · latest public source refresh 2026-12-18; original 58×22 scoring baseline still 2026-11-04.** This directory contains dated, independently scoped public-source evidence for the [single-file interactive MIB Atlas](../index.html). Individual project versions, target hardware and proof strength are not interchangeable.
 
 - [MIB Atlas recurring editorial and publication rules](MAINTENANCE_RULES.md)
+- [18 Dec 2026 public source refresh](ATLAS_REFRESH_2026-12-18.md) — 135 existing links checked; 14 additional records, source/release changes, local Connect backends, MIB1/MIB3 and telemetry. 14 native records, 46 discovery records, 37 integration/tool rows and 41 dated source relationships; historical scores unchanged.
 - [13 Dec 2026 public source refresh](ATLAS_REFRESH_2026-12-13.md) — seven additional records, native MHI2 receiver source, DSI telemetry, and projection/dongle/backend releases.
 - [6 Dec 2026 expanded public project discovery](PROJECT_DISCOVERY_2026-12-06.md) — 25 additional repository records; native MHI2Q-EVO source, classic MHI2 AirPlay mirroring, MST2 wireless research, settings, graphics, projection and tools.
 - [6 Dec 2026 targeted public refresh](ATLAS_REFRESH_2026-12-06.md) — P4526 frame acknowledgement, CatPlay protocol fixes, Audi native wireless research, HA backend and ContiTool RC.
@@ -30,3 +31,4 @@
 - [GitHub Pages publication and acceptance guide](GITHUB_PAGES_PUBLICATION_2026-11-16.md) — build/deployment of only the validated standalone HTML, review and site activation.
 
 These documents are **MIB Atlas-specific** and kept separate from the canonical firmware/product research library at `docs/research/`. No third-party chats, private Research paths, keys, ECU-specific secrets, flash payloads or vehicle identifiers are included. Public source availability is not equivalent to physical vehicle acceptance.
+
