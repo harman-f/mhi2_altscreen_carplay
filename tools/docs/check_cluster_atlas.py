@@ -102,7 +102,7 @@ def audit(path: Path) -> None:
         errors.append("active topic must be visibly highlighted")
     if 'font-size:14px;font-weight:760' not in data:
         errors.append("topic labels must retain enlarged visible typography")
-    if "14 emulator and lab leads" not in data or "25 selected development claims and releases" not in data:
+    if "16 emulator and lab leads: 14 historical community entries" not in data or "25 selected development claims and releases" not in data:
         errors.append("missing annotated community research inventory")
     # Comparison tab: primary comparison must precede the MIB1 context,
     # detailed source catalog and finally the factory HUD (not a new tab).
@@ -110,19 +110,19 @@ def audit(path: Path) -> None:
     offsets = [data.find(item) for item in comparison_order]
     if any(pos < 0 for pos in offsets) or offsets != sorted(offsets) or len(set(offsets)) != len(offsets):
         errors.append("comparison section order must be matrix, MIB1, catalog, then OEM HUD")
-    if data.count('data-host-os="') != 14 or data.count('class="atlas-host-tags"') != 14:
-        errors.append("all 14 emulator entries must expose visible host OS badges and filter tokens")
+    if data.count('data-host-os="') != 16 or data.count('class="atlas-host-tags"') != 16:
+        errors.append("all 16 emulator entries must expose visible host OS badges and filter tokens")
     if '<select class="atlas-filter-select" data-field="hostOs">' not in data or 'sel.dataset.field==="hostOs"' not in data:
         errors.append("emulator host OS selector must be wired to multi-host filter handling")
     for label in ('Windows · WSL', 'Windows · ODIS only', 'macOS', 'Linux', 'OS not stated'):
         if label not in data:
             errors.append("missing independently classified host environment: " + label)
-    if "Host operating system" not in data or "Telegram author / date" not in data:
+    if "Host operating system" not in data or "Author / source date" not in data:
         errors.append("missing emulator host/guest provenance columns")
     for marker in ('<title>MIB Atlas', 'id="mib1-retrofit"', 'data-atlas-filter-table="native"', 'data-atlas-filter-table="emulators"', 'data-atlas-filter-table="ha-tools"', 'data-atlas-filter-table="contitool"', 'data-atlas-filter-table="roadmap"', 'data-atlas-filter-table="misc"', 'data-atlas-filter-table="lineage"', 'data-atlas-filter-table="oem-hud"', 'data-atlas-filter-table="aftermarket-hud"', 'id="atlas-theme-toggle"'):
         if marker not in data:
             errors.append("MIB Atlas required feature missing: "+marker)
-    for marker in ('58-ENTRY SCORE BASELINE 04 NOV 2026', 'SOURCE REVIEW 18 DEC 2026'):
+    for marker in ('58-ENTRY SCORE BASELINE 04 NOV 2026', 'SOURCE REVIEW 20 DEC 2026'):
         if marker not in data:
             errors.append("Missing evidence date boundary: "+marker)
     # Interaction contract: all ten research matrices have actual search/filter/reset handlers.
@@ -132,6 +132,13 @@ def audit(path: Path) -> None:
         errors.append("every research matrix must have a search control")
     if data.count('class="atlas-filter-clear"') != 10:
         errors.append("every research matrix must have an active reset control")
+    research_sizes = {"native": 14, "oem-hud": 6, "emulators": 16, "ha-tools": 47,
+                      "contitool": 18, "roadmap": 25, "aftermarket-hud": 3,
+                      "misc": 13, "discovery": 61, "lineage": 44}
+    for key, expected in research_sizes.items():
+        block = data.split(f'data-atlas-filter-table="{key}"', 1)[-1].split('</tbody>', 1)[0]
+        if block.count('<tr ') != expected or f'>{expected} / {expected}</output>' not in block:
+            errors.append(f"{key}: expected {expected} research rows and matching initial counter")
     if "data-atlas-sort" not in data or 'root.querySelectorAll("[data-atlas-sort]")' not in data:
         errors.append("research table sorting must be connected to JavaScript")
     if 'dataset.theme=next' not in data or 'localStorage.setItem("cluster-atlas-theme",next)' not in data:
@@ -146,8 +153,8 @@ def audit(path: Path) -> None:
     if 'MHI2Q_WiFi_CarPlay' not in data or 'perkthefox/mqb_contitool' not in data:
         errors.append("source-anchored native wireless or ContiTool evidence missing")
     # Native Wireless is evidenced by exact release + separately scoped GitHub user reports.
-    # The historical baseline still dates to 4 Nov, but the latest source review is 18 Dec.
-    if 'Wireless CarPlay Maps V3.2' not in data or 'data-search="omonob Wireless CarPlay Maps V3.2' not in data:
+    # The historical baseline still dates to 4 Nov, but the latest source review is 20 Dec.
+    if 'omonob · V3.2; migration PR #90' not in data or 'data-search="omonob/VW-MHI2-Wireless-Carplay-Maps' not in data:
         errors.append("latest omonob V3.2 experimental release entry missing")
     if 'Škoda MU1440 790' not in data or 'MU1367 790/791' not in data:
         errors.append("native firmware/cluster exact profile list missing")
@@ -172,9 +179,9 @@ def audit(path: Path) -> None:
         errors.append("25 Nov nearby MHI2 AA and J533 tool updates missing")
     if 'CatPlay / CarPlay2Air V0.37.0' not in data:
         errors.append("open USB dongle project must remain in its Misc tab")
-    if '18 Dec</b><span>Last source review' not in data:
+    if '20 Dec</b><span>Last source review' not in data:
         errors.append("latest source review date stale")
-    for marker in ('ATLAS_REFRESH_2026-11-26.md', 'primaryInputDevice=0', 'HW301 v1178', 'issues/80', 'issues/119', 'issues/120', 'source review 18 Dec 2026'):
+    for marker in ('ATLAS_REFRESH_2026-11-26.md', 'primaryInputDevice=0', 'HW301 v1178', 'issues/80', 'issues/119', 'issues/120', 'source review 20 Dec 2026'):
         if marker not in data:
             errors.append("26 Nov evidence missing: "+marker)
     for marker in ('VEHICLE_DATA_SURVEY_2026-11-27.md', '25 / 25', 'Victor-Unsullied/mib2-sports-gauges', 'ijord/EXLAP-mib2-atlas', 'Matze89x/ha-car-assistant', 'korhojoa/exlap-client'):
@@ -192,21 +199,24 @@ def audit(path: Path) -> None:
     for marker in ('ATLAS_REFRESH_2026-12-06.md', 'MIB Cluster Map v1.2.17', 'GAL_ACK_EVERY_FRAME', 'CatPlay v0.37.0', 'Car Assistant 0.7.18 Beta', 'v2.3.0-rc21', 'a468757e73b7f1b6e9f2a91bda0858e20ba44816'):
         if marker not in data:
             errors.append("6 Dec evidence missing: "+marker)
-    for marker in ('PROJECT_DISCOVERY_2026-12-06.md', 'mlb-evo/mhi2q-evo', 'JxnLexn/mst2-wireless-carplay', 'wlrnet/mhi2-airplay', 'MacsInSpace/mib-settings', '25 additional records', '46 / 46'):
+    for marker in ('PROJECT_DISCOVERY_2026-12-06.md', 'mlb-evo/mhi2q-evo', 'JxnLexn/mst2-wireless-carplay', 'wlrnet/mhi2-airplay', 'MacsInSpace/mib-settings', '25 additional records'):
         if marker not in data:
             errors.append("6 Dec discovery missing: "+marker)
-    for marker in ('ATLAS_REFRESH_2026-12-18.md', 'MU1367-v1.7.0-e', 'Audi_WiFi_SmartPhone_AltScreen', 'v0.1.0-beta.1 is YANKED', 'v2.2.2-rc.1', 'binarybase/mhi2-here-online-traffic', 'dspl1236/MMI3G-Toolkit', 'Gadzhovski/mib1-high-carplay-androidauto', 'aslaniar/mib3-carplay-cluster', '37 / 37', '46 / 46', '41 / 41', 'data-atlas-filter-table="discovery"'):
+    for marker in ('ATLAS_REFRESH_2026-12-18.md', 'MU1367-v1.7.0-e', 'Audi_WiFi_SmartPhone_AltScreen', 'v0.1.0-beta.1 is YANKED', 'v2.2.2-rc.1', 'binarybase/mhi2-here-online-traffic', 'dspl1236/MMI3G-Toolkit', 'Gadzhovski/mib1-high-carplay-androidauto', 'aslaniar/mib3-carplay-cluster', 'data-atlas-filter-table="discovery"'):
         if marker not in data:
             errors.append("18 Dec source or discovery boundary missing: " + marker)
-    if data.count('data-lineage-ref="') != 41:
-        errors.append("all 41 lineage table relationships must also have a generated graph edge")
+    for marker in ('ATLAS_REFRESH_2026-12-20.md', 'MHI2Q-2026-12-19', 'wl-202612201429', 'v1.2.10', 'mib-cluster-map/pull/333', 'blc1996/mib3-carplay-cluster', 'rizzocorp1/mib3-moi3-altscreen', 'a78c7/touareg-cn-carplay-mods', 'wzr1337/rsi.server', '15 newly indexed'):
+        if marker not in data:
+            errors.append("20 Dec source or discovery boundary missing: " + marker)
+    if data.count('data-lineage-ref="') != 44:
+        errors.append("all 44 lineage table relationships must also have a generated graph edge")
     if 'https://github.com/omonob/VW-MHI2-Wireless-Carplay-Maps/releases/tag/v3.2' not in data:
         errors.append("omonob latest release link missing")
     if 'MU1440 wireless still lacks hardware acceptance' in data or 'MU1440/790 have only offline V3.2 regression' in data:
         errors.append("stale 20 Nov MU1440 offline-only claim on current site")
     if 'issues/187' not in data or 'id="oem-hud-overview"' not in data or 'id="aftermarket-hud-overview"' not in data:
         errors.append("HUD taxonomy or feedback issue missing")
-    if data.count('data-lineage-edge="1"') != 41 or data.count('class="atlas-lineage-svg"') != 4:
+    if data.count('data-lineage-edge="1"') != 44 or data.count('class="atlas-lineage-svg"') != 4:
         errors.append("expanded static lineage graph and source evidence table missing")
     if 'GitHub fork' not in data or 'Code adaptation' not in data or 'Design reference' not in data or 'Pinned component' not in data:
         errors.append("lineage must distinguish ancestry from design and pinned dependencies")
