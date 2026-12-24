@@ -122,7 +122,7 @@ def audit(path: Path) -> None:
     for marker in ('<title>MIB Atlas', 'id="mib1-retrofit"', 'data-atlas-filter-table="native"', 'data-atlas-filter-table="emulators"', 'data-atlas-filter-table="ha-tools"', 'data-atlas-filter-table="contitool"', 'data-atlas-filter-table="roadmap"', 'data-atlas-filter-table="misc"', 'data-atlas-filter-table="lineage"', 'data-atlas-filter-table="oem-hud"', 'data-atlas-filter-table="aftermarket-hud"', 'id="atlas-theme-toggle"'):
         if marker not in data:
             errors.append("MIB Atlas required feature missing: "+marker)
-    for marker in ('58-ENTRY SCORE BASELINE 04 NOV 2026', 'SOURCE REVIEW 20 DEC 2026'):
+    for marker in ('58-ENTRY SCORE BASELINE 04 NOV 2026', 'SOURCE REVIEW 24 DEC 2026'):
         if marker not in data:
             errors.append("Missing evidence date boundary: "+marker)
     # Interaction contract: all ten research matrices have actual search/filter/reset handlers.
@@ -132,9 +132,9 @@ def audit(path: Path) -> None:
         errors.append("every research matrix must have a search control")
     if data.count('class="atlas-filter-clear"') != 10:
         errors.append("every research matrix must have an active reset control")
-    research_sizes = {"native": 14, "oem-hud": 6, "emulators": 16, "ha-tools": 47,
+    research_sizes = {"native": 16, "oem-hud": 6, "emulators": 16, "ha-tools": 52,
                       "contitool": 18, "roadmap": 25, "aftermarket-hud": 3,
-                      "misc": 13, "discovery": 61, "lineage": 44}
+                      "misc": 13, "discovery": 71, "lineage": 44}
     for key, expected in research_sizes.items():
         block = data.split(f'data-atlas-filter-table="{key}"', 1)[-1].split('</tbody>', 1)[0]
         if block.count('<tr ') != expected or f'>{expected} / {expected}</output>' not in block:
@@ -153,7 +153,7 @@ def audit(path: Path) -> None:
     if 'MHI2Q_WiFi_CarPlay' not in data or 'perkthefox/mqb_contitool' not in data:
         errors.append("source-anchored native wireless or ContiTool evidence missing")
     # Native Wireless is evidenced by exact release + separately scoped GitHub user reports.
-    # The historical baseline still dates to 4 Nov, but the latest source review is 20 Dec.
+    # The historical baseline still dates to 4 Nov, but the latest source review is 24 Dec.
     if 'omonob · V3.2; migration PR #90' not in data or 'data-search="omonob/VW-MHI2-Wireless-Carplay-Maps' not in data:
         errors.append("latest omonob V3.2 experimental release entry missing")
     if 'Škoda MU1440 790' not in data or 'MU1367 790/791' not in data:
@@ -179,17 +179,17 @@ def audit(path: Path) -> None:
         errors.append("25 Nov nearby MHI2 AA and J533 tool updates missing")
     if 'CatPlay / CarPlay2Air V0.37.0' not in data:
         errors.append("open USB dongle project must remain in its Misc tab")
-    if '20 Dec</b><span>Last source review' not in data:
+    if '24 Dec</b><span>Last source review' not in data:
         errors.append("latest source review date stale")
-    for marker in ('ATLAS_REFRESH_2026-11-26.md', 'primaryInputDevice=0', 'HW301 v1178', 'issues/80', 'issues/119', 'issues/120', 'source review 20 Dec 2026'):
+    for marker in ('ATLAS_REFRESH_2026-11-26.md', 'primaryInputDevice=0', 'HW301 v1178', 'issues/80', 'issues/119', 'issues/120', 'source review 24 Dec 2026'):
         if marker not in data:
             errors.append("26 Nov evidence missing: "+marker)
     for marker in ('VEHICLE_DATA_SURVEY_2026-11-27.md', '25 / 25', 'Victor-Unsullied/mib2-sports-gauges', 'ijord/EXLAP-mib2-atlas', 'Matze89x/ha-car-assistant', 'korhojoa/exlap-client'):
         if marker not in data:
             errors.append("27 Nov vehicle-data evidence missing: "+marker)
     native = data.split('data-atlas-filter-table="native"', 1)[-1].split('</tbody>', 1)[0]
-    if native.count('<tr ') != 14 or native.count('data-search="tomasz-twardzicki/MHI2-Carplay-Maps') != 1:
-        errors.append("fourteen distinct native research/port entries required")
+    if native.count('<tr ') != 16 or native.count('data-search="tomasz-twardzicki/MHI2-Carplay-Maps') != 1:
+        errors.append("sixteen distinct native research/port entries required")
     for marker in ('ATLAS_REFRESH_2026-11-28.md', 'nadeem2626/mib2-wireless-carplay/releases/tag/v1.0', 'emotional-lau/Audi-MHI2-Wireless-CarPlay', 'MIBFlow v1.0.3', 'MIB Cluster Map v1.2.14', 'v2.3.0-rc4', 'MIGINC/Druck_RE', 'Car Assistant 0.6.0 Beta'):
         if marker not in data:
             errors.append("28 Nov evidence missing: "+marker)
@@ -208,6 +208,9 @@ def audit(path: Path) -> None:
     for marker in ('ATLAS_REFRESH_2026-12-20.md', 'MHI2Q-2026-12-19', 'wl-202612201429', 'v1.2.10', 'mib-cluster-map/pull/333', 'blc1996/mib3-carplay-cluster', 'rizzocorp1/mib3-moi3-altscreen', 'a78c7/touareg-cn-carplay-mods', 'wzr1337/rsi.server', '15 newly indexed'):
         if marker not in data:
             errors.append("20 Dec source or discovery boundary missing: " + marker)
+    for marker in ('ATLAS_REFRESH_2026-12-24.md', 'devkapa/mib2-wireless-carplay', 'simoneluconi/ha_mmi', 'HightowerxXXx/MHI2Q_CarMenu_Editor', '16 / 16', '71 / 71', '52 / 52', 'Native HMI performance and optimization', 'v1.2.23', 'v2.2.3', '5.8.2', 'v1.7.1-e', 'v1.2.14'):
+        if marker not in data:
+            errors.append("24 Dec source, discovery or performance boundary missing: " + marker)
     if data.count('data-lineage-ref="') != 44:
         errors.append("all 44 lineage table relationships must also have a generated graph edge")
     if 'https://github.com/omonob/VW-MHI2-Wireless-Carplay-Maps/releases/tag/v3.2' not in data:
