@@ -1,8 +1,9 @@
 # MIB Atlas — source library
 
-**Research status · latest public source refresh 2026-12-20; original 58×22 scoring baseline still 2026-11-04.** This directory contains dated, independently scoped public-source evidence for the [single-file interactive MIB Atlas](../index.html). Individual project versions, target hardware and proof strength are not interchangeable.
+**Research status · latest public source refresh 2026-12-24; original 58×22 scoring baseline still 2026-11-04.** This directory contains dated, independently scoped public-source evidence for the [single-file interactive MIB Atlas](../index.html). Individual project versions, target hardware and proof strength are not interchangeable.
 
 - [MIB Atlas recurring editorial and publication rules](MAINTENANCE_RULES.md)
+- [24 Dec 2026 public source refresh](ATLAS_REFRESH_2026-12-24.md) — targeted 21–24 Dec releases, ten new public repository records including native classic-MHI2 wireless and a local QNX-to-HA service, and a distinct native-HMI performance assessment; 16 native, 71 discovery, 52 integrations, 44 lineage; 56×22 historical scores unchanged.
 - [20 Dec 2026 public source refresh](ATLAS_REFRESH_2026-12-20.md) — 152 existing paths checked; 15 newly indexed records, current native releases and open MU1440 wheel-zoom contribution. 61 discovery records, 47 integration/tool rows, 16 labs and 44 dated source relationships; 56 × 22 historical scores unchanged.
 - [18 Dec 2026 public source refresh](ATLAS_REFRESH_2026-12-18.md) — 135 existing links checked; 14 additional records, source/release changes, local Connect backends, MIB1/MIB3 and telemetry. 14 native records, 46 discovery records, 37 integration/tool rows and 41 dated source relationships; historical scores unchanged.
 - [13 Dec 2026 public source refresh](ATLAS_REFRESH_2026-12-13.md) — seven additional records, native MHI2 receiver source, DSI telemetry, and projection/dongle/backend releases.
